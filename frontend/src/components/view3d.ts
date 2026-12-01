@@ -1381,7 +1381,9 @@ export class Fp3dView3d extends LitElement {
       this.viewer.setFloor(this.floorId, false);
       if (this.roomId) this.viewer.selectRoom(this.roomId);
     } catch (err) {
-      this._error = String(err);
+      // the browser hands out no WebGL context (after a graphics driver crash, or with hardware acceleration off):
+      // nothing in the plan is wrong, so say what helps instead of three.js's bare message (#576)
+      this._error = /WebGL context/i.test(String(err)) ? translate(this.hass, "error_webgl") : String(err);
     } finally {
       this.starting = false;
       if (this.isConnected && !this.viewer && flat !== this.plan2d) void this.start();
@@ -1944,7 +1946,7 @@ export class Fp3dView3d extends LitElement {
     v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null));
     // linked rack gear's status LEDs (#119): only colours change in 3D, never the racks' geometry
     v.setRackLeds(rackLedStates(hass, b.floors));
-    v.setAwnings(awningStates(hass, b.floors));
+    v.setAwnings(awningStates(hass, b.floors, this.furnitureLinks));
     v.setProjections(this.projectedCameras(hass, b));
     v.setRobots(this.robotInfos(hass, b));
     // roof windows: sash and blind follow their contact and cover like windows do
@@ -3926,7 +3928,9 @@ export class Fp3dView3d extends LitElement {
   private directorShow(go: () => void): void {
     const v = this.viewer;
     if (!v) return;
-    if (!this.directorBack) this.directorBack = { floorId: this.floorId, roomId: this.roomId, view: v.getView() };
+    // where to go back to: the view before the first shot; while someone looks through a camera by hand, where that
+    // look came from (the camera's own seat is no place to return to, #567)
+    if (!this.directorBack) this.directorBack = { floorId: this.floorId, roomId: this.roomId, view: this._through?.back ?? v.getView() };
     v.setAutoOrbit(0);
     go();
     clearTimeout(this.directorTimer);
@@ -3961,8 +3965,10 @@ export class Fp3dView3d extends LitElement {
     const due = this.directing.due(Date.now());
     const back = this.directorBack;
     if (!due) return;
-    this.directorBack = null;
-    if (!due.back || !back) return;
+    if (!due.back || !back) {
+      this.directorBack = null;
+      return;
+    }
     if (this._through) {
       this._through = null;
     }
@@ -3970,9 +3976,16 @@ export class Fp3dView3d extends LitElement {
     if (back.roomId) setTimeout(() => this.fire("room-tap", { floorId: back.floorId, roomId: back.roomId }), 60);
     else if (this.roomId && back.floorId) setTimeout(() => this.fire("room-tap", { floorId: back.floorId, roomId: null }), 60);
     setTimeout(() => {
+      // the next shot came before the flight back began: the view is its now
+      if (this.directing.current) return;
       this.viewer?.flyTo(back.view);
       this.viewer?.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
     }, 400);
+    // the place to go back to is kept until the view has arrived there: a shot that comes while it still flies (a
+    // motion sensor fires again) would else remember the camera's seat as where the view was (#567)
+    setTimeout(() => {
+      if (!this.directing.current && this.directorBack === back) this.directorBack = null;
+    }, 1400);
   }
 
   /** Show where a warning is: its floor and room, or the house for an alarm. */

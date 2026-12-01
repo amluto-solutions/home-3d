@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Aucune reconnaissance vocale configurée dans Assist (Paramètres → Assistants vocaux).",
  "voice_denied": "Micro non autorisé – uniquement via https et avec l'autorisation dans le navigateur ou dans Fully Kiosk.",
  "voice_error": "Commande vocale : {msg}",
+ "error_webgl": "Le navigateur ne fournit pas actuellement de graphismes 3D (WebGL) – votre plan est correct. Fermez complètement le navigateur ou l'application, puis relancez-le ; si cela ne suffit pas, activez l'accélération matérielle dans les paramètres du navigateur ou redémarrez l'ordinateur.",
  "card_voice": "Commande vocale (bouton micro)",
  "card_voice_hint": "« Montre le salon » affiche la pièce, les autres phrases vont à Assist. Nécessite https et un micro autorisé",
  "director_mic_test": "🎙️ Tester le micro",

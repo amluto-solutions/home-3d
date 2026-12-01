@@ -335,6 +335,7 @@ const en = {
   voice_no_pipeline: "No speech to text set up in Assist (Settings → Voice assistants).",
   voice_denied: "Microphone not allowed – only over https and with the permission in the browser or in Fully Kiosk.",
   voice_error: "Voice control: {msg}",
+  error_webgl: "The browser is not providing 3D graphics (WebGL) right now – your plan is fine. Close the browser or app completely and start it again; if that does not help, turn on hardware acceleration in the browser settings or restart the computer.",
   card_voice: "Voice control (microphone button)",
   card_voice_hint: "“Show the living room” shows the room, other sentences go to Assist. Needs https and an allowed microphone",
   backdrop: "Background",

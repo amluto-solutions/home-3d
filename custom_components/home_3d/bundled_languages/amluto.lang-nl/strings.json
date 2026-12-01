@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Geen spraakherkenning ingesteld in Assist (Instellingen → Spraakassistenten).",
  "voice_denied": "Microfoon niet toegestaan – alleen via https en met toestemming in de browser of in Fully Kiosk.",
  "voice_error": "Spraakbediening: {msg}",
+ "error_webgl": "De browser levert op dit moment geen 3D-graphics (WebGL) – je plattegrond is prima. Sluit de browser of app helemaal af en start hem opnieuw; helpt dat niet, schakel dan hardwareversnelling in via de browserinstellingen of herstart de computer.",
  "card_voice": "Spraakbediening (microfoonknop)",
  "card_voice_hint": "„Toon de woonkamer” toont de kamer, andere zinnen gaan naar Assist. Vereist https en een toegestane microfoon",
  "director_mic_test": "🎙️ Microfoon testen",

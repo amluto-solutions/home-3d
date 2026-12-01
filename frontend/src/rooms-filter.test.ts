@@ -103,3 +103,12 @@ test("a roof of sections keeps the sections over the floors shown, a dormer with
   const all = roomsOnly(b, ["hall", "kids", "attic"]);
   assert.equal(all.settings.roof, b.settings.roof, "every section shown: the roof object stays");
 });
+
+test("a room door to a hidden neighbour stays a room door; a door in the outer wall keeps the automatic look (#572)", () => {
+  // d_kids sits in the wall between the kids' room and the hall, d_front in the hall's outer wall
+  const kids = roomsOnly(house(), ["kids"]).floors[0];
+  assert.equal(kids.openings.find((o) => o.id === "d_kids")!.style, "interior");
+  const hall = roomsOnly(house(), ["hall"]).floors[0];
+  assert.equal(hall.openings.find((o) => o.id === "d_kids")!.style, "interior");
+  assert.equal(hall.openings.find((o) => o.id === "d_front")!.style ?? null, null);
+});

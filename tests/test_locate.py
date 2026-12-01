@@ -1051,3 +1051,43 @@ async def test_a_zone_of_their_own_at_the_house_counts_as_home(hass: HomeAssista
     assert _away(hass, "Work")
     assert _away(hass, "not_home")
     assert _away(hass, "Nowhere")
+
+
+def test_scan_reader_reads_a_local_adapter(monkeypatch) -> None:
+    """A local adapter keeps no timestamp per address: the time comes from Home Assistant's last record (#569)."""
+    import sys
+    from types import SimpleNamespace
+
+    import homeassistant.components as components
+
+    from custom_components.home_3d.locate.scanners import ScanReader
+
+    now = time.monotonic()
+    adv = SimpleNamespace(rssi=-62)
+    stale = SimpleNamespace(rssi=-40)
+    heard = {"AA": (None, stale), "BB": (None, stale)}
+    local = SimpleNamespace(source="hci0", discovered_devices_and_advertisement_data=heard)
+    proxy = SimpleNamespace(
+        source="proxy",
+        discovered_device_timestamps={"AA": now - 1},
+        discovered_devices_and_advertisement_data={"AA": (None, SimpleNamespace(rssi=-70))},
+    )
+    last = {
+        "AA": SimpleNamespace(source="hci0", time=now - 2, advertisement=adv),
+        # another scanner's record: not this adapter's
+        "BB": SimpleNamespace(source="proxy", time=now - 2, advertisement=adv),
+    }
+    # the Bluetooth integration itself needs more than the test image has: a stand-in with the two calls used
+    bluetooth = SimpleNamespace(
+        async_current_scanners=lambda hass: [local, proxy],
+        async_last_service_info=lambda hass, address, connectable=True: last.get(address),
+    )
+    monkeypatch.setitem(sys.modules, "homeassistant.components.bluetooth", bluetooth)
+    monkeypatch.setattr(components, "bluetooth", bluetooth, raising=False)
+    reader = ScanReader()
+    got = {(r.source, r.address): r.rssi for r in reader.read(None)}
+    assert got == {("hci0", "AA"): -62, ("proxy", "AA"): -70}
+    # nothing new: every advertisement is handed on once
+    assert reader.read(None) == []
+    last["AA"] = SimpleNamespace(source="hci0", time=now, advertisement=SimpleNamespace(rssi=-55))
+    assert [(r.source, r.rssi) for r in reader.read(None)] == [("hci0", -55)]

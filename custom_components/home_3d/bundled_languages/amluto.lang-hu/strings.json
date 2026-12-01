@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Nincs beszédfelismerés beállítva az Assistban (Beállítások → Hangasszisztensek).",
  "voice_denied": "A mikrofon nincs engedélyezve – csak https-en és a böngészőben vagy Fully Kioskban adott engedéllyel.",
  "voice_error": "Hangvezérlés: {msg}",
+ "error_webgl": "A böngésző jelenleg nem biztosít 3D-grafikát (WebGL) – az alaprajzában nincs hiba. Zárja be teljesen a böngészőt vagy az alkalmazást, majd indítsa újra; ha ez nem segít, kapcsolja be a hardveres gyorsítást a böngésző beállításaiban, vagy indítsa újra a számítógépet.",
  "card_voice": "Hangvezérlés (mikrofongomb)",
  "card_voice_hint": "„Mutasd a nappalit” megmutatja a szobát, más mondatok az Assisthoz mennek. Kell hozzá https és engedélyezett mikrofon",
  "director_mic_test": "🎙️ Mikrofon tesztelése",

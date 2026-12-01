@@ -86,6 +86,8 @@ export interface FloorGeometry {
   floor: BufferGeometry;
   /** Triangle ranges of room tops (for picking and highlighting) with their base colour. */
   roomTris: { roomId: string; start: number; end: number; color: number }[];
+  /** First floor triangle that is the top of an outdoor area on a room (#566): a tap goes through it. */
+  areaTops: number;
   /** Openings cut into the floor (stairwells, galleries): the light surface leaves them out. */
   holes: Vec2[][];
   /** Walls (with folding upper parts) and furniture. */
@@ -675,7 +677,9 @@ export function* floorGeometrySteps(
   // ---------------------------------------------------------------- furniture and shadows
   const shadow = buildShadow(outline.edges, floor.rooms, spans);
   const waterBuf = new GeoBuffer();
-  pushOutdoor(wallBuf, lines, floor, waterBuf);
+  // from here on the floor buffer holds the tops of outdoor areas lying on a room (#566): no room's, so no tap's
+  const areaTops = floorBuf.count;
+  pushOutdoor(wallBuf, lines, floor, waterBuf, floorBuf);
   for (const s of solar) pushModules(wallBuf, lines, s.face, s.field, floor.elevation);
 
   // lamps are drawn live by the viewer (they glow with their light)
@@ -757,6 +761,7 @@ export function* floorGeometrySteps(
   return {
     floor: floorGeo,
     roomTris,
+    areaTops,
     holes: cutHoles,
     walls: wallsGeo,
     water: waterBuf.geometry(),

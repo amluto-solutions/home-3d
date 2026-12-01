@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "No hay reconocimiento de voz configurado en Assist (Ajustes → Asistentes de voz).",
  "voice_denied": "Micrófono no permitido – solo por https y con permiso en el navegador o en Fully Kiosk.",
  "voice_error": "Control por voz: {msg}",
+ "error_webgl": "El navegador no proporciona gráficos 3D (WebGL) en este momento; su plano está bien. Cierre por completo el navegador o la aplicación y vuelva a iniciarlo; si eso no ayuda, active la aceleración por hardware en la configuración del navegador o reinicie el equipo.",
  "card_voice": "Control por voz (botón de micrófono)",
  "card_voice_hint": "«Muestra el salón» muestra la habitación, las demás frases van a Assist. Necesita https y un micrófono permitido",
  "director_mic_test": "🎙️ Probar el micrófono",

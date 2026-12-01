@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { batteryCharge, deviceSensors, energySummary, pvWithStrings, stringsPower, fieldPowers, findConsumers, flowColor, FLOW_COLORS, flowDots, flowSegments, sourceMix, type EnergySummary, gridPoint, meterPosition, powerSensorFor, proposeEnergySensors, readPower, solarCurvePath, solarDayFromStats, wattsPerUnit } from "./energy.ts";
+import { batteryCharge, deviceSensors, energySummary, pvWithStrings, stringsPower, fieldPowers, findConsumers, flowColor, FLOW_COLORS, flowDots, flowSegments, sourceMix, type EnergySummary, gridPoint, meterPosition, powerSensorFor, proposeEnergySensors, readPower, solarCurvePath, solarDayFromStats, wattsPerUnit, fetchSolarRows } from "./energy.ts";
 import { proposeField, roofFaces } from "./solar.ts";
 import type { Building, Room } from "./model.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
@@ -518,4 +518,12 @@ test("PowerCalc meters named after the lights' names go to their own light, a li
   assert.equal(powerSensorFor(hass, "light.ug_flur_decke"), "sensor.pc_ug_flur");
   // no meter of its own: not the bathroom's
   assert.equal(powerSensorFor(hass, "light.eg_flur_decke"), null);
+});
+
+test("today's solar statistics are asked for in watts: a plant measured in kW showed 0 kWh and a peak of 8 W (#574)", async () => {
+  let asked: Record<string, unknown> = {};
+  const hass = { callWS: async (m: Record<string, unknown>) => ((asked = m), { "sensor.pv": [] }) };
+  await fetchSolarRows(hass as never, ["sensor.pv"]);
+  assert.deepEqual(asked.units, { power: "W" });
+  assert.equal(asked.period, "5minute");
 });

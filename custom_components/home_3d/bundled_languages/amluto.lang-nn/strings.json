@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Inga talegjenkjenning sett opp i Assist (Innstillingar → Taleassistentar).",
  "voice_denied": "Mikrofonen er ikkje tillaten – berre via https og med løyve i nettlesaren eller i Fully Kiosk.",
  "voice_error": "Talestyring: {msg}",
+ "error_webgl": "Nettlesaren gir ikkje 3D-grafikk (WebGL) akkurat no – planen din er i orden. Lukk nettlesaren eller appen heilt, og start han på nytt; hjelper ikkje det, slå på maskinvareakselerasjon i nettlesarinnstillingane, eller start datamaskina på nytt.",
  "card_voice": "Talestyring (mikrofonknapp)",
  "card_voice_hint": "«Vis stova» viser rommet, andre setningar går til Assist. Krev https og ein tillaten mikrofon",
  "director_mic_test": "🎙️ Test mikrofonen",

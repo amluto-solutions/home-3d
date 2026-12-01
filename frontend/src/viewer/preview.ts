@@ -21,10 +21,71 @@ export function releasePreviewRenderer(): void {
   renderer = null;
 }
 
+/** Whether this browser hands the WebGL picture over upside down (found out once, see `testOrientation`). */
+let flipped: boolean | null = null;
+let sheet: HTMLCanvasElement | null = null;
+
+/**
+ * The renderer's picture as a PNG data URL, the right way up. Some browsers and graphics drivers read a WebGL
+ * canvas back with its rows from the bottom - every picture in the furniture library stood on its head (#573).
+ * So the picture goes through a 2D canvas, turned over where the test picture said so.
+ */
+function pictureUrl(r: WebGLRenderer): string {
+  const gl = r.domElement;
+  sheet ??= document.createElement("canvas");
+  const ctx = sheet.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return gl.toDataURL("image/png");
+  sheet.width = gl.width;
+  sheet.height = gl.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, sheet.width, sheet.height);
+  if (flipped) ctx.setTransform(1, 0, 0, -1, 0, sheet.height);
+  ctx.drawImage(gl, 0, 0);
+  return sheet.toDataURL("image/png");
+}
+
+/** Paints the top half of a small picture and looks where it arrives on a 2D canvas. */
+function testOrientation(r: WebGLRenderer): void {
+  // a lost context paints nothing: ask again with the next renderer
+  if (flipped !== null || r.getContext().isContextLost()) return;
+  flipped = false;
+  try {
+    r.setPixelRatio(1);
+    r.setSize(8, 8, false);
+    r.setClearColor(0x000000, 0);
+    r.clear();
+    r.setScissorTest(true);
+    r.setScissor(0, 4, 8, 4); // from the bottom: the upper half
+    r.setClearColor(0xff0000, 1);
+    r.clear();
+    r.setScissorTest(false);
+    r.setClearColor(0x000000, 0);
+    const test = document.createElement("canvas");
+    test.width = test.height = 8;
+    const ctx = test.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.drawImage(r.domElement, 0, 0);
+    const top = ctx.getImageData(4, 1, 1, 1).data[3];
+    const bottom = ctx.getImageData(4, 6, 1, 1).data[3];
+    flipped = bottom > 128 && top < 128;
+  } catch {
+    flipped = false;
+  }
+}
+
+/** The shared renderer, made when there is none. */
+function offscreen(): WebGLRenderer {
+  if (!renderer) {
+    renderer = keepRender(new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }));
+    testOrientation(renderer);
+  }
+  return renderer;
+}
+
 /** The picture of the current render; a lost context leaves the renderer to be made anew. */
 function snapshot(r: WebGLRenderer): string {
   blank = r.getContext().isContextLost();
-  const url = r.domElement.toDataURL("image/png");
+  const url = pictureUrl(r);
   if (blank) renderer = null;
   return url;
 }
@@ -85,7 +146,7 @@ export function itemPicture(item: PackItem, size = 320, yaw = 35, pitch = 25, li
 
 /** Draw a model seen from `dir` (towards the camera) into a square PNG data URL, the model filling it. */
 function picture({ buf, lines }: { buf: GeoBuffer; lines: LineBuffer }, size: number, dir: Vector3, brightness: number, light = false, steady = false, zoom = 1): string {
-  renderer ??= keepRender(new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }));
+  const renderer = offscreen();
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(size, size, false);
   renderer.setClearColor(0x000000, 0);
@@ -164,7 +225,7 @@ export function furnitureFront(item: PreviewItem, rotation: number, pxPerM = 160
   const y1 = box.max.y;
   const w = Math.max(1, Math.min(1024, Math.round((x1 - x0) * pxPerM)));
   const h = Math.max(1, Math.min(1024, Math.round((y1 - y0) * pxPerM)));
-  renderer ??= keepRender(new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }));
+  const renderer = offscreen();
   renderer.setPixelRatio(1);
   renderer.setSize(w, h, false);
   renderer.setClearColor(0x000000, 0);

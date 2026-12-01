@@ -7,7 +7,7 @@ import { Color } from "three";
 import type { Building, Floor, RoofSection, SolarField, Vec2 } from "../model.ts";
 import { pointInPolygon, polygonArea } from "../model.ts";
 import { generateWalls, slopeTop } from "../geometry/walls.ts";
-import { coversIn, crossAsWing, cutHole, cutUnder, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, wingJunction, wingSection, type LocalCover, type Q, type SectionOverhang } from "../roof-sections.ts";
+import { coversIn, crossAsWing, cutHole, cutUnder, overhangTrim, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, wingJunction, wingSection, type LocalCover, type Q, type SectionOverhang } from "../roof-sections.ts";
 import { DEG, GeoBuffer, LineBuffer, pushPrism, shade } from "./geo.ts";
 import { palette } from "./palette.ts";
 import { fieldModules, roofFaces, roofWindowRoom, windowCorners, type RoofFace } from "../solar.ts";
@@ -316,8 +316,8 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     const filled = floors.some((f) => f.elevation > floor.elevation && f.elevation <= sec.base + 0.5 && f.elevation + f.height > sec.base && f.rooms.some((r) => pointInPolygon(centre, r.points)));
     const attic = (floor.elevation + floor.height > sec.base + 0.05 && !sec.dormer && !parent) || filled;
     if (attic) part.attic = true;
-    // the slope opens under every dormer and cross gable sitting on this section, and under its roof windows
-    // (a turned one, or one as high as this roof, cuts the slope by its planes instead, see sectionsCut)
+    // the slope opens under a flat-roofed dormer sitting on this section, and under its roof windows (a sloped dormer
+    // or cross gable cuts the slope by its planes instead and meets it in valleys, see sectionsCut, #570)
     const holes = sections.filter((d) => d !== sec && dormerParent(sections, d) === sec && !crossAsWing(sections, d)).flatMap((d) => dormerHoles(sec, d));
     for (const w of b.settings.roof.windows ?? []) {
       const face = faceMap.get(w.face);
@@ -331,7 +331,7 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     const drawn = plan.drawn;
     // a wing has no gable where it runs into the other roof
     let frontEnd: 0 | 1 | null = plan.junction ? ((1 - plan.junction.end) as 0 | 1) : null;
-    // the slope a dormer sits on, over its roof's own outline: its cheeks stand on it (#1315)
+    // the slope a dormer sits on, over its roof's own outline: its cheeks stand on it (#570)
     let slope: ((x: number, z: number) => number | null) | null = null;
     if (parent) {
       const fr = sectionFrame(drawn);
@@ -426,6 +426,7 @@ export function pushSection(
   const meets: [Q, Q][] = [];
   // where a neighbour goes on in the section's own plane (#1184): no edge, line or wall at that joint
   let joints: ReturnType<typeof flushJoints> = null;
+  let trim: ReturnType<typeof overhangTrim> = null;
   if (s.shape === "flat" || s.shape === "parapet") {
     const y = s.eave_a;
     const parapet = s.shape === "parapet";
@@ -474,7 +475,9 @@ export function pushSection(
           const m = meetLine(f, c.poly);
           if (m) for (const [p, q] of lineOutside(m[0], m[1], cut.covers.filter((x) => x !== c))) meets.push([p, q]);
         }
-      faces = faces.flatMap((f) => cutUnder(f, cut.covers));
+      // … and nothing of its overhang where the edge it hangs off is under the other roof (#570)
+      trim = overhangTrim(s, geom, cut.covers);
+      faces = faces.flatMap((f) => (trim ? trim.faces(f) : [f]).flatMap((g) => cutUnder(g, cut.covers)));
     }
   }
   // a canopy has thin see-through panels; a closed roof its tiles with their thickness below
@@ -491,7 +494,7 @@ export function pushSection(
   // the rim: eaves and rakes with the roof's thickness
   // (only where it is not under another section)
   // (only where it is not under another section, nor where a section in its plane goes on beyond it)
-  const covered = (p: Q, q: Q): [Q, Q][] => (cut ? lineOutside(p, q, cut.covers) : [[p, q]]);
+  const covered = (p: Q, q: Q): [Q, Q][] => (cut ? lineOutside(p, q, cut.covers).flatMap(([a, b]) => (trim ? trim.line(a, b) : [[a, b] as [Q, Q]])) : [[p, q]]);
   const at = (p: Q, q: Q, t: number): Q => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
   // the rim's outward side: it runs round the section in the plan (u, v) one way or the other
   const turn = polygonArea(rim.map((q) => [q[0], q[1]] as Vec2)) >= 0 ? 1 : -1;
@@ -566,7 +569,7 @@ export function pushSection(
           fan([P(ua, v, foot), P(ub, v, foot), P(ub, v, y), P(ua, v, y)], g, walls);
           continue;
         }
-        // a dormer's cheek stands on the slope: what lay under it stood as a slab in the room below (#1315)
+        // a dormer's cheek stands on the slope: what lay under it stood as a slab in the room below (#570)
         const STEPS = 16;
         const low = (i: number): [number, number] => {
           const u = ua + ((ub - ua) * i) / STEPS;

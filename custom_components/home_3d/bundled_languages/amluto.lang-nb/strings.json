@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Ingen talegjenkjenning satt opp i Assist (Innstillinger → Taleassistenter).",
  "voice_denied": "Mikrofonen er ikke tillatt – bare via https og med tillatelse i nettleseren eller i Fully Kiosk.",
  "voice_error": "Talestyring: {msg}",
+ "error_webgl": "Nettleseren gir for øyeblikket ikke 3D-grafikk (WebGL) – planen din er i orden. Lukk nettleseren eller appen helt og start den på nytt; hjelper ikke det, slå på maskinvareakselerasjon i nettleserinnstillingene, eller start datamaskinen på nytt.",
  "card_voice": "Talestyring (mikrofonknapp)",
  "card_voice_hint": "«Vis stua» viser rommet, andre setninger går til Assist. Krever https og en tillatt mikrofon",
  "director_mic_test": "🎙️ Test mikrofonen",

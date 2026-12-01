@@ -321,6 +321,25 @@ test("an awning over the terrace takes the terrace area's awning cover, never a 
   assert.equal(links.get("aw2"), undefined);
 });
 
+test("an awning on Automatic moves in 3D with the cover found by itself (#575)", async () => {
+  const { awningStates, furnitureEntities: link } = await import("./devices.ts");
+  const hass = hassWith();
+  hass.entities!["cover.awning"] = { entity_id: "cover.awning", area_id: "terrace" };
+  hass.states["cover.awning"] = { entity_id: "cover.awning", state: "open", attributes: { device_class: "awning", current_position: 40 } };
+  const awning = { id: "aw", type: "awning", x: 5, z: 5, rotation: 0, w: 3, d: 2.5, h: 0.22, variant: null, entity: null, power: null };
+  const floor: Floor = {
+    ...newFloor("f", "F", 0),
+    rooms: [],
+    outdoor: [{ id: "t", type: "terrace", points: [[4, 4], [8, 4], [8, 8], [4, 8]], area_id: "terrace" }] as Floor["outdoor"],
+    furniture: [awning],
+  };
+  const links = link(hass, [floor]);
+  assert.equal(awningStates(hass, [floor], links).get("aw")!.out, 0.4);
+  // without the links, and with "none" chosen, it stays in
+  assert.equal(awningStates(hass, [floor]).get("aw")!.out, 0);
+  assert.equal(awningStates(hass, [{ ...floor, furniture: [{ ...awning, entity: "none" }] }], links).get("aw")!.out, 0);
+});
+
 test("lamps take a light of their room, preferring one whose name fits", () => {
   const hass = hassWith();
   hass.entities!["light.floor_lamp"].area_id = "living";

@@ -911,6 +911,7 @@
  "voice_no_pipeline": "Keine Spracherkennung in Assist eingerichtet (Einstellungen → Sprachassistenten).",
  "voice_denied": "Mikrofon nicht freigegeben – nur über https und mit Freigabe im Browser bzw. in Fully Kiosk.",
  "voice_error": "Sprachsteuerung: {msg}",
+ "error_webgl": "Der Browser stellt gerade keine 3D-Grafik (WebGL) bereit – am Grundriss liegt es nicht. Browser oder App ganz schließen und neu starten; hilft das nicht, in den Browser-Einstellungen die Hardware-Beschleunigung einschalten oder den Rechner neu starten.",
  "card_voice": "Sprachsteuerung (Mikrofon-Knopf)",
  "card_voice_hint": "„Zeig das Wohnzimmer“ zeigt den Raum, andere Sätze gehen an Assist. Braucht https und ein freigegebenes Mikrofon",
  "director_mic_test": "🎙️ Mikrofon testen",

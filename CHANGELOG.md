@@ -2,6 +2,23 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.9.1 (1 December 2026)
+
+Fixes ported from NeonPlan 3D 4.0.4 and 4.0.5 (MIT, Mastershort). No plan format change.
+
+- **Move up** and **Move down** move a floor in the house: it swaps heights with its neighbour, so 3D and the floor bar follow. A floor left hanging in the air comes down onto the one below, and a new floor linked to a Home Assistant floor whose level is above all others goes on top of the house (#565).
+- A lawn, path or terrace lying on a room's floor, in a garden also drawn as a room, stays visible from a distance (#566).
+- The live director keeps its way back until the view has arrived: an event during the flight back no longer leaves the view in a camera's place (#567).
+- A sloped dormer or a lower cross gable meets its roof in clean valleys: each keeps only what shows above the other, and nothing of the dormer hangs into the room. A lower roof under a higher one keeps no eave strip there. A flat or open dormer still opens a hole in the slope (#570).
+- The editor stays quick with large lawns: the ground outside takes lamp light only near the house and near what stands on it, and a lamp is weighed against the walls only where its light arrives (#571).
+- Locating hears a Bluetooth stick or the built-in Bluetooth of the Home Assistant machine, and the row "I am carrying" of step 3 wraps with many devices (#569).
+- In a view of a single room, a door to a hidden neighbour room stays a room door instead of turning into a front door (#572).
+- The furniture library's pictures are the right way up on browsers and graphics drivers that returned them upside down (#573).
+- Today's solar figures are read in watts, whatever unit the sensors use (#574).
+- An awning, or a roll-down item of a pack, left on "Automatic" moves in 3D with the cover found for it (#575).
+- When the browser provides no 3D graphics, the view says so and what helps, in place of "Error creating WebGL context" (#576).
+- Not needed in our copy: the photos of the picture frames module (no picture frames), the snow history of the winter module (no such module), the bundle offer of the pack shop (no shop), the roof over a single room (already right here), and the manual links to neonplan.app (Home 3D has its own docs).
+
 ## Home 3D 1.9.0 (27 November 2026)
 
 Show and hide rules for icons and floating cards, a rule copied onto many items, and floating cards shown near full screen. Plan format 8: the new keys `show_rules` and `card_rule` are optional and older plans load unchanged, but Home 3D 1.8.x opens a plan saved by 1.9.0 read-only.

@@ -5724,6 +5724,8 @@ export class FloorplanViewer {
           }
         }
       } else if (hit.object === fv.floorMesh) {
+        // an outdoor area's top on a room (#566): the area below it answers the tap, as without the second top
+        if (tri >= fv.geo.areaTops) continue;
         return { floorId: fv.floor.id, roomId: inRange(fv.geo.roomTris.map((r) => ({ id: r.roomId, start: r.start, end: r.end })), tri) ?? null };
       }
     }

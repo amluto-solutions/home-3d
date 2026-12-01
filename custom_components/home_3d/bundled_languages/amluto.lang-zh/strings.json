@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Assist 中未设置语音识别（设置 → 语音助手）。",
  "voice_denied": "麦克风未授权——仅在 https 下且在浏览器或 Fully Kiosk 中授权后可用。",
  "voice_error": "语音控制：{msg}",
+ "error_webgl": "浏览器目前无法提供 3D 图形（WebGL）– 您的平面图没有问题。请完全关闭浏览器或应用后重新启动；如果无效，请在浏览器设置中开启硬件加速，或重启计算机。",
  "card_voice": "语音控制（麦克风按钮）",
  "card_voice_hint": "“显示客厅”会显示房间，其他句子交给 Assist。需要 https 和已授权的麦克风",
  "director_mic_test": "🎙️ 测试麦克风",

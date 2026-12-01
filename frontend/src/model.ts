@@ -1678,6 +1678,45 @@ export function floorElevation(floors: Floor[], level: number | null | undefined
 }
 
 /**
+ * A floor one place up (`dir` 1) or down (-1) the house (#565, from NeonPlan 3D 4.0.4, MIT, Mastershort). A floor
+ * stands by its elevation, so the two floors swap places in height: the one going down takes the lower one's
+ * elevation, the other stands on it with the gap the two had. A floor hanging in the air (the one under it was
+ * deleted) comes down onto the one below instead. Returns the floors from bottom to top, or null when there is
+ * nothing to do.
+ */
+export function moveFloorInHouse(floors: Floor[], id: string, dir: -1 | 1): Floor[] | null {
+  const order = floors.map((f) => ({ ...f })).sort((x, y) => x.elevation - y.elevation);
+  const i = order.findIndex((f) => f.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= order.length) return null;
+  const lo = order[Math.min(i, j)];
+  const hi = order[Math.max(i, j)];
+  const round = (v: number) => Math.round(v * 100) / 100;
+  const gap = hi.elevation - (lo.elevation + lo.height);
+  // more air between the two than a ceiling is thick: the upper one comes down, whichever way was asked
+  if (gap > 0.6) {
+    hi.elevation = round(lo.elevation + lo.height + 0.25);
+    return order.sort((x, y) => x.elevation - y.elevation);
+  }
+  const base = lo.elevation;
+  hi.elevation = base;
+  lo.elevation = round(base + hi.height + Math.max(0, gap));
+  return order.sort((x, y) => x.elevation - y.elevation);
+}
+
+/**
+ * Where a new floor linked to a Home Assistant floor stands: by its level there, but a level above those of all the
+ * plan's linked floors means on top of the house, whatever the heights of the floors below add up to (#565).
+ */
+export function linkedFloorElevation(floors: Floor[], level: number | null | undefined, levelOf: (f: Floor) => number | null | undefined): number {
+  if (level != null && Number.isFinite(level)) {
+    const levels = floors.map(levelOf).filter((l): l is number => l != null && Number.isFinite(l));
+    if (levels.length && levels.every((l) => l < level)) return floorElevation(floors, null);
+  }
+  return floorElevation(floors, level);
+}
+
+/**
  * The Home Assistant areas of a floor's HA floor that have no room in the plan yet: what "Add rooms from HA areas"
  * would add. None for a sample or template home (#61) or a floor without an HA floor. An area that an outdoor area
  * stands for (the garden) counts as placed.

@@ -59,6 +59,10 @@ export interface Blocker {
 }
 
 const LIFT = 0.012;
+/** How far from a room, an item or a placed device the ground outside takes light cells (m). */
+const LIT_NEAR = 12;
+/** A lamp's share below this shows nowhere (a colour step is 1/255): such a spot is not weighed against the walls. */
+const DARK = 0.001;
 const FACE_GAP = 0.012;
 
 /**
@@ -154,10 +158,26 @@ export function* lightSurfaceSteps(
     const nx = Math.max(1, Math.ceil((Math.max(...xs) - x0) / cell));
     const nz = Math.max(1, Math.ceil((Math.max(...zs) - z0) / cell));
     const yAt = (a: (typeof flat)[number], x: number, z: number) => outdoorSurface(floor, a) - groundDrop(floor, a, x, z) + LIFT;
+    // Light only falls near the house and near what stands outside (lamps are furniture or placed devices). A grid
+    // over the whole bounding box of large lawns made hundreds of thousands of cells nothing ever lights, and every
+    // lamp was weighed against each of them at every change of the plan (#571). Tiles of 4 m within LIT_NEAR of a
+    // room, an item or a device are kept; the rest gets no cells.
+    const TILE = 4;
+    const lit = new Set<string>();
+    const mark = (points: readonly Vec2[]) => {
+      const bx = points.map((p) => p[0]);
+      const bz = points.map((p) => p[1]);
+      for (let tx = Math.floor((Math.min(...bx) - LIT_NEAR) / TILE); tx <= Math.floor((Math.max(...bx) + LIT_NEAR) / TILE); tx++)
+        for (let tz = Math.floor((Math.min(...bz) - LIT_NEAR) / TILE); tz <= Math.floor((Math.max(...bz) + LIT_NEAR) / TILE); tz++) lit.add(`${tx},${tz}`);
+    };
+    for (const r of floor.rooms) if (r.points.length >= 3) mark(r.points);
+    for (const m of [...(floor.furniture ?? []), ...(floor.placements ?? [])]) mark([[m.x, m.z]]);
     for (let i = 0; i < nx; i++) {
       for (let j = 0; j < nz; j++) {
         const px = x0 + i * cell;
         const pz = z0 + j * cell;
+        // (a floor with nothing on it but areas keeps its whole grid)
+        if (lit.size && !lit.has(`${Math.floor((px + cell / 2) / TILE)},${Math.floor((pz + cell / 2) / TILE)}`)) continue;
         let a: (typeof flat)[number] | undefined;
         const c: Vec2 = [px + cell / 2, pz + cell / 2];
         // a pool owns its cells whatever is listed after it (it is cut out of the lawn around it)
@@ -394,8 +414,11 @@ function shade(surface: LightSurface, list: readonly ZoneSource[], v: number, st
   let b = 0;
   for (let j = 0; j < list.length; j++) {
     const s = list[j];
-    if (dark ? dark(j) : s.walls.length && shadowed(s, s.walls, pos[i], pos[i + 1], pos[i + 2])) continue;
+    if (dark?.(j)) continue;
+    // the light's share first (cheap), the walls only where some arrives (#571)
     const k = contribution(s, pos[i], pos[i + 1], pos[i + 2], normal[i], normal[i + 1], normal[i + 2]);
+    if (k < DARK) continue;
+    if (!dark && s.walls.length && shadowed(s, s.walls, pos[i], pos[i + 1], pos[i + 2])) continue;
     r += s.color[0] * k;
     g += s.color[1] * k;
     b += s.color[2] * k;
@@ -431,15 +454,17 @@ function shadowMask(surface: LightSurface, zone: number, s: ZoneSource, vs: read
   if (!s.walls.length) return null;
   let masks = shadowMasks.get(surface);
   if (!masks) shadowMasks.set(surface, (masks = new Map()));
-  const key = `${zone}|${s.x},${s.y},${s.z}`;
+  const key = `${zone}|${s.x},${s.y},${s.z},${s.kind}`;
   let mask = masks.get(key);
   if (!mask) {
     if (masks.size >= MAX_MASKS) masks.clear();
-    const { pos } = surface;
+    const { pos, normal } = surface;
+    // where not even the lamp at full brightness arrives, the walls need no test (#571)
+    const full = { ...s, level: 1 };
     mask = new Uint8Array(vs.length);
     for (let n = 0; n < vs.length; n++) {
       const i = vs[n] * 3;
-      mask[n] = shadowed(s, s.walls, pos[i], pos[i + 1], pos[i + 2]) ? 1 : 0;
+      mask[n] = contribution(full, pos[i], pos[i + 1], pos[i + 2], normal[i], normal[i + 1], normal[i + 2]) < DARK || shadowed(s, s.walls, pos[i], pos[i + 1], pos[i + 2]) ? 1 : 0;
     }
     masks.set(key, mask);
   }

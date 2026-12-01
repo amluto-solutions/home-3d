@@ -1,7 +1,7 @@
 # Card options and templates
 
 The dashboard card (`custom:home-3d-card`) takes its options from the card form or from YAML. This page lists the
-options that came with Home 3D 1.8.0. The older options are in the [README](../README.md#dashboard-card).
+options that came with Home 3D 1.8.0. The older options are in the [guide](guide.md#dashboard-card).
 
 ## Options
 

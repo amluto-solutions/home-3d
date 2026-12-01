@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Nessun riconoscimento vocale configurato in Assist (Impostazioni → Assistenti vocali).",
  "voice_denied": "Microfono non consentito – solo tramite https e con il permesso nel browser o in Fully Kiosk.",
  "voice_error": "Comando vocale: {msg}",
+ "error_webgl": "Il browser al momento non fornisce la grafica 3D (WebGL) – la planimetria è a posto. Chiudi completamente il browser o l'app e riavvia; se non basta, attiva l'accelerazione hardware nelle impostazioni del browser oppure riavvia il computer.",
  "card_voice": "Comando vocale (pulsante microfono)",
  "card_voice_hint": "«Mostra il soggiorno» mostra la stanza, le altre frasi vanno ad Assist. Richiede https e un microfono consentito",
  "director_mic_test": "🎙️ Prova il microfono",

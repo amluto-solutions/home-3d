@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Nicio recunoaștere vocală configurată în Assist (Setări → Asistenți vocali).",
  "voice_denied": "Microfon nepermis – doar prin https și cu permisiune în browser sau în Fully Kiosk.",
  "voice_error": "Control vocal: {msg}",
+ "error_webgl": "Browserul nu furnizează în prezent grafică 3D (WebGL) – planul dvs. este în regulă. Închideți complet browserul sau aplicația și porniți-le din nou; dacă nu ajută, activați accelerarea hardware din setările browserului sau reporniți calculatorul.",
  "card_voice": "Control vocal (buton microfon)",
  "card_voice_hint": "„Arată sufrageria” arată camera, alte propoziții merg la Assist. Necesită https și un microfon permis",
  "director_mic_test": "🎙️ Testează microfonul",

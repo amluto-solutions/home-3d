@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Assistissa ei ole puheentunnistusta (Asetukset → Puheavustajat).",
  "voice_denied": "Mikrofonia ei sallittu – vain https:n kautta ja luvalla selaimessa tai Fully Kioskissa.",
  "voice_error": "Puheohjaus: {msg}",
+ "error_webgl": "Selain ei tällä hetkellä tarjoa 3D-grafiikkaa (WebGL) – pohjapiirustuksesi on kunnossa. Sulje selain tai sovellus kokonaan ja käynnistä se uudelleen; jos tämä ei auta, ota laitteistokiihdytys käyttöön selaimen asetuksissa tai käynnistä tietokone uudelleen.",
  "card_voice": "Puheohjaus (mikrofonipainike)",
  "card_voice_hint": "”Näytä olohuone” näyttää huoneen, muut lauseet menevät Assistille. Vaatii https:n ja sallitun mikrofonin",
  "director_mic_test": "🎙️ Testaa mikrofoni",

@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Nenhum reconhecimento de voz configurado no Assist (Definições → Assistentes de voz).",
  "voice_denied": "Microfone não autorizado – só por https e com autorização no navegador ou no Fully Kiosk.",
  "voice_error": "Controlo por voz: {msg}",
+ "error_webgl": "O navegador não está a fornecer gráficos 3D (WebGL) neste momento – a sua planta está bem. Feche por completo o navegador ou a aplicação e volte a iniciá-lo; se isso não resolver, ative a aceleração por hardware nas definições do navegador ou reinicie o computador.",
  "card_voice": "Controlo por voz (botão de microfone)",
  "card_voice_hint": "«Mostra a sala» mostra a divisão, outras frases vão para o Assist. Precisa de https e de um microfone autorizado",
  "director_mic_test": "🎙️ Testar o microfone",

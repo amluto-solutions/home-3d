@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Brak rozpoznawania mowy w Assist (Ustawienia → Asystenci głosowi).",
  "voice_denied": "Mikrofon niedozwolony – tylko przez https i ze zgodą w przeglądarce lub w Fully Kiosk.",
  "voice_error": "Sterowanie głosem: {msg}",
+ "error_webgl": "Przeglądarka obecnie nie udostępnia grafiki 3D (WebGL) – z planem wszystko w porządku. Całkowicie zamknij przeglądarkę lub aplikację i uruchom ją ponownie; jeśli to nie pomoże, włącz akcelerację sprzętową w ustawieniach przeglądarki lub uruchom ponownie komputer.",
  "card_voice": "Sterowanie głosem (przycisk mikrofonu)",
  "card_voice_hint": "„Pokaż salon” pokazuje pokój, inne zdania trafiają do Assist. Wymaga https i dozwolonego mikrofonu",
  "director_mic_test": "🎙️ Testuj mikrofon",

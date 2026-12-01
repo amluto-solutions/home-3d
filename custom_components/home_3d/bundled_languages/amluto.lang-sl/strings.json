@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "V Assistu ni nastavljenega prepoznavanja govora (Nastavitve → Glasovni pomočniki).",
  "voice_denied": "Mikrofon ni dovoljen – samo prek https in z dovoljenjem v brskalniku ali v Fully Kiosk.",
  "voice_error": "Glasovno upravljanje: {msg}",
+ "error_webgl": "Brskalnik trenutno ne zagotavlja 3D-grafike (WebGL) – vaš tloris je v redu. Brskalnik ali aplikacijo povsem zaprite in znova zaženite; če to ne pomaga, v nastavitvah brskalnika vklopite strojno pospeševanje ali znova zaženite računalnik.",
  "card_voice": "Glasovno upravljanje (gumb za mikrofon)",
  "card_voice_hint": "»Pokaži dnevno sobo« pokaže prostor, drugi stavki gredo v Assist. Potrebuje https in dovoljen mikrofon",
  "director_mic_test": "🎙️ Preizkusi mikrofon",

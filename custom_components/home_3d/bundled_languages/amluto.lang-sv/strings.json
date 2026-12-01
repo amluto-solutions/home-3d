@@ -1716,6 +1716,7 @@
  "voice_no_pipeline": "Ingen taligenkänning inställd i Assist (Inställningar → Röstassistenter).",
  "voice_denied": "Mikrofonen är inte tillåten – bara via https och med tillstånd i webbläsaren eller i Fully Kiosk.",
  "voice_error": "Röststyrning: {msg}",
+ "error_webgl": "Webbläsaren tillhandahåller just nu ingen 3D-grafik (WebGL) – det är inget fel på din planritning. Stäng webbläsaren eller appen helt och starta om den; hjälper inte det, aktivera hårdvaruacceleration i webbläsarens inställningar eller starta om datorn.",
  "card_voice": "Röststyrning (mikrofonknapp)",
  "card_voice_hint": "”Visa vardagsrummet” visar rummet, andra meningar går till Assist. Kräver https och en tillåten mikrofon",
  "director_mic_test": "🎙️ Testa mikrofonen",
