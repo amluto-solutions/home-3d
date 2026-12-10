@@ -3942,5 +3942,9 @@
  "rules_object_note": "Viser eller gøymer heile elementet, ikkje berre markøren eller kortet.",
  "rules_s_always": "Blir alltid vist",
  "rules_c_available": "medan {name} er tilgjengeleg",
- "rules_p_dates": "Datoar og klokkeslett"
+ "rules_p_dates": "Datoar og klokkeslett",
+ "director_no_camera": "Berre kamera som er plasserte i plantegninga, er lista her. Vel rommet kameraet heng i i editoren, og set det i planen med «Plasser».",
+ "neon_entity": "Vis verdien av (valfritt)",
+ "neon_entity_hint": "Med ein verdi står han etter teksten – eller der teksten har {}, til dømes «Diesel {}».",
+ "ie_shape_poly": "Polygon (trekt omriss)"
 }

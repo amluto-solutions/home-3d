@@ -18,8 +18,14 @@ from custom_components.home_3d.const import DOMAIN
 from custom_components.home_3d.locate import answers
 from custom_components.home_3d.locate.answers import _away
 from custom_components.home_3d.locate.engine import Fingerprints
-from custom_components.home_3d.locate.plan import plan_doors, plan_rooms
-from custom_components.home_3d.locate.service import DATA_LOCATE, SIGNAL_LOCATE, LocateService
+from custom_components.home_3d.locate.plan import plan_door_links, plan_doors, plan_rooms
+from custom_components.home_3d.locate.service import (
+    DATA_LOCATE,
+    DOOR_CLOSED_FOR,
+    SIGNAL_LOCATE,
+    LocateService,
+    contact_position,
+)
 
 ROOMS = [
     {"id": "kitchen", "name": "Kitchen", "floor": "Ground", "area_id": "kitchen"},
@@ -1091,3 +1097,166 @@ def test_scan_reader_reads_a_local_adapter(monkeypatch) -> None:
     assert reader.read(None) == []
     last["AA"] = SimpleNamespace(source="hci0", time=now, advertisement=SimpleNamespace(rssi=-55))
     assert [(r.source, r.rssi) for r in reader.read(None)] == [("hci0", -55)]
+
+
+# ---------------------------------------------------------------------------- closed doors and cameras (#590)
+
+
+def test_every_door_comes_with_its_contacts() -> None:
+    double = {**_door("d3", "living", 3), "leaves": 2, "contact": "binary_sensor.living_left"}
+    double |= {"contact2": "binary_sensor.living_right", "contact_invert": True}
+    plan = _plan(
+        [KITCHEN, HALL, LIVING],
+        [
+            {**_door("d1", "kitchen", 1), "contact": "binary_sensor.kitchen_door", "contact2": "binary_sensor.unused"},
+            {**_door("d1b", "kitchen", 1), "offset": 3.2, "contact": "none"},
+            double,
+            {**_door("w1", "hall", 1, kind="window", sill=0.9), "contact": "binary_sensor.high_window"},
+        ],
+    )
+    # one entry per door, so a second door between the same rooms keeps the way open; a high window is no way
+    assert plan_door_links(plan) == [
+        {"rooms": ["kitchen", "hall"], "contacts": ["binary_sensor.kitchen_door"], "invert": False},
+        {"rooms": ["kitchen", "hall"], "contacts": [], "invert": False},
+        {
+            "rooms": ["living", "hall"],
+            "contacts": ["binary_sensor.living_left", "binary_sensor.living_right"],
+            "invert": True,
+        },
+    ]
+    assert plan_doors(plan) == [("kitchen", "hall"), ("living", "hall")]
+
+
+def test_a_contact_reads_like_the_plan_reads_it() -> None:
+    assert contact_position("off", {}) == "closed"
+    assert contact_position("on", {}) == "open"
+    assert contact_position("Tilted", {}) == "tilted"
+    assert contact_position("on", {"window_state": "closed"}) == "closed"
+    assert contact_position("unavailable", {"window_state": "closed"}) is None
+    assert contact_position("weird", {}) is None
+
+
+async def test_the_door_contacts_follow_the_active_plan(hass: HomeAssistant, hass_ws_client) -> None:
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    service: LocateService = hass.data[DATA_LOCATE]
+    door = {**_door("d1", "kitchen", 1), "contact": "binary_sensor.kitchen_door"}
+    await _save(client, _plan([KITCHEN, HALL], [door]))
+    assert service.door_links == [
+        {"rooms": ["kitchen", "hall"], "contacts": ["binary_sensor.kitchen_door"], "invert": False}
+    ]
+    # a contact chosen in the editor changes no room or door, and still arrives
+    await _save(client, _plan([KITCHEN, HALL], [{**door, "contact": "binary_sensor.other", "contact_invert": True}]))
+    assert service.door_links[0]["contacts"] == ["binary_sensor.other"]
+    assert service.door_links[0]["invert"] is True
+    assert service.config()["door_links"] == service.door_links
+
+
+async def test_closed_ways_need_every_door_between_two_rooms_closed(hass: HomeAssistant) -> None:
+    await _setup(hass)
+    service: LocateService = hass.data[DATA_LOCATE]
+    links = [
+        {"rooms": ["kitchen", "hall"], "contacts": ["binary_sensor.door_a"], "invert": False},
+        {"rooms": ["hall", "kitchen"], "contacts": ["binary_sensor.door_b"], "invert": True},
+        {"rooms": ["hall", "living"], "contacts": ["sensor.handle"], "invert": False},
+    ]
+    await service.async_configure({"devices": [WATCH], "rooms": ROOMS})
+    service.door_links = links
+    now = time.time()
+    long_ago = now - DOOR_CLOSED_FOR - 5
+    hass.states.async_set("binary_sensor.door_a", "off", {"device_class": "door"}, timestamp=long_ago)
+    hass.states.async_set("binary_sensor.door_b", "on", {"device_class": "door"}, timestamp=long_ago)  # inverted
+    hass.states.async_set("sensor.handle", "closed", timestamp=long_ago)
+    assert service.closed_ways(now) == {frozenset(("kitchen", "hall")), frozenset(("hall", "living"))}
+    # one of two doors open: the way is open
+    hass.states.async_set("binary_sensor.door_b", "off", {"device_class": "door"}, timestamp=long_ago)
+    assert service.closed_ways(now) == {frozenset(("hall", "living"))}
+    # a handle turned to tilted, a contact unavailable: no closed way
+    hass.states.async_set("binary_sensor.door_b", "on", {"device_class": "door"}, timestamp=long_ago)
+    hass.states.async_set("sensor.handle", "tilted", timestamp=long_ago)
+    hass.states.async_set("binary_sensor.door_a", "unavailable", timestamp=long_ago)
+    assert service.closed_ways(now) == set()
+    hass.states.async_set("binary_sensor.door_a", "off", {"device_class": "door"}, timestamp=long_ago)
+    assert service.closed_ways(now) == {frozenset(("kitchen", "hall"))}
+    # ... but not in the first seconds after it was shut
+    assert service.closed_ways(long_ago + 2) == set()
+    # a door without a contact between the same rooms keeps the way open
+    service.door_links = [*links, {"rooms": ["kitchen", "hall"], "contacts": [], "invert": False}]
+    assert service.closed_ways(now) == set()
+
+
+async def test_terrace_cameras_do_not_pull_the_living_room_outside(hass: HomeAssistant) -> None:
+    """A terrace without a scanner, two cameras whose motion and occupancy fire all day, the terrace door shut; the
+    person sits in the living room next to it and must never be shown outside."""
+    from homeassistant.const import EVENT_STATE_CHANGED
+    from homeassistant.helpers import device_registry as dr
+
+    await _setup(hass)
+    service: LocateService = hass.data[DATA_LOCATE]
+    areas = ar.async_get(hass)
+    terrace_area = areas.async_create("Terrace")
+    kitchen_area = areas.async_create("Kitchen")
+    rooms = [
+        {"id": "living", "name": "Living", "floor": "Ground", "area_id": None},
+        {"id": "kitchen", "name": "Kitchen", "floor": "Ground", "area_id": kitchen_area.id},
+        {"id": "terrace", "name": "Terrace", "floor": "Ground", "area_id": terrace_area.id},
+    ]
+    await service.async_configure(
+        {
+            "devices": [WATCH],
+            "rooms": rooms,
+            "doors": [["living", "terrace"], ["living", "kitchen"]],
+            "scanner_rooms": {"S_LIVING": "living", "S_KITCHEN": "kitchen"},
+        }
+    )
+    service.door_links = [
+        {"rooms": ["living", "terrace"], "contacts": ["binary_sensor.terrace_door"], "invert": False},
+        {"rooms": ["living", "kitchen"], "contacts": [], "invert": False},
+    ]
+    # a camera device on the terrace with its motion and occupancy sensors
+    cams = MockConfigEntry(domain="sample_cameras", data={})
+    cams.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    camera = devices.async_get_or_create(config_entry_id=cams.entry_id, identifiers={("sample_cameras", "terrace")})
+    devices.async_update_device(camera.id, area_id=terrace_area.id)
+    entities = er.async_get(hass)
+    entities.async_get_or_create("camera", "sample_cameras", "terrace", device_id=camera.id)
+    motion = entities.async_get_or_create("binary_sensor", "sample_cameras", "terrace_motion", device_id=camera.id)
+    occupancy = entities.async_get_or_create("binary_sensor", "sample_cameras", "terrace_person", device_id=camera.id)
+    pir = entities.async_get_or_create("binary_sensor", "test", "kitchen_pir")
+    entities.async_update_entity(pir.entity_id, area_id=kitchen_area.id)
+    assert service._camera_motion(motion.entity_id)
+    assert not service._camera_motion(pir.entity_id)
+    hass.bus.async_listen(EVENT_STATE_CHANGED, service._presence_changed)
+
+    # the person sits in the living room
+    tracker = service._trackers["irk_watch"]
+    start = time.time() - 30
+    for i in range(30):
+        tracker.add(start + i, "S_LIVING", -58.0)
+        tracker.add(start + i, "S_KITCHEN", -82.0)
+        service._estimate(start + i)
+    assert tracker.shown == "living"
+    # the terrace door has been shut for minutes
+    hass.states.async_set("binary_sensor.terrace_door", "off", {"device_class": "door"}, timestamp=time.time() - 300)
+
+    async def fire(entity_id: str, device_class: str) -> None:
+        hass.states.async_set(entity_id, "on", {"device_class": device_class})
+        await hass.async_block_till_done()
+        hass.states.async_set(entity_id, "off", {"device_class": device_class})
+        await hass.async_block_till_done()
+
+    for _ in range(5):
+        await fire(motion.entity_id, "motion")  # camera motion: ignored
+        await fire(occupancy.entity_id, "occupancy")  # counts, but the door is shut
+        assert tracker.shown == "living"
+    # the door open: camera motion still moves nobody; a person seen by the camera moves them out, as before
+    hass.states.async_set("binary_sensor.terrace_door", "on", {"device_class": "door"})
+    await fire(motion.entity_id, "motion")
+    assert tracker.shown == "living"
+    await fire(occupancy.entity_id, "occupancy")
+    assert tracker.shown == "terrace"
+    # back inside: a real motion sensor in the kitchen moves them at once, as before
+    tracker.confirm("living", time.time())
+    await fire(pir.entity_id, "motion")
+    assert tracker.shown == "kitchen"

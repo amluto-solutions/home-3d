@@ -213,6 +213,7 @@ export class SettingsPart {
     return html`<div class="fp3d-wide">
       <h4 class="fp3d-lib-head">${this.t("director_triggers")}</h4>
       <p class="fp3d-sub">${this.t("director_triggers_hint")}</p>
+      ${placed.some((id) => id.startsWith("camera.")) ? nothing : html`<p class="fp3d-sub fp3d-wide">${this.t("director_no_camera")}</p>`}
       ${list.map(
         (t, i) => html`<div class="fp3d-form">
           ${this.entitySelect(this.t("director_trigger_entity"), t.entity || null, undefined, this.entityOptions((id) => /^(event|binary_sensor|cover|lock|switch|input_boolean)\./.test(id)), (v) =>

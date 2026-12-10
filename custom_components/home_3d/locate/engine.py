@@ -9,6 +9,8 @@ How a room is chosen, every STEP seconds per tracked device:
 4. Hysteresis: the shown room only changes when another room leads with SWITCH_PROB for SWITCH_HOLD steps.
 5. Presence sensors: a motion/presence sensor of a room turning on moves the device there at once, when Bluetooth
    finds that room plausible (a neighbour of the shown room, or some belief) - Bluetooth says who, the sensor when.
+6. Closed doors: two rooms whose every connection has a contact that has been closed for a while (the service tells
+   the tracker) are not joined - no move by a sensor, next to none through the filter.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ AWAY_AFTER = 120.0  # seconds without any reading: a person is no longer placed
 THING_AWAY_AFTER = 6 * 3600.0  # a thing (keys, a phone lying somewhere) keeps its last room much longer
 UNLEARNED_DISTANCE = 9.5  # dB: farther than this from every learned sample, the device is in a room not learned yet
 CONFIRM_PLAUSIBLE = 0.1  # belief a room needs for a presence sensor to move the device there
+CLOSED_DOOR_SHARE = 0.001  # of the usual neighbour move, through a door that stays closed
 KEEP = 30.0  # seconds of readings kept per scanner (the longest window any estimate reads is QUIET_WINDOW)
 # a window is measured against the samples of the CANDIDATE_ROOMS rooms whose middle is nearest only (#370): the k
 # nearest samples lie there, and a house of 12 rooms costs a third
@@ -203,6 +206,8 @@ class RoomTracker:
         self.last_seen: float | None = None
         self._candidate: str | None = None
         self._streak = 0
+        # set by the service: room pairs whose every door has a contact that stays closed
+        self.closed: set[frozenset[str]] = set()
 
     def add(self, t: float, scanner: str, rssi: float) -> None:
         times, values = self._series.setdefault(scanner, ([], []))
@@ -247,7 +252,8 @@ class RoomTracker:
         if not near:
             return moving / max(len(self.rooms) - 1, 1)
         if dst in near:
-            return moving * NEIGHBOUR_SHARE / len(near)
+            share = moving * NEIGHBOUR_SHARE / len(near)
+            return share * CLOSED_DOOR_SHARE if self.closed and frozenset((src, dst)) in self.closed else share
         return moving * (1.0 - NEIGHBOUR_SHARE) / max(len(self.rooms) - 1 - len(near), 1)
 
     def confirm(self, room: str, now: float) -> bool:
@@ -256,6 +262,8 @@ class RoomTracker:
             return False
         if self.last_seen is None or now - self.last_seen > self.away_after:
             return False
+        if self.closed and frozenset((self.shown, room)) in self.closed:
+            return False  # the door between them stays closed: nobody came through
         if self.belief[room] < CONFIRM_PLAUSIBLE and room not in self.neighbours.get(self.shown, set()):
             return False
         rest = (1.0 - 0.9) / max(len(self.belief) - 1, 1)

@@ -27,7 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 
 # The lists and limits of an item. The item editor's brief for an LLM (frontend/src/item-format.ts, #14) states the
 # same ones, and a frontend test reads them from here, so keep these names and keep each a plain literal.
-PART_SHAPES = ["box", "cyl", "loft", "sphere", "lathe", "rbox", "shell"]
+PART_SHAPES = ["box", "cyl", "loft", "sphere", "lathe", "rbox", "shell", "poly"]
 COLOUR_ROLES = [
     "body",
     "fabric",
@@ -165,6 +165,16 @@ _PLAN = vol.All(
 )
 
 
+# A poly (4.0.7): a polygon of 3 to 24 points [a, c] in fractions of the part's box (-0.5..0.5), pushed along `axis`
+# ("y": a plate over x and z; "z": a side view over x and y, pushed over the depth; "x": over z and y, pushed over the
+# width). 24 points keeps it low-poly on wall tablets.
+MAX_POLY_POINTS = 24
+_POLY = vol.All(
+    [vol.All([_FRACTION], vol.Length(min=2, max=2))],
+    vol.Length(min=3, max=MAX_POLY_POINTS),
+)
+
+
 def _rising(points: list[list[float]], path: str) -> None:
     """Stations along a shell run from its back to its front: z never goes down."""
     for before, after in itertools.pairwise(points):
@@ -174,7 +184,9 @@ def _rising(points: list[list[float]], path: str) -> None:
 
 def _shape_fields(part: dict[str, Any]) -> dict[str, Any]:
     """A lathe has a profile and only a lathe; only a rounded box or a shell has a rounding; a shell has a side view
-    and only a shell has one, a plan or a taper."""
+    and only a shell has one, a plan or a taper; a poly has an outline and only a poly has one."""
+    if (part["shape"] == "poly") != ("pts" in part):
+        raise vol.Invalid("a poly part needs an outline (pts), and only a poly part has one", path=["pts"])
     if (part["shape"] == "lathe") != ("profile" in part):
         raise vol.Invalid("a lathe part needs a profile, and only a lathe part has one", path=["profile"])
     if "round" in part and part["shape"] not in ("rbox", "shell"):
@@ -220,8 +232,11 @@ _PART_FIELDS = vol.Schema(
         vol.Optional("tz"): _FRACTION,
         vol.Optional("tw"): _SPAN,
         vol.Optional("td"): _SPAN,
-        # cylinder axis: upright (default) or lying along x or z (wheels, rollers)
+        # cylinder axis: upright (default) or lying along x or z (wheels, rollers); a poly is pushed along it
         vol.Optional("axis"): vol.In(["x", "y", "z"]),
+        # poly (1.10.0): its outline in the part's own box, 3 to 24 points in fractions of it (a winder's wedge, a
+        # stringer's side view); an older Home 3D refuses it
+        vol.Optional("pts"): _POLY,
         # turn of the part around its own centre (degrees around the vertical axis): spiral steps, diagonals
         vol.Optional("rot"): _range(ROT_RANGE),
         # free sizes (1.23): the measures that stay when the item is resized ("w", "d", "h" or several): legs,

@@ -3,7 +3,7 @@
  * thermostat, a camera its camera … (the editor's Device dropdown, #81).
  */
 import { isStatusSensor } from "./devices.ts";
-import { isLamp } from "./model.ts";
+import { isLamp, type Floor } from "./model.ts";
 import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
 import { isPrinter } from "./printer.ts";
 import { isMediaFurniture } from "./devices.ts";
@@ -48,6 +48,32 @@ function ownsItsLink(type: string): boolean {
 /** A TV-like item: a media item with a real screen (a pack item with only a status light links like any device). */
 export function isTvLike(type: string): boolean {
   return isMediaFurniture(type) && (!isPackType(type) || packDisplay(type)) && !ownsItsLink(type);
+}
+
+/**
+ * A camera or doorbell model from the library that is not already a placed camera's look: it takes a Home Assistant
+ * camera in its Device field and then becomes that camera's look (#584, ported from NeonPlan 3D 4.0.8).
+ */
+export function isCameraLinkable(f: { type: string; look_of?: string | null }): boolean {
+  return !f.look_of && isCameraItem(f.type);
+}
+
+/**
+ * A camera model gets a Home Assistant camera: the camera's pin goes where the model stands (taken from any other
+ * floor), and the model becomes its look, replacing a look the camera had, as if the camera had been placed first and
+ * then given this model. Changes `floors` in place.
+ */
+export function linkCameraModel(floors: Floor[], floor: Floor, itemId: string, cameraId: string): void {
+  for (const fl of floors) {
+    if (fl !== floor) fl.placements = fl.placements.filter((p) => p.entity_id !== cameraId);
+    fl.furniture = fl.furniture.filter((m) => m.id === itemId || m.look_of !== cameraId);
+  }
+  const item = floor.furniture.find((m) => m.id === itemId);
+  if (!item) return;
+  Object.assign(item, { entity: "none", look_of: cameraId });
+  const pl = floor.placements.find((p) => p.entity_id === cameraId);
+  if (pl) Object.assign(pl, { x: item.x, z: item.z, rotation: item.rotation });
+  else floor.placements.push({ entity_id: cameraId, x: item.x, z: item.z, y: null, rotation: item.rotation });
 }
 
 /** The main link field of an item (#132): its label (an i18n key) and the entity domains that fit it best, best first. */

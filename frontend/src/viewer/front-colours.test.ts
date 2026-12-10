@@ -2,6 +2,7 @@
 // ported from NeonPlan 3D 3.5.0, MIT, (c) 2026 Mastershort, to our colour roles).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Color } from "three";
 import type { Furniture } from "../model.ts";
 import { itemColourRoles, type RoleColours } from "../colour-roles.ts";
 import { partName } from "../colour-parts.ts";
@@ -155,7 +156,7 @@ test("a pack lamp's body follows the placed item's colours; its glowing parts ke
   });
 });
 
-/** The shader's test on every colour a triangle can show, interpolated: dark and blue far over red and green. */
+/** The shader's test on every colour a triangle can show, interpolated: dark, blue far over red and green, green not below red. */
 function greyHits(c: number[]): number {
   let hits = 0;
   for (let t = 0; t + 8 < c.length; t += 9) {
@@ -164,7 +165,7 @@ function greyHits(c: number[]): number {
         const [a, b, d] = [i / 8, j / 8, 1 - i / 8 - j / 8];
         const at = (k: number) => c[t + k] * a + c[t + 3 + k] * b + c[t + 6 + k] * d;
         const [r, g, blue] = [at(0), at(1), at(2)];
-        if (Math.max(r, g, blue) < 0.2 && blue > r * 2 && blue > g * 1.5) hits++;
+        if (Math.max(r, g, blue) < 0.2 && blue > r * 2 && blue > g * 1.5 && g >= r) hits++;
       }
     }
   }
@@ -179,7 +180,7 @@ test("blue colours never fall into the styles' navy-to-grey rule on a rounded pa
     for (const shape of ["rbox", "sphere", "box", "cyl", "lathe"] as const) {
       for (const role of ["front", "white", "fabric"] as const) {
         const part = box(role, { shape, round: 0.2, profile: [[1, 0], [0.5, 1]] });
-        for (const hex of ["#5d7590", "#2e3f66", "#17274a", "#2f63b5"]) assert.equal(greyHits(drawn(part, { [role]: hex })), 0, `${shape} ${role} ${hex}`);
+        for (const hex of ["#5d7590", "#2e3f66", "#17274a", "#2f63b5", "#1f3a93", "#00008c", "#223a8c", "#220038"]) assert.equal(greyHits(drawn(part, { [role]: hex })), 0, `${shape} ${role} ${hex}`);
       }
     }
   } finally {
@@ -190,15 +191,40 @@ test("blue colours never fall into the styles' navy-to-grey rule on a rounded pa
 });
 
 test("other colours are drawn exactly as before: the guard touches dark blue vertices only", () => {
-  const c = [0.1, 0.2, 0.6, 0.02, 0.03, 0.14, 0.5, 0.4, 0.3, 0.9, 0.9, 0.95, 0.1, 0.1, 0.1];
+  // a bright blue, a greyish dark blue, warm, white and grey
+  const c = [0.1, 0.2, 0.6, 0.05, 0.09, 0.14, 0.5, 0.4, 0.3, 0.9, 0.9, 0.95, 0.1, 0.1, 0.1];
   const before = [...c];
   keepBlue(c, 0);
-  assert.ok(c[4] > before[4], "the dark blue gets green");
+  assert.ok(c[4] > before[4], "the greyish dark blue gets a little green (the smaller nudge)");
   assert.ok(c[5] / c[4] < 1.5, "and the rule no longer takes it");
   for (const k of [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) assert.equal(c[k], before[k], `channel ${k} stays`);
-  // a bright blue stays; only from the offset on
+  // only from the offset on
   const d = [0.02, 0.03, 0.14, 0.02, 0.03, 0.14];
   keepBlue(d, 3);
   assert.deepEqual(d.slice(0, 3), [0.02, 0.03, 0.14]);
-  assert.ok(d[4] > 0.03);
+  assert.notDeepEqual(d.slice(3), [0.02, 0.03, 0.14]);
+});
+
+test("a deep blue stays blue instead of turning teal, a violet stays exactly violet (#588)", () => {
+  const ruled = (r: number, g: number, b: number) => Math.max(r, g, b) < 0.2 && b > r * 2 && b > g * 1.5 && g >= r;
+  const srgb = (v: number) => Math.round(Math.pow(v, 1 / 2.2) * 255);
+  for (const hex of [0x1f3a93, 0x00008c, 0x223a8c]) {
+    for (let k = 0.3; k <= 1.3; k += 0.05) {
+      const lin = new Color(hex).multiplyScalar(k);
+      const c = [lin.r, lin.g, lin.b];
+      keepBlue(c, 0);
+      assert.equal(ruled(c[0], c[1], c[2]), false, `${hex.toString(16)} at ${k.toFixed(2)} leaves the rule`);
+      // red a little above green: green and blue stay, red moves a few steps
+      assert.equal(c[1], lin.g, `green of ${hex.toString(16)} stays`);
+      assert.equal(c[2], lin.b);
+      assert.ok(srgb(c[0]) - srgb(lin.r) <= 40, `red of ${hex.toString(16)} stays near`);
+    }
+  }
+  for (let k = 0.3; k <= 1.3; k += 0.05) {
+    const lin = new Color(0x220038).multiplyScalar(k);
+    const c = [lin.r, lin.g, lin.b];
+    keepBlue(c, 0);
+    assert.deepEqual(c, [lin.r, lin.g, lin.b], "a violet is left as it is");
+    assert.equal(ruled(c[0], c[1], c[2]), false, "and the rule does not take it");
+  }
 });

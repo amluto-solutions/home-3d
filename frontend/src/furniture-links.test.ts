@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mainLinkAccepts, isThermostatItem, isCameraItem, isTvLike, linkField } from "./furniture-links.ts";
+import { mainLinkAccepts, isThermostatItem, isCameraItem, isCameraLinkable, isTvLike, linkCameraModel, linkFilter, linkField } from "./furniture-links.ts";
+import { newFloor, type Furniture } from "./model.ts";
 import { isElectric, setPacks, type FurniturePack } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 
@@ -144,4 +145,34 @@ test("a household smoke alarm and water meter get a sensor link, a car a car lin
   // a plain item keeps the generic Device field
   assert.equal(linkField("fridge").label, "furn_entity");
   setPacks([]);
+});
+
+test("a camera model is offered camera entities in its Device field, not filtered out (#584, 4.0.6 bracket bug)", () => {
+  setPacks([PACK]);
+  const h = { states: { "camera.door": { entity_id: "camera.door", state: "idle", attributes: {} }, "switch.plug": { entity_id: "switch.plug", state: "off", attributes: {} }, "light.hall": { entity_id: "light.hall", state: "on", attributes: {} } }, entities: {} } as unknown as HomeAssistant;
+  const offered = (type: string) => Object.keys(h.states).filter(linkFilter(h, type));
+  assert.ok(offered(CAM).includes("camera.door"));
+  assert.ok(offered(CAM).includes("switch.plug"));
+  assert.ok(!offered(CAM).includes("light.hall"));
+  assert.ok(!offered("lamp_ceiling").includes("camera.door"));
+  assert.equal(isCameraLinkable({ type: CAM }), true);
+  assert.equal(isCameraLinkable({ type: CAM, look_of: "camera.door" }), false);
+  assert.equal(isCameraLinkable({ type: SHELF }), false);
+  setPacks([]);
+});
+
+test("a camera set on a camera model is placed where the model stands and the model becomes its look (#584)", () => {
+  const floor = newFloor("eg", "EG", 0);
+  const other = newFloor("og", "OG", 3);
+  const model = (id: string, extra: Partial<Furniture> = {}) => ({ id, type: CAM, x: 2, z: 3, rotation: 90, w: 0.1, d: 0.25, h: 0.12, variant: null, entity: null, ...extra }) as Furniture;
+  other.placements.push({ entity_id: "camera.door", x: 9, z: 9, y: null });
+  other.furniture.push(model("oldlook", { entity: "none", look_of: "camera.door" }));
+  floor.furniture.push(model("cam1"));
+  linkCameraModel([floor, other], floor, "cam1", "camera.door");
+  assert.deepEqual(floor.placements, [{ entity_id: "camera.door", x: 2, z: 3, y: null, rotation: 90 }]);
+  assert.equal(other.placements.length, 0);
+  assert.equal(other.furniture.length, 0);
+  assert.equal(floor.furniture.length, 1);
+  assert.equal(floor.furniture[0].look_of, "camera.door");
+  assert.equal(floor.furniture[0].entity, "none");
 });

@@ -3942,5 +3942,9 @@
  "rules_object_note": "显示或隐藏整个物品，而不仅是图标或卡片。",
  "rules_s_always": "始终显示",
  "rules_c_available": "当{name}可用时",
- "rules_p_dates": "日期与时间"
+ "rules_p_dates": "日期与时间",
+ "director_no_camera": "这里只列出已放置在平面图中的摄像头。在编辑器中选择摄像头所在的房间，然后用“放置”把它放到平面图中。",
+ "neon_entity": "显示以下实体的值（可选）",
+ "neon_entity_hint": "设置后，值显示在文字后面，或者显示在文字中 {} 的位置，例如“柴油 {}”。",
+ "ie_shape_poly": "多边形（拉伸轮廓）"
 }

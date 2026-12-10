@@ -3942,5 +3942,9 @@
  "rules_object_note": "Arată sau ascunde toată piesa, nu doar pictograma sau cardul.",
  "rules_s_always": "Se afișează întotdeauna",
  "rules_c_available": "cât timp entitatea {name} este disponibilă",
- "rules_p_dates": "Date și ore"
+ "rules_p_dates": "Date și ore",
+ "director_no_camera": "Aici apar doar camerele plasate în plan. În editor, selectați camera în care se află camera video și puneți-o în plan cu „Plasează”.",
+ "neon_entity": "Afișează valoarea pentru (opțional)",
+ "neon_entity_hint": "Cu o valoare, aceasta apare după text – sau acolo unde textul conține {}, de exemplu „Motorină {}”.",
+ "ie_shape_poly": "Poligon (contur extrudat)"
 }

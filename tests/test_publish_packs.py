@@ -326,3 +326,9 @@ def test_an_index_that_fails_its_rules_stops_the_publish_with_its_reason(tmp_pat
 
     with pytest.raises(publish_packs.PublishError, match=r"index\.json was not built"):
         publish_packs.publish(target, source)
+
+
+def test_a_pack_with_a_poly_part_is_held_back() -> None:
+    """A poly part (#585) came in 1.10.0: older versions refuse its shape and its outline."""
+    wedge = {**CHAIR["parts"][0], "shape": "poly", "pts": [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]]}
+    assert publish_packs.held_back({"items": [{**CHAIR, "parts": [wedge]}]}) == ["pts"]

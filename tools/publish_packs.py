@@ -44,6 +44,9 @@ HELD_PART_FIELDS = ("bind", "spin")
 # reading them, so a pack that uses either is held back until 1.7.0 is out.
 HELD_PART_FIELDS += ("finish",)
 HELD_ROLE = "front"
+# Home 3D 1.10.0 (#585): a poly part (shape "poly" with its outline `pts`) is refused by 1.9.x, so a pack that uses one
+# is held back until 1.10.0 is out.
+HELD_PART_FIELDS += ("pts",)
 
 IKEA_PACK = "amluto.ikea-uk"
 IKEA_NOTICE = (

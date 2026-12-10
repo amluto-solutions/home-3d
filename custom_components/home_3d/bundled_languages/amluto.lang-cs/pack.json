@@ -7,7 +7,7 @@
   "name": "Čeština",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 10,
+  "release": 11,
   "description": "Čeština texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 10: texts for Home 3D 1.9.1 (a message when the browser gives no 3D graphics)."
+  "release_note": "Release 11: texts for Home 3D 1.10.0 (neon sign values, a hint for the live director, polygon parts)."
 }

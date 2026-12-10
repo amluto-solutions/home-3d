@@ -3942,5 +3942,9 @@
  "rules_object_note": "Affiche ou masque tout l'élément, pas seulement son icône ou sa carte.",
  "rules_s_always": "Toujours affiché",
  "rules_c_available": "tant que {name} est disponible",
- "rules_p_dates": "Dates et heures"
+ "rules_p_dates": "Dates et heures",
+ "director_no_camera": "Seules les caméras placées sur le plan sont listées ici. Dans l’éditeur, sélectionnez la pièce où se trouve la caméra et placez-la sur le plan avec « Placer ».",
+ "neon_entity": "Afficher la valeur de (facultatif)",
+ "neon_entity_hint": "Avec une valeur, elle s’affiche après le texte – ou là où le texte contient {}, par exemple « Diesel {} ».",
+ "ie_shape_poly": "Polygone (contour extrudé)"
 }

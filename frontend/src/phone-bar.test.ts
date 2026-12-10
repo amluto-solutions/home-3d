@@ -127,3 +127,11 @@ test("room tiles: the room panel's lights, open contacts, a player, blinds and t
   assert.equal(t.active, true);
   assert.deepEqual(roomTiles(hass, b, "upper").map((x) => [x.roomId, x.active, x.temp]), [["bed", false, null]]);
 });
+
+test("a blind linked to its window by hand, in no area of the room, is on the blinds page (#584)", () => {
+  const hass = { language: "en", states: { "cover.iria": { entity_id: "cover.iria", state: "open", attributes: { device_class: "shutter" } } }, entities: {}, devices: {}, areas: {} } as unknown as HomeAssistant;
+  const room: Room = { id: "lounge", name: "Lounge", area_id: null, points: [[0, 0], [4, 0], [4, 4], [0, 4]], floor_material: "wood" };
+  const floor = { ...newFloor("ground", "Ground", 0), rooms: [room], openings: [{ id: "w1", type: "window", room_id: "lounge", edge: 0, offset: 1, width: 1, height: 1.2, sill: 0.9, cover: "cover.iria" } as never] };
+  const tiles = roomTiles(hass, { ...emptyBuilding(), floors: [floor] }, null);
+  assert.deepEqual(tiles[0].covers, ["cover.iria"]);
+});

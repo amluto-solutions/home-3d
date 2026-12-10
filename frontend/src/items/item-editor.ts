@@ -17,10 +17,12 @@ import {
   MAX_PARTS,
   newItem,
   PART_SHAPES,
+  polyText,
   profileText,
   readStations,
   stationsText,
   readItemFiles,
+  readPoly,
   readProfile,
   removePart,
   setDetails,
@@ -659,6 +661,28 @@ export class ItemEditor extends LitElement {
                 else input.value = profileText(p.profile);
               }}
           /></label>`
+        : nothing}
+      ${p.shape === "poly"
+        ? html`<label class="fp3d-field"
+              >axis<select
+                @change=${(e: Event) => {
+                  const v = (e.target as HTMLSelectElement).value;
+                  change({ axis: v === "y" ? undefined : (v as "x" | "z") });
+                }}
+              >
+                ${(["y", "z", "x"] as const).map((a) => html`<option value=${a} ?selected=${(p.axis ?? "y") === a}>${a}</option>`)}
+              </select></label
+            ><label class="fp3d-field"
+              >pts<input
+                type="text"
+                .value=${polyText(p.pts)}
+                @change=${(e: Event) => {
+                  const input = e.target as HTMLInputElement;
+                  const pts = readPoly(input.value);
+                  if (pts) change({ pts });
+                  else input.value = polyText(p.pts);
+                }}
+            /></label>`
         : nothing}
       ${p.shape === "shell"
         ? (["side", "plan"] as const).map(

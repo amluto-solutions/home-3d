@@ -295,7 +295,7 @@ export type ClimateKey = keyof typeof CLIMATE_CLASSES;
 const NOT_A_ROOM_SENSOR = new Set(["climate", "water_heater", "switch", "button", "camera", "media_player", "vacuum", "light", "fan", "lawn_mower"]);
 /** Names of temperatures that are not the room's (flow, nozzle, CPU, outside …). */
 const NOT_ROOM_NAME =
-  /(flow|return|nozzle|hotend|extruder|heatbed|(^|[^a-z])bed($|[^a-z])|chamber|cpu|gpu|chip|soc|akku|batter|water|boiler|outdoor|outside|exhaust|brine|evaporator|condens|compressor|motor|freezer|fridge)/i;
+  /(set[ _-]?point|soll|target|flow|return|nozzle|hotend|extruder|heatbed|(^|[^a-z])bed($|[^a-z])|chamber|cpu|gpu|chip|soc|akku|batter|water|boiler|outdoor|outside|exhaust|brine|evaporator|condens|compressor|motor|freezer|fridge)/i;
 
 /** Whether a sensor measures the room itself (not a device's inner temperature). */
 export function isRoomClimateSensor(hass: HomeAssistant, entityId: string): boolean {
@@ -458,6 +458,30 @@ export function isWorkingState(state: string | undefined): boolean {
  */
 export function isMeteredPlug(entity: string | null | undefined, power: number | null): boolean {
   return !!entity && /^(switch|input_boolean)\./.test(entity) && power !== null;
+}
+
+/**
+ * Whether an item's own display or status light is lit by its linked entity: behind a metered smart plug by the watts
+ * (`running`), otherwise while the entity is active. A built-in microwave, an AV receiver, a water pump or an integrated
+ * dishwasher lit their display by the plug alone, while everything without a display already went by the watts.
+ * Ported from NeonPlan 3D 4.1.0 (MIT, Mastershort).
+ */
+export function displayOn(st: HassEntity | undefined, metered: boolean, running: boolean): boolean {
+  return metered ? running : isActive(st);
+}
+
+/**
+ * A water heater heats by its own action, a switch that is on, or the power it draws; it is "on" (a faint glow) while
+ * its entity is not off. Behind a metered smart plug only the watts count: the plug on alone is neither.
+ */
+export function waterHeating(st: HassEntity | undefined, watts: number | null, runW: number): { heating: boolean; on: boolean } {
+  if (st && isMeteredPlug(st.entity_id, watts)) {
+    const heating = (watts ?? 0) > runW;
+    return { heating, on: heating };
+  }
+  const switched = !!st && kindOf(st.entity_id) === "switch" && st.state === "on";
+  const heating = st?.attributes.hvac_action === "heating" || switched || (watts ?? 0) > runW;
+  return { heating, on: heating || (!!st && !["off", "unavailable", "unknown"].includes(st.state)) };
 }
 
 /** Whether an entity is a status sensor (enum states such as running / idle / finish) that furniture can follow. */
@@ -1307,6 +1331,19 @@ export function fanSpeed(st: HassEntity | undefined): number {
   if (!st || st.state !== "on") return 0;
   const pct = st.attributes.percentage;
   return typeof pct === "number" && Number.isFinite(pct) ? Math.max(0, Math.min(1, pct / 100)) : 0.6;
+}
+
+/**
+ * Whether a media player lights the screen of the furniture it is linked to (a TV, a smart display): while it plays,
+ * is paused or buffers, and while it is "on" (many TV integrations never report more than that). "idle" is dark (a
+ * Music Assistant player with nothing queued, a cast target waiting), except on a player that says it is a TV (Android
+ * TV, Fire TV report "idle" on their home screen); off, standby, unavailable and unknown are dark (#584, ported from
+ * NeonPlan 3D 4.0.8 / #1417).
+ */
+export function mediaScreenLit(st: HassEntity | undefined): boolean {
+  if (!st) return false;
+  if (st.state === "idle") return st.attributes.device_class === "tv";
+  return ["playing", "paused", "buffering", "on"].includes(st.state);
 }
 
 /** Glow colour of a TV screen for the app that is running (brand colours of common apps). */

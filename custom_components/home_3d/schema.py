@@ -667,6 +667,7 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("sign_text"): vol.Any(None, vol.All(str, vol.Length(max=80))),
         vol.Optional("sign_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("sign_font"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+        vol.Optional("sign_entity"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # live parts of a pack item (#466): the entity of each of its slots (slot id -> entity id); the slots are the
         # pack's, so any slot id the pack format allows is kept (no closed list, no plan format bump)
         vol.Optional("binds"): vol.Any(

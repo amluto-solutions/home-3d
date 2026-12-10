@@ -3,7 +3,7 @@
 // the pack "household.custom", so a placed custom item is the furniture type "pack:household.custom:<item id>".
 // An exported item is an item file, which imports on another install as it is. Pure logic, no DOM.
 
-import { MAX_PARTS, MAX_PROFILE_POINTS, MAX_SHELL_POINTS, PART_SHAPES } from "./item-format.ts";
+import { MAX_PARTS, MAX_POLY_POINTS, MAX_PROFILE_POINTS, MAX_SHELL_POINTS, PART_SHAPES } from "./item-format.ts";
 import { hasRecipe, type FurniturePack, type PackItem, type PackPart } from "./packs.ts";
 
 /** The pack the backend offers the custom items as. */
@@ -47,9 +47,16 @@ export function newItem(name: string, taken: Iterable<string>): PackItem {
 }
 
 /** The shapes a part can have, the most parts an item may have, the most points of a lathe's profile. */
-export { MAX_PARTS, MAX_PROFILE_POINTS, MAX_SHELL_POINTS, PART_SHAPES };
+export { MAX_PARTS, MAX_POLY_POINTS, MAX_PROFILE_POINTS, MAX_SHELL_POINTS, PART_SHAPES };
 // the shapes the packs know are the shapes a part can have
 PART_SHAPES satisfies readonly PackPart["shape"][];
+
+/** A poly to start from (1.10.0): a wedge, half of the part's box. */
+const DEFAULT_POLY: [number, number][] = [
+  [-0.5, -0.5],
+  [0.5, -0.5],
+  [-0.5, 0.5],
+];
 
 /** A lathe to start from: a vase-like profile, bottom up the outside. */
 const DEFAULT_PROFILE: [number, number][] = [
@@ -97,7 +104,9 @@ function tidyPart(p: PackPart): PackPart {
     delete out.taper;
   }
   if (out.shape !== "loft") for (const k of ["tx", "tz", "tw", "td"] as const) delete out[k];
-  if (out.shape !== "cyl") delete out.axis;
+  if (out.shape === "poly") out.pts = out.pts?.length ? out.pts : DEFAULT_POLY.map((pt) => [...pt] as [number, number]);
+  else delete out.pts;
+  if (out.shape !== "cyl" && out.shape !== "poly") delete out.axis;
   return out;
 }
 
@@ -313,4 +322,22 @@ export function readStations<N extends 2 | 3>(text: string, size: N): (N extends
   const out = groups.map((g) => g.map((v) => round3(clamp(v, 0, 1, 0))));
   if (size === 3) for (const g of out) if (g[2] < g[1]) [g[1], g[2]] = [g[2], g[1]];
   return out.sort((a, b) => a[0] - b[0]) as (N extends 3 ? [number, number, number] : [number, number])[];
+}
+
+/** A poly's outline as the editor's field shows it: "a c" pairs separated by commas. */
+export function polyText(pts: [number, number][] | undefined): string {
+  return (pts ?? []).map(([a, c]) => `${a} ${c}`).join(", ");
+}
+
+/** The outline typed into the field (pairs separated by commas or semicolons), each value cut to -0.5..0.5; null when
+ * it is not 3 to 24 pairs of numbers. */
+export function readPoly(text: string): [number, number][] | null {
+  const pairs = text
+    .split(/[,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => s.split(/\s+/).map(Number));
+  if (pairs.length < 3 || pairs.length > MAX_POLY_POINTS) return null;
+  if (pairs.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))) return null;
+  return pairs.map(([a, c]) => [round3(clamp(a, -0.5, 0.5, 0)), round3(clamp(c, -0.5, 0.5, 0))]);
 }

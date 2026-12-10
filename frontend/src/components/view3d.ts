@@ -7,6 +7,7 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { actionIndex, gestureAction, runItemAction, TapSequencer, type ActionOwner, type ItemAction } from "../item-actions.ts";
 import { carState, type CarState, heatSensorOn, roomClimateValue,
   appColor,
+  mediaScreenLit,
   areaEntities,
   entityName,
   furnitureEntities,
@@ -32,6 +33,8 @@ import { carState, type CarState, heatSensorOn, roomClimateValue,
   carEntities,
   isStatusSensor,
   isMeteredPlug,
+  displayOn,
+  waterHeating,
   favoriteCall,
   runButton,
   haNavigate,
@@ -49,7 +52,7 @@ import type { NowInput, NowTarget } from "../now.ts";
 import { roomTiles } from "../room-tiles.ts";
 import { alertEntities, alertKey, alertSources, alertText, alertTint, clearedSnoozes, dismissAlert, findAlerts, HOUSE_ALERTS, isOutage, mayIgnoreAlert, shownAlerts, snoozeKey, type Alert, type AlertSources } from "../alerts.ts";
 import { iconSvg, mdiIcon } from "../icons.ts";
-import { neonSignPicture, signFont, signLight, signLines } from "../neon-sign.ts";
+import { neonSignPicture, signFont, signLight, signLines, signText, signValue } from "../neon-sign.ts";
 import { uiIcon } from "../ui-icons.ts";
 import { applianceIdle, binColors, calendarItems, type DayEvent, fetchDayEvents, householdCalendars, binDue, binNext, binOut, binOutToggleable, binPlace, binTagsShown, doorsOf, fetchPickups, FinishedMemory, fridgeOpenTooLong, groupTags, hassCountry, isFinishedState, mailboxPost, nextFridgeCheck, plantThirsty, remainingMinutes, remainingText, servicesDue, sameHousehold, setHouseholdCountry, wasteCalendars, isPackPlant, type HouseholdItem, type HouseholdTag, type Pickup } from "../household.ts";
 import { BAR_RGB, CHARGE_BAR_COUNT, chargeBars, DARK_BAR_RGB } from "../charge-bars.ts";
@@ -4363,8 +4366,10 @@ export class Fp3dView3d extends LitElement {
           // a light (an aquarium, a lit panel) glows in its own colour, other entities in the neon cyan
           const lit = kindOf(st.entity_id) === "light" ? lightGlow(st) : null;
           // many TV integrations (Samsung, LG) only report "on", never "playing": on is lit, dimmed
-          const tvOn = kindOf(st.entity_id) === "media" && ["playing", "on", "paused", "idle"].includes(st.state);
-          const color = kindOf(st.entity_id) === "media" ? appColor(st) : lit ? lit.color : isActive(st) || tvOn ? ([0.22, 0.88, 1] as [number, number, number]) : null;
+          // an idle player (Music Assistant with nothing queued) is dark unless it is a TV (#584)
+          const media = kindOf(st.entity_id) === "media";
+          // a display behind a metered smart plug lights by the watts, like the rest of the item
+          const color = media ? (mediaScreenLit(st) ? appColor(st) : null) : lit ? lit.color : displayOn(st, metered, running) ? ([0.22, 0.88, 1] as [number, number, number]) : null;
           const picture = kindOf(st.entity_id) === "media" ? ((st.attributes.entity_picture as string | undefined) ?? null) : null;
           // a TV's Ambilight (glowing strips round its back) shines whenever its screen is lit
           if (color) screens.set(f.id, { color, level: st.state === "playing" ? 1 : 0.6, picture, ring: packAmbilight(f.type) || (ringed && st.state === "playing") });
@@ -4482,7 +4487,10 @@ export class Fp3dView3d extends LitElement {
         if (f.type !== "neon_sign") continue;
         const entity = this.furnitureLinks.get(f.id)?.entity ?? null;
         const lit = signLight(f, entity ? hass.states[entity] : undefined, !!entity);
-        const picture = neonSignPicture(signLines(f.sign_text), lit.color, lit.on, lit.level, Math.max(0.05, f.w) / Math.max(0.05, f.h), signFont(f));
+        // with an entity of its own it shows that value (a fuel price, the temperature outside)
+        const shown = f.sign_entity ? hass.states[f.sign_entity] : undefined;
+        const value = f.sign_entity ? signValue(shown?.state, shown?.attributes?.unit_of_measurement as string | undefined, hass.entities?.[f.sign_entity]?.display_precision, hass.language) : null;
+        const picture = neonSignPicture(signLines(f.sign_entity ? signText(f.sign_text, value) : f.sign_text), lit.color, lit.on, lit.level, Math.max(0.05, f.w) / Math.max(0.05, f.h), signFont(f));
         if (picture) screens.set(f.id, { color: [0.015, 0.015, 0.03], level: 1, picture, plain: true });
       }
     }
@@ -4656,12 +4664,11 @@ export class Fp3dView3d extends LitElement {
       };
     }
     // water heater: heating by its action, a switch that is on, or the power it draws
-    const kind = st ? kindOf(st.entity_id) : null;
     const pw = ref(f.power);
     const watts = pw ? readPower(hass.states[pw]) : null;
     const runW = typeof f.run_w === "number" && f.run_w > 0 ? f.run_w : 30;
-    const heating = (st?.attributes.hvac_action === "heating") || (kind === "switch" && st?.state === "on") || (watts ?? 0) > runW;
-    const on = heating || (!!st && !["off", "unavailable", "unknown"].includes(st.state));
+    // behind a metered smart plug the watts decide, not the plug
+    const { heating, on } = waterHeating(st, watts, runW);
     if (on) screens.set(f.id, { color: [1, 0.45, 0.15], level: heating ? 0.9 : 0.3, faces: [{ part: "band", color: [1, 0.45, 0.15], level: heating ? 0.9 : 0.3 }] });
     const tempId = ref(f.water_temp);
     const ts = tempId ? hass.states[tempId] : undefined;
@@ -5870,7 +5877,7 @@ export class Fp3dView3d extends LitElement {
     let start;
     if (room) {
       const c = map.freeNear(centroid(room.points));
-      start = { x: c[0], z: c[1], yaw: map.openYaw(c), pitch: -0.05 };
+      start = { x: c[0], z: c[1], yaw: map.openYaw(c, null, pointInPolygon(c, room.points) ? room.points : null), pitch: -0.05 };
     }
     this.walker = new walk.WalkCamera(v as never, map, surface, {
       start,

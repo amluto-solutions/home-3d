@@ -57,3 +57,19 @@ test("privacy: places and the devices people carry are never fetched, they read 
   const withCar = historyRequest(h, building, { entities: [], openings: [], furniture: [], low: false, cars: ["device_tracker.pixel"] });
   assert.deepEqual(withCar.cars, []);
 });
+
+test("a meter named after its site is no place: a unit or a state class keeps it in the past", () => {
+  const h = {
+    states: {
+      "sensor.my_home_standort_leistung": { entity_id: "sensor.my_home_standort_leistung", state: "760", attributes: { friendly_name: "My Home Standort Leistung", unit_of_measurement: "W", state_class: "measurement" } },
+      "sensor.site_location_energy": { entity_id: "sensor.site_location_energy", state: "12", attributes: { state_class: "total_increasing" } },
+      "sensor.car_location": { entity_id: "sensor.car_location", state: "Home", attributes: { friendly_name: "Car Location" } },
+      "sensor.meter_x": { entity_id: "sensor.meter_x", state: "1", attributes: { unit_of_measurement: "W", latitude: 52.1, longitude: 9.3 } },
+    },
+    entities: {},
+  } as never;
+  assert.equal(locationLike(h, "sensor.my_home_standort_leistung"), false);
+  assert.equal(locationLike(h, "sensor.site_location_energy"), false);
+  assert.equal(locationLike(h, "sensor.car_location"), true);
+  assert.equal(locationLike(h, "sensor.meter_x"), true);
+});

@@ -3942,5 +3942,9 @@
  "rules_object_note": "Prikaže ali skrije celoten kos, ne le ikone ali kartice.",
  "rules_s_always": "Vedno se prikaže",
  "rules_c_available": "dokler je entiteta {name} na voljo",
- "rules_p_dates": "Datumi in časi"
+ "rules_p_dates": "Datumi in časi",
+ "director_no_camera": "Tukaj so le kamere, postavljene v tloris. V urejevalniku izberite prostor, v katerem visi kamera, in jo postavite v načrt z gumbom »Postavi«.",
+ "neon_entity": "Prikaži vrednost od (neobvezno)",
+ "neon_entity_hint": "Z vrednostjo stoji za besedilom – ali tam, kjer je v besedilu {}, na primer »Dizel {}«.",
+ "ie_shape_poly": "Mnogokotnik (izvlečen obris)"
 }

@@ -290,3 +290,114 @@ test("a failed pack reload keeps the loaded packs and asks again; an old backend
   c.hostDisconnected();
   setPlanRecipes(undefined);
 });
+
+// A wall tablet woken by its motion sensor (#581, ported from NeonPlan 3D 4.0.6 and 4.0.8, MIT, Mastershort)
+
+/** A backend whose plan and revision the test changes; counts the loads. */
+function tabletBackend() {
+  const state = { name: "House", revision: 3, gets: 0 };
+  const hass = {
+    user: { is_admin: false },
+    callWS: async (msg: { type: string }) => {
+      if (msg.type !== "home_3d/building/get") throw new Error(`unexpected ${msg.type}`);
+      state.gets++;
+      const b = plan([]);
+      b.floors[0].name = state.name;
+      return { building: b, revision: state.revision, home_id: "main", can_edit: false };
+    },
+    connection: { subscribeMessage: async () => async () => undefined },
+  } as unknown as HomeAssistant;
+  const host = () => ({ addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true) });
+  return { state, hass, host };
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test("a page coming back to an unchanged plan keeps the plan it has: nothing is built again (#581)", async () => {
+  const { state, hass, host } = tabletBackend();
+  const listeners = new Map<string, (e: Event) => void>();
+  const doc = {
+    visibilityState: "visible",
+    addEventListener: (type: string, fn: (e: Event) => void) => listeners.set(type, fn),
+    removeEventListener: (type: string) => listeners.delete(type),
+  };
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { value: doc, configurable: true, writable: true });
+  const c = new BuildingController(host());
+  try {
+    c.setHass(hass);
+    c.hostConnected();
+    await tick();
+    const first = c.building;
+    assert.ok(first);
+    const before = state.gets;
+    listeners.get("visibilitychange")?.({ type: "visibilitychange" } as never);
+    await tick();
+    assert.equal(state.gets, before + 1, "it asks again");
+    assert.equal(c.building, first, "the same plan object");
+    // the card taken off the page and put back (a dashboard view switched): the same
+    c.hostDisconnected();
+    c.hostConnected();
+    await tick();
+    assert.equal(state.gets, before + 2);
+    assert.equal(c.building, first, "put back: the same plan object");
+    // saved elsewhere meanwhile: the new plan is taken
+    state.name = "New";
+    state.revision = 4;
+    listeners.get("visibilitychange")?.({ type: "visibilitychange" } as never);
+    await tick();
+    assert.equal(c.building?.floors[0].name, "New");
+  } finally {
+    c.hostDisconnected();
+    if (saved) Object.defineProperty(globalThis, "document", saved);
+    else delete (globalThis as { document?: unknown }).document;
+  }
+});
+
+test("a card put up anew on the same page shows the plan the page had at once, before asking again (#581)", async () => {
+  const { state, hass, host } = tabletBackend();
+  const a = new BuildingController(host());
+  a.setHass(hass);
+  a.hostConnected();
+  await tick();
+  assert.equal(a.building?.floors[0].name, "House");
+  a.hostDisconnected();
+  // the dashboard rebuilt after the screen woke: a new card, the same home
+  const b = new BuildingController(host());
+  b.setHass(hass);
+  b.hostConnected();
+  assert.equal(b.building?.floors[0].name, "House", "shown at once");
+  assert.equal(b.homeId, "main");
+  assert.notEqual(b.building, a.building, "its own copy");
+  const shown = b.building;
+  await tick();
+  assert.equal(b.building, shown, "unchanged plan: the same object, nothing built again");
+  b.building!.floors[0].name = "Changed here";
+  b.hostDisconnected();
+  // saved elsewhere while no card was there: the next card shows the kept plan first, then the new one
+  state.name = "New";
+  state.revision = 4;
+  const c = new BuildingController(host());
+  c.setHass(hass);
+  c.hostConnected();
+  assert.equal(c.building?.floors[0].name, "House", "a change made in place on another card is not kept");
+  await tick();
+  assert.equal(c.building?.floors[0].name, "New");
+  c.hostDisconnected();
+  // another Home Assistant connection keeps nothing of this one's
+  const other = tabletBackend();
+  const d = new BuildingController(other.host());
+  d.setHass(other.hass);
+  d.hostConnected();
+  assert.equal(d.building, null);
+  await tick();
+  d.hostDisconnected();
+  // a card of another home does not take the active home's plan
+  const e = new BuildingController(host());
+  e.home = "upstairs";
+  e.setHass(hass);
+  e.hostConnected();
+  assert.equal(e.building, null);
+  await tick();
+  e.hostDisconnected();
+});

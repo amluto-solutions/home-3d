@@ -713,6 +713,7 @@ const CAMERAS: Setting[] = [
     scope: "house",
     permission: "editor",
     label: "director_doorbell_camera",
+    hint: "director_no_camera",
     keywords: ["doorbell", "camera"],
     control: {
       kind: "entity",
@@ -735,6 +736,7 @@ const CAMERAS: Setting[] = [
     scope: "house",
     permission: "editor",
     label: "director_motion",
+    hint: "director_no_camera",
     keywords: ["person", "people", "motion"],
     control: {
       kind: "segment",

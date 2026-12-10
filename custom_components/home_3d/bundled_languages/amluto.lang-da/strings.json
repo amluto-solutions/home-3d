@@ -3942,5 +3942,9 @@
  "rules_object_note": "Skjuler eller viser hele objektet, ikke kun ikonet eller kortet.",
  "rules_s_always": "Vises altid",
  "rules_c_available": "mens {name} er tilgængelig",
- "rules_p_dates": "Dato og klokkeslæt"
+ "rules_p_dates": "Dato og klokkeslæt",
+ "director_no_camera": "Kun kameraer, der er placeret i plantegningen, vises her. Vælg i editoren det rum, kameraet hænger i, og sæt det i planen med “Placér”.",
+ "neon_entity": "Vis værdien af (valgfrit)",
+ "neon_entity_hint": "Med en værdi står den efter teksten – eller der, hvor teksten siger {}, for eksempel “Diesel {}”.",
+ "ie_shape_poly": "Polygon (trukket omrids)"
 }

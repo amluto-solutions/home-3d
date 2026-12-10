@@ -3942,5 +3942,9 @@
  "rules_object_note": "Skryje nebo zobrazí celou položku, ne jen její ikonu nebo kartu.",
  "rules_s_always": "Vždy se zobrazuje",
  "rules_c_available": "dokud je {name} k dispozici",
- "rules_p_dates": "Podle data a času"
+ "rules_p_dates": "Podle data a času",
+ "director_no_camera": "Jsou zde jen kamery umístěné v půdorysu. V editoru vyberte místnost, kde kamera visí, a umístěte ji do plánu tlačítkem „Umístit“.",
+ "neon_entity": "Zobrazit hodnotu (volitelné)",
+ "neon_entity_hint": "S hodnotou stojí za textem – nebo tam, kde text obsahuje {}, například „Nafta {}“.",
+ "ie_shape_poly": "Mnohoúhelník (vytažený obrys)"
 }

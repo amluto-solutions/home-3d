@@ -139,6 +139,44 @@ def test_a_curved_shell_is_accepted_in_a_v2_item() -> None:
     assert "plan" not in parts[1]
 
 
+def test_a_poly_part_is_accepted_with_its_outline() -> None:
+    """A poly (1.10.0): 3 to 24 points in the part's box, pushed along an axis; it needs its outline."""
+    box = {"x": 0, "z": 0.2, "w": 1, "d": 0.6, "y": 0, "h": 0.5, "color": "wood"}
+    wedge = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]]
+    stair = _item(
+        "stair",
+        parts=[
+            {"shape": "poly", **box, "pts": wedge, "edges": True},
+            {"shape": "poly", "axis": "z", **box, "pts": [[-0.5, -0.5], [0.5, 0], [0.5, 0.5], [-0.5, 0]]},
+            {"shape": "poly", "axis": "x", **box, "pts": [[0.5 - n / 24, 0.1 * (n % 2)] for n in range(24)]},
+        ],
+    )
+    pack = packs.verify_folder(_folder(**{"stair/stair.json": stair}))
+    parts = pack["items"][0]["parts"]
+    assert [p["shape"] for p in parts] == ["poly"] * 3
+    assert parts[0]["pts"] == wedge
+    assert parts[1]["axis"] == "z"
+    assert len(parts[2]["pts"]) == packs.MAX_POLY_POINTS == 24
+
+
+@pytest.mark.parametrize(
+    ("part", "why"),
+    [
+        ({"shape": "poly"}, "a poly needs its outline"),
+        ({"shape": "poly", "pts": [[-0.5, -0.5], [0.5, -0.5]]}, "three points at least"),
+        ({"shape": "poly", "pts": [[n / 50, 0] for n in range(25)]}, "twenty-four points at most"),
+        ({"shape": "poly", "pts": [[-0.5, -0.5], [0.6, -0.5], [-0.5, 0.5]]}, "a point stays inside the part's box"),
+        ({"shape": "poly", "pts": [[0, 0, 0], [0.1, 0, 0], [0, 0.1, 0]]}, "a point is two numbers"),
+        ({"shape": "box", "pts": [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]]}, "only a poly has an outline"),
+    ],
+)
+def test_bad_poly_outlines_are_refused(part: dict, why: str) -> None:
+    item = _item("wedge", parts=[{"x": 0, "z": 0, "w": 1, "d": 1, "y": 0, "h": 1, "color": "wood", **part}])
+    with pytest.raises(packs.PackError) as err:
+        packs.verify_folder(_folder(**{"wedge.json": item}))
+    assert err.value.code == "invalid_content", why
+
+
 def test_an_older_home_3d_asks_for_an_update_for_a_shell() -> None:
     """A version without shells refuses one as a value it does not know yet (needs_update), not as broken content."""
     shapes = packs.PART_SHAPES

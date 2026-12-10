@@ -3942,5 +3942,9 @@
  "rules_object_note": "Näyttää tai piilottaa koko kohteen, ei vain kuvaketta tai korttia.",
  "rules_s_always": "Näkyy aina",
  "rules_c_available": "kun {name} on käytettävissä",
- "rules_p_dates": "Päivät ja kellonajat"
+ "rules_p_dates": "Päivät ja kellonajat",
+ "director_no_camera": "Tässä näkyvät vain pohjapiirrokseen sijoitetut kamerat. Valitse editorissa huone, jossa kamera on, ja sijoita se suunnitelmaan painikkeella ”Sijoita”.",
+ "neon_entity": "Näytä arvo kohteesta (valinnainen)",
+ "neon_entity_hint": "Arvo näkyy tekstin perässä – tai kohdassa, jossa tekstissä on {}, esimerkiksi ”Diesel {}”.",
+ "ie_shape_poly": "Monikulmio (pursotettu ääriviiva)"
 }

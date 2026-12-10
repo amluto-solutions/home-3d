@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addPart, changePart, CUSTOM_PACK_ID, customPack, duplicatePart, itemFile, newItem, PART_SHAPES, profileText, readItemFile, readItemFiles, readProfile, readStations, removePart, setDetails, stationsText, toggleFix, type CustomItem } from "./custom-items.ts";
+import { addPart, changePart, CUSTOM_PACK_ID, customPack, duplicatePart, itemFile, newItem, PART_SHAPES, polyText, profileText, readItemFile, readItemFiles, readPoly, readProfile, readStations, removePart, setDetails, stationsText, toggleFix, type CustomItem } from "./custom-items.ts";
 import { buildIndex, filterEntries } from "./library-index.ts";
 import { furnitureSize, packItem, setPacks, type PackItem, type PackPart } from "./packs.ts";
 
@@ -25,6 +25,11 @@ function assertValidPart(p: PackPart): void {
     assert.ok(p.profile.length >= 2 && p.profile.length <= 12);
     for (const [r, y] of p.profile) assert.ok(r >= 0 && r <= 1 && y >= 0 && y <= 1);
   }
+  assert.equal(p.shape === "poly", "pts" in p, `${p.shape}: only a poly has an outline`);
+  if (p.pts) {
+    assert.ok(p.pts.length >= 3 && p.pts.length <= 24);
+    for (const [a, c] of p.pts) assert.ok(a >= -0.5 && a <= 0.5 && c >= -0.5 && c <= 0.5);
+  }
   assert.equal(p.shape === "shell", "side" in p, `${p.shape}: only a shell has a side view`);
   if (p.side) {
     assert.ok(p.side.length >= 2 && p.side.length <= 16);
@@ -42,8 +47,24 @@ test("a part of every shape the packs know can be added, with what that shape ne
   assert.deepEqual(item.parts.map((p) => p.shape), ["box", ...PART_SHAPES]);
   for (const p of item.parts) assertValidPart(p);
   assert.ok(item.parts.find((p) => p.shape === "lathe")!.profile);
-  assert.deepEqual(PART_SHAPES, ["box", "cyl", "loft", "sphere", "lathe", "rbox", "shell"]);
+  assert.deepEqual(PART_SHAPES, ["box", "cyl", "loft", "sphere", "lathe", "rbox", "shell", "poly"]);
   assert.ok(item.parts.find((p) => p.shape === "shell")!.side);
+  assert.ok(item.parts.find((p) => p.shape === "poly")!.pts);
+});
+
+test("a poly's outline is typed as pairs, kept within its box, and leaves with its shape (1.10.0)", () => {
+  assert.equal(polyText([[-0.5, -0.5], [0.5, 0], [0, 0.5]]), "-0.5 -0.5, 0.5 0, 0 0.5");
+  assert.deepEqual(readPoly("-0.5 -0.5, 0.5 0 ;0 0.5"), [[-0.5, -0.5], [0.5, 0], [0, 0.5]]);
+  assert.deepEqual(readPoly("-2 -0.5, 0.5 0, 0 9"), [[-0.5, -0.5], [0.5, 0], [0, 0.5]], "a point beyond the part's box is cut back");
+  assert.equal(readPoly("0 0, 1 1"), null, "three points at least");
+  assert.equal(readPoly(Array.from({ length: 25 }, (_, i) => `${i / 50} 0`).join(", ")), null, "twenty-four at most");
+  assert.equal(readPoly("0 0, 0.1 a, 0 0.1"), null);
+  let item = addPart(newItem("Wedge", []), "poly");
+  const i = item.parts.length - 1;
+  item = changePart(item, i, { axis: "z", pts: [[-0.5, -0.5], [0.5, -0.5], [0, 0.5]] });
+  assert.equal(item.parts[i].axis, "z", "a poly keeps its axis");
+  item = changePart(item, i, { shape: "box" });
+  assert.ok(!("pts" in item.parts[i]) && !("axis" in item.parts[i]));
 });
 
 test("a shell's side and plan are typed as groups of numbers, and leave with its shape (#252)", () => {

@@ -330,6 +330,7 @@ export const PLAN_CONTRACT = {
           "sign_text": "text",
           "sign_color": "#336699",
           "sign_font": "sans",
+          "sign_entity": "sensor.sample_diesel",
           "binds": { "door": "binary_sensor.sample_door" },
           "bin_out": "text",
           "bin_kerb": {

@@ -22,7 +22,7 @@ from homeassistant.setup import EventComponentLoaded
 from ..const import SIGNAL_BUILDING_UPDATED, SIGNAL_HOMES_UPDATED
 from .engine import AWAY_AFTER, OWN_SHARE, STEP, THING_AWAY_AFTER, Fingerprints, RoomTracker, evidence
 from .identity import Identity, ibeacon_key
-from .plan import plan_doors, plan_rooms
+from .plan import plan_door_links, plan_doors, plan_rooms
 from .scanners import ScanReader, scanner_list
 
 _LOGGER = logging.getLogger(__name__)
@@ -40,6 +40,15 @@ MAX_SAMPLES_PER_ROOM = 120
 # seconds: a device that is heard has its last_seen sent on at least this often, though its room stays (#365)
 LAST_SEEN_REFRESH = 60.0
 PRESENCE_CLASSES = {"motion", "occupancy", "presence"}
+# a door contact closed at least this long: nobody passes that door (a door just shut may still have let someone by)
+DOOR_CLOSED_FOR = 30.0
+# a contact as the plan reads it (frontend devices.ts windowPosition): plain contacts (on = open), handle sensors with
+# three states and contacts that tell it in a window_state attribute
+_POSITION_WORDS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^(tilted|tilt)", re.IGNORECASE), "tilted"),
+    (re.compile(r"^(open|opened|on)$", re.IGNORECASE), "open"),
+    (re.compile(r"^(closed|close|off)$", re.IGNORECASE), "closed"),
+]
 # worn on the body: it tells where its person is (a phone may lie somewhere)
 WORN = re.compile(r"watch|uhr|band|ring|fit|garmin|wear", re.IGNORECASE)
 
@@ -51,6 +60,20 @@ def _is_bluetooth(data: EventComponentLoaded) -> bool:
 
 def worn_by_name(device: dict[str, Any]) -> bool:
     return bool(WORN.search(str(device.get("name") or "")))
+
+
+def contact_position(state: str, attributes: dict[str, Any]) -> str | None:
+    """A door or window contact: open, tilted or closed; None without an answer (unknown, unavailable)."""
+    if state in ("unavailable", "unknown"):
+        return None
+    attr = attributes.get("window_state")
+    for value in (attr if isinstance(attr, str) else None, state):
+        if not value:
+            continue
+        for pattern, position in _POSITION_WORDS:
+            if pattern.search(value.strip()):
+                return position
+    return None
 
 
 def _clean_devices(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -92,6 +115,8 @@ class LocateService:
         self._announced_seen: dict[str, float] = {}  # last_seen per device when SIGNAL_LOCATE was last sent
         self.rooms: list[dict[str, Any]] = []  # {id, name, floor, area_id}
         self.doors: list[tuple[str, str]] = []
+        # per door of the active plan: {rooms, contacts, invert} (plan.plan_door_links); read from the plan, not stored
+        self.door_links: list[dict[str, Any]] = []
         self.fingerprints: dict[str, Fingerprints] = {}
         self.state: dict[str, dict[str, Any]] = {}
         self.calibration: dict[str, Any] | None = None
@@ -106,6 +131,7 @@ class LocateService:
         self._unsub_wait: Callable[[], None] | None = None  # waiting for Bluetooth to load (#368)
         self._save_pending = False
         self._sensor_rooms: dict[str, str | None] = {}
+        self._camera_sensors: dict[str, bool] = {}
         self._last_step = 0.0
         self._last_sample = 0.0
         self._nearby_until = 0.0
@@ -173,6 +199,7 @@ class LocateService:
         rooms and doors stay the same (#169): another setting, a renamed room or a new device does not clear it."""
         self._identity = Identity(self.devices)
         self._sensor_rooms = {}
+        self._camera_sensors = {}
         room_ids = [r["id"] for r in self.rooms]
         shape = (tuple(room_ids), tuple(self.doors))
         kept = self._trackers if shape == self._tracker_plan else {}
@@ -220,8 +247,10 @@ class LocateService:
     @callback
     def set_plan(self, building: dict[str, Any]) -> None:
         """Take the rooms and doors of a plan (nothing happens when they are the ones known). Where a device is shown
-        follows at once: a removed room is no longer shown, a renamed one under its new name."""
+        follows at once: a removed room is no longer shown, a renamed one under its new name. The doors' contacts are
+        taken every time (a contact chosen in the editor changes no room or door)."""
         rooms, doors = plan_rooms(building), plan_doors(building)
+        self.door_links = plan_door_links(building)
         if rooms == self.rooms and doors == self.doors:
             return
         self.rooms, self.doors = rooms, doors
@@ -303,6 +332,7 @@ class LocateService:
             "private_ble": private,
             "samples": {dev: {room: len(v) for room, v in fp.samples.items()} for dev, fp in self.fingerprints.items()},
             "scanner_hints": self.scanner_hints(),
+            "door_links": self.door_links,
         }
 
     def scanner_hints(self) -> dict[str, str]:
@@ -386,6 +416,7 @@ class LocateService:
             return
         self._unsub = async_track_time_interval(self.hass, self._tick, POLL)
         self._sensor_rooms = {}  # the areas may have changed while it was off
+        self._camera_sensors = {}
         self._listeners = [
             self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._presence_changed),
             # a presence sensor (or its device) moved to another area confirms that area's room from now on (#368)
@@ -408,6 +439,7 @@ class LocateService:
     @callback
     def _registry_changed(self, _event: Event[Any]) -> None:
         self._sensor_rooms = {}  # looked up again on the next presence change (cheap, one registry read each)
+        self._camera_sensors = {}
 
     def _sensor_room(self, entity_id: str) -> str | None:
         """The plan room of a presence sensor: its area (or its device's) linked to a room of the plan."""
@@ -424,6 +456,49 @@ class LocateService:
         self._sensor_rooms[entity_id] = room
         return room
 
+    def _camera_motion(self, entity_id: str) -> bool:
+        """A motion sensor of a camera (Frigate, Reolink, UniFi Protect...): shadows, wind and lights set it off, so it
+        does not move people (a camera's person occupancy still does)."""
+        if entity_id not in self._camera_sensors:
+            registry = er.async_get(self.hass)
+            entry = registry.async_get(entity_id)
+            self._camera_sensors[entity_id] = bool(
+                entry
+                and entry.device_id
+                and any(e.domain == "camera" for e in er.async_entries_for_device(registry, entry.device_id))
+            )
+        return self._camera_sensors[entity_id]
+
+    def _contact_closed(self, entity_id: str, invert: bool, now: float) -> bool:
+        """The contact has said closed for DOOR_CLOSED_FOR seconds (unknown or unavailable: no answer, not closed)."""
+        st = self.hass.states.get(entity_id)
+        if st is None:
+            return False
+        position = contact_position(st.state, dict(st.attributes))
+        if invert and position in ("open", "closed"):
+            position = "closed" if position == "open" else "open"
+        return position == "closed" and now - st.last_changed.timestamp() >= DOOR_CLOSED_FOR
+
+    def closed_ways(self, now: float) -> set[frozenset[str]]:
+        """Room pairs whose every door has a contact that stays closed; one open door or one without a contact keeps
+        the way open."""
+        ways: dict[frozenset[str], bool] = {}
+        for link in self.door_links:
+            pair = frozenset(link["rooms"])
+            if len(pair) != 2:
+                continue
+            shut = bool(link["contacts"]) and all(
+                self._contact_closed(c, link["invert"], now) for c in link["contacts"]
+            )
+            ways[pair] = ways.get(pair, True) and shut
+        return {pair for pair, shut in ways.items() if shut}
+
+    def _update_closed(self, now: float) -> None:
+        """Tell the trackers which doors stay closed."""
+        closed = self.closed_ways(now) if self.door_links else set()
+        for tracker in self._trackers.values():
+            tracker.closed = closed
+
     @callback
     def _presence_changed(self, event: Event[EventStateChangedData]) -> None:
         """A motion/presence sensor turned on: Bluetooth says who, the sensor says when (see RoomTracker.confirm)."""
@@ -434,12 +509,16 @@ class LocateService:
         old = event.data.get("old_state")
         if new is None or new.state != "on" or (old is not None and old.state == "on"):
             return
-        if new.attributes.get("device_class") not in PRESENCE_CLASSES:
+        device_class = new.attributes.get("device_class")
+        if device_class not in PRESENCE_CLASSES:
+            return
+        if device_class == "motion" and self._camera_motion(entity_id):
             return
         room = self._sensor_room(entity_id)
         if room is None:
             return
         now = time.time()
+        self._update_closed(now)
         # one sensor, one person: the device that finds the room most plausible moves (the others stay)
         for tracker in sorted(self._trackers.values(), key=lambda tr: -tr.belief.get(room, 0.0)):
             if tracker.shown == room:
@@ -554,6 +633,7 @@ class LocateService:
         changed = False
         names = {r["id"]: r for r in self.rooms}
         pooled = self.pooled()  # once per estimate, not per device (#370)
+        self._update_closed(now)
         for dev, tracker in self._trackers.items():
             window = tracker.adaptive_window(now)
             own = self.fingerprints.get(dev)

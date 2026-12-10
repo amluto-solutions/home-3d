@@ -42,6 +42,7 @@ test("the brief's lists and limits are the ones the backend checks an item again
   assert.equal(ITEM_FORMAT.maxParts, pyConstant("MAX_PARTS"));
   assert.equal(ITEM_FORMAT.maxProfilePoints, pyConstant("MAX_PROFILE_POINTS"));
   assert.equal(ITEM_FORMAT.maxShellPoints, pyConstant("MAX_SHELL_POINTS"));
+  assert.equal(ITEM_FORMAT.maxPolyPoints, pyConstant("MAX_POLY_POINTS"));
   assert.deepEqual(ITEM_FORMAT.taper, pyConstant("TAPER_RANGE"));
   assert.deepEqual(ITEM_FORMAT.metres, pyConstant("METRES_RANGE"));
   assert.deepEqual(ITEM_FORMAT.centre, pyConstant("FRACTION_RANGE"));

@@ -18,6 +18,7 @@ import { ensureRecipes } from "../../pack-recipes.ts";
 import { basicTypes, buildIndex, roomKindOf, type LibraryEntry } from "../../library-index.ts";
 import { packsVersion as libPacksVersion } from "../../packs.ts";
 import { setCameraLook } from "../../camera-models.ts";
+import { linkCameraModel } from "../../furniture-links.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { furnitureSize, isElectric, isRobotVacuum, packItem, packItemName, packName, packType, type FurniturePack } from "../../packs.ts";
 import { MAX_MOUNT_Y, round, isEnergyDevice, EN_HASS, type PlaceTarget } from "./helpers.ts";
@@ -125,6 +126,17 @@ export class FurniturePart {
     rememberFromPin(item.id);
     this._deviceId = null;
     this.selectItem("furniture", item.id);
+  }
+
+  /**
+   * A camera model from the library takes a Home Assistant camera (#584): the camera's pin goes where the model stands
+   * and the model becomes its look, as if the camera had been placed first and then given this model.
+   */
+  furnitureToCameraLook(this: Fp3dEditor, f: Furniture, id: string): void {
+    if (!this.isEditor) return;
+    this.change((doc, floor) => linkCameraModel(doc.floors, floor, f.id, id));
+    this._furnitureId = null;
+    this.selectItem("device", id);
   }
 
   /** Turn a furniture item linked by hand back into a plain device pin at its place. */

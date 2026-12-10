@@ -181,6 +181,8 @@ All measures of a part are **fractions of the item's size**:
   - `rbox`: a box with rounded edges (cushions, mattresses, appliances, soft seats); `round` sets how round.
   - `shell`: a curved body lofted through cross-sections (car bodies, boats, bath tubs): `side` and `plan` give its
     side and plan views. See [Curved shells](#curved-shells).
+  - `poly` (1.10.0): a flat outline `pts` pushed along `axis`, drawn as one closed piece lit like a box, with its
+    outline when `edges` is set. See [Polygon parts](#polygon-parts).
 - `color`: `#rrggbb` or a role of the built-in palette (`body`, `fabric`, `cushion`, `wood`, `white`, `front`, `metal`,
   `dark`, `glass`, `plant`, `pot`, `accent`, `paint`). Roles follow the look of the plan, so prefer them. `front` is
   the door and drawer fronts of a cabinet, kitchen unit or dresser (1.7.0): it is drawn like `white` until the placed
@@ -342,6 +344,31 @@ write them.
 
 A newer Home 3D shape in an older Home 3D is refused with `needs_update` (see below), so a pack that uses these
 shapes needs a Home 3D version that knows them (shells: Home 3D after 0.2.1).
+
+### Polygon parts
+
+A `poly` part (1.10.0) is a flat outline pushed along an axis: a winder stair's wedge, a stringer's side view, a
+sloped board or a plate of any shape, in one closed piece instead of layers of boxes. `pts` (needed, and only a `poly`
+has it) lists 3 to 24 points `[a, c]` in order round the outline (either turn, no crossing). Each value is a fraction
+of the part's own box (−0.5 to 0.5). `axis` says how it is pushed:
+
+- `"y"` (default): a plate. `a` runs along x and `c` along z; it rises from the part's bottom over its height.
+- `"z"`: a side view. `a` runs along x and `c` up the part's height (−0.5 is its bottom); it is pushed over the depth `d`.
+- `"x"`: a side view. `a` runs along z and `c` up the part's height; it is pushed over the width `w`.
+
+A version before 1.10.0 does not know `poly` and asks for an update; a pack that uses it is held back from the
+published index until 1.10.0 is out.
+
+```json
+{
+  "id": "winder_wedge",
+  "name": { "en": "Winder wedge" },
+  "size": [0.8, 0.8, 0.2],
+  "parts": [
+    { "shape": "poly", "x": 0, "z": 0, "w": 1, "d": 1, "y": 0, "h": 1, "color": "wood", "edges": "faint", "pts": [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]] }
+  ]
+}
+```
 
 ### Optional item fields
 

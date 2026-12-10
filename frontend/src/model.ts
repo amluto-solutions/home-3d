@@ -366,6 +366,8 @@ export interface Furniture {
   /** Neon sign: its own text (one or two lines, split with |), the colour of its tubes while no light gives one, and its font. */
   sign_text?: string | null;
   sign_color?: string | null;
+  /** Neon sign: an entity whose value it shows, behind its text or where the text says {} (a fuel price, the temperature outside). */
+  sign_entity?: string | null;
   /** Neon sign: one of `SIGN_FONTS` in neon-sign.ts (null or unknown: script). */
   sign_font?: string | null;
   /** Household, plant: a plant.* entity or a soil moisture sensor; thirsty below `moisture_min`. */

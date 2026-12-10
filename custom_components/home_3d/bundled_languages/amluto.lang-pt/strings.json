@@ -3942,5 +3942,9 @@
  "rules_object_note": "Mostra ou oculta o objeto inteiro, não apenas o ícone ou o cartão.",
  "rules_s_always": "Mostra-se sempre",
  "rules_c_available": "enquanto {name} estiver disponível",
- "rules_p_dates": "Datas e horas"
+ "rules_p_dates": "Datas e horas",
+ "director_no_camera": "Aqui só aparecem as câmaras colocadas na planta. No editor, selecione a divisão onde a câmara está e coloque-a na planta com “Colocar”.",
+ "neon_entity": "Mostrar o valor de (opcional)",
+ "neon_entity_hint": "Com um valor, aparece depois do texto – ou onde o texto tem {}, por exemplo “Gasóleo {}”.",
+ "ie_shape_poly": "Polígono (contorno extrudido)"
 }

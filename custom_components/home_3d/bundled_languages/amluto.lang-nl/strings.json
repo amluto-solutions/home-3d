@@ -3942,5 +3942,9 @@
  "rules_object_note": "Toont of verbergt het hele object, niet alleen het pictogram of de kaart.",
  "rules_s_always": "Wordt altijd getoond",
  "rules_c_available": "zolang {name} beschikbaar is",
- "rules_p_dates": "Datums en tijden"
+ "rules_p_dates": "Datums en tijden",
+ "director_no_camera": "Alleen camera’s die in de plattegrond geplaatst zijn, staan hier. Kies in de editor de ruimte waar de camera hangt en zet hem in het plan met ‘Plaatsen’.",
+ "neon_entity": "Waarde tonen van (optioneel)",
+ "neon_entity_hint": "Met een waarde staat die achter de tekst – of waar de tekst {} bevat, bijvoorbeeld ‘Diesel {}’.",
+ "ie_shape_poly": "Veelhoek (uitgetrokken omtrek)"
 }

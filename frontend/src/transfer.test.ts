@@ -59,7 +59,7 @@ function linked(): Building {
     moisture: e("m"), remaining: e("rem"), heat_sensor: e("hs"), service: e("sv"), service2: e("sv2"), door_left: e("dl"), door_right: e("dr"),
     soc: e("soc"), charge: e("ch"), export: e("ex"), circuit: e("ci"), energy: e("en"), status: e("st"), room_sensor: e("rs"),
     state_entity: "binary_sensor.s1", state_entity2: "binary_sensor.s2", color_entity: "light.col", extra: e("ex2"), temp_sensor: e("ts"),
-    fan: "fan.f", clients: e("cl"), water_temp: e("wt"), look_of: "camera.door", type_entity: e("te"),
+    fan: "fan.f", sign_entity: "sensor.diesel", clients: e("cl"), water_temp: e("wt"), look_of: "camera.door", type_entity: e("te"),
     gangs: [{ entity: "switch.g1", power: e("gp") }, { entity: "switch.g2" }],
     pictures: [{ entity: "media_player.tv", state: "on", image: "img1" }],
     show_when: { entity: "binary_sensor.when" },

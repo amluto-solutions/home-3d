@@ -3942,5 +3942,9 @@
  "rules_object_note": "Blendet das ganze Objekt ein oder aus, nicht nur das Symbol oder die Karte.",
  "rules_s_always": "Erscheint immer",
  "rules_c_available": "solange {name} verfügbar ist",
- "rules_p_dates": "Datum und Uhrzeit"
+ "rules_p_dates": "Datum und Uhrzeit",
+ "director_no_camera": "Hier stehen nur Kameras, die im Grundriss platziert sind. Wähle im Editor den Raum, in dem die Kamera hängt, und setze sie mit „Platzieren“ in den Plan.",
+ "neon_entity": "Wert anzeigen von (optional)",
+ "neon_entity_hint": "Mit einem Wert steht er hinter dem Text – oder dort, wo im Text {} steht, zum Beispiel „Diesel {}“.",
+ "ie_shape_poly": "Vieleck (gezogener Umriss)"
 }

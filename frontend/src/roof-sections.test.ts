@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyBuilding, newFloor, ROOF_SHAPES, type Room, type RoofSection } from "./model.ts";
+import { emptyBuilding, newFloor, ROOF_SHAPES, type Room, type RoofSection, type Vec2 } from "./model.ts";
 import { onSection, sectionTurn, turnPoint, turnSectionAbout, coversIn, crossAsWing, cutHole, cutUnder, dormerHole, dormerHoles, dormerParent, sectionsCut, turnedDormer, floorOutline, lineOutside, sectionCovers, sectionEnds, sectionUV, wingJunction, wingSection, offsetPolygon, polygonBox, proposeDormer, ridgeHeight, roofRider, roofSectionsFromRooms, roofUnderAt, sectionFrame, sectionGeometry, sectionHeightAt, sectionOverhang, sectionPolygon, sectionProfile, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_DEFAULT, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "./roof-sections.ts";
 import { buildRoof } from "./viewer/roof.ts";
 import { roofFaces } from "./solar.ts";
@@ -546,9 +546,10 @@ test("a wall face a few millimetres outside its roof ends under that roof, not u
   assert.ok(roofUnderAt(b, 0.9, 5, level)! < 3.1);
   // beside a roof with nothing else above: still no roof at all
   assert.equal(roofUnderAt({ settings: { roof: { ...b.settings.roof, sections: [main] } } }, 1.107, 5, level), null);
-  // a free-shaped flat roof keeps its exact outline: nothing beside it counts
+  // a free-shaped flat roof covers its polygon and its edge (a few mm beside it counts, #1389), nothing clearly beside it
   const shaped = section({ id: "flat", shape: "flat", x0: 1.113, z0: 0, x1: 9, z1: 10, eave_a: 5.18, eave_b: 5.18, base: 5.18, points: [[1.113, 0], [9, 0], [9, 10], [1.113, 10]] });
-  assert.ok(roofUnderAt({ settings: { roof: { ...b.settings.roof, sections: [shaped, garage] } } }, 1.107, 5, level)! < 3.1);
+  assert.ok(roofUnderAt({ settings: { roof: { ...b.settings.roof, sections: [shaped, garage] } } }, 0.9, 5, level)! < 3.1);
+  near(roofUnderAt({ settings: { roof: { ...b.settings.roof, sections: [shaped, garage] } } }, 1.107, 5, level)!, 5.18);
 });
 
 test("a cross gable as high as a roof with a hipped end meets it like a wing, nothing of either stays under the other (#446)", () => {
@@ -663,4 +664,46 @@ test("a low roof beside a higher storey is no wing of the roof above it: it ends
   // as high as the roof's eave and above, it is a wing again
   const high = { ...garage, eave_a: 4.5, eave_b: 4.5, base: 4.5 };
   assert.ok(wingJunction([upper, high], high));
+});
+
+test("a garage with an open shelter still gives an outline when open sides count as walls (#1390)", () => {
+  // 9 m wide at the back, 10 m at the front: the right side slants; the shelter at the back has walls on no outer side
+  const xr = (z: number) => 9 + z / 8.5;
+  const room = (id: string, points: Vec2[], wall_heights?: (number | null)[]): Room => ({ ...rect(id, 0, 0, 1, 1), points, wall_heights: wall_heights as Room["wall_heights"] });
+  const rooms = [
+    room("shelter", [[0, 0], [9, 0], [xr(2.3), 2.3], [0, 2.3]], [0, 0, null, 0]),
+    room("a", [[0, 2.3], [5.5, 2.3], [5.5, 8.5], [0, 8.5]]),
+    room("b", [[5.5, 2.3], [xr(2.3), 2.3], [10, 8.5], [5.5, 8.5]]),
+  ];
+  assert.equal(floorOutline(rooms, [], 0.24, 0.12), null, "the walls alone do not close");
+  const outline = floorOutline(rooms, [], 0.24, 0.12, true)!;
+  assert.ok(outline, "an outline with the open sides");
+  assert.equal(outline.length, 4, "the slanted side stays one straight edge");
+  const box = polygonBox(outline);
+  near(box.z0, -0.24);
+  near(box.z1, 8.74);
+  assert.ok(box.x1 > 10.2 && box.x1 < 10.3);
+});
+
+test("a free-shaped flat roof covers its own edge: a wall face on it ends under the roof like the rest (#1389)", () => {
+  const b = emptyBuilding();
+  const pts: Vec2[] = [[-0.24, -0.24], [8.24, -0.24], [8.24, 6.24], [-0.24, 6.24]];
+  b.settings.roof = { type: "custom", pitch: 30, overhang: 0, sections: [{ id: "f", ...polygonBox(pts), points: pts, shape: "flat", axis: "x", eave_a: 2.5, eave_b: 2.5, pitch_a: 0, pitch_b: 0, base: 2.5, overhang: 0 }] };
+  const inside = roofUnderAt(b, 4, 3);
+  assert.ok(inside !== null);
+  // on every edge, and a rounding step beside it (the outline is kept in centimetres)
+  for (const [x, z] of [[8.24, 3], [-0.24, 3], [4, 6.24], [4, -0.24], [8.245, 3], [8.24, 6.24]]) assert.equal(roofUnderAt(b, x, z), inside, `at ${x}, ${z}`);
+  // clearly beside the roof: none
+  assert.equal(roofUnderAt(b, 8.4, 3), null);
+});
+
+test("walls under a flat or parapet roof reach up to its slab; under a sloped roof they end its thickness below (#1404)", () => {
+  // a floor 4.37 m high under roofs at 2.82 m (an annex roof drawn over a tall single storey)
+  const under = (shape: RoofSection["shape"]) => {
+    const sec = section({ shape, eave_a: 2.82, eave_b: 2.82, base: 2.82 });
+    return roofUnderAt({ settings: { roof: { type: "custom", overhang: 0, sections: [sec] } } }, 6, 0.01, 0);
+  };
+  near(under("flat")!, 2.82);
+  near(under("parapet")!, 2.82);
+  assert.ok(under("gable")! < 2.82 - 0.1);
 });

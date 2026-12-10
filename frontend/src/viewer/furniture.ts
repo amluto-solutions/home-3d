@@ -17,7 +17,7 @@ import { naturalPalette, palette, paletteKey } from "./palette.ts";
 import { materialId, roleMaterial, type RoleMaterials } from "../role-materials.ts";
 import { binColors, binShape, householdCountry, mailboxShape, type BinShape, type MailboxShape } from "../household.ts";
 import type { Floor } from "../model.ts";
-import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushPrism, pushRings, shade, shadedTri, type Ring } from "./geo.ts";
+import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushPrism, pushRings, pushSlab, shade, shadedTri, type Ring } from "./geo.ts";
 import { latheRings, roundedBoxRings, sphereRings } from "./rings.ts";
 import { shellTriangles, type ShellDetail, type V3 } from "./shell.ts";
 
@@ -111,6 +111,27 @@ class Builder {
         this.line(lo[i], hi[i], y0, y1, edges);
       }
     }
+  }
+
+  /** A prism from one face (local x, y, z points) pushed along `dir`; `edges` outlines it (no bottom outline when pushed up). */
+  slab(face: [number, number, number][], dir: [number, number, number], side: number, top = side, edges: Color | null = null): void {
+    const o = this.tf(0, 0);
+    const e = this.tf(dir[0], dir[2]);
+    const d: [number, number, number] = [e[0] - o[0], dir[1], e[1] - o[1]];
+    const f = face.map(([x, y, z]): [number, number, number] => {
+      const p = this.tf(x, z);
+      return [p[0], y, p[1]];
+    });
+    pushSlab(this.buf, f, d, side, top);
+    if (!edges) return;
+    const up = Math.abs(d[0]) + Math.abs(d[2]) < 1e-6;
+    const far = (a: number[]) => [a[0] + d[0], a[1] + d[1], a[2] + d[2]];
+    f.forEach((a, i) => {
+      const b = f[(i + 1) % f.length];
+      if (!up) this.lines.seg(a, b, edges, ALWAYS);
+      this.lines.seg(far(a), far(b), edges, ALWAYS);
+      this.lines.seg(a, far(a), edges, ALWAYS);
+    });
   }
 
   /** Box with bevelled top and bottom edges (cushions, mattresses, arm rests). */
@@ -511,17 +532,25 @@ function paletteWith(colors: RoleColours | null | undefined): Palette {
 
 /**
  * Blue colours in the homely styles (#478). Their shader turns the neon palette's dark navy leftovers neutral grey (theme.ts:
- * blue far over red and green, and dark), and with the shading towards the floor a blue front fell into that rule on
- * its darker faces only: grey on the underside of a rounded door beside its blue top. Vertices (from `from` on) that are
- * dark and that blue get just enough green that the rule never takes them, also halfway to a lighter neighbour; every
- * other colour stays exactly as it is.
+ * blue far over red and green, green not below red, and dark), and with the shading towards the floor a blue front fell
+ * into that rule on its darker faces only: grey on the underside of a rounded door beside its blue top. Vertices (from
+ * `from` on) that are dark and that blue get the smaller of two nudges out of the rule, also halfway to a lighter
+ * neighbour: red a little above green, or green up to blue / 1.4. Green alone turned a deep blue or a violet teal; a
+ * violet (more red than green) is no leftover and stays as it is (#588, from NeonPlan 3D 4.1.2, MIT, Mastershort).
+ * Every other colour stays exactly as it is.
  */
 export function keepBlue(c: number[], from: number): void {
+  // the nudges compared as the eye sees them (roughly sRGB), not in the linear vertex colours
+  const seen = (v: number) => Math.pow(Math.max(0, v), 1 / 2.2);
   for (let i = from; i + 2 < c.length; i += 3) {
     const r = c[i];
     const g = c[i + 1];
     const b = c[i + 2];
-    if (b > r * 1.8 && b > g * 1.4 && Math.max(r, g, b) < 0.32) c[i + 1] = Math.min(1, b / 1.4);
+    if (!(b > r * 1.8 && b > g * 1.4 && g >= r && Math.max(r, g, b) < 0.32)) continue;
+    const red = g * 1.05 + 0.002;
+    const green = Math.min(1, b / 1.4);
+    if (seen(red) - seen(r) <= seen(green) - seen(g)) c[i] = red;
+    else c[i + 1] = green;
   }
 }
 
@@ -2315,7 +2344,16 @@ function packModel(
     const edges = p.edges === "glow" ? EDGE_TOP : p.edges === "faint" ? EDGE_FAINT : p.edges ? EDGE_FURN : null;
     // a turned part draws through a builder whose coordinates turn around the part's centre
     const bb = p.rot ? b.rotated(p.x * w, p.z * d, p.rot) : b;
-    if (p.shape === "cyl" && (p.axis === "x" || p.axis === "z")) {
+    if (p.shape === "poly" && (p.pts?.length ?? 0) >= 3) {
+      // a polygon in the part's own box (fractions of it), pushed along its axis: up (a plate), across x or along z
+      // (ported from NeonPlan 3D 4.0.7, MIT, Mastershort)
+      const X = (a: number) => (p.x + a * p.w) * w;
+      const Z = (c: number) => (p.z + c * p.d) * d;
+      const Y = (c: number) => y0 + (c + 0.5) * (y1 - y0);
+      const ax = p.axis ?? "y";
+      const face = p.pts!.map(([a, c]): [number, number, number] => (ax === "y" ? [X(a), y0, Z(c)] : ax === "z" ? [X(a), Y(c), Z(-0.5)] : [X(-0.5), Y(c), Z(a)]));
+      bb.slab(face, ax === "y" ? [0, y1 - y0, 0] : ax === "z" ? [0, 0, p.d * d] : [p.w * w, 0, 0], side, top, edges);
+    } else if (p.shape === "cyl" && (p.axis === "x" || p.axis === "z")) {
       bb.lyingCyl(p.axis, p.x * w, p.z * d, y0, y1, p.axis === "x" ? p.w * w : p.d * d, p.axis === "x" ? p.d * d : p.w * w, side, top, 14, edges);
     } else if (p.shape === "cyl") bb.cyl(p.x * w, p.z * d, (Math.min(p.w * w, p.d * d)) / 2, y0, y1, side, top, 14, edges);
     else if (p.shape === "sphere") bb.rings(sphereRings(p.x * w, p.z * d, (p.w * w) / 2, (p.d * d) / 2, y0, y1), side, top, edges);

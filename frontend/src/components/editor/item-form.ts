@@ -21,7 +21,7 @@ import { furnitureName } from "../../furniture-names.ts";
 import { itemTempSource, shadeKind } from "../../room-effects.ts";
 import { energyRole, isElectric, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType } from "../../packs.ts";
 import { packSpinAxis } from "../../live-parts.ts";
-import { isThermostatItem, linkField, linkFilter } from "../../furniture-links.ts";
+import { isCameraLinkable, isThermostatItem, linkField, linkFilter } from "../../furniture-links.ts";
 import { MAX_MOUNT_Y, round, isEnergyDevice, volumeMeter, numberish, binaryish } from "./helpers.ts";
 import { colourReset } from "../../colour-reset.ts";
 import { SIGN_DEFAULT, SIGN_FONTS, signFont } from "../../neon-sign.ts";
@@ -484,7 +484,8 @@ export class ItemFormPart {
           ${SIGN_FONTS.map((o) => html`<option value=${o} ?selected=${o === font}>${this.t(`neon_font_${o}` as I18nKey)}</option>`)}
         </select></label
       >
-      <p class="fp3d-sub fp3d-wide">${this.t("neon_hint")}</p>
+      ${this.entitySelect(this.t("neon_entity"), f.sign_entity ?? "none", undefined, this.entityOptions((id) => ["sensor.", "input_number.", "number.", "input_text.", "input_select.", "counter.", "binary_sensor.", "weather."].some((d) => id.startsWith(d))), (v) => this.updateFurniture({ sign_entity: v && v !== "none" ? v : null }))}
+      <p class="fp3d-sub fp3d-wide">${this.t("neon_hint")} ${this.t("neon_entity_hint")}</p>
     </div>`;
   }
 
@@ -760,7 +761,7 @@ export class ItemFormPart {
     return html`<div class="fp3d-form fp3d-links">
         ${f.type === "grid_point"
           ? html`<p class="fp3d-sub fp3d-wide">${this.t("grid_point_hint")}</p>`
-          : this.withInfo(this.entitySelect(this.t(field.label), f.entity ?? null, autoPick, entities, (v) => this.updateFurniture({ entity: v }), field.domains), hint, this.t(field.label))}
+          : this.withInfo(this.entitySelect(this.t(field.label), f.entity ?? null, autoPick, entities, (v) => (isCameraLinkable(f) && v?.startsWith("camera.") ? this.furnitureToCameraLook(f, v) : this.updateFurniture({ entity: v })), field.domains), hint, this.t(field.label))}
         ${f.type === "neon_sign" ? nothing : this.renderGlowColour(f, f.entity && f.entity !== "none" ? f.entity : f.entity === "none" ? null : autoPick)}
         ${f.type === "lamp_fan" || (lamp && packSpinAxis(packItem(f.type)))
           ? this.withInfo(this.entitySelect(this.t("fan_entity"), f.fan ?? null, undefined, this.entityOptions((id) => id.startsWith("fan.")), (v) => this.updateFurniture({ fan: v && v !== "none" ? v : null })), "fan_hint", this.t("fan_entity"))

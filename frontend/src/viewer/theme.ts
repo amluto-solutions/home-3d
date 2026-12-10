@@ -349,11 +349,12 @@ vec3 fp3dStyled(vec3 c, bool line, float mx, float sat, bool tint) {
   float k = fp3dStyleLight();
   // natural materials: neon leftovers the natural palette does not reach (devices, small parts) turn a neutral grey -
   // not on the walls: they have no leftovers, and a wall painted dark blue turned grey, or grey where it is shaded (#522);
-  // shaded, with the floors' structure; in the evening the house dims warm
+  // the leftovers all have at least as much green as red, so a violet (an own colour) is none (#588, from NeonPlan 3D
+  // 4.1.2, MIT, Mastershort); shaded, with the floors' structure; in the evening the house dims warm
 #ifdef FP3D_WALL
   vec3 cc = c;
 #else
-  vec3 cc = (!tint && mx < 0.2 && c.b > c.r * 2.0 && c.b > c.g * 1.5) ? vec3(0.32 + l * 1.4) : c;
+  vec3 cc = (!tint && mx < 0.2 && c.b > c.r * 2.0 && c.b > c.g * 1.5 && c.g >= c.r) ? vec3(0.32 + l * 1.4) : c;
 #endif
   vec3 nat = cc * (k * fp3dStyleFloor(cc)) * mix(vec3(1.0), vec3(0.62, 0.52, 0.42), uStDim) * (1.0 - 0.75 * uStDim);
   // a palette: dark to light by the neon brightness, with some of its hue
@@ -424,7 +425,9 @@ const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
       fp3dGlow = smoothstep(0.85, 1.0, mx) * 0.9;
       return c;
     }
-    vec3 hue = (c / max(mx, 0.001)) / vec3(0.21, 0.4, 1.0);
+    // a violet (blue over red over green: never a neon colour, they all have at least as much green as red) keeps its
+    // hue: taking the navy cast out turned it pink (#588)
+    vec3 hue = (c / max(mx, 0.001)) / ((c.b >= c.r && c.r > c.g) ? vec3(1.0) : vec3(0.21, 0.4, 1.0));
     hue /= max(hue.r, max(hue.g, hue.b));
     vec3 g = vec3(clamp(0.3 + l * 3.2, 0.0, 0.86)) * vec3(1.0, 0.97, 0.93);
     return mix(g, g * hue, 0.5);

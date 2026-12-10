@@ -127,6 +127,19 @@ export function sectionAbove(s: Parameters<typeof sectionProfile>[0], level: num
   return sectionProfile(s).rh - ROOF_THICK > level + 0.01;
 }
 
+/** Whether a plan point lies within `d` of a polygon's edge. */
+function nearOutline(points: readonly Vec2[], x: number, z: number, d: number): boolean {
+  for (let i = 0; i < points.length; i++) {
+    const [ax, az] = points[i];
+    const [bx, bz] = points[(i + 1) % points.length];
+    const [dx, dz] = [bx - ax, bz - az];
+    const l2 = dx * dx + dz * dz;
+    const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= d) return true;
+  }
+  return false;
+}
+
 /**
  * The underside of the roof above a plan point (absolute height): the lowest covered section, or
  * null outside every section (canopies do not count, and neither does a single roof: it sits on
@@ -152,16 +165,20 @@ export function roofUnderAt(b: RoofHolder, x: number, z: number, level?: number)
     const off = Math.max(fr.u0 - u, u - fr.u1, -v, v - fr.w);
     // a free-shaped flat roof covers its polygon only, nothing beside it
     const shaped = !!s.points && s.points.length >= 3;
-    if (off > (shaped ? m : ROOF_NEAR)) continue;
-    if (shaped && !pointInPolygon([x, z], s.points!)) continue;
+    if (off > ROOF_NEAR) continue;
+    // its edge included: a roof that took the floor's outline ends exactly on the outer wall faces, and a face on the
+    // edge counted as beside the roof, so that wall stood up through it with a slanting top (#1389, NeonPlan 3D 4.1.0)
+    if (shaped && !pointInPolygon([x, z], s.points!) && !nearOutline(s.points!, x, z, ROOF_NEAR)) continue;
     // hipped ends and broken slopes: the planes decide, the profile across is the fallback; a point just beside the
     // section takes the height at its edge
     const flat = s.shape === "flat" || s.shape === "parapet";
     const so = Math.max(0, s.overhang ?? o);
     const [cu, cv] = [Math.min(fr.u1, Math.max(fr.u0, u)), Math.min(fr.w, Math.max(0, v))];
     const planes = flat ? null : sectionHeightAt(sectionGeometry(s, { u0: so, u1: so, a: so, b: so }), cu, cv);
-    const y = (planes ?? sectionProfile(s).y(cv)) - ROOF_THICK;
-    if (off > m) besides.push({ s, y });
+    // a sloped roof's slab hangs below its profile; a flat or parapet roof's slab lies on top of its eave, so the walls
+    // under it reach up to the eave, with no strip of air between wall and roof (#1404, NeonPlan 3D 4.1.1)
+    const y = (planes ?? sectionProfile(s).y(cv)) - (flat ? 0 : ROOF_THICK);
+    if (off > m && !shaped) besides.push({ s, y });
     else {
       best = best === null ? y : Math.max(best, y);
       covering.push(s);
@@ -292,10 +309,13 @@ export function polygonBox(points: readonly Vec2[]): Pick<RoofSection, "x0" | "z
 
 /**
  * The outline of a floor's rooms at the outer wall faces: the exterior walls chained into a loop (the
- * largest one, for a house with a courtyard), grown by the wall thickness. Null without rooms.
+ * largest one, for a house with a courtyard), grown by the wall thickness. Null without rooms, and null where the
+ * walls do not close: a room with sides left open, a carport. With `open` such sides count like walls, so a garage
+ * with its open shelter still has an outline (#1390, NeonPlan 3D 4.1.0).
  */
-export function floorOutline(rooms: readonly Room[], free: readonly FreeWall[], exterior: number, interior: number): Vec2[] | null {
-  const walls = generateWalls(rooms, { exterior, interior }, free).walls.filter((w) => w.exterior && !w.free);
+export function floorOutline(rooms: readonly Room[], free: readonly FreeWall[], exterior: number, interior: number, open = false): Vec2[] | null {
+  const all = open ? rooms.map((r) => ({ ...r, wall_heights: undefined, wall_slopes: undefined })) : rooms;
+  const walls = generateWalls(all, { exterior, interior }, free).walls.filter((w) => w.exterior && !w.free);
   if (!walls.length) return null;
   // walls are not all drawn the same way round, so the loop is walked by shared end points
   const key = (p: Vec2) => `${Math.round(p[0] * 1000)}:${Math.round(p[1] * 1000)}`;

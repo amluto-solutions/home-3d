@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color } from "three";
-import { ALWAYS, cutAbove, cutLinesAbove, FURN_OFFSET, GeoBuffer, LineBuffer } from "./geo.ts";
+import { ALWAYS, cutAbove, cutLinesAbove, FURN_OFFSET, GeoBuffer, LineBuffer, pushSlab } from "./geo.ts";
 
 test("cutAbove marks triangles above the cut, splits those across it and leaves the rest alone", () => {
   const buf = new GeoBuffer();
@@ -37,4 +37,33 @@ test("cutLinesAbove splits a vertical edge at the cut height", () => {
   assert.deepEqual(lines.f.slice(0, 4), [ALWAYS, ALWAYS, ALWAYS, ALWAYS]);
   assert.deepEqual(lines.p.slice(12, 18), [0, 1.2, 0, 0, 2, 0]);
   assert.deepEqual(lines.f.slice(4, 6), [FURN_OFFSET, FURN_OFFSET]);
+});
+
+test("pushSlab closes a polygon of either turn into a prism with every face looking out", () => {
+  const volume = (buf: GeoBuffer) => {
+    let v = 0;
+    for (let i = 0; i < buf.p.length; i += 9) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = buf.p.slice(i, i + 9);
+      v += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+    }
+    return v;
+  };
+  // an L-shaped plate (3 m2 of 1 m x 1 m cells, a concave outline) pushed up 0.5 m, then pushed along x, then along z
+  const l: [number, number][] = [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]];
+  for (const pts of [l, [...l].reverse()]) {
+    const up = new GeoBuffer();
+    pushSlab(up, pts.map(([x, z]) => [x, 0, z]), [0, 0.5, 0], 0x808080, 0xa0a0a0);
+    assert.ok(Math.abs(volume(up) - 1.5) < 1e-9, "pushed up");
+    const along = new GeoBuffer();
+    pushSlab(along, pts.map(([a, c]) => [0, c, a]), [0.5, 0, 0], 0x808080, 0xa0a0a0);
+    assert.ok(Math.abs(volume(along) - 1.5) < 1e-9, "pushed along x");
+    const back = new GeoBuffer();
+    pushSlab(back, pts.map(([a, c]) => [a, c, 0]), [0, 0, -0.5], 0x808080, 0xa0a0a0);
+    assert.ok(Math.abs(volume(back) - 1.5) < 1e-9, "pushed along -z");
+  }
+  // nothing to draw for a line or no length
+  const none = new GeoBuffer();
+  pushSlab(none, [[0, 0, 0], [1, 0, 0]], [0, 1, 0], 0x808080, 0x808080);
+  pushSlab(none, [[0, 0, 0], [1, 0, 0], [0, 0, 1]], [0, 0, 0], 0x808080, 0x808080);
+  assert.equal(none.count, 0);
 });

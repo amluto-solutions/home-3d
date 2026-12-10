@@ -127,6 +127,29 @@ function newDraftId(): string {
 /** When a failed pack list is asked for again (ms). */
 const PACK_RETRY_MS = [1500, 4000, 10000, 30000];
 
+/** A home's plan as this page loaded it last (#581). */
+interface KeptPlan {
+  res: Awaited<ReturnType<typeof fetchBuilding>>;
+  building: Building;
+  revision: number;
+}
+
+/**
+ * The plans this page loaded last, per Home Assistant connection and home asked for ("" for the active home, #581): a
+ * card put up anew (a wall tablet's dashboard rebuilt after the screen woke) shows the house at once and only checks
+ * that it is still current, instead of "Loading" while it asks again. Each controller takes its own copy, so an edit
+ * made on one card never touches another's plan.
+ */
+const keptPlans = new WeakMap<object, Map<string, KeptPlan>>();
+
+function keptOf(hass: HomeAssistant): Map<string, KeptPlan> | null {
+  const conn = hass.connection as object | undefined;
+  if (!conn) return null;
+  let map = keptPlans.get(conn);
+  if (!map) keptPlans.set(conn, (map = new Map()));
+  return map;
+}
+
 export class BuildingController implements ReactiveController {
   building: Building | null = null;
   error: string | null = null;
@@ -697,7 +720,10 @@ export class BuildingController implements ReactiveController {
     if (!this.hass) return;
     // the library is not loaded here: placed items draw from the plan's recipe copies (#2), so a view that only
     // shows the plan (a wall tablet) never fetches it; the editor and the extensions page ask for it (#44)
-    await this.reload();
+    this.takeKept();
+    // the plan shown already (a card put back on the page, or one taken from the page's last load, #581) stays when
+    // its revision is the same: the house is not built again
+    await this.reload(true);
     if (!this.watched && this.connected && this.hass.connection.addEventListener) {
       this.watched = this.hass.connection;
       this.watched.addEventListener!("ready", this.onReconnect);
@@ -707,6 +733,36 @@ export class BuildingController implements ReactiveController {
       await this.subscribing;
       this.subscribing = null;
     }
+  }
+
+  /**
+   * A controller without a plan yet takes the one this page loaded last for the same home (#581, see `keptPlans`): the
+   * house shows at once, and the load that follows keeps it when the revision is the same.
+   */
+  private takeKept(): void {
+    if (this.building || !this.hass) return;
+    const had = keptOf(this.hass)?.get(this.home ?? "");
+    if (!had) return;
+    this.show(had.res, false);
+    const building = structuredClone(had.building);
+    this.building = building;
+    setPlanRecipes(building.recipes);
+    setCustomStyles(building.settings?.styles_custom);
+    this.recipeBases = recipeHashes(building.recipes);
+    this.revision = had.revision;
+    this.error = null;
+    this.host.requestUpdate();
+  }
+
+  /** Keep the plan on screen, just loaded or found unchanged, for a card put up anew (#581). A copy: an edit made here
+   * later, also one made in place, never reaches it. Unchanged (the same revision kept): nothing is copied again. */
+  private keep(asked: string | undefined, res: Awaited<ReturnType<typeof fetchBuilding>>): void {
+    const map = this.hass && this.building ? keptOf(this.hass) : null;
+    if (!map || !this.building) return;
+    const key = asked ?? "";
+    const had = map.get(key);
+    const building = had && had.revision === this.revision && (had.res.home_id ?? null) === this.homeId ? had.building : structuredClone(this.building);
+    map.set(key, { res, building, revision: this.revision });
   }
 
   /** Follow the changes made elsewhere to the home asked for (#150: one subscription, kept only while still wanted). */
@@ -814,6 +870,8 @@ export class BuildingController implements ReactiveController {
         this.remoteRevision = -1;
       }
       this.show(res, plan);
+      // the plan on screen is the home's as stored: a card put up anew on this page starts from it (#581)
+      if (plan || same) this.keep(asked, res);
       if (plan) {
         // the plan on screen no longer holds what this view kept as a draft, nor an edit that failed to save (#378):
         // that draft is offered now like any other

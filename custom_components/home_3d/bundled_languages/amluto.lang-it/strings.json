@@ -3942,5 +3942,9 @@
  "rules_object_note": "Mostra o nasconde l'intero elemento, non solo l'icona o la scheda.",
  "rules_s_always": "Si mostra sempre",
  "rules_c_available": "mentre {name} è disponibile",
- "rules_p_dates": "Date e orari"
+ "rules_p_dates": "Date e orari",
+ "director_no_camera": "Qui compaiono solo le telecamere posizionate nella planimetria. Nell’editor seleziona la stanza in cui si trova la telecamera e mettila nella pianta con “Posiziona”.",
+ "neon_entity": "Mostra il valore di (facoltativo)",
+ "neon_entity_hint": "Con un valore, compare dopo il testo, oppure dove il testo contiene {}, per esempio “Diesel {}”.",
+ "ie_shape_poly": "Poligono (contorno estruso)"
 }

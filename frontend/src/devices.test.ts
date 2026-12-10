@@ -13,7 +13,7 @@ test("a lamp switched by a relay takes colour and brightness from its colour ent
   // the bulb unavailable: the relay's own (plain) glow
   assert.deepEqual(lightGlow(relay as never, { ...bulb, state: "unavailable" } as never)!.color, [1, 0.71, 0.28]);
 });
-import { chargerStatus, legacyContactPairs, slatTilt, slatsInverted, climateReading, coverTiltButtons, isPulseDrive, isRelevant, apOnline, fanSpeed, climateModeGlow, cooktopLevel, onlyColor, appColor, carLocked, areaEntities, otherAreaEntities, roomClimateSensors, roomClimateValue, unassignedEntities, autoPlace, entityName, fridgeDoors, furnitureEntities, groupByDevice, isActive, kindOf, lightGlow, openingEntities, openingOpen, openingState, powerSensorsOf, primaryEntities, roomPanelEntities, windowPosition, confirmEntities, robotRoom, robotRoomAcross, robotRoomSensor, roomKey, vacuumCleaning } from "./devices.ts";
+import { mediaScreenLit, chargerStatus, displayOn, waterHeating, legacyContactPairs, slatTilt, slatsInverted, climateReading, coverTiltButtons, isPulseDrive, isRelevant, apOnline, fanSpeed, climateModeGlow, cooktopLevel, onlyColor, appColor, carLocked, areaEntities, otherAreaEntities, roomClimateSensors, roomClimateValue, unassignedEntities, autoPlace, entityName, fridgeDoors, furnitureEntities, groupByDevice, isActive, kindOf, lightGlow, openingEntities, openingOpen, openingState, powerSensorsOf, primaryEntities, roomPanelEntities, windowPosition, confirmEntities, robotRoom, robotRoomAcross, robotRoomSensor, roomKey, vacuumCleaning } from "./devices.ts";
 import type { Floor, Opening, Room } from "./model.ts";
 import { centroid, newFloor, outdoorZones, pointInPolygon } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -540,6 +540,25 @@ test("a garage door reads its contact like a door, and an inverted contact flips
   assert.equal(openingState(hass, { ...none, contact: "binary_sensor.door", contactInvert: true }, "window").open, 1);
 });
 
+test("a smart plug with a power sensor: the watts light displays and water heaters, not the plug", () => {
+  const plug = (id: string, state = "on") => ({ entity_id: id, state, attributes: {}, last_changed: "", last_updated: "" });
+  // a built-in microwave, an AV receiver, a water pump, an integrated dishwasher: their display follows the watts
+  const sw = plug("switch.receiver");
+  assert.equal(displayOn(sw, true, false), false);
+  assert.equal(displayOn(sw, true, true), true);
+  // without a power sensor nothing changes: the plug lights it
+  assert.equal(displayOn(sw, false, false), true);
+  assert.equal(displayOn(plug("switch.receiver", "off"), false, false), false);
+  // a hot water tank on a metered plug: on with 2 W standby is neither heating nor on, 2 kW heats
+  assert.deepEqual(waterHeating(plug("switch.boiler"), 2, 30), { heating: false, on: false });
+  assert.deepEqual(waterHeating(plug("switch.boiler"), 2000, 30), { heating: true, on: true });
+  // without a power sensor the plug heats as before; a water_heater entity keeps its own action and state
+  assert.deepEqual(waterHeating(plug("switch.boiler"), null, 30), { heating: true, on: true });
+  assert.deepEqual(waterHeating({ ...plug("water_heater.boiler", "eco"), attributes: { hvac_action: "idle" } }, 2, 30), { heating: false, on: true });
+  assert.deepEqual(waterHeating({ ...plug("water_heater.boiler", "eco"), attributes: { hvac_action: "heating" } }, 2, 30), { heating: true, on: true });
+  assert.deepEqual(waterHeating(undefined, 500, 30), { heating: true, on: true });
+});
+
 test("room climate skips device temperatures, honours a chosen sensor and placed sensors", () => {
   const st = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({ entity_id, state, attributes });
   const temp = (id: string, v: string, name: string) => st(id, v, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: name });
@@ -576,6 +595,15 @@ test("room climate skips device temperatures, honours a chosen sensor and placed
   // a chosen sensor wins, "none" shows no value
   assert.deepEqual(roomClimateSensors(hass, floor, { ...room, climate: { temperature: "sensor.hall_temp" } }, "temperature"), ["sensor.hall_temp"]);
   assert.equal(roomClimateValue(hass, floor, { ...room, climate: { temperature: "none" } }, "temperature"), null);
+  // a set point some systems give as a sensor of the area is no room temperature; chosen by hand it still counts
+  for (const [id, name] of [["sensor.utility_setpoint", "Utility Setpoint"], ["sensor.utility_target_temperature", "Utility"], ["sensor.utility_set_point", "Utility"]]) {
+    (hass.entities as Record<string, unknown>)[id] = { entity_id: id, device_id: "thermo" };
+    hass.states[id] = temp(id, "23", name);
+  }
+  floor.placements = [];
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.utility_temperature"]);
+  assert.equal(roomClimateValue(hass, floor, { ...room, climate: { temperature: "sensor.utility_setpoint" } }, "temperature"), 23);
+  floor.placements = [{ entity_id: "sensor.hall_temp", x: 1, z: 1, y: null }];
   // entities without an area can be placed from their own list; other areas are listed by name
   assert.deepEqual(unassignedEntities(hass), ["light.group", "sensor.hall_temp"]);
   assert.deepEqual(otherAreaEntities(hass, "kitchen").map((a) => a.name), ["Utility"]);
@@ -1087,4 +1115,12 @@ test("a robot with maps of several floors cleans on the floor of the room it rep
   // a floor with a dock of its own for this vacuum is left to that dock; no such room: none
   assert.equal(find("Buero", new Set(["down"])), null);
   assert.equal(find("Garage"), null);
+});
+
+test("a media player lights its screen while it plays, pauses, buffers or is on; idle only for a TV (#584)", () => {
+  const mp = (state: string, attributes: Record<string, unknown> = {}) => ({ entity_id: "media_player.x", state, attributes }) as never;
+  for (const s of ["playing", "paused", "buffering", "on"]) assert.equal(mediaScreenLit(mp(s)), true, s);
+  for (const s of ["idle", "off", "standby", "unavailable", "unknown"]) assert.equal(mediaScreenLit(mp(s)), false, s);
+  assert.equal(mediaScreenLit(mp("idle", { device_class: "tv" })), true);
+  assert.equal(mediaScreenLit(undefined), false);
 });

@@ -3942,5 +3942,9 @@
  "rules_object_note": "A teljes elemet mutatja vagy rejti el, nem csak a jelölőt vagy a kártyát.",
  "rules_s_always": "Mindig megjelenik",
  "rules_c_available": "amíg {name} elérhető",
- "rules_p_dates": "Dátum és időpont"
+ "rules_p_dates": "Dátum és időpont",
+ "director_no_camera": "Itt csak az alaprajzon elhelyezett kamerák szerepelnek. A szerkesztőben válaszd ki a helyiséget, ahol a kamera van, és tedd a tervre az „Elhelyezés” gombbal.",
+ "neon_entity": "Érték megjelenítése innen (nem kötelező)",
+ "neon_entity_hint": "Értékkel a szöveg után áll – vagy ahol a szövegben {} van, például „Dízel {}”.",
+ "ie_shape_poly": "Sokszög (kihúzott körvonal)"
 }

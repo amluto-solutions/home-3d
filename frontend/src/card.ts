@@ -30,6 +30,7 @@ import { forwardHass, HASS_CHILDREN, HassWatch } from "./hass-watch.ts";
 import type { HistorySpec } from "./timetravel/types.ts";
 import { floorsOfRooms, roomsOnly, shownRoomIds } from "./rooms-filter.ts";
 import { savedSolo, saveSolo, soloOn, viewRooms } from "./phone-solo.ts";
+import { leaveView, takeView, type CardView } from "./card-view.ts";
 
 type HeatMode = NonNullable<CardConfig["heatmap"]>;
 
@@ -128,6 +129,8 @@ export class Floorplan3dCard extends LitElement {
   /** The bar's ⋯ menu is open. */
   private declare _barMenu: boolean;
   private barSizer: ResizeObserver | null = null;
+  /** The floor and room of the card this one took over from, applied once the plan is there (#581). */
+  private carried: CardView | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
   private nightTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -253,6 +256,8 @@ export class Floorplan3dCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
+    // a new card put up by a dashboard rebuild carries on where the card it replaces was (#581)
+    if (!this.hasUpdated && !this.preview && this.yaml) this.carried = takeView(this.yaml);
     // the 3D view's code is a chunk of its own (#179); what the card asks of it waits until it is there. The 3D bundle
     // it starts is fetched alongside (run 6 speed)
     if (this._config && !showsPlan2d(this._config, this._plan2d)) preload3d();
@@ -281,11 +286,14 @@ export class Floorplan3dCard extends LitElement {
     globalThis.screen?.orientation?.removeEventListener?.("change", this.onViewport);
     this.tt.stop();
     clearTimeout(this.viewportTimer);
-clearTimeout(this.cleanTimer);
-        clearTimeout(this.idleTimer);
+    clearTimeout(this.cleanTimer);
+    clearTimeout(this.idleTimer);
     clearInterval(this.nightTimer);
     this.barSizer?.disconnect();
     this.barSizer = null;
+    // remembered for a new card that may replace this one in a moment (a dashboard rebuild, #581); a view carried over
+    // but not applied yet (the plan never came) is passed on as it was
+    if (!this.preview && this.yaml && this.hasUpdated) leaveView(this.yaml, this.carried ?? { floor: this._floorId, room: this._roomId });
   }
 
   /**
@@ -426,15 +434,18 @@ clearTimeout(this.cleanTimer);
     return this._config?.view_only === true;
   }
 
-  protected willUpdate(changed: PropertyValues): void {
-    // the plan came (or came again): a template changed in Settings reaches the tablet without a reload (#495)
-    if (this.yaml?.template) {
-      const key = this.templateKey();
-      if (key !== this.appliedTemplate) {
-        this.appliedTemplate = key;
-        this.applyConfig(effectiveConfig(this.yaml, this.data.building));
-      }
+  /** The plan came (or came again): a template changed in Settings reaches the tablet without a reload (#495). */
+  private followTemplate(): void {
+    if (!this.yaml?.template) return;
+    const key = this.templateKey();
+    if (key !== this.appliedTemplate) {
+      this.appliedTemplate = key;
+      this.applyConfig(effectiveConfig(this.yaml, this.data.building));
     }
+  }
+
+  protected willUpdate(changed: PropertyValues): void {
+    this.followTemplate();
     // another room (or none): its panel opens again (#354)
     if (changed.has("_roomId") && this._shutRoom !== this._roomId) this._shutRoom = null;
     if (changed.has("hass") && this.rawHass) {
@@ -447,6 +458,17 @@ clearTimeout(this.cleanTimer);
     if (b !== this.seenBuilding) {
       this.seenBuilding = b;
       if (b && this._roomId && !b.floors.some((f) => zonesOf(f).some((r) => r.id === this._roomId))) this._roomId = null;
+    }
+    // the card this one replaced (#581): its floor and room, once the plan is there and its template applied (the plan
+    // may have come with the hass just taken, so the template is looked at again first: it would reset the floor)
+    if (this.carried && b) {
+      this.followTemplate();
+      const { floor, room } = this.carried;
+      this.carried = null;
+      if (floor === null || floor === undefined || b.floors.some((f) => f.id === floor)) this._floorId = floor;
+      // a room closed on the old card stays closed (the configured start room is not opened again)
+      this._roomId = room && b.floors.some((f) => zonesOf(f).some((r) => r.id === room)) ? room : null;
+      this.roomApplied = true;
     }
   }
 

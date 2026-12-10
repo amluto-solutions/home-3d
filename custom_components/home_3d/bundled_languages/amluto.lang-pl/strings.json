@@ -3942,5 +3942,9 @@
  "rules_object_note": "Pokazuje lub ukrywa cały element, nie tylko znacznik lub kartę.",
  "rules_s_always": "Zawsze się pokazuje",
  "rules_c_available": "gdy encja {name} jest dostępna",
- "rules_p_dates": "Daty i godziny"
+ "rules_p_dates": "Daty i godziny",
+ "director_no_camera": "Wyświetlane są tu tylko kamery umieszczone na rzucie. W edytorze wybierz pomieszczenie, w którym wisi kamera, i umieść ją na planie przyciskiem „Umieść”.",
+ "neon_entity": "Pokaż wartość z (opcjonalnie)",
+ "neon_entity_hint": "Z wartością stoi ona za tekstem – albo tam, gdzie tekst zawiera {}, na przykład „Diesel {}”.",
+ "ie_shape_poly": "Wielokąt (wyciągnięty obrys)"
 }

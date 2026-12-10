@@ -10,9 +10,12 @@ import type { RackGearSpec } from "./rack.ts";
 import type { PackSlot, PartBind } from "./live-parts.ts";
 import type { ColourRole } from "./colour-roles.ts";
 
-/** A cooking zone of a pack cooktop: a thin disc lying on the item's top. */
-export function isCooktopZone(p: Pick<PackPart, "shape" | "y" | "h" | "axis">): boolean {
-  return p.shape === "cyl" && (p.axis ?? "y") === "y" && p.y > 0.9 && p.h < 0.02;
+/**
+ * A cooking zone of a pack cooktop: a thin disc lying on the item's top, or one at any height that is marked `glow` (a
+ * hob in a fitted kitchen whose wall units reach far above it; ported from NeonPlan 3D 4.0.8, MIT, Mastershort).
+ */
+export function isCooktopZone(p: Pick<PackPart, "shape" | "y" | "h" | "axis" | "glow">): boolean {
+  return p.shape === "cyl" && (p.axis ?? "y") === "y" && (p.y > 0.9 || !!p.glow) && p.h < 0.02;
 }
 
 /** A pack item with a cooktop (a hob unit, a cooker, an island with a hob): its zones glow while it cooks. */
@@ -25,9 +28,16 @@ export interface PackPart {
   /**
    * A box, a cylinder, a loft (a box whose top face is another rectangle: sloped sides), a sphere filling the part's
    * box, a lathe (`profile` turned around the upright axis), a box with rounded edges (`round`) or a curved shell
-   * lofted through side and plan stations (`side`, `plan`, #252).
+   * lofted through side and plan stations (`side`, `plan`, #252), or a polygon `pts` pushed along `axis` (a winder's
+   * wedge, a stringer's side view in one piece; NeonPlan 3D 4.0.7).
    */
-  shape: "box" | "cyl" | "loft" | "sphere" | "lathe" | "rbox" | "shell";
+  shape: "box" | "cyl" | "loft" | "sphere" | "lathe" | "rbox" | "shell" | "poly";
+  /**
+   * poly: the outline in the part's own box, each point in fractions of it (-0.5..0.5): along x and z for the axis
+   * "y" (a plate, pushed up over the height), x and y for "z" (pushed along z over d), z and y for "x" (pushed along x
+   * over w). Needed by a poly, and only a poly has it.
+   */
+  pts?: [number, number][];
   /** Centre across and in depth (fractions -0.5..0.5 of the item's width and depth, front at +z). */
   x: number;
   z: number;
@@ -61,7 +71,7 @@ export interface PackPart {
   tz?: number;
   tw?: number;
   td?: number;
-  /** Cylinder axis: upright (y, default) or lying along x or z (wheels, pipes, rollers). */
+  /** Cylinder axis: upright (y, default) or lying along x or z (wheels, pipes, rollers); for a poly the axis it is pushed along. */
   axis?: "x" | "y" | "z";
   /** Turn of the part around its own centre (degrees around the vertical axis). */
   rot?: number;

@@ -128,7 +128,9 @@ export function realisticSurface(c: [number, number, number]): [number, number, 
   const mx = Math.max(...c);
   const g = Math.min(0.86, Math.max(0, 0.3 + lumaOf(c) * 3.2));
   const base = [g, g * 0.97, g * 0.93];
-  const hue = c.map((v, i) => v / Math.max(mx, 0.001) / [0.21, 0.4, 1.0][i]);
+  // a violet keeps its hue (#588): the navy cast is taken out of the neon colours only (all have green >= red)
+  const violet = c[2] >= c[0] && c[0] > c[1];
+  const hue = c.map((v, i) => v / Math.max(mx, 0.001) / (violet ? 1 : [0.21, 0.4, 1.0][i]));
   const hm = Math.max(...hue, 1e-9);
   return base.map((b, i) => b * 0.5 + b * (hue[i] / hm) * 0.5) as [number, number, number];
 }

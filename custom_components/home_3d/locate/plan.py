@@ -5,7 +5,8 @@ in the editor, or another home made active, left it with the old rooms. The serv
 home's plan whenever that changes.
 
 The door graph is the browser's (locate/graph.ts doorPairs) worked out without the wall geometry: a door, a passage or
-a window down to the floor joins the rooms found a short step to either side of it.
+a window down to the floor joins the rooms found a short step to either side of it. Each such opening also comes with
+its contacts (plan_door_links): a door whose contacts stay closed blocks the way between its two rooms.
 """
 
 from __future__ import annotations
@@ -66,10 +67,9 @@ def _opening_at(opening: dict[str, Any], rooms: dict[str, list[Point]], walls: d
     return (a[0] + d[0] * offset, a[1] + d[1] * offset), d
 
 
-def plan_doors(building: dict[str, Any]) -> list[tuple[str, str]]:
-    """The pairs of rooms joined by a door, a passage or a window down to the floor, each pair once."""
-    out: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
+def _joins(building: dict[str, Any]) -> list[tuple[dict[str, Any], str, str]]:
+    """Every door, passage or window down to the floor with the two rooms it joins (in plan order)."""
+    out: list[tuple[dict[str, Any], str, str]] = []
     for floor in building.get("floors") or []:
         rooms = {
             str(r["id"]): [(float(p[0]), float(p[1])) for p in r.get("points") or []]
@@ -79,6 +79,8 @@ def plan_doors(building: dict[str, Any]) -> list[tuple[str, str]]:
         rooms = {k: v for k, v in rooms.items() if len(v) >= 3}
         walls = {w["id"]: w for w in floor.get("walls") or [] if isinstance(w, dict) and w.get("id")}
         for opening in floor.get("openings") or []:
+            if not isinstance(opening, dict):
+                continue
             if opening.get("type") == "window" and not float(opening.get("sill") or 0) < _LOW_SILL:
                 continue
             try:
@@ -97,8 +99,40 @@ def plan_doors(building: dict[str, Any]) -> list[tuple[str, str]]:
             a, b = sides
             if a is None or b is None or a == b:
                 continue
-            key = (a, b) if a < b else (b, a)
-            if key not in seen:
-                seen.add(key)
-                out.append((a, b))
+            out.append((opening, a, b))
+    return out
+
+
+def plan_doors(building: dict[str, Any]) -> list[tuple[str, str]]:
+    """The pairs of rooms joined by a door, a passage or a window down to the floor, each pair once."""
+    out: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for _opening, a, b in _joins(building):
+        key = (a, b) if a < b else (b, a)
+        if key not in seen:
+            seen.add(key)
+            out.append((a, b))
+    return out
+
+
+def _entity(ref: Any) -> str | None:
+    """An entity chosen in the plan (None, "none" or anything that is no entity id: none)."""
+    return ref if isinstance(ref, str) and ref != "none" and "." in ref else None
+
+
+def plan_door_links(building: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every door or passage with the two rooms it joins and its contacts (both leaves of a double door; empty
+    without a contact), as the plan shows them. `invert`: the contacts report the other way round (on = closed)."""
+    out = []
+    for opening, a, b in _joins(building):
+        contacts = [_entity(opening.get("contact"))]
+        if opening.get("leaves") == 2:
+            contacts.append(_entity(opening.get("contact2")))
+        out.append(
+            {
+                "rooms": [a, b],
+                "contacts": [c for c in contacts if c],
+                "invert": bool(opening.get("contact_invert")),
+            }
+        )
     return out

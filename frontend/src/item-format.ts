@@ -3,7 +3,7 @@
 // for an LLM (#14) take them from here. Pure data, no DOM.
 
 /** The shapes a part can have, in the order the editor offers them. */
-export const PART_SHAPES = ["box", "cyl", "loft", "sphere", "lathe", "rbox", "shell"] as const;
+export const PART_SHAPES = ["box", "cyl", "loft", "sphere", "lathe", "rbox", "shell", "poly"] as const;
 
 /**
  * The colour roles, in the order the item panel lists them (colour-roles.ts). `front` (#478) is the door and drawer
@@ -32,6 +32,9 @@ export const MAX_PROFILE_POINTS = 12;
 /** Most stations a shell's side or plan may have (#252). */
 export const MAX_SHELL_POINTS = 16;
 
+/** Most points a poly's outline may have (1.10.0). */
+export const MAX_POLY_POINTS = 24;
+
 export const ITEM_FORMAT = {
   shapes: PART_SHAPES,
   colourRoles: COLOUR_ROLES,
@@ -41,6 +44,7 @@ export const ITEM_FORMAT = {
   maxParts: MAX_PARTS,
   maxProfilePoints: MAX_PROFILE_POINTS,
   maxShellPoints: MAX_SHELL_POINTS,
+  maxPolyPoints: MAX_POLY_POINTS,
   maxNameLength: 80,
   maxRooms: 12,
   maxTags: 12,

@@ -209,14 +209,24 @@ def test_neon_sign_fields_are_kept_and_checked() -> None:
         "h": 0.32,
         "variant": None,
     }
-    out = FURNITURE_SCHEMA({**base, "sign_text": "Home|Sweet Home", "sign_color": "#ff3fb4", "sign_font": "block"})
+    out = FURNITURE_SCHEMA(
+        {
+            **base,
+            "sign_text": "Home|Sweet Home",
+            "sign_color": "#ff3fb4",
+            "sign_font": "block",
+            "sign_entity": "sensor.sample_diesel",
+        }
+    )
     assert out["sign_text"] == "Home|Sweet Home" and out["sign_color"] == "#ff3fb4" and out["sign_font"] == "block"
+    assert out["sign_entity"] == "sensor.sample_diesel"
     plain = FURNITURE_SCHEMA(base)
-    assert "sign_text" not in plain and "sign_color" not in plain and "sign_font" not in plain
+    assert not {"sign_text", "sign_color", "sign_font", "sign_entity"} & set(plain)
     assert FURNITURE_SCHEMA({**base, "sign_text": None, "sign_color": None, "sign_font": None})["sign_text"] is None
     # a font of a newer version is kept as it is (the frontend shows the script font for a name it does not know)
     assert FURNITURE_SCHEMA({**base, "sign_font": "neon2"})["sign_font"] == "neon2"
-    for bad in ({"sign_text": "x" * 81}, {"sign_color": "pink"}, {"sign_font": "x" * 17}, {"sign_text": 5}):
+    bads = ({"sign_text": "x" * 81}, {"sign_color": "pink"}, {"sign_font": "x" * 17}, {"sign_text": 5})
+    for bad in (*bads, {"sign_entity": "x" * 256}):
         with pytest.raises(vol.Invalid):
             FURNITURE_SCHEMA({**base, **bad})
 

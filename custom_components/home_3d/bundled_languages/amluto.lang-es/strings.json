@@ -3942,5 +3942,9 @@
  "rules_object_note": "Muestra u oculta todo el elemento, no solo su icono o su tarjeta.",
  "rules_s_always": "Se muestra siempre",
  "rules_c_available": "mientras {name} esté disponible",
- "rules_p_dates": "Fechas y horas"
+ "rules_p_dates": "Fechas y horas",
+ "director_no_camera": "Aquí solo aparecen las cámaras colocadas en el plano. En el editor, selecciona la habitación donde está la cámara y colócala en el plano con «Colocar».",
+ "neon_entity": "Mostrar el valor de (opcional)",
+ "neon_entity_hint": "Con un valor, aparece tras el texto, o donde el texto dice {}, por ejemplo «Diésel {}».",
+ "ie_shape_poly": "Polígono (contorno extruido)"
 }

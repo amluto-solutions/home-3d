@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MeshBasicMaterial, NormalBlending, AdditiveBlending } from "three";
 import { contrast } from "../scheme.ts";
-import { ROLE_NATURAL, ROLE_NEON, paletteSurface } from "../look-surface.ts";
+import { ROLE_NATURAL, ROLE_NEON, paletteSurface, realisticSurface } from "../look-surface.ts";
 import { STYLES, styleById } from "../looks.ts";
 import { THEMES } from "../themes.ts";
 import { FLOOR_LOOK, FLOOR_REAL, NEON } from "./build.ts";
@@ -154,4 +154,20 @@ test("Floor structure is compiled into the floors' program only; the other surfa
   assert.equal(new Set([floor, wall, other].map((m) => m.customProgramCacheKey())).size, 3);
   // no screen-space derivatives in the styles' code: they doubled the compile time of the house's shaders
   assert.doesNotMatch(run(floor), /dFdx|fwidth/);
+});
+
+test("A violet is no neon leftover: the homely styles leave it, Realistic keeps its hue; every neon colour as before (#588)", () => {
+  const u: ThemeUniform = { value: 0, style: makeStyleUniforms() };
+  const shader = { uniforms: {}, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>" };
+  themed(new MeshBasicMaterial({ vertexColors: true }), u).onBeforeCompile(shader as never, null as never);
+  // the navy-to-grey rule asks for green not below red (every neon leftover has it)
+  assert.match(shader.fragmentShader, /c\.b > c\.g \* 1\.5 && c\.g >= c\.r\)/);
+  assert.match(shader.fragmentShader, /c\.b >= c\.r && c\.r > c\.g\) \? vec3\(1\.0\)/);
+  for (const hex of Object.values(ROLE_NEON)) assert.ok(((hex >> 8) & 255) >= ((hex >> 16) & 255), `neon ${hex.toString(16)}: green not below red`);
+  // Realistic (the shader's mapping in TypeScript): a dark violet stays violet (blue over red over green), it turned pink
+  const lin = (v: number) => Math.pow(v / 255, 2.2);
+  for (const [r, g, b] of [[0x22, 0x00, 0x38], [0x5a, 0x2d, 0x8c], [0x7b, 0x3f, 0xa0]]) {
+    const out = realisticSurface([lin(r), lin(g), lin(b)]);
+    assert.ok(out[2] > out[0] && out[0] > out[1], `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")} stays violet: ${out.map((v) => v.toFixed(3))}`);
+  }
 });

@@ -3942,5 +3942,9 @@
  "rules_object_note": "Visar eller döljer hela föremålet, inte bara ikonen eller kortet.",
  "rules_s_always": "Visas alltid",
  "rules_c_available": "medan entiteten {name} är tillgänglig",
- "rules_p_dates": "Datum och tider"
+ "rules_p_dates": "Datum och tider",
+ "director_no_camera": "Här visas bara kameror som är placerade i planritningen. Välj rummet där kameran sitter i redigeraren och sätt den i planen med ”Placera”.",
+ "neon_entity": "Visa värdet av (valfritt)",
+ "neon_entity_hint": "Med ett värde står det efter texten – eller där texten har {}, till exempel ”Diesel {}”.",
+ "ie_shape_poly": "Polygon (utdragen kontur)"
 }
