@@ -45,6 +45,12 @@ const OWN_COLOUR_DEFAULT = "#888888";
 import type { HomeAssistant } from "../types.ts";
 import { llmBrief } from "./llm-brief.ts";
 import { onVeil } from "../veil.ts";
+import { keepProportion } from "../model-fit.ts";
+import type * as ModelsBundle from "../models/entry.ts";
+import type { ModelEditorHost, ModelState } from "../models/editor.ts";
+import type { ModelSource } from "../viewer/own-models.ts";
+
+type ModelsUi = typeof ModelsBundle;
 
 export type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -139,6 +145,9 @@ export class ItemEditor extends LitElement {
     _paste: { state: true },
     _note: { state: true },
     _light: { state: true },
+    _model: { state: true },
+    _ownLook: { state: true },
+    _keep: { state: true },
   };
 
   declare options: ItemEditorOptions;
@@ -161,8 +170,25 @@ export class ItemEditor extends LitElement {
   private declare _note: { ok: boolean; text: string } | null;
   /** The picture in the light look (white parts white) instead of the dark neon one (#84); kept per browser. */
   private declare _light: boolean;
+  /** The open item's model file as read here (#633): its box, triangles and named parts; an error; null while it loads. */
+  private declare _model: ModelState | null;
+  /** The model's picture in its own materials (as the realistic look shows it). */
+  private declare _ownLook: boolean;
+  /** Changing one side of a model item changes the others with it. */
+  private declare _keep: boolean;
+  /** The file just uploaded (so the picture does not fetch it again). */
+  private modelData: { file: string; data: ArrayBuffer } | null = null;
+  /** The models bundle once loaded (it draws the model section). */
+  private ui: ModelsUi | null = null;
   /** Draws the picture (the 3D bundle's itemPicture); a test hands in its own. */
-  private picture = async (item: CustomItem, size: number, yaw: number, pitch: number, light: boolean, zoom: number): Promise<string> => (await load3d()).itemPicture(item, size, yaw, pitch, light, zoom);
+  private picture = async (item: CustomItem, size: number, yaw: number, pitch: number, light: boolean, zoom: number): Promise<string> => {
+    const viewer = await load3d();
+    if (!item.model) return viewer.itemPicture(item, size, yaw, pitch, light, zoom);
+    // an own model (#633): drawn from its file, fetched signed in once per page
+    viewer.setModelSource(this as unknown as ModelSource);
+    const data = this.modelData?.file === item.model.file ? this.modelData.data : undefined;
+    return (await viewer.loadModelsBundle()).modelPicture(item, size, yaw, pitch, light, zoom, this._ownLook, data);
+  };
   private drawn = "";
   private drawing = false;
   private drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
@@ -183,6 +209,9 @@ export class ItemEditor extends LitElement {
     this._paste = null;
     this._note = null;
     this._light = readLight();
+    this._model = null;
+    this._ownLook = false;
+    this._keep = true;
   }
 
   private setLight(on: boolean): void {
@@ -254,7 +283,9 @@ export class ItemEditor extends LitElement {
   // ------------------------------------------------------------------ the live picture
 
   protected updated(): void {
-    const key = JSON.stringify([this._draft, Math.round(this._yaw), Math.round(this._pitch), this._light, Math.round(this._zoom * 20)]);
+    const file = this._draft?.model?.file;
+    if (file && this._model?.file !== file) void this.readModel(file);
+    const key = JSON.stringify([this._draft, Math.round(this._yaw), Math.round(this._pitch), this._light, this._ownLook, Math.round(this._zoom * 20)]);
     if (!this._draft || key === this.drawn || this.drawing) return;
     this.drawing = true;
     requestAnimationFrame(() => void this.draw(key));
@@ -273,6 +304,66 @@ export class ItemEditor extends LitElement {
     }
     // something changed while drawing: draw again
     this.requestUpdate();
+  }
+
+  // ------------------------------------------------------------------ own 3D models (#633)
+
+  /** The models bundle, which reads model files and draws the model section (loaded with the first model item). */
+  private async modelUi(): Promise<ModelsUi> {
+    this.ui = await (await load3d()).loadModelsBundle();
+    return this.ui;
+  }
+
+  private modelHost(): ModelEditorHost {
+    return {
+      html,
+      nothing,
+      t: (k, v) => this.t(k, v),
+      edit: (next) => this.edit(next as CustomItem),
+      keep: this._keep,
+      setKeep: (on) => (this._keep = on),
+      fetch: (path, init) => (this.hass as unknown as { fetchWithAuth: (p: string, i?: RequestInit) => Promise<Response> }).fetchWithAuth(path, init),
+    };
+  }
+
+  /** Reads the open item's model file for its box and named parts (once per file). */
+  private async readModel(file: string): Promise<void> {
+    this._model = { file };
+    try {
+      const ui = await this.modelUi();
+      const data = this.modelData?.file === file ? this.modelData.data : undefined;
+      const read = await ui.readModelState(this.modelHost(), file, data);
+      if (this._model?.file !== file) return;
+      if (read.data) this.modelData = { file, data: read.data };
+      this._model = read.state;
+    } catch (err) {
+      if (this._model?.file === file) this._model = { file, error: String((err as Error)?.message ?? err) };
+    }
+  }
+
+  /** A model file becomes a new item (#633): checked here first, uploaded (the backend checks it again), sized from it. */
+  private async importModel(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || this._busy || !(await this.leave())) return;
+    this._busy = true;
+    this._note = { ok: true, text: this.t("ie_model_uploading", { name: file.name }) };
+    try {
+      const made = await (await this.modelUi()).importModelFile(this.modelHost(), file, this._items.map((i) => i.id));
+      this.modelData = { file: made.state.file, data: made.data };
+      this._model = made.state;
+      this._draft = made.item as CustomItem;
+      this._savedId = null;
+      this._dirty = true;
+      this._msg = null;
+      this._note = null;
+      this._ownLook = true;
+    } catch (err) {
+      this._note = { ok: false, text: this.t("ie_model_failed", { why: String((err as Error)?.message ?? err) }) };
+    } finally {
+      this._busy = false;
+    }
   }
 
   private pointerDown(e: PointerEvent): void {
@@ -448,6 +539,10 @@ export class ItemEditor extends LitElement {
         ${this.t("ie_import")}
         <input type="file" accept=".json,application/json" multiple hidden @change=${(e: Event) => this.importFiles(e)} />
       </label>
+      <label class="fp3d-btn ie-file" title=${this.t("ie_model_import_hint")}>
+        ${this.t("ie_model_import")}
+        <input type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden ?disabled=${this._busy} @change=${(e: Event) => this.importModel(e)} />
+      </label>
       <button class="fp3d-btn ie-paste-open" aria-expanded=${this._paste !== null} @click=${() => (this._paste = this._paste === null ? "" : null)}>${this.t("ie_paste")}</button>
       ${this._paste !== null
         ? html`<label class="fp3d-field ie-paste"
@@ -488,10 +583,11 @@ export class ItemEditor extends LitElement {
             </button>`,
           )}
           <button class="fp3d-btn ie-look" aria-pressed=${this._light} title=${this.t("ie_light_hint")} @click=${() => this.setLight(!this._light)}>${this.t("ie_light")}</button>
+          ${draft.model ? html`<button class="fp3d-btn ie-own" aria-pressed=${this._ownLook} title=${this.t("ie_model_light_hint")} @click=${() => (this._ownLook = !this._ownLook)}>${this.t("ie_model_light")}</button>` : nothing}
         </div>
         <p class="ie-sub">${this.t("ie_turn_hint")}</p>
       </section>
-      <section class="ie-form">${this.renderDetails(draft)} ${this.renderParts(draft)}</section>`;
+      <section class="ie-form">${this.renderDetails(draft)} ${draft.model ? (this.ui?.modelSection(this.modelHost(), draft, this._model?.file === draft.model.file ? this._model : null) ?? nothing) : this.renderParts(draft)}</section>`;
   }
 
   private renderDetails(draft: CustomItem) {
@@ -545,8 +641,9 @@ export class ItemEditor extends LitElement {
                   @change=${(e: Event) => {
                     const size = [...draft.size] as [number, number, number];
                     const v = Number(value(e));
-                    size[i] = Number.isFinite(v) ? Math.min(10, Math.max(0.01, Math.round(v * 1000) / 1000)) : size[i];
-                    setItem({ size });
+                    const to = Number.isFinite(v) ? Math.min(10, Math.max(0.01, Math.round(v * 1000) / 1000)) : size[i];
+                    // a model item keeps its proportions unless that is turned off (#633)
+                    setItem({ size: draft.model && this._keep ? keepProportion(draft.size, i as 0 | 1 | 2, to) : ((size[i] = to), size) });
                   }}
                 /><span class="ie-unit" aria-hidden="true">m</span></span
               ></label

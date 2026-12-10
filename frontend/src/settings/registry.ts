@@ -169,7 +169,9 @@ export type EmbedTopic =
   | "energy_balance"
   | "hologram"
   | "household_card"
-  | "presence";
+  | "presence"
+  | "person_dots"
+  | "irrigation";
 
 /** What a write did: a new plan to save, a promise (a setting kept elsewhere), or nothing more (a device pref). */
 export type WriteResult = Building | Promise<unknown> | void;
@@ -326,6 +328,7 @@ export const SECTIONS: Section[] = [
     cards: [
       { id: "bins", title: "st_card_bins" },
       { id: "pinboard", title: "st_card_pinboard" },
+      { id: "garden", title: "st_card_garden" },
     ],
   },
   /* the Locating assistant, how located people show and presence (were under Advanced, #248) */
@@ -1262,7 +1265,11 @@ const embedded = (id: string, section: SectionId, card: string, topic: EmbedTopi
 });
 
 // when "Today in the household" shows (#537): its card rule, drawn by the editor's rule chunk
-const HOUSEHOLD_RULE: Setting[] = [embedded("household.card_rule", "household", "pinboard", "household_card", "hh_card_rule", "hh_card_rule_hint", ["rule", "hide", "show", "when", "time", "today"], "editor", (env) => householdOf(env).card_rule ?? null)];
+const HOUSEHOLD_RULE: Setting[] = [
+  embedded("household.card_rule", "household", "pinboard", "household_card", "hh_card_rule", "hh_card_rule_hint", ["rule", "hide", "show", "when", "time", "today"], "editor", (env) => householdOf(env).card_rule ?? null),
+  // irrigation zones on the lawn and beds (#636): set up by a Home Assistant admin
+  embedded("irrigation", "household", "garden", "irrigation", "irr_form_title", "irr_form_title_hint", ["irrigation", "sprinkler", "valve", "lawn", "bed", "watering", "moisture", "rachio", "hydrawise", "opensprinkler"], "ha_admin", (env) => env.building?.settings.irrigation ?? null),
+];
 
 const FAVOURITES: Setting[] = [
   embedded("favorites", "favourites", "favourites", "favorites", "favorites", undefined, ["star", "scene", "script", "central menu"], "editor", (env) => env.building?.settings.favorites ?? []),
@@ -1527,6 +1534,8 @@ const ADVANCED: Setting[] = [
     read: (env) => settingsOf(env).person_look ?? "figure",
     write: (env, v) => withSettings(env.building!, { person_look: v === "pin" || v === "off" ? v : null }),
   } as Setting<string>,
+  // people as dots at their real position (#637): per person opt-in (off by default), set up by a Home Assistant admin only
+  embedded("person_dots", "people", "people", "person_dots", "dots_title", "dots_hint", ["dot", "position", "trilateration", "bermuda", "mmwave", "tracker", "privacy"], "ha_admin", (env) => env.building?.settings.person_dots ?? null),
   // presence sensors per person: built, not released yet (flags.ts SHOW_PRESENCE)
   { ...embedded("presence", "people", "people", "presence", "presence", "presence_hint", ["presence", "espresense", "bermuda", "room sensor"]), visible: () => SHOW_PRESENCE },
   // the installed version (#248: the header's version moves here in #249)

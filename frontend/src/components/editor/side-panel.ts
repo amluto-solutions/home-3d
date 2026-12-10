@@ -47,6 +47,8 @@ export class SidePanelPart {
     else if (topic === "hologram") body = this.renderHologramSettings();
     else if (topic === "household_card") body = this.renderHouseholdCardRule();
     else if (topic === "presence") body = this.renderPresenceSettings();
+    else if (topic === "person_dots") body = this.renderPersonDots();
+    else if (topic === "irrigation") body = this.renderIrrigation();
     // an extension's own settings, on its card on the Extensions tab (#248)
     else if (topic.startsWith("module:")) body = this.renderFields(this.memoFields(doc, () => moduleSettings(topic.slice(7), this.editorHost())));
     return html`<div class="fp3d-embed">${body}</div>`;

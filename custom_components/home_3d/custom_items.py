@@ -62,7 +62,7 @@ class CustomItems:
     async def async_save(self, item: Any) -> dict[str, Any]:
         """Check an item and keep it; an item with the same id is replaced (so placed copies follow the change).
         Raises PackError."""
-        clean = verify_item(item)
+        clean = verify_item(item, custom=True)
         if any(i["id"] == clean["id"] for i in self.items):
             self.items = [clean if i["id"] == clean["id"] else i for i in self.items]
         elif len(self.items) >= MAX_ITEMS:

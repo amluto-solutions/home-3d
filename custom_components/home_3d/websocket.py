@@ -36,6 +36,7 @@ from .custom_items import not_reserved
 from .editors import Editors, EditorsError, action_owner, can_edit, performed_actions
 from .locate.recorder import ws_locate_rec
 from .locate.ws import COMMANDS as LOCATE_COMMANDS
+from .models import model_file
 from .pack_github import checked_origin, fetch_pack
 from .pack_updates import SETTINGS_FIELDS, PackUpdates
 from .packs import (
@@ -803,6 +804,7 @@ async def ws_items_save(hass: HomeAssistant, connection: websocket_api.ActiveCon
     replaces a custom item with the same id, and placed copies of it change with it."""
     if (data := _data(hass, connection, msg)) is None:
         return
+    before = next((i for i in data.custom.items if i["id"] == msg["item"].get("id")), None)
     try:
         item = await data.custom.async_save(msg["item"])
     except PackError as err:
@@ -810,6 +812,8 @@ async def ws_items_save(hass: HomeAssistant, connection: websocket_api.ActiveCon
         return
     # placed copies of the item follow the change (#26)
     await data.async_follow_custom_items()
+    # a model the item no longer uses goes, unless a placed copy still shows it (#633)
+    await data.async_prune_models((model_file(before),))
     connection.send_result(msg["id"], {"item": item})
 
 
@@ -822,9 +826,12 @@ async def ws_items_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
     """Remove a custom item (placed copies stay in the plan and keep their recipe copy)."""
     if (data := _data(hass, connection, msg)) is None:
         return
+    before = next((i for i in data.custom.items if i["id"] == msg["item_id"]), None)
     if not await data.custom.async_remove(msg["item_id"]):
         connection.send_error(msg["id"], "not_found", "Item not found")
         return
+    # its own 3D model goes with it, unless a placed copy still shows it (#633)
+    await data.async_prune_models((model_file(before),))
     connection.send_result(msg["id"])
 
 
@@ -1027,7 +1034,7 @@ def _checked_backup(
     items: list[dict[str, Any]] = []
     for item in msg.get("items", []):
         try:
-            items.append(verify_item(item))
+            items.append(verify_item(item, custom=True))
         except PackError as err:
             skipped.append({"id": str(item.get("id") or "?"), "reason": err.code})
     return homes, building, checked, items, skipped

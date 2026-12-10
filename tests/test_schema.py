@@ -115,6 +115,76 @@ def test_length_units_follow_home_assistant_unless_set() -> None:
     assert SETTINGS_SCHEMA({**base, "person_look": "pin"})["person_look"] == "pin"
 
 
+def test_settings_person_dots_schema() -> None:
+    """People as dots (#637): optional, per person opted in, sources and the tracker's two-point alignment checked."""
+    base = {"wall_exterior": 0.3, "wall_interior": 0.1, "grid": 0.1}
+    assert "person_dots" not in SETTINGS_SCHEMA(base)
+    assert SETTINGS_SCHEMA({**base, "person_dots": None})["person_dots"] is None
+    dots = {
+        "people": [
+            {
+                "person": "person.anna",
+                "on": True,
+                "xy": "device_tracker.anna_phone",
+                "distances": [{"sensor": "sensor.anna_phone_distance_to_hall", "receiver": "sensor.hall_proxy"}],
+                "radar": False,
+            },
+            {"person": "person.ben", "on": False},
+        ],
+        "align": {"tracker": [[0, 0], [5, 0]], "plan": [[1, 1], [6, 1]], "mirror": True},
+    }
+    out = SETTINGS_SCHEMA({**base, "person_dots": dots})["person_dots"]
+    assert out["people"][0]["distances"][0]["receiver"] == "sensor.hall_proxy"
+    assert out["align"]["plan"][1] == [6.0, 1.0]
+    for bad in (
+        {"people": [{"person": "person.anna"}]},  # "on" is required: no one is shown by accident
+        {"people": [{"person": "person.anna", "on": "yes"}]},
+        {"people": [], "align": {"tracker": [[0, 0]], "plan": [[1, 1], [6, 1]]}},
+        {"people": [{"person": "person.anna", "on": True, "distances": [{"sensor": "sensor.x"}]}]},
+        {"people": [{"person": "person.anna", "on": True, "where": [1, 2]}]},  # no positions are ever stored
+    ):
+        with pytest.raises(vol.Invalid):
+            SETTINGS_SCHEMA({**base, "person_dots": bad})
+
+
+def test_settings_irrigation_schema() -> None:
+    """Irrigation zones (#636): optional; each zone a valve, a floor and an area or outline; thresholds in percent."""
+    base = {"wall_exterior": 0.3, "wall_interior": 0.1, "grid": 0.1}
+    assert "irrigation" not in SETTINGS_SCHEMA(base)
+    assert SETTINGS_SCHEMA({**base, "irrigation": None})["irrigation"] is None
+    irrigation = {
+        "zones": [
+            {
+                "id": "zone_lawn",
+                "name": "Front lawn",
+                "entity": "switch.rachio_front_lawn",
+                "floor_id": "g",
+                "area": "lawn1",
+                "moisture": "sensor.lawn_moisture",
+                "next_run": "sensor.next_cycle",
+                "duration": 15,
+                "dry": 20,
+            },
+            {"id": "zone_bed", "entity": "valve.bed_drip", "floor_id": "g", "points": [[0, 0], [2, 0], [2, 1]]},
+        ],
+        "dry": 25,
+        "wet": 65,
+    }
+    out = SETTINGS_SCHEMA({**base, "irrigation": irrigation})["irrigation"]
+    assert out["zones"][0]["duration"] == 15
+    assert out["zones"][1]["points"][2] == [2.0, 1.0]
+    for bad in (
+        {"zones": [{"id": "z", "entity": "valve.x", "floor_id": "g"}]},  # neither an area nor an outline
+        {"zones": [{"id": "z", "entity": "valve.x", "floor_id": "g", "points": [[0, 0], [1, 1]]}]},
+        {"zones": [{"id": "z", "entity": "valve.x", "floor_id": "g", "area": "a", "duration": 0}]},
+        {"zones": [{"id": "z", "entity": "valve.x", "floor_id": "g", "area": "a", "wet": 120}]},
+        {"zones": [{"id": "z", "floor_id": "g", "area": "a"}]},
+        {"zones": [], "dry": -5},
+    ):
+        with pytest.raises(vol.Invalid):
+            SETTINGS_SCHEMA({**base, "irrigation": bad})
+
+
 def test_easter_eggs_are_one_house_wide_switch_on_by_default() -> None:
     """The easter eggs switch (#139) belongs to the plan: on unless switched off, and only a boolean."""
     base = {"wall_exterior": 0.3, "wall_interior": 0.12, "grid": 0.05}

@@ -49,6 +49,9 @@ const common = {
 };
 
 const viewerConfig = { ...common, entryPoints: ["src/viewer/viewer3d.ts"], outfile: `${out}/home-3d-3d.js` };
+// own 3D models (#633): reading a GLB or glTF, its outlines and pictures is a bundle of its own (no three.js), loaded by
+// the 3D bundle only when an item drawn from an own model shows or is edited; the 3D bundle knows its hash
+const modelsConfig = { ...common, entryPoints: ["src/models/entry.ts"], outfile: `${out}/home-3d-models.js` };
 // the card's visual editor only loads in the dashboard's card dialog
 // Every language but English is a language pack that ships with Home 3D (#196, #217: bundled_languages/amluto.lang-*,
 // sent by Home Assistant like an installed language pack); no bundle carries one (#134), the check below makes sure
@@ -71,19 +74,23 @@ const shrinkEditorCss = {
     b.onLoad({ filter: /src.components.editor.styles.[a-z0-9-]+[.]ts$/ }, (args) => ({ contents: shrinkCssTemplates(readFileSync(args.path, "utf8")), loader: "ts" }));
   },
 };
-const editorConfig = (viewerHash, locateHash, itemsHash, alignHash, osmHash, kitsHash) => ({
+const editorConfig = (viewerHash, locateHash, itemsHash, alignHash, osmHash, kitsHash, exportHash) => ({
   ...common,
   plugins: [...common.plugins, shrinkEditorCss],
   entryPoints: { "home-3d-editor": "src/components/editor.ts" },
   outdir: out,
   splitting: true,
   chunkNames: "home-3d-editor-[name]-[hash]",
-  define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash), __FP3D_LOCATE_HASH__: JSON.stringify(locateHash), __FP3D_ITEMS_HASH__: JSON.stringify(itemsHash), __FP3D_ALIGN_HASH__: JSON.stringify(alignHash), __FP3D_OSM_HASH__: JSON.stringify(osmHash), __FP3D_KITS_HASH__: JSON.stringify(kitsHash) },
+  define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash), __FP3D_LOCATE_HASH__: JSON.stringify(locateHash), __FP3D_ITEMS_HASH__: JSON.stringify(itemsHash), __FP3D_ALIGN_HASH__: JSON.stringify(alignHash), __FP3D_OSM_HASH__: JSON.stringify(osmHash), __FP3D_KITS_HASH__: JSON.stringify(kitsHash), __FP3D_EXPORT_HASH__: JSON.stringify(exportHash) },
 });
 // the item editor (#13) only loads when an editor opens it; it draws its live picture with the 3D bundle
 const itemsConfig = (viewerHash) => ({ ...common, entryPoints: ["src/items/entry.ts"], outfile: `${out}/home-3d-items.js`, define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash) } });
 // the Kits page (#595) only loads when an editor opens it; like the item editor it draws its picture with the 3D bundle
 const kitsConfig = (viewerHash) => ({ ...common, entryPoints: ["src/kits/entry.ts"], outfile: `${out}/home-3d-kits.js`, define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash) } });
+// #634: the Export dialog (plan PDF/SVG, PNG of the 3D view, GLB/STL of the house) only loads when an editor opens it. A
+// bundle of its own like the kits, not a chunk of the editor: as a chunk it split the editor's modules into more shared
+// chunks, whose names the main bundle lists (every page and the wall tablet grew by their names).
+const exportConfig = { ...common, entryPoints: ["src/export/entry.ts"], outfile: `${out}/home-3d-export.js` };
 // the align and distribute tools of the multi-selection panel (#235) load when the editor first selects several items
 const alignConfig = { ...common, entryPoints: ["src/align/entry.ts"], outfile: `${out}/home-3d-align.js` };
 // #462: the neighbourhood's map loading (the Overpass query and reading its answer, laying the map under the plan) loads
@@ -464,15 +471,45 @@ function copyFonts() {
 // of it. Merged with #627: home-3d-3d.js 1003.2 -> 998.2 KB (gzip 305.2 -> 303.4 KB): budgets 1004 -> 999 KB, gzip
 // 306 -> 305 KB; home-3d-view3d.js 345.2 KB (gzip 109.2 KB): 346 KB; the wall tablet path 1734.8 -> 1730.0 KB (gzip
 // 557.2 -> 555.5 KB): budgets 1735 -> 1731 KB, gzip 558 -> 557 KB.
-const BUDGET = { "home-3d-env-fx.js": 16 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 72 * 1024, "home-3d-kits.js": 248 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 183 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 12 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 346 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 999 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 78 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 81 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024 };
-const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 110 * 1024, "home-3d-3d.js": 305 * 1024 }; // view3d gzip 104 KB: run 26 (9 Dec 2026), #616 + #618 together; 105 KB with #620; 106 KB with #621 (10 Dec 2026); 108 KB with #623
+// 10 Dec 2026 (run 27, #637 people as dots): the layer and its maths (trilateration, target assignment, alignment) are
+// a lazy chunk of their own (home-3d-person-dots-layer-<hash>.js, 15.0 KB, a new budget of 16 KB; three.js lent by the
+// 3D bundle) that loads only once an admin opted someone in. 21 English Settings keys take home-3d-i18n-register-late.js
+// to 184.0 KB (183 -> 185 KB) and the search words to 12.1 KB (12 -> 13 KB), neither on a wall tablet. On the wall
+// tablet path stay the 3D view's handle (load, hand on hass, merge the markers) and the viewer's movePerson:
+// 1734.8 -> 1736.5 KB: budget 1735 -> 1737 KB. Raised by the agent: review.
+// 10 Dec 2026 (run 27, #634 Export): the Export dialog is a bundle of its own, home-3d-export.js (80.0 KB, a new budget of
+// 84 KB), loaded only when an editor presses Export; its ~40 English texts take the late English table (editor and Settings
+// only, never a wall tablet) from 184.0 to 186.0 KB: budget 185 -> 188 KB. Every page and the wall tablet do not change.
+// 10 Dec 2026 (run 27, #636 irrigation zones): the drawing (tints, ballistic water arcs, mist), the layer and the
+// zone list are a lazy chunk of their own (home-3d-irrigation-panel-<hash>.js, 22.8 KB, a new budget of 24 KB; three.js
+// lent by the 3D bundle) that loads only for a plan with zones. On the wall tablet path stay the 3D view's handle (load,
+// hand on hass, the button) and the list's 20 English texts: view3d 347.7 KB (347 -> 348 KB), the wall tablet path
+// 1733.6 KB (1733 -> 1734 KB; gzip 556.5 KB stays under 557). 29 English Settings keys take
+// home-3d-i18n-register-late.js to 185.2 KB (185 -> 186 KB), not on a wall tablet. Raised by the agent: review.
+// run 27 (10 Dec 2026), #633 own 3D models, measured after merging run27-int (238bbbce, with #634 #636 #637). The
+// drawing (copies sharing geometry, neon outlines, own materials, links, the stand-in box, the editor's model picture)
+// and the item editor's model section are a lazy bundle of their own, home-3d-models.js (36.3 KB, a new budget of
+// 37 KB): it loads only when a plan has an item drawn from a model or the item editor opens one, and borrows three.js
+// from the 3D bundle. The 3D bundle keeps a small hook (own-models.ts): 998.6 -> 1000.5 KB, gzip 303.6 -> 304.3 KB
+// (1004 -> 1001 KB, 306 -> 305 KB); the wall tablet path 1733.6 -> 1735.5 KB (+2037 bytes), gzip 556.5 -> 557.2 KB
+// (1734 -> 1736, 557 -> 558 KB). The items bundle keeps the import button: 76.4 -> 78.8 KB (78 -> 79 KB). The
+// ie_model_* English texts take the late texts (editor-only) from 187.3 to 189.8 KB (188 -> 190 KB). Raised by the
+// agent: review. Speed not checked at 4x for this raise.
+// 10 Dec 2026 (run 27 speed): 1.13.0 (run27-int b6463479) against 1.12.0 at 4x, 5 alternating runs each: no slower
+// (medians ready 3548 vs 4447 ms, longest task 436 vs 488 ms; best of 5 ready 2622 vs 2923 ms; a busy PC, noisy). The wall
+// tablet path 1730.0 -> 1738.3 KB (gzip 555.5 -> 558.2 KB) is the hooks of #633/#635/#636/#637 that must draw at once
+// (flat roof and facade colours, stand-in boxes, person markers) and the irrigation list's English texts; no safe move
+// into a lazy chunk was found. Its budgets (1739 / 559 KB, view3d 349 / 110 KB, 3D 1003 / 306 KB) already sit just above
+// the sizes. Lowered to just above: surface patterns 15 -> 14 KB (13.8), Export 84 -> 81 KB (80.8), irrigation 24 -> 23 KB (22.8).
+const BUDGET = { "home-3d-surface-fx.js": 14 * 1024, "home-3d-export.js": 81 * 1024, "home-3d-irrigation-panel.js": 23 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-person-dots-layer.js": 16 * 1024, "home-3d-env-fx.js": 16 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 72 * 1024, "home-3d-kits.js": 248 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 191 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 13 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 349 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 1003 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 79 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 81 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024, "home-3d-models.js": 37 * 1024 };
+const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 110 * 1024, "home-3d-3d.js": 306 * 1024 }; // 10 Dec 2026: +#635 roof, facade and floor materials (colours, codes, the patterns' hook; 3d +2.4 KB, view3d +0.4 KB) // view3d gzip 104 KB: run 26 (9 Dec 2026), #616 + #618 together; 105 KB with #620; 106 KB with #621 (10 Dec 2026); 108 KB with #623
 
 // What is loaded before something shows, raw and as sent (gzip), with everything those files import (#179): a module
 // moved from one bundle to another does not slip through. Every page of Home Assistant loads the main bundle; a wall
 // tablet showing the house (the panel or a card) loads the 3D view and the 3D bundle on top.
 const PATHS = {
   "every page": { files: ["home-3d.js", "home-3d-app.js"], raw: 425 * 1024, gzip: 146 * 1024 },
-  "wall tablet": { files: ["home-3d.js", "home-3d-app.js", "home-3d-view3d.js", "home-3d-3d.js"], raw: 1731 * 1024, gzip: 557 * 1024 } /* 10 Dec 2026 run 26 speed: live effects lazy, merged with #627 1730.0 KB / 555.5 KB gzip */ /* 10 Dec 2026: +#622 live effects (fans, leaks, locks, events, assist) ~11 KB; SPEED CHECK before 1.12.0 */ /* +#625 mesh handle 10 Dec 2026 */, // run 26 (10 Dec 2026): #615 #616 #618 #619 #620 #621 together, then #623; speed check before 1.12.0
+  "wall tablet": { files: ["home-3d.js", "home-3d-app.js", "home-3d-view3d.js", "home-3d-3d.js"], raw: 1739 * 1024, gzip: 559 * 1024 } /* +#635 materials: colours, codes and the patterns' hook, +2.8 KB raw / +1.0 KB gzip; the patterns are a lazy chunk, 10 Dec 2026 */ /* +#633 own models hook 10 Dec 2026 */ /* +#636 irrigation handle 10 Dec 2026 */ /* +#637 person dots handle 10 Dec 2026 */ /* 10 Dec 2026: +#622 live effects (fans, leaks, locks, events, assist) ~11 KB; SPEED CHECK before 1.12.0 */ /* +#625 mesh handle 10 Dec 2026 */, // run 26 (10 Dec 2026): #615 #616 #618 #619 #620 #621 together, then #623; speed check before 1.12.0
   // #245: the editor's entry and its shared chunks, under the editor's old budget (the lazy chunks have their own)
   "editor first open": { files: ["home-3d-editor.js"], raw: 1000 * 1024 }, // run 12 (#406-#422, set 7 Nov 2026): 1000 KB, items 75 KB; speed checked at 4x. Before: run 7 (#363 #378 #382 #383 #384): 869.4 KB; owner: speed over size, editor open time checked live
   // #245: the Settings page split the same way, under its old 95 KB
@@ -513,14 +550,15 @@ function topInputs(metafile, file, n = 15) {
 copyFonts();
 if (watch) {
   // in watch mode the hash is not tracked; a dev reload fetches the bundle anyway
-  for (const c of [bootConfig, viewerConfig, itemsConfig("dev"), kitsConfig("dev"), editorConfig("dev", "dev", "dev", "dev", "dev", "dev"), osmConfig, alignConfig, cardEditorConfig, timeTravelConfig, funConfig, voiceConfig, locateConfig, plan2dConfig, settingsConfig("dev"), mainConfig(Object.fromEntries(HASHED.map((name) => [name, "dev"])))]) await (await context(c)).watch();
+  for (const c of [bootConfig, modelsConfig, { ...viewerConfig, define: { __FP3D_MODELS_HASH__: JSON.stringify("dev") } }, itemsConfig("dev"), kitsConfig("dev"), exportConfig, editorConfig("dev", "dev", "dev", "dev", "dev", "dev", "dev"), osmConfig, alignConfig, cardEditorConfig, timeTravelConfig, funConfig, voiceConfig, locateConfig, plan2dConfig, settingsConfig("dev"), mainConfig(Object.fromEntries(HASHED.map((name) => [name, "dev"])))]) await (await context(c)).watch();
 } else {
   // the main bundle's chunks of an earlier build go (their names change with their content)
   for (const f of readdirSync(out)) if (CHUNK.test(f)) rmSync(`${out}/${f}`);
   const metafiles = [];
   const run = async (config) => metafiles.push((await build(config)).metafile);
   // the 3D bundle knows the build too: the geometry it keeps in the browser between loads belongs to one (run 6 speed)
-  await run({ ...viewerConfig, define: { __FP3D_BUILD__: JSON.stringify(buildId) } });
+  await run(modelsConfig);
+  await run({ ...viewerConfig, define: { __FP3D_BUILD__: JSON.stringify(buildId), __FP3D_MODELS_HASH__: JSON.stringify(hashOf(modelsConfig.outfile)) } });
   await run(locateConfig);
   const items = itemsConfig(hashOf(viewerConfig.outfile));
   await run(items);
@@ -528,7 +566,8 @@ if (watch) {
   await run(kits);
   await run(alignConfig);
   await run(osmConfig);
-  await run(editorConfig(hashOf(viewerConfig.outfile), hashOf(locateConfig.outfile), hashOf(items.outfile), hashOf(alignConfig.outfile), hashOf(osmConfig.outfile), hashOf(kits.outfile)));
+  await run(exportConfig);
+  await run(editorConfig(hashOf(viewerConfig.outfile), hashOf(locateConfig.outfile), hashOf(items.outfile), hashOf(alignConfig.outfile), hashOf(osmConfig.outfile), hashOf(kits.outfile), hashOf(exportConfig.outfile)));
   await run(cardEditorConfig);
   await run(timeTravelConfig);
   await run(funConfig);

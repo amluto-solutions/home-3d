@@ -57,6 +57,8 @@ export type ViewerSurface = Pick<
   | "setLiveFx"
   | "hasLiveFx"
   | "attachLiveFx"
+  | "surfaceFxWanted"
+  | "attachSurfaceFx"
   | "setOpeningStates"
   | "setPacks"
   | "setParked"

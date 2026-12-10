@@ -1252,6 +1252,40 @@ a name, a library section (`group`), rooms, search words (`tags`) and an optiona
   "Shelf (2)"), and the restored plans place it under that id, so no placed item changes. The restore lists the
   renamed items, and the items past the limit of 1,000 that it skipped.
 
+### Own 3D models
+
+**Import a 3D model …** in the item editor makes an item from a model file (#633). Only Home Assistant admins can
+upload one.
+
+- The file is a `.glb`, or a `.gltf` with its buffers and pictures embedded as `data:` URIs, at most 10 MB and
+  500,000 triangles (above 150,000 the editor warns that it is heavy for a wall tablet). A file that names other
+  files or web addresses, that needs Draco, meshopt or Basis compression, or that needs a glTF extension Home 3D does
+  not read is refused with the reason (`KHR_texture_transform` is read; extensions a file only uses, such as sheen,
+  specular or material variants, are left out). Nothing in the file is run: Home 3D reads its JSON and its binary
+  data only.
+- The backend (`custom_components/home_3d/models.py`) checks the file again and keeps it as
+  `.storage/home_3d_models/<content hash>.glb` (or `.gltf`), so Home Assistant's own backups include it. It is served
+  only to signed-in users at `/api/home_3d/models/<file>`. A file no item uses any more (the item was removed or
+  switched to another model) is deleted; an upload never saved is deleted a day later. Home 3D's own backup file
+  carries the item but not the model file.
+- The item gets the field `model`: `file` (the stored name), `up` (`"y"`, the glTF default, or `"z"`), `turn` (0, 90,
+  180 or 270 degrees about the upright), `origin` (`"file"` keeps the file's own origin instead of standing the model
+  on the floor, centred), `units` (`m`, `cm`, `mm`, `in` or `ft`, for **Use the file's size**), `box` (its size in
+  those units), `triangles` and `name` (the file's name). Only your own items may have it; a pack item with `model`
+  is refused.
+- The item's size is the model's size in metres when it is imported (a model larger than 10 m on a side comes in at
+  10 m, in proportion). Changing the size stretches the model to it;
+  **Keep proportions** (on by default) changes the other sides with the one typed.
+- The item keeps one part, a box of its size: it stands for the model in the 2D plan, at the Tablet quality and while
+  the model loads.
+- **Live parts of the model** links a named node, mesh or material of the file: it opens (a door, about a hinge), slides
+  (a drawer), turns (blades) or glows (a lamp shade). Each is a part with `node` and a `bind` (see Live parts above),
+  with a slot of its own named after the node, linked to an entity when the item is placed.
+- In the 3D view the model is read once per page and shared by every copy placed. In the neon look and the homely
+  styles it is drawn in the item colours with outlines where its faces meet at more than 35°; in the realistic look
+  it has its own materials and pictures (larger than 2048 px made smaller). The file reader is a bundle of its own
+  (`home-3d-models.js`) that loads only when a model item shows.
+
 ## Old single-file packs (v1)
 
 Packs made for earlier versions are one JSON file: `{"payload": {…}}` or the payload itself, with

@@ -7,7 +7,7 @@
   "name": "Svenska",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 13,
+  "release": 14,
   "description": "Svenska texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 13: texts for Home 3D 1.12.0 (plan import, saved views, device health, Zigbee and Thread mesh, alarm map, mmWave radar, wall boards, roller doors, own chips)."
+  "release_note": "Release 14: texts for Home 3D 1.13.0 (own 3D models, plan and model export, roof, facade and floor materials, irrigation zones, people at their real position)."
 }

@@ -94,7 +94,8 @@ export class LiveParts {
       for (const f of fv.floor.furniture) {
         if (!f.type.startsWith("pack:")) continue;
         const item = packItem(f.type);
-        if (!item || !hasLiveParts(item)) continue;
+        // an own model's links (#633) move its nodes (own-models.ts)
+        if (!item || !hasLiveParts(item) || item.model) continue;
         const base = mountBase(fv.floor, f);
         const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, f.mirror ? 1 : 0, base, look, version, JSON.stringify(f.colors ?? null), JSON.stringify(f.materials ?? null)].join("|");
         for (const key of liveGroups(item.parts).keys()) {

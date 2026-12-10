@@ -16,7 +16,7 @@ import { furnitureFootprint, GANG_TYPES, isLamp, pointInPolygon, polygonArea, ST
 import { freeWallRoomLeft, generateWalls, locateOpening, openingHost, placeWallPlate, slopeTop, wallContinuation, type Wall } from "../geometry/walls.ts";
 import { clipConvex, isConvex } from "../geometry/area.ts";
 import { holeInRoom, insetHole, mergeHoles } from "../geometry/holes.ts";
-import { currentShellDetail, furnitureLook, hasOwnColours, pushFurniture, pushRackGear } from "./furniture.ts";
+import { currentShellDetail, furnitureLook, hasOwnColours, ownModels, pushFurniture, pushRackGear } from "./furniture.ts";
 import { mountBase, packItem, packsVersion, type PackItem } from "../packs.ts";
 import { fitParts } from "../pack-scale.ts";
 import { pushOutdoor } from "./outdoor.ts";
@@ -26,6 +26,7 @@ import { cutAbove, cutLinesAbove, FURN_OFFSET, ALWAYS, CAP_OFFSET, CUT_OFFSET, E
 import { runAll } from "./slices.ts";
 import type { StoredFloor } from "./piece-store.ts";
 import { cutTopColor, facadeColor, hexColor, palette, paletteKey, wallTinting } from "./palette.ts";
+import { FACADE_COLOURS, facadeOf } from "../surface-materials.ts";
 
 export { ALWAYS, CUT_OFFSET, FURN_OFFSET, GeoBuffer, LineBuffer, pushPrism, shade } from "./geo.ts";
 
@@ -37,6 +38,10 @@ export const FLOOR_REAL: Record<string, number> = {
   carpet: 0xaea593,
   stone: 0xa9a49c,
   concrete: 0x9d9d9a,
+  // #635: herringbone parquet, large porcelain tiles, vinyl planks (their patterns: surface-fx.ts)
+  herringbone: 0xa97b50,
+  large_tiles: 0xd9d5cd,
+  vinyl: 0xb39a7c,
 };
 
 /** The house's colours: neon, or natural materials while a homely style is on (palette.ts, #436). */
@@ -54,8 +59,9 @@ export const NEON = palette(
   },
 );
 
-const TILES: Record<string, [number, number]> = { wood: [0, 0], oak: [1, 0], tiles: [2, 0], carpet: [0, 1], stone: [1, 1], concrete: [2, 1] };
-const NEON_FLOOR: Record<string, number> = { wood: 0x111a2e, oak: 0x131b2d, tiles: 0x0e182f, carpet: 0x10152b, stone: 0x0f172b, concrete: 0x111827 };
+// #635's floors take the atlas's empty tile: their pattern is their own (surface-fx.ts)
+const TILES: Record<string, [number, number]> = { wood: [0, 0], oak: [1, 0], tiles: [2, 0], carpet: [0, 1], stone: [1, 1], concrete: [2, 1], herringbone: [0, 1], large_tiles: [0, 1], vinyl: [0, 1] };
+const NEON_FLOOR: Record<string, number> = { wood: 0x111a2e, oak: 0x131b2d, tiles: 0x0e182f, carpet: 0x10152b, stone: 0x0f172b, concrete: 0x111827, herringbone: 0x121b2f, large_tiles: 0x0f1830, vinyl: 0x12192c };
 const floorLook = (colors: Record<string, number>) => Object.fromEntries(Object.keys(TILES).map((k) => [k, { color: colors[k], tile: TILES[k] }]));
 
 /** Floor tint and pattern tile (column, row in the pattern atlas) per floor material; the homely styles' are the real materials. */
@@ -92,6 +98,8 @@ export interface FloorGeometry {
   holes: Vec2[][];
   /** Walls (with folding upper parts) and furniture. */
   walls: BufferGeometry;
+  /** The walls' own triangles come first in `walls`: this many (#635: the facades' patterns look only at them). */
+  wallTris?: number;
   /** Water surfaces of pools (see-through: the basin shows below). */
   water: BufferGeometry;
   lines: BufferGeometry;
@@ -204,12 +212,10 @@ export function wallColors(floor: Floor): ((a: Vec2, b: Vec2, nx: number, nz: nu
   if (!wallTinting()) return undefined;
   const facade = facadeColor();
   const rooms = floor.rooms.filter((r) => r.points.length >= 3);
-  if (facade === null && !rooms.some((r) => r.wall_color || r.wall_colors?.some(Boolean)) && !floor.walls?.some((w) => w.color)) return undefined;
-  return (a, b, nx, nz) => {
-    // a probe 5 cm in front of the side tells which room it faces
-    const p: Vec2 = [(a[0] + b[0]) / 2 + nx * 0.05, (a[1] + b[1]) / 2 + nz * 0.05];
-    const room = rooms.find((r) => pointInPolygon(p, r.points));
-    if (!room) return facade;
+  const finishes = rooms.some((r) => r.facades?.some(Boolean));
+  if (facade === null && !finishes && !rooms.some((r) => r.wall_color || r.wall_colors?.some(Boolean)) && !floor.walls?.some((w) => w.color)) return undefined;
+  // the room's edge nearest a point
+  const edgeOf = (room: Room, p: Vec2) => {
     let best = 0;
     let dist = Infinity;
     room.points.forEach((q, i) => {
@@ -219,6 +225,26 @@ export function wallColors(floor: Floor): ((a: Vec2, b: Vec2, nx: number, nz: nu
         best = i;
       }
     });
+    return best;
+  };
+  return (a, b, nx, nz) => {
+    // a probe 5 cm in front of the side tells which room it faces
+    const m: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const p: Vec2 = [m[0] + nx * 0.05, m[1] + nz * 0.05];
+    const room = rooms.find((r) => pointInPolygon(p, r.points));
+    if (!room) {
+      // an outer face: the finish of the room behind it (#635), probed through the wall
+      if (finishes)
+        for (let d = 0.1; d < 1.6; d += 0.1) {
+          const q: Vec2 = [m[0] - nx * d, m[1] - nz * d];
+          const inner = rooms.find((r) => pointInPolygon(q, r.points));
+          if (!inner) continue;
+          const f = facadeOf(inner, edgeOf(inner, q));
+          return f ? (f === "render" && facade !== null ? facade : FACADE_COLOURS[f]) : facade;
+        }
+      return facade;
+    }
+    const best = edgeOf(room, p);
     return hexColor(room.wall_colors?.[best]) ?? hexColor(room.wall_color);
   };
 }
@@ -564,6 +590,7 @@ export function* floorGeometrySteps(
     yield;
   }
 
+  const wallTris = wallBuf.count;
   yield;
   // ---------------------------------------------------------------- edges
   const points = walls.flatMap((w) => w.footprint);
@@ -687,7 +714,9 @@ export function* floorGeometrySteps(
   const racks: RackGearAt[] = [];
   // an item drawn exactly as in this floor's last build is copied from it instead of modelled again (#131): an edit
   // in the editor's 3D beside moves one item, the other hundreds stay as they were
-  const look = `${packsVersion()}|${cut}|${currentShellDetail()}|${paletteKey()}`;
+  // (own models drawn by their bundle or stood in for, #633, count too)
+  const keptLook = `${cut}|${currentShellDetail()}|${paletteKey()}|${ownModels()}`;
+  const look = `${packsVersion()}|${keptLook}`;
   const last = furnitureCache.get(floor.id);
   const had = last?.look === look ? last.pieces : null;
   const pieces = new Map<string, FurniturePiece>();
@@ -699,7 +728,6 @@ export function* floorGeometrySteps(
   // and what it draws is collected to be kept for the next one
   const stored = storedPieces.get(floor.id);
   const collect = collecting.get(floor.id);
-  const keptLook = `${cut}|${currentShellDetail()}|${paletteKey()}`;
   for (const item of floor.furniture) {
     if (isLamp(item.type)) continue;
     const start = wallBuf.count;
@@ -764,6 +792,7 @@ export function* floorGeometrySteps(
     areaTops,
     holes: cutHoles,
     walls: wallsGeo,
+    wallTris,
     water: waterBuf.geometry(),
     lines: linesGeo,
     shadow: shadow.geometry(),

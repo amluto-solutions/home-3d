@@ -1,0 +1,1 @@
+import{H as t}from"./home-3d-editor-chunk-UZHRWNYY.js";var o=null;function n(e){o=structuredClone(e)}function r(){return o?structuredClone(o):null}function i(e){return e.conditions.some(l=>l.type==="state"&&l.entity===t)}export{n as a,r as b,i as c};

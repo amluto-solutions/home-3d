@@ -143,6 +143,59 @@ def test_a_plan_of_a_newer_home_3d_is_refused_with_a_clear_message() -> None:
     assert problem is not None and problem["code"] == "plan_too_new"
 
 
+def _a_1_13_plan() -> dict[str, Any]:
+    """A version-10 plan with what 1.13.0 added: irrigation zones (#636), people as dots (#637) and the recipe copy of
+    an own item drawn from an own 3D model, with a part that stands for a node of it (#633)."""
+    plan = {**copy.deepcopy(BUILDING), "version": 10}
+    plan["settings"]["irrigation"] = {
+        "zones": [{"id": "z1", "entity": "valve.lawn", "floor_id": "f1", "points": [[0, 0], [2, 0], [2, 2]]}],
+        "dry": 20,
+    }
+    plan["settings"]["person_dots"] = {"people": [{"person": "person.sam", "on": True, "xy": "sensor.sam_xy"}]}
+    part = {"shape": "box", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "y": 0.0, "h": 1.0, "color": "#c79a5b"}
+    recipe = {
+        "id": "shed",
+        "name": {"en": "Shed"},
+        "size": [2, 2, 2],
+        "parts": [{**part, "node": "Door"}],
+        "model": {"file": f"{'a' * 32}.glb", "units": "cm"},
+    }
+    plan["recipes"] = {"pack:household.custom:shed": {"pack": "household.custom", "item": "shed", "recipe": recipe}}
+    return plan
+
+
+def test_a_version_nine_plan_loads_unchanged_as_version_ten_and_1_12_x_opens_a_new_one_read_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Plan version 10 (Home 3D 1.13.0): the 9 -> 10 step changes nothing. A plan can then hold an own item's recipe
+    copy with a `model` (#633), which a Home 3D that reads versions up to 9 (1.12.x) would drop as unreadable, and the
+    settings `irrigation` (#636) and `person_dots` (#637); 1.12.x refuses such a plan instead."""
+    assert PLAN_VERSION >= 10
+    older = {**copy.deepcopy(BUILDING), "version": 9}
+    kept = copy.deepcopy(older)
+    migrated = migrate_plan(older)
+    assert older == kept, "the stored plan is left as it was"
+    assert migrated == {**kept, "version": PLAN_VERSION}, "no key dropped, none added"
+    assert migrate_plan(migrated) is migrated, "idempotent"
+
+    # what 1.13.0 added is kept as it is
+    newer = _a_1_13_plan()
+    checked = BUILDING_SCHEMA(copy.deepcopy(newer))
+    assert checked["settings"]["irrigation"]["zones"][0]["entity"] == "valve.lawn"
+    assert checked["settings"]["person_dots"]["people"][0]["person"] == "person.sam"
+    assert (
+        checked["recipes"]["pack:household.custom:shed"]["recipe"]["model"]
+        == newer["recipes"]["pack:household.custom:shed"]["recipe"]["model"]
+    )
+
+    monkeypatch.setattr("custom_components.home_3d.migrations.PLAN_VERSION", 9)
+    with pytest.raises(PlanTooNew, match=r"made by a newer Home 3D"):
+        migrate_plan(newer)
+    plan, problem = check_plan(newer)
+    assert plan is newer
+    assert problem is not None and problem["code"] == "plan_too_new"
+
+
 @pytest.mark.parametrize("version", [None, 0, "1", True, 1.0])
 def test_a_plan_without_a_version_number_is_invalid(version: Any) -> None:
     with pytest.raises(vol.Invalid):

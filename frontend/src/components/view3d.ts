@@ -1,5 +1,6 @@
 // Lit wrapper around the lazily loaded 3D viewer.
 
+import type { ModelSource } from "../viewer/own-models.ts";
 import { defineElement } from "../define.ts";
 import { hostAt, losers, type MediaCandidate } from "../media-groups.ts";
 import { css, html, LitElement, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
@@ -61,6 +62,10 @@ type HealthModule = typeof import("./health-panel.ts");
 type MeshLayer = InstanceType<typeof import("./mesh-panel.ts").MeshLayer>;
 /** mmWave radar targets and zones (#624), from their chunk: loaded only for a plan with a radar. */
 type RadarLayer = InstanceType<typeof import("../radar-layer.ts").RadarLayer>;
+/** People as dots at their real position (#637), from their chunk: loaded only when someone is opted in. */
+type PersonDotsLayer = InstanceType<typeof import("../person-dots-layer.ts").PersonDotsLayer>;
+/** Irrigation zones (#636), from their chunk: loaded only for a plan with zones. */
+type IrrigationLayer = InstanceType<typeof import("./irrigation-panel.ts").IrrigationLayer>;
 type EnvFx = InstanceType<typeof import("../env-fx.ts").EnvFx>;
 /** The alarm map's layer (#626), from its chunk: the report, the drawing and the card to arm and disarm. */
 type AlarmLayer = InstanceType<typeof import("./alarm-panel.ts").AlarmLayer>;
@@ -423,6 +428,8 @@ export class Fp3dView3d extends LitElement {
     _meshOpen: { state: true },
     _alarmTick: { state: true },
     _alarmOpen: { state: true },
+    _irrTick: { state: true },
+    _irrOpen: { state: true },
     _holoShow: { state: true },
     _energyFold: { state: true },
     _swipe: { state: true },
@@ -627,6 +634,15 @@ export class Fp3dView3d extends LitElement {
   private meshLayer: MeshLayer | null = null;
   /** The radar layer (#624) while the plan has a radar and a viewer is there. */
   private radarLayer: RadarLayer | null = null;
+  /** People as dots (#637) while someone is opted in and a viewer is there. */
+  private dotsLayer: PersonDotsLayer | null = null;
+  private dotsLoading = false;
+  private dotsQueued = false;
+  /** Irrigation zones (#636) while the plan has some and a viewer is there; its news and its list being open. */
+  private irrLayer: IrrigationLayer | null = null;
+  private irrLoading = false;
+  private declare _irrTick: number;
+  private declare _irrOpen: boolean;
   private radarLoading = false;
   /** The room effects (#627) once their chunk is there, and the devices they were last given. */
   private envFx: EnvFx | null = null;
@@ -1214,6 +1230,8 @@ export class Fp3dView3d extends LitElement {
     this.alarm = false;
     this._alarmTick = 0;
     this._alarmOpen = false;
+    this._irrTick = 0;
+    this._irrOpen = false;
     try {
       this._flows = localStorage.getItem("home3d.flows") === "1";
       this._legendMin = localStorage.getItem("home3d.legendMin") === "1";
@@ -1496,6 +1514,8 @@ export class Fp3dView3d extends LitElement {
     this.dropVacuums();
     this.meshLayer?.drop(true);
     this.dropRadar();
+    this.dropDots();
+    this.dropIrrigation();
     this.alarmLayer?.drop();
     this.ghost?.dispose();
     this.ghost = null;
@@ -1613,6 +1633,8 @@ export class Fp3dView3d extends LitElement {
       });
       // a new viewer gets the heatmap's fields again (#623)
       this.heatSig = "";
+      // own 3D models (#633) come from Home Assistant, signed in as this view's user
+      if ("setModelSource" in mod) mod.setModelSource(this as unknown as ModelSource);
       this.viewer = mod.createViewer(host, {
         quality: this.quality,
         explode: this.explode,
@@ -1678,6 +1700,9 @@ export class Fp3dView3d extends LitElement {
       void this.syncPets();
       void this.syncVacuums();
       void this.syncRadar();
+      void this.syncDots();
+      this.syncSurfaces();
+      void this.syncIrrigation();
       void this.syncGhost();
       void this.syncSeason();
       this.viewer.setFloor(this.floorId, false);
@@ -1716,6 +1741,8 @@ export class Fp3dView3d extends LitElement {
     this.dropVacuums();
     this.meshLayer?.drop(false);
     this.dropRadar();
+    this.dropDots();
+    this.dropIrrigation();
     this.alarmLayer?.drop();
     this.ghost?.dispose();
     this.ghost = null;
@@ -1745,6 +1772,10 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("hass")) this.vacuums?.setHass(hass);
     // radar targets (#624) likewise: they move with every new reading of their own sensors, paced or not
     if (changed.has("hass")) this.radarLayer?.setHass(hass);
+    // people as dots (#637) likewise: their trackers and targets move them, paced or not
+    if (changed.has("hass")) this.dotsLayer?.setHass(hass);
+    // irrigation zones (#636) likewise: a valve opening starts its water at once
+    if (changed.has("hass")) this.irrLayer?.setHass(hass);
     if (changed.size !== 1 || !changed.has("hass") || !old || !hass || this.replay) return true;
     // (so the show/hide check below only runs live, with the clock; a replay returned above and syncs with its own moment, #394)
     // beside the editor's plan (#389): a new hass alone updates the view at most once every `syncPace` ms (trailing),
@@ -1951,6 +1982,9 @@ export class Fp3dView3d extends LitElement {
       if (changed.has("building") || changed.has("packs") || changed.has("petsOn")) void this.syncPets();
       if (changed.has("building") || changed.has("vacuumMaps")) void this.syncVacuums();
       if (changed.has("building")) void this.syncRadar();
+      if (changed.has("building")) void this.syncDots();
+      if (changed.has("building")) void this.syncIrrigation();
+      if (changed.has("building")) this.syncSurfaces();
       if (changed.has("building") || changed.has("packs") || changed.has("ghostOn")) void this.syncGhost();
       if (changed.has("building") || changed.has("ghostOn")) void this.syncSeason();
       if (changed.has("startView") && changed.get("startView") !== undefined) {
@@ -2033,6 +2067,7 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("quality") && changed.get("quality") !== undefined) {
       v.setQuality(this.quality);
       this._low = v.low;
+      this.syncSurfaces();
       // a replay ticks as often as the new quality allows
       this.replay?.setQuality(this.quality, v.low);
     }
@@ -2215,6 +2250,19 @@ export class Fp3dView3d extends LitElement {
     ></fp3d-alarm-panel>`;
   }
 
+  /** The irrigation zones' button and list (#636), once their chunk is there; above the other layers' buttons. */
+  private renderIrrigation() {
+    if (!this.irrLayer || this._walk) return nothing;
+    return html`<fp3d-irrigation-panel
+      .hass=${this.hass}
+      .layer=${this.irrLayer}
+      .tick=${this._irrTick}
+      .stack=${Number(this.health && !!this._healthReport) + Number(!!this.meshLayer) + Number(!!this.alarmLayer?.report)}
+      ?open=${this._irrOpen}
+      @irrigation-open=${(e: CustomEvent<boolean>) => (this._irrOpen = e.detail)}
+    ></fp3d-irrigation-panel>`;
+  }
+
   /** The mesh map's button and list (#625), once its chunk is there. */
   private renderMesh() {
     if (!this.meshLayer || this._walk) return nothing;
@@ -2372,6 +2420,8 @@ export class Fp3dView3d extends LitElement {
     this.meshLayer?.pass(placed);
     // radar targets (#624): their drawings follow floors the 3D view built anew
     this.radarLayer?.check();
+    this.dotsLayer?.check();
+    this.irrLayer?.check();
     // the alarm map (#626): its sensors (placed, and the doors' and windows' contacts) watched from now on
     const alarmIds = this.alarmLayer?.pass(placed, this.openingLinks, (id) => this.openingSpot(b, id)) ?? [];
     for (const id of alarmIds)
@@ -2893,7 +2943,10 @@ export class Fp3dView3d extends LitElement {
       ...lawnSnow(b, this.dimmed ? 0 : weatherSnow),
     ]);
     const roomSensors = SHOW_PRESENCE ? personsInRooms(hass, b) : [];
-    const persons = released("locate") && personsShown(b) ? [...roomSensors, ...locatedPersons(hass, b, new Set(roomSensors.map((p) => p.id)))] : roomSensors;
+    const roomLevel = released("locate") && personsShown(b) ? [...roomSensors, ...locatedPersons(hass, b, new Set(roomSensors.map((p) => p.id)))] : roomSensors;
+    // people as dots (#637): the room-level places tell radar targets apart; a person with a point stands there
+    this.dotsLayer?.setRooms(roomLevel);
+    const persons = this.dotsLayer && personsShown(b) ? this.dotsLayer.merge(roomLevel) : roomLevel;
     v.setPersonLook(personLook(b) === "pin" ? "pin" : "figure");
     v.setPersons(persons);
     this.lastPersons = persons.map((p) => ({ id: p.id, floorId: p.floorId, roomId: p.roomId }));
@@ -6516,6 +6569,20 @@ export class Fp3dView3d extends LitElement {
       .finally(() => (this.envLoading = false));
   }
 
+  /**
+   * Roof, facade and floor patterns (#635): their chunk (viewer/surface-fx.ts, three.js from the 3D bundle) loads only
+   * for a plan with a patterned material and never on the tablet level, which draws their colours flat.
+   */
+  private syncSurfaces(): void {
+    if (!this.viewer?.surfaceFxWanted() || this.surfacesLoading) return;
+    this.surfacesLoading = true;
+    Promise.all([guardImport(import("../viewer/surface-fx.ts")), load3d()])
+      .then(([m, mod]) => this.viewer?.attachSurfaceFx(new m.SurfaceFx(mod.funLib)))
+      .catch((err) => console.error("Home 3D: the surface patterns failed to load", err))
+      .finally(() => (this.surfacesLoading = false));
+  }
+  private surfacesLoading = false;
+
   private dropRadar(): void {
     this.radarLayer?.dispose();
     this.radarLayer = null;
@@ -6542,6 +6609,79 @@ export class Fp3dView3d extends LitElement {
     this.radarLoading = false;
     // the viewer changed while it loaded (2D and 3D switched): the new one is served now
     if (v !== this.viewer) void this.syncRadar();
+  }
+
+  private dropIrrigation(): void {
+    this.irrLayer?.dispose();
+    this.irrLayer = null;
+  }
+
+  /**
+   * Irrigation zones (#636): while the plan has zones, their chunk tints them by state in 3D or on the 2D plan, throws
+   * the water while they run and offers the list to run and stop them. None: nothing is loaded or kept.
+   */
+  private async syncIrrigation(): Promise<void> {
+    const b = this.building;
+    const v = this.viewer;
+    if (!v || !b || !b.settings.irrigation?.zones?.length) return this.dropIrrigation();
+    if (this.irrLayer) return this.irrLayer.update(b);
+    if (this.irrLoading) return;
+    this.irrLoading = true;
+    try {
+      const [chunk, lib] = await Promise.all([guardImport(import("./irrigation-panel.ts")), this.plan2d ? null : load3d().then((m) => m.funLib)]);
+      if (v === this.viewer && this.building) this.irrLayer = chunk.startIrrigation({ lib, viewer: v, building: this.building, hass: this.rawHass, changed: () => this._irrTick++ });
+    } catch (err) {
+      console.error("Home 3D: irrigation zones", err);
+    }
+    this.irrLoading = false;
+    if (v !== this.viewer) void this.syncIrrigation();
+  }
+
+  private dropDots(): void {
+    this.dotsLayer?.dispose();
+    this.dotsLayer = null;
+  }
+
+  /**
+   * People as dots at their real position (#637): while an admin opted someone in (Settings → People), their chunk
+   * reads the trackers, distances and radar targets and eases each person to their point (3D or the 2D plan). None
+   * opted in: nothing is loaded, read or kept.
+   */
+  private async syncDots(): Promise<void> {
+    const b = this.building;
+    const v = this.viewer;
+    if (!v || !b || !b.settings.person_dots?.people?.some((p) => p.on === true)) return this.dropDots();
+    if (this.dotsLayer) return this.dotsLayer.update(b);
+    if (this.dotsLoading) return;
+    this.dotsLoading = true;
+    try {
+      const [chunk, lib] = await Promise.all([guardImport(import("../person-dots-layer.ts")), this.plan2d ? null : load3d().then((m) => m.funLib)]);
+      if (v === this.viewer && this.building)
+        this.dotsLayer = chunk.startPersonDots({
+          lib,
+          viewer: v,
+          building: this.building,
+          hass: this.rawHass,
+          // the pin or figure follows the eased dot, frame by frame (3D; the 2D plan's dot carries the initials)
+          onMove: (id, floorId, x, z, alpha) => (this.viewer as { movePerson?: (id: string, f: string, x: number, z: number, a: number) => void } | null)?.movePerson?.(id, floorId, x, z, alpha),
+          onChange: () => this.dotsChanged(),
+        });
+    } catch (err) {
+      console.error("Home 3D: person dots", err);
+    }
+    this.dotsLoading = false;
+    if (v !== this.viewer) void this.syncDots();
+    else this.dotsChanged();
+  }
+
+  /** Who stands at a point changed: the markers and floor counts follow (once per task, not per frame). */
+  private dotsChanged(): void {
+    if (this.dotsQueued) return;
+    this.dotsQueued = true;
+    void nextTask().then(() => {
+      this.dotsQueued = false;
+      if (this.viewer && this.isConnected) this.syncDevices(false);
+    });
   }
 
   /** Fun pack "Halloween": while it is unlocked and the ghost switched on, it floats through the house now and then. */
@@ -8724,7 +8864,7 @@ export class Fp3dView3d extends LitElement {
       ${this.renderZoomBg()}
       ${this._error ? html`<p class="fp3d-error">${this._error}</p>` : nothing} ${tabs ? this.renderTabs([this.renderEnergy(), this.renderLegend(), topClock ? this.renderClock() : nothing]) : this.clean ? nothing : this.renderEnergy()} ${this.renderHologram()} ${this.clean ? nothing : this.renderWires()} ${this.clean || tabs ? nothing : this.renderLegend()}
       ${this.phoneView && this.clean && this._find !== null && !this._walk ? html`<div class="fp3d-find-up">${this.renderFind()}</div>` : nothing}
-      ${tabs && topClock ? nothing : this.renderClock()} ${this.renderAlerts()} ${this.clean ? nothing : this.renderHealth()} ${this.clean ? nothing : this.renderMesh()} ${this.clean ? nothing : this.renderAlarm()} ${this.clean || this._walk ? nothing : html`${this.renderHousehold()} ${this.renderThumbs()} ${scenes} ${this.renderViews(scenes !== nothing)} ${this.renderFind()} ${this.renderCentral()}`} ${this.clean ? nothing : this.renderWalk()} ${this.renderSwipe()} ${this.renderInfo()} ${this.renderBinInfo()} ${this.renderGangMenu()} ${this.renderThrough()} ${this.renderCameraWall()} ${this.renderSheet()} ${this.renderRackView()} ${this.renderNote()} ${this.renderTourStop()}
+      ${tabs && topClock ? nothing : this.renderClock()} ${this.renderAlerts()} ${this.clean ? nothing : this.renderHealth()} ${this.clean ? nothing : this.renderMesh()} ${this.clean ? nothing : this.renderAlarm()} ${this.clean ? nothing : this.renderIrrigation()} ${this.clean || this._walk ? nothing : html`${this.renderHousehold()} ${this.renderThumbs()} ${scenes} ${this.renderViews(scenes !== nothing)} ${this.renderFind()} ${this.renderCentral()}`} ${this.clean ? nothing : this.renderWalk()} ${this.renderSwipe()} ${this.renderInfo()} ${this.renderBinInfo()} ${this.renderGangMenu()} ${this.renderThrough()} ${this.renderCameraWall()} ${this.renderSheet()} ${this.renderRackView()} ${this.renderNote()} ${this.renderTourStop()}
       ${this.renderMenu()} ${this.renderPopup()} ${this.renderViewNav()} ${this.renderEye()} ${this.renderRoomList()}
       ${this.renderMic()}
       ${this.mapShown() ? html`<a class="fp3d-osm-credit" href=${OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer">${OSM_ATTRIBUTION}</a>` : nothing}

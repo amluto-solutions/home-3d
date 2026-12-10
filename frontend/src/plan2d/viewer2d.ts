@@ -394,6 +394,11 @@ export class Plan2dViewer implements ViewerSurface {
     return true;
   }
   attachLiveFx(): void {}
+  /** The flat plan draws no surface patterns (#635). */
+  surfaceFxWanted(): boolean {
+    return false;
+  }
+  attachSurfaceFx(): void {}
   /** Rack LEDs are a 3D thing (#119): the 2D plan opens the front view, which shows them. */
   setRackLeds(): void {}
   setFurnishMode(): void {}

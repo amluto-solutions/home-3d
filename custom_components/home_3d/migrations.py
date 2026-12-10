@@ -222,6 +222,18 @@ def roller_garage(plan: dict[str, Any]) -> dict[str, Any]:
     return plan
 
 
+# ---------------------------------------------------------------------------- 9 -> 10: own models and more (1.13.0)
+
+
+def own_models_irrigation_person_dots(plan: dict[str, Any]) -> dict[str, Any]:
+    """Version 9 -> 10: changes nothing. Home 3D 1.13.0 lets the plan's copy of one of the household's own items be
+    drawn from an own 3D model (`model` on the item, `node` on its parts, #633), and the settings hold irrigation zones
+    (`irrigation`, #636) and people as dots (`person_dots`, #637). A Home 3D that reads version 9 (1.12.x) would drop
+    such a recipe copy as one it cannot read (the placed item loses its drawing); the bump makes it open such a plan
+    read-only."""
+    return plan
+
+
 # MIGRATIONS[n - 1] turns a plan of version n into one of version n + 1
 MIGRATIONS: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (
     lights_to_lamps,
@@ -232,6 +244,7 @@ MIGRATIONS: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (
     gable_neighbours,
     show_rules,
     roller_garage,
+    own_models_irrigation_person_dots,
 )
 assert len(MIGRATIONS) == PLAN_VERSION - 1, "every plan version but the first has its migration"
 

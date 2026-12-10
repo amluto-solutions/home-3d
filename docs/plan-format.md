@@ -122,6 +122,11 @@ So **bump `PLAN_VERSION` whenever the stored plan can hold a value an older rele
 
 ### Plan versions
 
+- **10**: Home 3D 1.13.0. The step from 9 changes nothing. The plan's copy of one of your own items can be drawn from
+  your own 3D model (`model` on the item, `node` on a part, #633), and the settings can hold irrigation zones
+  (`irrigation`, #636) and people as dots (`person_dots`, #637). A Home 3D that reads versions up to 9 (1.12.x) shows a
+  version-10 plan read-only. The step changes only the version, so the upgrade itself makes no restore point: take a
+  backup first if you may go back to 1.12.x.
 - **9**: Home 3D 1.12.0. The step from 8 changes nothing. A garage door can have the style `roller` (a roll-up door in a
   box over the opening, #632). A Home 3D that reads versions up to 8 shows a version-9 plan read-only. The step changes
   only the version, so the upgrade itself makes no restore point: take a backup first if you may go back to 1.11.x.

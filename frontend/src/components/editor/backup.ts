@@ -12,6 +12,8 @@ import { fetchBackup, type BackupFile, type BackupHome } from "../../api.ts";
 import { migratePlanTypes } from "../../packs.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { isConnectionLost } from "../../ws-size.ts";
+import type { I18nKey } from "../../i18n.ts";
+import { loadExport } from "../../load-export.ts";
 
 /** A size for people (#240): 900 B, 42 KB, 1.3 MB (1 KB = 1,024 bytes). */
 export function bytesText(bytes: number, lang?: string): string {
@@ -212,6 +214,43 @@ export class BackupPart {
     this._notice = this.t("backup_imported");
   }
 
+  /**
+   * The Export dialog (#634): plan drawings (PDF, SVG), a picture of the 3D view (PNG), the house as a model (GLB, STL).
+   * A bundle of its own (load-export.ts): it loads when it is asked for, from the floor menu or Settings › Backup. The
+   * picture and the model come from the 3D view beside the plan, so they work in the editor (Settings has none).
+   */
+  async openExport(this: Fp3dEditor, from: Element): Promise<void> {
+    let openExportDialog: typeof import("../../export/entry.ts").openExportDialog;
+    try {
+      ({ openExportDialog } = await loadExport());
+    } catch (err) {
+      await this.tell(this.t("export_failed", { error: errorText(err) }));
+      return;
+    }
+    type Viewer = ReturnType<Parameters<typeof openExportDialog>[0]["viewer"]>;
+    openExportDialog({
+      building: this.docWithDraft(),
+      home: this.homeName || this.t("export_home"),
+      floorId: this._floorId,
+      unit: this.unit,
+      lang: this.hass?.language,
+      t: (key, vars) => this.t(key as I18nKey, vars),
+      // the 3D pane's viewer (its own field), once it is open and drawn with WebGL
+      viewer: () => {
+        const view = this.renderRoot.querySelector(".fp3d-editor-3d fp3d-view3d") as (Element & { viewer?: unknown }) | null;
+        const v = view?.viewer as (Viewer & { renderer?: unknown }) | null | undefined;
+        return v && v.renderer && Array.isArray(v.floors) ? v : null;
+      },
+      // in Settings (the Backup topic) there is no 3D view beside the plan: the dialog points to the editor's floor menu
+      showViewer: this.topic
+        ? null
+        : () => {
+            if (!this._split) this.toggleSplit();
+          },
+      from,
+    });
+  }
+
   snapshotTime(this: Fp3dEditor, snap: Snapshot): string {
     return formatDateTime(snap.saved_at * 1000, timeStyleOf(this.hass));
   }
@@ -246,6 +285,9 @@ export class BackupPart {
         /></label>
       </div>
       <p class="fp3d-sub">${this.t("backup_hint")}</p>
+      <h4 class="fp3d-lib-head">${this.t("export_head")}</h4>
+      <div class="fp3d-actions"><button class="fp3d-btn" @click=${(e: Event) => this.openExport(e.currentTarget as Element)}>${this.t("export_open")}</button></div>
+      <p class="fp3d-sub">${this.t("export_hint")}</p>
       ${this.isEditor
         ? html`<h4 class="fp3d-lib-head">${this.t("plan_import_backup_head")}</h4>
             <div class="fp3d-actions"><button class="fp3d-btn" @click=${() => this.openImport()}>${this.t("plan_import")}</button></div>

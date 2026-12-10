@@ -9,7 +9,8 @@ import { pointInPolygon, polygonArea } from "../model.ts";
 import { generateWalls, slopeTop } from "../geometry/walls.ts";
 import { coversIn, crossAsWing, cutHole, cutUnder, overhangTrim, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, wingJunction, wingSection, type LocalCover, type Q, type SectionOverhang } from "../roof-sections.ts";
 import { DEG, GeoBuffer, LineBuffer, pushPrism, shade } from "./geo.ts";
-import { palette } from "./palette.ts";
+import { hexColor, palette, wallTinting, WALL_TINT } from "./palette.ts";
+import { ROOF_COLOURS, ROOF_FOLD, SURFACE_CODE, roofColourOf, roofMaterialOf } from "../surface-materials.ts";
 import { fieldModules, roofFaces, roofWindowRoom, windowCorners, type RoofFace } from "../solar.ts";
 
 /** Colours of the roof: neon, or natural materials while a homely style is on (palette.ts, #436): grey tiles, light gables. */
@@ -37,6 +38,29 @@ const WINDOW_BLIND = new Color(0x1a2742);
 const WINDOW_SLAT = new Color(0x37e0ff).multiplyScalar(0.35);
 /** The frame's sides between the roof and the sash: they close the gap a low view looked through (#490). */
 const WINDOW_CURB = new Color(0x4a566f);
+
+/** A roof's top faces (#635): their colour, and their fold value (its covering's pattern code for surface-fx.ts). */
+interface RoofTop {
+  color: number;
+  fold: number;
+}
+
+/**
+ * The top of a roof or a section: its own colour or its covering's where wall colours are built in (Realistic and the
+ * Homely styles: marked like a wall colour, so the look lets it through), the neon roof elsewhere; its covering's code
+ * in the fold value (roofs do not fold).
+ */
+function roofTop(roof: Building["settings"]["roof"], sec: RoofSection | null): RoofTop {
+  const mat = roofMaterialOf(roof, sec);
+  const own = hexColor(roofColourOf(roof, sec)) ?? (mat ? ROOF_COLOURS[mat] : null);
+  return { color: own !== null && wallTinting() ? own : RF.ROOF_TOP, fold: own === null ? -1 : ROOF_FOLD + (mat ? SURFACE_CODE[mat] : 0) };
+}
+
+/** Marks the own-coloured tops (fold from ROOF_FOLD on) like wall colours, so the looks let them through. */
+function tintTops(buf: GeoBuffer): void {
+  if (!wallTinting()) return;
+  for (let v = 0; v < buf.f.length; v++) if (buf.f[v] >= ROOF_FOLD) for (let k = 0; k < 3; k++) buf.c[v * 3 + k] += WALL_TINT;
+}
 
 /** Live state of a roof window: how far its sash is open (1 = open, tilt counts less) and how far its blind is down. */
 export interface RoofWindowState {
@@ -89,6 +113,7 @@ export function buildRoof(b: Building, windows: ReadonlyMap<string, RoofWindowSt
   const roof = b.settings.roof;
   const one = roof?.type === "custom" ? null : buildSingleRoof(b);
   const parts = roof?.type === "custom" ? buildSections(b, roof.sections ?? [], roof.overhang) : one ? [one] : [];
+  for (const p of parts) tintTops(p.solid);
   pushSolar(b, parts);
   pushRoofWindows(b, parts, windows);
   return parts;
@@ -220,12 +245,13 @@ function buildSingleRoof(b: Building): RoofGeometry | null {
   const z1 = Math.max(...zs) + m;
   const solid = new GeoBuffer();
   const lines = new LineBuffer();
+  const own = roofTop(roof, null);
   if (roof.type === "flat") {
     // opened under its roof windows (#1078)
     const face = roofFaces(b).find((f) => f.flat && f.section === null);
     const wins = face ? (roof.windows ?? []).filter((w) => w.face === face.key).map((w) => windowCorners(face, w)) : [];
     const holes = flatHoles([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], wins.flatMap((c) => (c ? [c.map((p): Vec2 => [p[0], p[2]])] : [])));
-    pushPrism(solid, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, 0.25, RF.ROOF, RF.ROOF_TOP, { bottom: true, holes });
+    pushPrism(solid, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, 0.25, RF.ROOF, own.color, { bottom: true, holes, topFold: own.fold });
     const e = 0.252;
     for (const [a, c] of [
       [[x0, z0], [x1, z0]],
@@ -246,11 +272,12 @@ function buildSingleRoof(b: Building): RoofGeometry | null {
   // coordinates: u along the ridge, v across (from -half to +half)
   const P = (u: number, v: number, y: number): number[] => (alongX ? [u, y, (z0 + z1) / 2 + v] : [(x0 + x1) / 2 + v, y, u]);
   const [u0, u1] = alongX ? [x0, x1] : [z0, z1];
-  const top = new Color(RF.ROOF_TOP);
+  const top = new Color(own.color);
   const under = new Color(RF.ROOF);
   const quad = (a: number[], b2: number[], c: number[], d: number[], col: Color) => {
-    solid.tri(a, b2, c, col);
-    solid.tri(a, c, d, col);
+    const f = col === top ? own.fold : -1;
+    solid.tri(a, b2, c, col, col, col, undefined, f);
+    solid.tri(a, c, d, col, col, col, undefined, f);
   };
   for (const side of [-1, 1]) {
     // upper and lower face of the slope, and the eave and rake faces of its thickness
@@ -362,7 +389,7 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     const keep = sec.dormer || parent ? (part.cheeks ??= new GeoBuffer()) : part.solid;
     // … and where a floor wall stands in their plane (the room's wall right under the dormer's front), they leave that
     // wall's height to it: its windows and doors show through (#1185)
-    pushSection(part.solid, part.lines, drawn, plan.ov, floor.elevation, part.glass, attic, holes, frontEnd, cut, keep, sec.dormer || parent ? inWall : null, slope);
+    pushSection(part.solid, part.lines, drawn, plan.ov, floor.elevation, part.glass, attic, holes, frontEnd, cut, keep, sec.dormer || parent ? inWall : null, slope, roofTop(b.settings.roof, sec));
   }
   // the closed roofs first: the first part is the one the main roof's solar fields belong to
   return [...parts.values()].sort((p, q) => Number(p.lift === false) - Number(q.lift === false));
@@ -399,6 +426,8 @@ export function pushSection(
   inWall: WallsAlong | null = null,
   /** A dormer: the height of the slope it sits on at a point (null beyond that roof's outline). */
   slope: ((x: number, z: number) => number | null) | null = null,
+  /** Its top's colour and pattern code (#635); null: the plain roof. */
+  own: RoofTop | null = null,
 ): void {
   const fr = sectionFrame(s);
   const pr = sectionProfile(s);
@@ -412,11 +441,14 @@ export function pushSection(
     const [x, z] = fr.at(u, v);
     return [x, y - yOff, z];
   };
-  const top = new Color(RF.ROOF_TOP);
+  const topHex = own?.color ?? RF.ROOF_TOP;
+  const topFold = own?.fold ?? -1;
+  const top = new Color(topHex);
   const under = new Color(RF.ROOF);
   const g = new Color(RF.GABLE);
   const fan = (pts: number[][], col: Color, buf: GeoBuffer = solid) => {
-    for (let i = 1; i + 1 < pts.length; i++) buf.tri(pts[0], pts[i], pts[i + 1], col);
+    const f = col === top ? topFold : -1;
+    for (let i = 1; i + 1 < pts.length; i++) buf.tri(pts[0], pts[i], pts[i + 1], col, col, col, undefined, f);
   };
   // the roof planes as polygons in (u, v, height), the rim and the ridge lines; a flat roof is a slab
   let faces: Q[][] = [];
@@ -437,7 +469,7 @@ export function pushSection(
         : parapet
           ? [fr.at(fr.u0, 0), fr.at(fr.u1, 0), fr.at(fr.u1, w), fr.at(fr.u0, w)]
           : [fr.at(U0, -oa), fr.at(U1, -oa), fr.at(U1, w + ob), fr.at(U0, w + ob)];
-    pushPrism(solid, poly, y - yOff, y - yOff + 0.25, RF.ROOF, RF.ROOF_TOP, { bottom: true, holes: flatHoles(poly, holes.map((h) => [fr.at(h.u0, h.v0), fr.at(h.u1, h.v0), fr.at(h.u1, h.v1), fr.at(h.u0, h.v1)])) });
+    pushPrism(solid, poly, y - yOff, y - yOff + 0.25, RF.ROOF, topHex, { bottom: true, topFold, holes: flatHoles(poly, holes.map((h) => [fr.at(h.u0, h.v0), fr.at(h.u1, h.v0), fr.at(h.u1, h.v1), fr.at(h.u0, h.v1)])) });
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i];
       const c = poly[(i + 1) % poly.length];

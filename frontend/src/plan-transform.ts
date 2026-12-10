@@ -59,6 +59,8 @@ export const PLAN_FIELDS = {
   "Placement.rotation": "turned",
   // #624: a radar's zones on the plan move with it (its frame is its placement: x, z and rotation)
   "RadarZone.points": "moved with its floor",
+  // #636: an irrigation zone's own outline lies on its floor
+  "IrrigationZone.points": "moved with its floor",
   // turned about the picture's middle (#1124): the corner then lands where the turned picture's corner lies
   "Background.x": "moved",
   "Background.z": "moved",
@@ -319,6 +321,8 @@ export function transformPlan(doc: Building, floorIds: readonly string[] | null,
   if (meter && moved.has(meter.floor_id)) [meter.x, meter.z] = t.point([meter.x, meter.z]);
   // the plan ends of a robot vacuum map's alignment pairs (#350)
   for (const m of doc.settings.vacuum_maps ?? []) if (moved.has(m.floor_id)) for (const pr of m.points ?? []) pr.p = t.point(pr.p);
+  // an irrigation zone's own outline (#636); a zone on an area follows the area
+  for (const z of doc.settings.irrigation?.zones ?? []) if (z.points && moved.has(z.floor_id)) z.points = z.points.map(t.point);
   for (const p of [...pets, ...places]) {
     [p.x, p.z] = t.point([p.x!, p.z!]);
     if (t.quarter && p.rotation != null) p.rotation = deg(t, p.rotation);

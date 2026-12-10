@@ -45,6 +45,7 @@ from .const import (
 )
 from .custom_items import CustomItems
 from .migrations import PlanTooNew, migrate_plan
+from .models import async_prune_models, model_file
 from .moves import Moves, load_moves, migrate_bases, migrate_building, moved_into
 from .off_loop import OFF_LOOP as _OFF_LOOP
 from .packs import (
@@ -933,6 +934,24 @@ class FloorplanData:
         """After a custom item changed (#13): placed copies of it follow the change at once (#26), in every home."""
         for home in list(self.homes.values()):
             await home.async_follow_custom_items()
+
+    def models_in_use(self) -> set[str]:
+        """The own 3D model files (#633) a custom item or a placed copy in any home's plan still names."""
+        used = {model_file(item) for item in self.custom.items}
+        for home in self.homes.values():
+            for copy_ in (home.building.get("recipes") or {}).values():
+                used.add(model_file(copy_.get("recipe") if isinstance(copy_, dict) else None))
+        used.discard(None)
+        return used  # type: ignore[return-value]
+
+    async def async_prune_models(self, drop: tuple[str | None, ...] = ()) -> None:
+        """Delete the model files (#633) nothing uses any more: an item's model (`drop`) goes with the item at once,
+        unless a placed copy still shows it; other unused uploads once they are a day old (an item being made in the
+        editor has not been saved yet)."""
+        try:
+            await async_prune_models(self.hass, self.models_in_use(), drop=drop)
+        except OSError as err:
+            _LOGGER.warning("Could not tidy the model files: %s", err)
 
     # ------------------------------------------------------------------------ packs (shared by every home)
 

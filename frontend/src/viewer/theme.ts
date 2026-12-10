@@ -10,6 +10,7 @@ import type { StyleDef } from "../looks.ts";
 import { FLOOR_LOOK, FLOOR_REAL } from "./build.ts";
 import { outdoorLook } from "./outdoor.ts";
 import { WALL_TINT } from "./palette.ts";
+import { PATTERN_FLOORS } from "../surface-materials.ts";
 
 export type { Theme } from "../themes.ts";
 // the surface mappings live in look-surface.ts (no three.js, #403); the tests and the lamp colours ask for them here
@@ -292,6 +293,8 @@ float fp3dStHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 437
 // distance so nothing shimmers from afar
 float fp3dStyleFloor(vec3 c) {
   if (uStFloors <= 0.0 || uFloorY < -999.0 || abs(vFp3dStW.y - uFloorY) > 0.008) return 1.0;
+  // the floors with a pattern of their own (#635) take none of these
+${PATTERN_FLOORS.map((k) => `  if (distance(c, ${vec3(FLOOR_REAL[k])}) < 0.0002) return 1.0;`).join("\n")}
   vec2 p = vFp3dStW.xz;
   float fade = (1.0 - smoothstep(12.0, 40.0, vFp3dStZ)) * uStFloors;
   if (fade <= 0.0) return 1.0;

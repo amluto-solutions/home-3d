@@ -19,7 +19,7 @@ export type Complete<T> = T extends readonly (infer U)[]
 // the recipe copies are checked by the pack format's own tests (packs.md); here the plan only has the field. A card
 // template's options are the card's (card-config.ts, checked by the card), so its `config` is only there (#495)
 export const PLAN_CONTRACT = {
-  "version": 9,
+  "version": 10,
   "floors": [
     {
       "id": "text",
@@ -107,6 +107,9 @@ export const PLAN_CONTRACT = {
             "#c0392b"
           ],
           "wall_color": "#d9c7a3",
+          "facades": [
+            "brick"
+          ],
           "wall_heights": [
             5.0,
             [
@@ -699,6 +702,103 @@ export const PLAN_CONTRACT = {
     "north": -180.0,
     "units": "metric",
     "person_look": "figure",
+    "person_dots": {
+      "people": [
+        {
+          "person": "person.sample",
+          "on": true,
+          "xy": "device_tracker.sample_phone",
+          "distances": [
+            {
+              "sensor": "sensor.sample_phone_distance_to_hall_proxy",
+              "receiver": "binary_sensor.sample_person"
+            }
+          ],
+          "radar": true
+        }
+      ],
+      "align": {
+        "tracker": [
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            0
+          ]
+        ],
+        "plan": [
+          [
+            1.5,
+            1.5
+          ],
+          [
+            6.5,
+            1.5
+          ]
+        ],
+        "mirror": true
+      }
+    },
+    "irrigation": {
+      "zones": [
+        {
+          "id": "zone_lawn",
+          "name": "Front lawn",
+          "entity": "switch.sample_lawn_zone",
+          "floor_id": "text",
+          "area": "text",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "moisture": "sensor.sample_soil_moisture",
+          "next_run": "sensor.sample_next_cycle",
+          "duration": 15,
+          "dry": 20,
+          "wet": 55
+        },
+        {
+          "id": "zone_bed",
+          "name": "Bed drip",
+          "entity": "valve.sample_bed_drip",
+          "floor_id": "text",
+          "area": "text",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "moisture": "binary_sensor.sample_bed_moisture",
+          "next_run": "sensor.sample_next_cycle",
+          "duration": 5,
+          "dry": 30,
+          "wet": 70
+        }
+      ],
+      "dry": 25,
+      "wet": 60
+    },
     "lock_plan": true,
     "label_scale": 1.25,
     "area_import": true,
@@ -808,7 +908,9 @@ export const PLAN_CONTRACT = {
           "pivot": [
             1.0,
             1.0
-          ]
+          ],
+          "material": "tile",
+          "color": "#8f4c37"
         }
       ],
       "solar": [
@@ -916,7 +1018,9 @@ export const PLAN_CONTRACT = {
       ],
       "pitch": 18.75,
       "overhang": 0.5,
-      "ridge": "long"
+      "ridge": "long",
+      "material": "slate",
+      "color": "#4b5059"
     },
     "weather_entity": "text",
     "rain_warning": true,

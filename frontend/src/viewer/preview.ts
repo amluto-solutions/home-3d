@@ -1,7 +1,7 @@
 // Small pictures of furniture and lamps for the editor's library: one offscreen renderer draws the
 // same low-poly models as the 3D view, seen from the front at an angle, into a PNG data URL.
 
-import { Box3, Color, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { Box3, Color, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer, type Material } from "three";
 import type { Furniture } from "../model.ts";
 import { DRAFT_TYPE, isPackType, packItem, usePacksQuietly, withPackItem, type FurniturePack, type PackItem } from "../packs.ts";
 import { furnitureLook, pushFurniture, pushPackLamp } from "./furniture.ts";
@@ -145,7 +145,7 @@ export function itemPicture(item: PackItem, size = 320, yaw = 35, pitch = 25, li
 }
 
 /** Draw a model seen from `dir` (towards the camera) into a square PNG data URL, the model filling it. */
-function picture({ buf, lines }: { buf: GeoBuffer; lines: LineBuffer }, size: number, dir: Vector3, brightness: number, light = false, steady = false, zoom = 1): string {
+function picture({ buf, lines }: { buf: GeoBuffer; lines: LineBuffer }, size: number, dir: Vector3, brightness: number, light = false, steady = false, zoom = 1, more?: (scene: Scene, wall: Material, lines: Material) => void): string {
   const renderer = offscreen();
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(size, size, false);
@@ -161,9 +161,11 @@ function picture({ buf, lines }: { buf: GeoBuffer; lines: LineBuffer }, size: nu
     themed(edges.material, DAY, true);
   }
   scene.add(mesh, edges);
+  // an own model (#633) in the same materials, or its own lit ones
+  more?.(scene, mesh.material, edges.material);
 
   // fit the item's box into the picture
-  const box = new Box3().setFromObject(mesh);
+  const box = new Box3().setFromObject(scene);
   const center = box.isEmpty() ? new Vector3() : box.getCenter(new Vector3());
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
   camera.position.copy(center).add(dir.clone().normalize().multiplyScalar(20));
@@ -194,6 +196,11 @@ function picture({ buf, lines }: { buf: GeoBuffer; lines: LineBuffer }, size: nu
   edges.geometry.dispose();
   (edges.material as LineBasicMaterial).dispose();
   return url;
+}
+
+/** A picture of what `more` puts in the scene (an own model, #633: models/layer.ts), handed the neon materials. */
+export function scenePicture(size: number, dir: Vector3, light: boolean, zoom: number, more: (scene: Scene, wall: Material, lines: Material) => void): string {
+  return picture({ buf: new GeoBuffer(), lines: new LineBuffer() }, size, dir, 1.3, light, true, zoom, more);
 }
 
 export interface FrontPicture {

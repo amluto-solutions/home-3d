@@ -188,6 +188,8 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   modules: ["addons", "add-ons", "packages", "options", "integrations", "custom"],
   locate: ["tracking", "whereabouts", "find", "location", "phones", "map"],
   person_look: ["avatar", "character", "figurine", "appearance", "model", "marker"],
+  person_dots: ["coordinates", "exact", "spot", "bluetooth", "beacon", "consent"],
+  irrigation: ["garden", "water", "hose", "drip", "soil", "zones"],
   presence: ["whereabouts", "room", "area", "occupancy", "tracker", "beacon"],
   "about.version": ["number", "revision", "software", "changelog", "tag", "identifier"],
 };

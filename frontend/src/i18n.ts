@@ -1483,6 +1483,27 @@ const en = {
   alarm_zone_house: "The house's panel",
   alarm_panel: "Alarm panel",
   alarm_panel_auto: "Found automatically",
+  // #636: irrigation zones on the lawn and beds (the 3D view's button and list)
+  irr_title: "Irrigation zones",
+  irr_short: "Irrigation",
+  irr_watering: "Watering",
+  irr_dry: "Dry",
+  irr_wet: "Wet",
+  irr_ok: "Moist",
+  irr_idle: "Off",
+  irr_unknown: "Not known",
+  irr_moisture: "{value} % moisture",
+  irr_since: "Watering since {time}",
+  irr_last: "Last run {time}",
+  irr_next: "Next run {time}",
+  irr_run: "Run",
+  irr_stop: "Stop",
+  irr_minutes: "Minutes to water",
+  irr_min: "min",
+  irr_n_watering: "{n} watering",
+  irr_n_dry: "{n} dry",
+  irr_no_control: "No valve or switch to run",
+  irr_no_shape: "Its area or outline is missing",
 };
 
 type Key = keyof typeof en | keyof typeof lateEnglish;

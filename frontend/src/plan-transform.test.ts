@@ -19,6 +19,9 @@ const NOT_PLAN: Record<string, string> = {
   "SurroundArea.p": "map metres, placed by Surroundings.x/z and north",
   "Surroundings.trees": "map metres, placed by Surroundings.x/z and north",
   "RadarTarget.x": "an entity id (#624): the radar's target sensor",
+  // #637: the tracker's alignment belongs to the house, not one floor: a floor shifted or turned on its own keeps it
+  "TrackerAlign.tracker": "the tracker's own frame (#637), not plan metres",
+  "TrackerAlign.plan": "the house's tracker alignment (#637), across all floors: set again in Settings after moving the plan",
 };
 
 /** Field names and types that hold plan coordinates or a plan direction. */
@@ -110,6 +113,7 @@ function plan(): Building {
   b.settings.north = 20;
   b.settings.start_view = { theta: -0.6, phi: 0.85, radius: 20, target: { x: 4, y: 1, z: 3 } };
   b.settings.vacuum_maps = [{ id: "vm", camera: "camera.sample_vacuum_map", floor_id: "g", points: [{ v: [1200, -300], p: [2.5, 1.5] }] }];
+  b.settings.irrigation = { zones: [{ id: "iz", entity: "valve.sample_lawn", floor_id: "g", area: "lawn", points: rect(0, 8, 4, 12) }] };
   b.settings.pets = { on: true, list: [{ id: "pet", kind: "cat", name: "Sample", fur: "orange", floor_id: "g", static: true, x: 6, z: 4, rotation: 90, spots: [{ id: "s1", floor_id: "g", x: 5, z: 3, rotation: 90 }], triggers: [{ id: "t1", floor_id: "g", x: 2, z: 1, rotation: 180 }] }] };
   b.settings.roof = {
     type: "custom",
@@ -237,6 +241,7 @@ const CHECKS: Record<keyof typeof PLAN_FIELDS, (t: PlanTransform, a: Building, b
   },
   "PetPlace.z": (t, a, b) => assert.deepEqual(xz(b.settings.pets!.list[0].spots![0]), pt(t, xz(a.settings.pets!.list[0].spots![0]))),
   "PetPlace.rotation": (t, a, b) => assert.equal(b.settings.pets!.list[0].triggers![0].rotation, rot(t, a.settings.pets!.list[0].triggers![0].rotation!)),
+  "IrrigationZone.points": (t, a, b) => assert.deepEqual(b.settings.irrigation!.zones[0].points, a.settings.irrigation!.zones[0].points!.map(t.point)),
   "VacuumMap.points": (t, a, b) => {
     const [p0, p1] = [a.settings.vacuum_maps![0].points![0], b.settings.vacuum_maps![0].points![0]];
     assert.deepEqual(p1.p, t.point(p0.p));

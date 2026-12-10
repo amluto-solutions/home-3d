@@ -85,6 +85,8 @@ import { MIN_SIZE, packGlowCentre, pushAwning, pushCameraModel, pushPackGlow, pu
 import { pushPipeTube, type PipeTube } from "./pipes.ts";
 import { LiveParts } from "./live-view.ts";
 import type { FxExtra, LiveFx } from "./fx-view.ts";
+import type { SurfaceFx } from "./surface-fx.ts";
+import { usesSurfacePatterns } from "../surface-materials.ts";
 import { spinEase, type FxSpec } from "../live-fx.ts";
 import type { GlowTint } from "../live-parts.ts";
 
@@ -105,6 +107,7 @@ import { boxEdgeOnScreen, outlineBox, SkyLayer, skyMode } from "./sky.ts";
 import { FlyInLayer } from "./fly-in.ts";
 import { realSkyShown } from "../backdrop.ts";
 import { Realism } from "./realism.ts";
+import { OwnModels } from "./own-models.ts";
 import { watchContext } from "./context-loss.ts";
 import { keepRender } from "./keep-render.ts";
 import { deviceTier, shadowPlan, type ShadowPlan } from "../realistic.ts";
@@ -906,6 +909,14 @@ export class FloorplanViewer {
   private fanMat: MeshBasicMaterial | null = null;
   /** Live parts of pack items and their fan blades (#466, #1084): models of their own, moved to their entities' values. */
   private live = new LiveParts();
+  /** Items drawn from own 3D models (#633): their copies, stand-ins and links; a model that loads draws again. */
+  private models = new OwnModels((built) => {
+    if (this.disposed) return;
+    // the models bundle has loaded: the floors are built again without the stand-ins
+    if (built) this.rebuild();
+    this.syncLive();
+    this.invalidate();
+  });
   /** Small live effects (#622): leak puddles, event bursts, Assist rings, warning locks. */
   /** The small live effects (#622): lent by the 3D view once a plan has one to show (fx-view.ts is a lazy chunk, run 26 speed). */
   private fx: LiveFx | null = null;
@@ -1212,6 +1223,8 @@ export class FloorplanViewer {
   setQuality(quality: Quality): void {
     const next = this.makeRenderer(quality);
     this.rebuildTier();
+    // own models (#633): stand-in boxes at the Tablet quality, the models again above it
+    this.syncLive();
     this.applyTierFlags();
     // the new renderer's canvas went first on the stage: the sky goes back under it
     this.host.prepend(this.sky.canvas);
@@ -1890,6 +1903,35 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
+  /**
+   * A person shown at a point (#637): their pin and figure stand where the dots layer eased them to (no glide of its
+   * own on top), faded with the dot on a jump. Called each frame while the dot moves.
+   */
+  movePerson(id: string, floorId: string, x: number, z: number, alpha: number): void {
+    const p = this.persons.find((q) => q.id === id && !q.thing);
+    if (!p) return;
+    p.floorId = floorId;
+    p.x = x;
+    p.z = z;
+    this.personAt.set(id, { floorId, x, z });
+    const pin = this.personPins.get(id);
+    const o = alpha >= 0.995 ? "" : alpha.toFixed(2);
+    if (pin && pin.style.opacity !== o) pin.style.opacity = o;
+    const fig = this.figures.get(id);
+    if (fig) {
+      // the figure stands on the dot in this very frame (figures and labels are placed after the render otherwise)
+      if (fig.visible) {
+        fig.position.x = x;
+        fig.position.z = z;
+      }
+      const [glow, core] = fig.children as Mesh[];
+      (glow.material as MeshBasicMaterial).opacity = 0.22 * alpha;
+      (core.material as MeshBasicMaterial).opacity = 0.9 * alpha;
+    }
+    this.labelsDirty = true;
+    this.invalidate();
+  }
+
   /** Entities opened by tapping furniture or openings in 3D (by furniture / opening id). */
   setPickTargets(furniture: Map<string, string>, openings: Map<string, string>): void {
     this.pickFurniture = furniture;
@@ -2056,6 +2098,9 @@ export class FloorplanViewer {
         this.usePalette();
       }
     });
+    // own models (#633): their own materials in the realistic look, boxes at the Tablet quality (this view's palette)
+    this.usePalette();
+    this.models.sync(this.floors, this.realism.active, this.lowQuality, `${look}|${paletteKey()}`);
   }
 
   /** The zoom style's palette in the shared modules, for the second build (mode 2). */
@@ -2223,6 +2268,8 @@ export class FloorplanViewer {
     this.placeGround();
     this.realism.enable(this.scene, theme === "realistic");
     this.applyRealism();
+    // own models (#633) keep their own materials in the realistic look only
+    this.syncLive();
     // the realistic look's lit surfaces compile in the background; the last picture stays until they are ready (#131)
     this.warming = null;
     if (this.realism.active) this.warm();
@@ -2821,6 +2868,17 @@ export class FloorplanViewer {
     this.invalidate();
   }
 
+  /** Roof, facade and floor patterns (#635): lent by the 3D view from their lazy chunk once a plan uses one, never on the tablet level. */
+  private surfaceFx: SurfaceFx | null = null;
+  /** Whether the 3D view should load the patterns' chunk now: a plan with a patterned material, not on the tablet level. */
+  surfaceFxWanted(): boolean {
+    return !this.surfaceFx && !this.lowQuality && usesSurfacePatterns(this.building);
+  }
+  attachSurfaceFx(fx: SurfaceFx): void {
+    this.surfaceFx ??= fx;
+    this.invalidate();
+  }
+
   /** Whether the live effects are there (the 3D view loads their chunk the first time a plan has one, run 26 speed). */
   hasLiveFx(): boolean {
     return !!this.fx;
@@ -2843,6 +2901,7 @@ export class FloorplanViewer {
     // nothing lives in the plan and nothing is shown: no work
     if (!values.size && !this.live.size) return;
     this.live.setValues(values, tints);
+    this.models.layer?.setValues(values, tints);
     this.usePalette();
     this.syncLive();
     this.invalidate();
@@ -3182,6 +3241,7 @@ export class FloorplanViewer {
     this.fans.clear();
     this.fanMat?.dispose();
     this.live.dispose();
+    this.models.dispose();
     this.fxExtra?.dispose();
     this.fxExtra = null;
     this.fx?.dispose();
@@ -3411,6 +3471,7 @@ export class FloorplanViewer {
     // the neighbourhood is kept over rebuilds (#463): out of the floor group while that is disposed
     this.around?.group.removeFromParent();
     this.live.detach();
+    this.models.layer?.detach();
     this.fx?.detach();
     this.fxExtra?.detach();
     for (const fv of this.floors) {
@@ -5856,9 +5917,16 @@ export class FloorplanViewer {
   private pick(x: number, y: number): { entity: string } | { floorId: string; roomId: string | null; rack?: RackHit } | null {
     const ray = this.rayAt(x, y);
     const floors = this.activeFloors();
-    const meshes = floors.flatMap((f) => [f.lampMesh, f.framesMesh, f.glassMesh, f.blindsMesh, f.wallMesh, f.floorMesh, ...rackGearShown(f)].filter((m) => m.visible));
+    const meshes = [...floors.flatMap((f) => [f.lampMesh, f.framesMesh, f.glassMesh, f.blindsMesh, f.wallMesh, f.floorMesh, ...rackGearShown(f)].filter((m) => m.visible)), ...(this.models.layer?.pickables() ?? [])];
     const inRange = (list: { id: string; start: number; end: number }[], tri: number) => list.find((r) => tri >= r.start && tri < r.end)?.id;
     for (const hit of ray.intersectObjects(meshes, false)) {
+      // an item drawn from an own model (#633): its device, else the tap goes on through it like other furniture
+      const own = hit.object.userData.modelItem as string | undefined;
+      if (own) {
+        const entity = this.pickFurniture.get(own);
+        if (entity) return { entity };
+        continue;
+      }
       if (hit.faceIndex == null) continue;
       const tri = hit.faceIndex;
       const fv = floors.find((f) => f.group === hit.object.parent)!;
@@ -5968,8 +6036,15 @@ export class FloorplanViewer {
     const floors = this.activeFloors();
     // a TV's screen and its picture, a smart fridge's doors are meshes of their own: they belong to the item too
     const extra = (f: FloorView) => [f.screenMesh, f.fridgeMesh, ...[...f.screenPics.values()].map((p) => p.mesh)];
-    const meshes = floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...rackGearShown(f), ...extra(f)].filter((m) => m.visible));
+    const meshes = [...floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...rackGearShown(f), ...extra(f)].filter((m) => m.visible)), ...(this.models.layer?.pickables() ?? [])];
     for (const hit of ray.intersectObjects(meshes, false)) {
+      const own = hit.object.userData.modelItem as string | undefined;
+      if (own) {
+        // an item drawn from an own model (#633)
+        const at = this.floorMap.get(hit.object.userData.floorId as string);
+        if (at) return { fv: at, id: own, y: hit.point.y };
+        continue;
+      }
       if (hit.faceIndex == null) continue;
       const fv = floors.find((f) => f.group === hit.object.parent || extra(f).includes(hit.object as Mesh))!;
       if (!fv) continue;
@@ -6888,6 +6963,9 @@ export class FloorplanViewer {
     // reduced motion (or a hidden page): fan heads stand, puddles do not ripple, no bursts or pulsing rings (#622)
     const reduced = document.hidden || !!this.motionQuery?.matches;
     const live = this.live.step(now, this.floorMap, this.wallMode === "cut", this.hiddenItems, reduced);
+    const own = this.models.layer?.step(now, this.floorMap as never, this.wallMode === "cut", this.hiddenItems, reduced);
+    live.moving ||= !!own?.moving;
+    live.turning ||= !!own?.turning;
     const openingsMoving = this.stepOpenings(dt) || this.stepFridges(dt) || live.moving;
     let flashing = false;
     if (this.flashes.size) {
@@ -6938,6 +7016,8 @@ export class FloorplanViewer {
     if (this.projections.active) this.updateProjections();
     // the house's shadow belongs to the whole house; a house of one floor is whole with that floor shown, as a card shows it
     this.sunFx.showShadow(shadowWanted(this.floorId, this.building?.floors.length ?? 0, this.shadowSig));
+    // roof, facade and floor patterns (#635, their lazy chunk): laid on new floors and roofs, in this look's way
+    this.surfaceFx?.dress(this.lowQuality ? null : this.building, this.floors, this.roof?.parts ?? [], this.shownBase() === "blueprint" ? 0 : this.shownBase() === "neon" && !this.shownNatural() ? 1 : 2);
     // the realistic look: lit twins for new surfaces; the tablet level redraws its shadows only when more than the camera moved
     if (this.realism.active) this.realism.realize(this.scene, !!this.realPlan(), this.renderer, floorsMoving || openingsMoving || roofMoving || robotsMoving || fansTurning);
     // the items' glass in the neon look (#612): split anew only where a geometry changed
@@ -7622,6 +7702,7 @@ function makeGroundTexture(): CanvasTexture {
 }
 
 export { furnitureFront, furniturePreview, itemPicture, releasePreviewRenderer, type FrontPicture, type PreviewItem } from "./preview.ts";
+export { loadModelsBundle, setModelSource } from "./own-models.ts";
 
 /** A rack's gear as a mesh and its edges (#121), drawn with the floor's materials; tagged with the rack for taps. */
 function rackGearMeshes(floor: Floor, at: RackGearAt, detail: boolean, materials: { wall: Material; lines: Material }): [Mesh, LineSegments] {

@@ -10,6 +10,7 @@ import { round } from "./helpers.ts";
 import { colourField } from "../../colour-field-tag.ts";
 import { colourReset } from "../../colour-reset.ts";
 import { hasWallColours } from "../../viewer/palette.ts";
+import { FACADE_MATERIALS, facadeOf } from "../../surface-materials.ts";
 import { setSideFold, sideFoldOpen } from "./item-sections.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
@@ -301,7 +302,7 @@ export class WallsPart {
   wallOwnSettings(this: Fp3dEditor, room: Room, i: number): number {
     const h = room.wall_heights?.[i] ?? null;
     const height = Array.isArray(h) ? h.some((x) => x !== null) : h !== null;
-    return (height ? 1 : 0) + (room.wall_slopes?.[i] ? 1 : 0) + (room.wall_thickness?.[i] != null ? 1 : 0) + (room.wall_splits?.[i]?.length ? 1 : 0) + (room.wall_colors?.[i] ? 1 : 0);
+    return (height ? 1 : 0) + (room.wall_slopes?.[i] ? 1 : 0) + (room.wall_thickness?.[i] != null ? 1 : 0) + (room.wall_splits?.[i]?.length ? 1 : 0) + (room.wall_colors?.[i] ? 1 : 0) + (room.facades?.[i] ? 1 : 0);
   }
 
   /** What a closed wall row says (#416): its length and height ("4 m · 2.5 m high"), sloping, no wall or its parts. */
@@ -405,7 +406,16 @@ export class WallsPart {
             >
             <button class="fp3d-btn" title=${this.t("wall_view_open")} @click=${() => this.openWallView(room.id, i)}>${this.t("wall_view")}</button>
           </div>
-          ${this.wallColourRow(this.t("wall_colour_side"), room.wall_colors?.[i] ?? null, (hex) => this.setWallColour(room, i, hex), room.wall_color ?? null)}`
+          ${this.wallColourRow(this.t("wall_colour_side"), room.wall_colors?.[i] ?? null, (hex) => this.setWallColour(room, i, hex), room.wall_color ?? null)}
+          ${outer
+            ? html`<label class="fp3d-field fp3d-wide fp3d-wall-facade" title=${this.t("facade_finish_hint")}
+                >${this.t("facade_finish")}
+                <select ?disabled=${!this.isEditor} @change=${(e: Event) => this.setFacade(room, i, (e.target as HTMLSelectElement).value || null)}>
+                  <option value="" ?selected=${!facadeOf(room, i)}>${this.t("facade_plain")}</option>
+                  ${FACADE_MATERIALS.map((m) => html`<option value=${m} ?selected=${m === facadeOf(room, i)}>${this.t(`facade_${m}`)}</option>`)}
+                </select></label
+              >`
+            : nothing}`
         : nothing}`;
   }
 
@@ -413,7 +423,7 @@ export class WallsPart {
    * A wall colour row (#438, from NeonPlan 3D 3.1, MIT, Mastershort): the shared colour field and a reset. `base` is the
    * colour the wall has without its own (the room's colour). Wall colours show in the Homely styles and Realistic.
    */
-  wallColourRow(this: Fp3dEditor, label: string, own: string | null, set: (hex: string | null) => void, base: string | null = null, hint: "wall_colour_hint" | "wall_colour_free_hint" = "wall_colour_hint") {
+  wallColourRow(this: Fp3dEditor, label: string, own: string | null, set: (hex: string | null) => void, base: string | null = null, hint: "wall_colour_hint" | "wall_colour_free_hint" | "roofing_colour_hint" = "wall_colour_hint") {
     const t = (k: Parameters<Parameters<typeof colourField>[0]["t"]>[0], v: { label: string }) => this.t(k, v);
     return html`<div class="fp3d-field fp3d-wall-colour" title=${this.t(hint)}><span>${label}</span><span class="fp3d-colour-row">${colourField({ value: own, base, label, t, disabled: !this.isEditor, clearable: true, onChange: set })}${colourReset({ value: own, fallback: null, label: this.t("colour_reset"), disabled: !this.isEditor, onReset: () => set(null) })}</span></div>`;
   }
@@ -438,6 +448,23 @@ export class WallsPart {
       list[i] = hex;
       if (list.some(Boolean)) r.wall_colors = list;
       else delete r.wall_colors;
+    });
+  }
+
+  /**
+   * The finish of the outer face of one wall of a room (#635): brick, render, timber or stone (null: plain). The room's
+   * own side keeps its colour. Like a wall colour, the first one switches the 3D pane to a Homely style, where it shows.
+   */
+  setFacade(this: Fp3dEditor, room: Room, i: number, finish: string | null): void {
+    if (finish && !hasWallColours(this._doc)) this._notice = this.t("wall_colors_shown");
+    this.change((_, f) => {
+      const r = f.rooms.find((x) => x.id === room.id);
+      if (!r) return;
+      const list = (r.facades ?? []).slice(0, r.points.length);
+      while (list.length < r.points.length) list.push(null);
+      list[i] = finish;
+      if (list.some(Boolean)) r.facades = list;
+      else delete r.facades;
     });
   }
 

@@ -103,6 +103,25 @@ export interface PackPart {
   advent?: number;
   /** A live part (#466): moves or lights with the entity linked to one of the item's slots (live-parts.ts). */
   bind?: PartBind;
+  /** An own model's node or mesh this part stands for (#633): its `bind` moves or lights that node of the model. */
+  node?: string;
+}
+
+/**
+ * An own 3D model (#633): the uploaded GLB or glTF a household item is drawn from (custom_components/home_3d/models.py
+ * keeps it under `file`). `up`: the file's up axis ("z": it is stood up), `turn`: degrees about the upright, `origin`
+ * "file": the file's own origin is the item's (default: the middle of the model on the floor), `units` and `box` the
+ * file's units and its size in them after the up fix and turn (for the editor), `triangles` its triangle count.
+ */
+export interface ModelSpec {
+  file: string;
+  up?: "y" | "z";
+  turn?: 0 | 90 | 180 | 270;
+  origin?: "file";
+  units?: "m" | "cm" | "mm" | "in" | "ft";
+  box?: [number, number, number];
+  triangles?: number;
+  name?: string;
 }
 
 export type PackSymbol =
@@ -159,6 +178,8 @@ export interface PackItem {
   opening?: [number, number][][];
   /** A kit item (#595): the kit it was built with and its parameters, so the Kits page opens it again (kits/). */
   kit?: KitRef;
+  /** Drawn from an own 3D model (#633, the household's own items only); its parts stand in where it is not drawn. */
+  model?: ModelSpec;
 }
 
 /** The kit a kit item was built with (#595) and the kit's parameters (plain JSON, the kit's own fields). */

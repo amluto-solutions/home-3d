@@ -4,6 +4,8 @@
 // once; nothing is added per frame. Several views on a page share this module: each sets its own palette (and the
 // light look, furniture.ts) before it models anything (viewer3d.ts `usePalette`).
 
+import { hasDressedShell } from "../surface-materials.ts";
+
 let natural = false;
 let cutTop: number | null = null;
 let tints = false;
@@ -64,13 +66,14 @@ export function hexColor(hex: string | null | undefined): number | null {
 
 /** The parts of a building whose wall colours matter here (a Building, without importing it). */
 interface Tinted {
-  settings?: { facade_color?: string | null };
-  floors: { rooms: { wall_color?: string | null; wall_colors?: (string | null)[] | null }[]; walls?: { color?: string | null }[] }[];
+  settings?: { facade_color?: string | null; roof?: { material?: string | null; color?: string | null; sections?: { material?: string | null; color?: string | null }[] } | null };
+  floors: { rooms: { wall_color?: string | null; wall_colors?: (string | null)[] | null; facades?: (string | null)[] | null }[]; walls?: { color?: string | null }[] }[];
 }
 
 /** Whether a building has a wall colour or a facade colour at all. */
 export function hasWallColours(b: Tinted | null | undefined): boolean {
-  return !!b && (hexColor(b.settings?.facade_color) !== null || b.floors.some((f) => f.rooms.some((r) => hexColor(r.wall_color) !== null || !!r.wall_colors?.some((c) => hexColor(c) !== null)) || !!f.walls?.some((w) => hexColor(w.color) !== null)));
+  // a roof covering or colour and a facade finish show the same way (#635)
+  return !!b && (hasDressedShell(b) || hexColor(b.settings?.facade_color) !== null || b.floors.some((f) => f.rooms.some((r) => hexColor(r.wall_color) !== null || !!r.wall_colors?.some((c) => hexColor(c) !== null)) || !!f.walls?.some((w) => hexColor(w.color) !== null)));
 }
 
 /**

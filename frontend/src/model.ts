@@ -104,6 +104,11 @@ export interface Room {
    * into parts of their own (each with its own height), e.g. a 2.5 m wall next to a 1.7 m one in line.
    */
   wall_splits?: (number[] | null)[];
+  /**
+   * Finish of the outer face of each wall ("brick", "render", "timber", "stone"; aligned with the points, null = plain,
+   * #635). Only an outer wall shows it; the room's own side keeps its wall colour.
+   */
+  facades?: (string | null)[] | null;
   /** What a module keeps for this room (a speaker for the announcements …), by the module's id. */
   mods?: ModuleData | null;
 }
@@ -680,6 +685,9 @@ export interface RoofSection {
   rotation?: number | null;
   /** The point it turns about, set with the first turn and moved with the section; null = the rectangle's middle. */
   pivot?: Vec2 | null;
+  /** This section's covering and colour (#635; null = the roof's): see RoofSettings.material. */
+  material?: string | null;
+  color?: string | null;
 }
 
 export interface RoofSettings {
@@ -690,6 +698,9 @@ export interface RoofSettings {
   overhang: number;
   /** Gable roof: ridge along the long side (default) or across, along the short side (terraced houses). */
   ridge?: "long" | "short" | null;
+  /** The roof's covering (#635: "tile", "slate", "metal", "green"; null = plain) and its own colour ("#rrggbb", null = the material's). */
+  material?: string | null;
+  color?: string | null;
   /** Roof sections of a "custom" roof. */
   sections?: RoofSection[];
   /** Solar fields on the roof faces. */
@@ -1087,6 +1098,17 @@ export interface BuildingSettings {
   editor_floor?: string | null;
   /** Located people in 3D: a neon figure (null = default), a pin, or not shown. */
   person_look?: "figure" | "pin" | "off" | null;
+  /**
+   * People as dots at their real position (#637): per person, opted in by an admin (off unless `on`), the sources that
+   * give a point (mmWave targets, an entity with x/y, distances to placed receivers) and how a tracker's own frame
+   * lies on the plan. Nothing of it is stored but this set-up; the points live in memory only.
+   */
+  person_dots?: PersonDotsSettings | null;
+  /**
+   * Irrigation zones (#636): lawns and beds (or own outlines) linked to the valve or switch that waters them, with an
+   * optional moisture sensor and "next run" sensor. Null or left out: none (nothing of it loads).
+   */
+  irrigation?: IrrigationSettings | null;
   /** Fun pack "Halloween": the ghost that floats through the house now and then (on unless switched off). */
   halloween?: { ghost?: boolean } | null;
   /** Seasonal themes (#239): a holiday switched off is false here (missing = on); see seasons.ts for the ids. */
@@ -1660,6 +1682,77 @@ export interface EnergySettings {
 /** Where a plan's energy rates and costs come from (#323). */
 export type EnergyRatesFrom = "here" | "sensors";
 
+/** People as dots (#637): who is shown at a point, and how a tracker's frame lies on the plan. */
+export interface PersonDotsSettings {
+  people: PersonDotLink[];
+  /**
+   * Two points of the tracker's own frame (ESPresense companion, a device_tracker with x/y) and where they lie on the
+   * plan (m): the tracker's x/y are turned, scaled and moved onto the plan by them. Null: the tracker's x/y are plan
+   * metres already.
+   */
+  align?: TrackerAlign | null;
+}
+
+export interface PersonDotLink {
+  /** The person (person.*). */
+  person: string;
+  /** Opted in: only then is the person ever shown at a point (off by default, privacy). */
+  on: boolean;
+  /** An entity whose attributes give x and y (and z, accuracy or confidence) in the tracker's frame, in metres. */
+  xy?: string | null;
+  /** Distances (sensors, m) to receivers placed on the plan (a placed device's entity): three or more trilaterate. */
+  distances?: PersonDotDistance[] | null;
+  /** mmWave radar targets may stand for the person (by room or as the only one home); false: never. Default true. */
+  radar?: boolean | null;
+}
+
+export interface PersonDotDistance {
+  sensor: string;
+  /** The placed device (its entity id) the distance is measured to. */
+  receiver: string;
+}
+
+export interface TrackerAlign {
+  /** Two points in the tracker's frame (m). */
+  tracker: [Vec2, Vec2];
+  /** The same two points on the plan (m). */
+  plan: [Vec2, Vec2];
+  /** The tracker's frame is mirrored against the plan (its y runs up where the plan's z runs down). */
+  mirror?: boolean | null;
+}
+
+/** Irrigation zones (#636) and the moisture thresholds they share. */
+export interface IrrigationSettings {
+  zones: IrrigationZone[];
+  /** Soil moisture (%) below which a zone shows dry (null = 25). */
+  dry?: number | null;
+  /** Soil moisture (%) above which a zone shows wet (null = 60). */
+  wet?: number | null;
+}
+
+export interface IrrigationZone {
+  id: string;
+  /** Shown in the list (null = the area's or the valve's name). */
+  name?: string | null;
+  /** The valve or switch that waters the zone (valve.*, switch.*, input_boolean.*; a binary_sensor only reports). */
+  entity: string;
+  /** The floor the zone lies on (its outdoor areas). */
+  floor_id: string;
+  /** The outdoor area (a lawn, a bed) the zone covers: its outline is the zone's unless `points` are set. */
+  area?: string | null;
+  /** An outline of its own (plan metres, on its floor), when the zone covers part of an area or none. */
+  points?: Vec2[] | null;
+  /** A soil moisture sensor (%), or a moisture binary sensor (on = wet). */
+  moisture?: string | null;
+  /** A sensor that gives the next run (a timestamp, or an entity with a next-run attribute). */
+  next_run?: string | null;
+  /** Minutes a "Run" waters for, where the integration can run for a set time (Rachio, Hydrawise); null = until stopped. */
+  duration?: number | null;
+  /** This zone's own thresholds (null = the plan's). */
+  dry?: number | null;
+  wet?: number | null;
+}
+
 /** A person and the sensor whose state names the room they are in (ESPresense, Bermuda, …). */
 export interface PresenceLink {
   person: string;
@@ -1671,7 +1764,7 @@ export interface PresenceLink {
  * version (custom_components/home_3d/migrations.py) before anyone sees it; the frontend never changes the version of a
  * plan it was given, so a plan it saves is migrated again where needed (an older backend keeps a version-1 plan).
  */
-export const PLAN_VERSION = 9;
+export const PLAN_VERSION = 10;
 
 /** Whether `version` is one of a plan this frontend reads (1 up to PLAN_VERSION). */
 export function knownPlanVersion(version: unknown): version is number {
@@ -1716,7 +1809,7 @@ export const DEFAULT_ENERGY: EnergySettings = {
   tariff: null,
 };
 
-export const FLOOR_MATERIALS = ["wood", "oak", "tiles", "carpet", "stone", "concrete"] as const;
+export const FLOOR_MATERIALS = ["wood", "oak", "tiles", "carpet", "stone", "concrete", "herringbone", "large_tiles", "vinyl"] as const;
 
 export const DEFAULT_ROOF: RoofSettings = { type: "none", pitch: 35, overhang: 0.4 };
 

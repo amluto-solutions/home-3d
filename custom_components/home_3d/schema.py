@@ -118,6 +118,11 @@ SAVED_VIEW_SCHEMA = vol.Schema(
 # a colour as "#rrggbb" (wall colours, the facade colour: #437)
 _HEX_COLOR = vol.All(str, vol.Match(r"^#[0-9a-fA-F]{6}$"))
 
+# a roof covering or a facade finish (#635: "tile", "slate", "metal", "green"; "brick", "render", "timber", "stone"). An
+# open word on purpose, like blind_side: a word the frontend does not know draws plain, so no closed set of choices
+# (and no PLAN_VERSION bump) for optional keys an older release keeps as they are
+_SURFACE = vol.Any(None, vol.All(str, vol.Length(max=16)))
+
 ROOM_SCHEMA = vol.Schema(
     {
         # room climate read from chosen sensors (None = automatic, "none" = no value)
@@ -172,6 +177,8 @@ ROOM_SCHEMA = vol.Schema(
         # colour of the room's side of each wall ("#rrggbb", None = wall_color) and of all its walls (#437)
         vol.Optional("wall_colors"): vol.Any(None, vol.All([vol.Any(None, _HEX_COLOR)], vol.Length(max=MAX_POINTS))),
         vol.Optional("wall_color"): vol.Any(None, _HEX_COLOR),
+        # finish of the outer face of each wall (aligned with the points, None = plain, #635)
+        vol.Optional("facades"): vol.Any(None, vol.All([_SURFACE], vol.Length(max=MAX_POINTS))),
         # thickness of the wall on each edge in m (None = the building's exterior / interior thickness)
         vol.Optional("wall_thickness"): vol.All(
             [vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.02, max=1.5)))],
@@ -1026,6 +1033,9 @@ ROOF_SECTION_SCHEMA = vol.Schema(
         # turned (degrees, clockwise in the plan) about a pivot point: a wing at an angle (#634, #724)
         vol.Optional("rotation", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=-360, max=360))),
         vol.Optional("pivot", default=None): vol.Any(None, _POINT),
+        # the section's own covering and colour (None = the roof's, #635)
+        vol.Optional("material"): _SURFACE,
+        vol.Optional("color"): vol.Any(None, _HEX_COLOR),
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -1154,6 +1164,9 @@ ROOF_SCHEMA = vol.Schema(
         vol.Optional("overhang", default=0.4): vol.All(vol.Coerce(float), vol.Range(min=0, max=2)),
         # gable roof: ridge along the long side (None) or along the short side (terraced houses)
         vol.Optional("ridge", default=None): vol.Any(None, vol.In(["long", "short"])),
+        # the roof's covering and its own colour (None = plain / the covering's colour, #635)
+        vol.Optional("material"): _SURFACE,
+        vol.Optional("color"): vol.Any(None, _HEX_COLOR),
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -1268,6 +1281,84 @@ ALARM_ZONE_SCHEMA = vol.Schema(
 )
 
 
+# people as dots at their real position (#637): per person (opted in by an admin, off unless "on"), an entity with x/y,
+# distances to placed receivers and whether radar targets may stand for them; and two point pairs that lay a tracker's
+# own frame onto the plan. Only this set-up is stored, never a position. Optional; its closed sets of keys came with
+# plan format 10 (tests/test_plan_choices.py)
+MAX_PERSON_DOTS = 50
+MAX_PERSON_DISTANCES = 16
+_ENTITY_ID = vol.All(str, vol.Length(min=1, max=255))
+PERSON_DOT_SCHEMA = vol.Schema(
+    {
+        vol.Required("person"): _ENTITY_ID,
+        vol.Required("on"): bool,
+        vol.Optional("xy"): vol.Any(None, _ENTITY_ID),
+        vol.Optional("distances"): vol.Any(
+            None,
+            vol.All(
+                [vol.Schema({vol.Required("sensor"): _ENTITY_ID, vol.Required("receiver"): _ENTITY_ID})],
+                vol.Length(max=MAX_PERSON_DISTANCES),
+            ),
+        ),
+        vol.Optional("radar"): vol.Any(None, bool),
+    }
+)
+_TRACKER_POINT = vol.All([vol.All(vol.Coerce(float), vol.Range(min=-10000, max=10000))], vol.Length(min=2, max=2))
+TRACKER_ALIGN_SCHEMA = vol.Schema(
+    {
+        vol.Required("tracker"): vol.All([_TRACKER_POINT], vol.Length(min=2, max=2)),
+        vol.Required("plan"): vol.All([_POINT], vol.Length(min=2, max=2)),
+        vol.Optional("mirror"): vol.Any(None, bool),
+    }
+)
+PERSON_DOTS_SCHEMA = vol.Schema(
+    {
+        vol.Required("people"): vol.All([PERSON_DOT_SCHEMA], vol.Length(max=MAX_PERSON_DOTS)),
+        vol.Optional("align"): vol.Any(None, TRACKER_ALIGN_SCHEMA),
+    }
+)
+
+
+# irrigation zones (#636): a lawn or bed (or an outline of its own) linked to the valve or switch that waters it, with
+# an optional moisture sensor and "next run" sensor; moisture thresholds (%) for dry and wet. Only this set-up is
+# stored. Optional; its closed sets of keys came with plan format 10 (tests/test_plan_choices.py)
+MAX_IRRIGATION_ZONES = 48
+_PERCENT = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
+
+
+def _zone_has_outline(zone: dict) -> dict:
+    """A zone covers an outdoor area or has an outline of its own (three corners or more)."""
+    if not zone.get("area") and not zone.get("points"):
+        raise vol.Invalid("an irrigation zone needs an area or an outline")
+    return zone
+
+
+IRRIGATION_ZONE_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Required("id"): _ID,
+            vol.Optional("name"): vol.Any(None, _NAME),
+            vol.Required("entity"): _ENTITY_ID,
+            vol.Required("floor_id"): _ID,
+            vol.Optional("area"): vol.Any(None, _ID),
+            vol.Optional("points"): vol.Any(None, vol.All([_POINT], vol.Length(min=3, max=64))),
+            vol.Optional("moisture"): vol.Any(None, _ENTITY_ID),
+            vol.Optional("next_run"): vol.Any(None, _ENTITY_ID),
+            vol.Optional("duration"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=1440))),
+            vol.Optional("dry"): vol.Any(None, _PERCENT),
+            vol.Optional("wet"): vol.Any(None, _PERCENT),
+        }
+    ),
+    _zone_has_outline,
+)
+IRRIGATION_SCHEMA = vol.Schema(
+    {
+        vol.Required("zones"): vol.All([IRRIGATION_ZONE_SCHEMA], vol.Length(max=MAX_IRRIGATION_ZONES)),
+        vol.Optional("dry"): vol.Any(None, _PERCENT),
+        vol.Optional("wet"): vol.Any(None, _PERCENT),
+    }
+)
+
 SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required("wall_exterior"): vol.All(vol.Coerce(float), vol.Range(min=0.02, max=1)),
@@ -1279,6 +1370,10 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("units", default=None): vol.Any(None, vol.In(["metric", "imperial"])),
         # located people in 3D: a neon figure (None = default), a pin, or not at all
         vol.Optional("person_look", default=None): vol.Any(None, vol.In(["figure", "pin", "off"])),
+        # people as dots (#637): who is shown at a point and from which sources (None or left out: nobody)
+        vol.Optional("person_dots"): vol.Any(None, PERSON_DOTS_SCHEMA),
+        # irrigation zones (#636): lawns and beds linked to their valves (None or left out: none)
+        vol.Optional("irrigation"): vol.Any(None, IRRIGATION_SCHEMA),
         # plan lock: rooms, walls, doors, windows and outdoor areas cannot be moved by accident
         vol.Optional("lock_plan", default=False): bool,
         # size of the room names in 3D (None = 1, as before) (#458)

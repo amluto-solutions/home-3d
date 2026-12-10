@@ -282,7 +282,8 @@ function ownSymbol(item: PackItem, w: number, d: number): Part[] {
           : line(s.x1 * w, s.z1 * d, s.x2 * w, s.z2 * d),
     );
   }
-  return item.parts.filter((p) => p.w < 0.98 || p.d < 0.98).map((p) => partFromAbove(p, w, d, item.size[2]));
+  // an own model's links (#633) stand for nodes of the model: the plan shows its box and name only
+  return item.parts.filter((p) => !p.node && (p.w < 0.98 || p.d < 0.98)).map((p) => partFromAbove(p, w, d, item.size[2]));
 }
 
 /** A pack part seen from above: round parts as circles and ellipses as far as they reach, a rounded box rounded. */

@@ -8,6 +8,8 @@ import { uid, type Building, type RoofSection, type RoofShape, type RoofEnd, ROO
 import { turnBy, round, numberish, binaryish } from "./helpers.ts";
 import { chosenPoint, pointKeys, renderMids } from "./points.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { ROOF_MATERIALS, ROOF_COLOURS, roofMaterialOf } from "../../surface-materials.ts";
+import { hasWallColours } from "../../viewer/palette.ts";
 
 /** RoofPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class RoofPart {
@@ -460,6 +462,7 @@ export class RoofPart {
           >
           <p class="fp3d-sub fp3d-wide">${this.t("roof_base_hint")}</p>
           ${num(this.t("roof_overhang"), sec.overhang ?? this._doc.settings.roof.overhang, (v) => set({ overhang: Math.min(2, v) }), 0.05, 0)}
+          ${sec.open ? nothing : this.roofCovering(sec, this._doc.settings.roof, set)}
         </div>
         ${flat && admin
           ? html`<div class="fp3d-actions">
@@ -471,6 +474,28 @@ export class RoofPart {
         <p class="fp3d-sub">${this.t("roof_ridge_height")}: ${this.m(ridgeHeight(sec), 2)} · ${this.t("roof_section_hint")}</p>
         ${dormers && admin ? html`<p class="fp3d-sub">${this.t("roof_dormer_hint")}</p>` : nothing}
       </section>`;
+  }
+
+  /**
+   * A roof's covering and colour (#635): tile, slate, metal or green, drawn as a pattern (flat on the Tablet level) in the
+   * Homely styles and Realistic, as faint lines in neon. A section may take the roof's (`whole`) or its own.
+   */
+  roofCovering(this: Fp3dEditor, own: { material?: string | null; color?: string | null }, whole: { material?: string | null; color?: string | null } | null, apply: (patch: { material?: string | null; color?: string | null }) => void) {
+    const mat = roofMaterialOf(own);
+    const shown = roofMaterialOf(whole, own);
+    const base = shown ? `#${ROOF_COLOURS[shown].toString(16).padStart(6, "0")}` : null;
+    const pick = (v: string) => {
+      if (v && !hasWallColours(this._doc)) this._notice = this.t("wall_colors_shown");
+      apply({ material: v || null });
+    };
+    return html`<label class="fp3d-field fp3d-wide" title=${this.t("roofing_hint")}
+        >${this.t("roofing")}
+        <select ?disabled=${!this.isEditor} @change=${(e: Event) => pick((e.target as HTMLSelectElement).value)}>
+          <option value="" ?selected=${!mat}>${this.t(whole ? "roofing_whole" : "roofing_plain")}</option>
+          ${ROOF_MATERIALS.map((m) => html`<option value=${m} ?selected=${m === mat}>${this.t(`roofing_${m}`)}</option>`)}
+        </select></label
+      >
+      ${this.wallColourRow(this.t("roofing_colour"), own.color ?? null, (hex) => apply({ color: hex }), whole?.color ?? base, "roofing_colour_hint")}`;
   }
 
   /** The roof's basics – its kind, ridge, pitch and overhang – in the roof tool (sections and windows live there too). */
@@ -507,6 +532,7 @@ export class RoofPart {
           : nothing}
         ${s.roof.type === "gable" ? this.num(this.t("roof_pitch"), s.roof.pitch, (v) => set({ roof: { ...s.roof, pitch: Math.min(60, Math.max(5, v)) } }), 1, 5) : nothing}
         ${s.roof.type !== "none" ? this.len(this.t("roof_overhang"), s.roof.overhang, (v) => set({ roof: { ...s.roof, overhang: Math.min(2, Math.max(0, v)) } }), 0.05, 0) : nothing}
+        ${s.roof.type !== "none" ? this.roofCovering(s.roof, null, (patch) => set({ roof: { ...this._doc.settings.roof, ...patch } })) : nothing}
       </div>
     </section>`;
   }

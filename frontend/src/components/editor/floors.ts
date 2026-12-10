@@ -272,6 +272,7 @@ export class FloorsPart {
                           </div>`
                         : nothing}
                       <button role="menuitem" class="fp3d-menu-item" @click=${() => (close(), this.openImport())}>${this.t("plan_import")}</button>
+                      ${floors.length ? html`<button role="menuitem" class="fp3d-menu-item fp3d-menu-export" @click=${(e: Event) => (close(), void this.openExport(e.currentTarget as Element))}>${this.t("export_open")}</button>` : nothing}
                       ${floor
                         ? html`<button
                             role="menuitem"

@@ -344,6 +344,10 @@ export const FADE = 0.3;
  * where a target appears and out where it goes. Plain numbers: no allocation per frame.
  */
 export class Track {
+  /** The fastest this dot moves (m/s), the reading that counts as a jump (m) and the noise it ignores (m). */
+  private readonly maxSpeed: number;
+  private readonly jump: number;
+  private readonly deadband: number;
   x = 0;
   z = 0;
   vx = 0;
@@ -357,8 +361,15 @@ export class Track {
   /** A far reading waiting for the fade out (then the dot moves there at once, hidden). */
   private jumpTo: Vec2 | null = null;
 
-  /** A new reading (plan m), or null: the target is gone. */
-  measure(p: Vec2 | null): void {
+  /** Limits other than a radar target's (#637: a person's dot walks at most 2 m/s, a BLE fix is noisier). */
+  constructor(limits: { maxSpeed?: number; jump?: number; deadband?: number } = {}) {
+    this.maxSpeed = limits.maxSpeed ?? MAX_SPEED;
+    this.jump = limits.jump ?? JUMP;
+    this.deadband = limits.deadband ?? DEADBAND;
+  }
+
+  /** A new reading (plan m), or null: the target is gone. `far`: treat it as a jump whatever the distance (a floor change). */
+  measure(p: Vec2 | null, far = false): void {
     if (!p) {
       this.present = false;
       this.jumpTo = null;
@@ -374,14 +385,14 @@ export class Track {
       return;
     }
     this.present = true;
-    if (Math.hypot(p[0] - this.x, p[1] - this.z) > JUMP) {
+    if (far || Math.hypot(p[0] - this.x, p[1] - this.z) > this.jump) {
       this.jumpTo = [p[0], p[1]];
       return;
     }
     this.jumpTo = null;
     const dx = p[0] - this.gx;
     const dz = p[1] - this.gz;
-    if (Math.hypot(dx, dz) < DEADBAND) return;
+    if (Math.hypot(dx, dz) < this.deadband) return;
     // the goal is the reading itself (the dot reaches where the target stands, also when no newer reading follows);
     // the spring below is the smoothing
     this.gx = p[0];
@@ -407,7 +418,7 @@ export class Track {
     const e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
     let cx = this.x - this.gx;
     let cz = this.z - this.gz;
-    const maxLen = MAX_SPEED * SMOOTH_TIME;
+    const maxLen = this.maxSpeed * SMOOTH_TIME;
     const len = Math.hypot(cx, cz);
     if (len > maxLen) {
       cx *= maxLen / len;
@@ -429,9 +440,9 @@ export class Track {
     }
     // the speed itself never above MAX_SPEED
     const sp = Math.hypot(this.vx, this.vz);
-    if (sp > MAX_SPEED) {
-      this.vx *= MAX_SPEED / sp;
-      this.vz *= MAX_SPEED / sp;
+    if (sp > this.maxSpeed) {
+      this.vx *= this.maxSpeed / sp;
+      this.vz *= this.maxSpeed / sp;
     }
     this.x = nx;
     this.z = nz;

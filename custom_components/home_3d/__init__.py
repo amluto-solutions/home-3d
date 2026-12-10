@@ -49,6 +49,7 @@ from .editors import Editors
 from .frontend_build import read_build
 from .locate.recorder import async_remove_recordings, async_unload_recorder
 from .locate.service import DATA_LOCATE, SIGNAL_LOCATE, LocateService
+from .models import ModelFileView, ModelUploadView
 from .pack_updates import PackUpdates
 from .pets import PetRoutines
 from .storage import FloorplanData
@@ -160,6 +161,9 @@ async def _async_register_static(hass: HomeAssistant) -> None:
     if hass.data.get(_STATIC_REGISTERED):
         return
     hass.http.register_view(FrontendView())
+    # own 3D models (#633): uploaded by admins, served to signed-in users
+    hass.http.register_view(ModelUploadView())
+    hass.http.register_view(ModelFileView())
     hass.data[_STATIC_REGISTERED] = True
 
 
@@ -203,6 +207,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await data.async_load()
     hass.data[DOMAIN] = data
     entry.async_on_unload(partial(_forget, hass, DOMAIN))
+    # own 3D models (#633) no item or plan uses, uploaded more than a day ago and never saved with an item
+    await data.async_prune_models()
 
     # pack updates (#26): settings, pins, previous releases and the scheduled check; a Home 3D update that brought a
     # newer bundled pack is applied to placed items now when auto-update is on

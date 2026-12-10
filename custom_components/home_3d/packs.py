@@ -119,6 +119,12 @@ SLOT_KINDS = ["contact", "drawer", "fan", "level", "progress", "status", "power"
 MAX_SLOTS = 8
 # a slot id, as the plan stores it in furniture "binds" (schema.py)
 SLOT_ID = r"^[a-z0-9_]{1,24}$"
+# an own 3D model (#633): the file an item of the household's own draws (models.py keeps it: its content hash and
+# kind), and a node or mesh of it a part stands for (a door that opens, a shade that glows)
+MODEL_FILE = r"^[0-9a-f]{32}\.(glb|gltf)$"
+MODEL_UNITS = ["m", "cm", "mm", "in", "ft"]
+MODEL_TURNS = [0, 90, 180, 270]
+MAX_NODE_NAME = 64
 MAX_NAME_LENGTH = 80
 MAX_ROOMS = 12
 MAX_TAGS = 12
@@ -283,6 +289,9 @@ _PART_FIELDS = vol.Schema(
         vol.Optional("sweep"): vol.All(_not_bool, vol.Coerce(float), vol.Range(min=-0.5, max=0.5)),
         # an Advent candle's flame (#598): drawn only from the n-th Sunday of Advent (1 to 4) until 6 January
         vol.Optional("advent"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
+        # an own model's node or mesh this part stands for (#633): its `bind` moves or lights that node of the model;
+        # the part's box is where the node is in the item (its pivot is found from it like a drawn part's)
+        vol.Optional("node"): vol.All(str, vol.Length(min=1, max=MAX_NODE_NAME)),
         # a live part (#466): moves or lights with the entity linked to one of the item's slots - a door opens
         # ("open", about `hinge` by `amount` degrees; a lid hinges at the "back"), a drawer slides out ("slide",
         # `amount` of the depth; `to` a side: a sliding door, `amount` of the width), a drum turns ("spin", about
@@ -578,6 +587,24 @@ _ITEM_FIELDS = vol.Schema(
         vol.Optional("rack"): vol.All(RACK_GEAR_SCHEMA, _shelf_has_room),
         # its estimated typical power draw: a rack's total adds up its gear's (#114)
         vol.Optional("watts"): vol.All(_watts, vol.Range(min=0, max=MAX_WATTS)),
+        # an own 3D model (#633, the household's own items only): the uploaded file the item is drawn from, its up axis
+        # (a Z-up file stands up), a turn about the upright, "file" keeps the file's own origin (default: the middle of
+        # the model on the floor), the file's units and size in them (after the up fix and turn, for the editor) and its
+        # triangle count; the parts stand in for it where the model is not drawn (a 2D plan, the Tablet quality)
+        vol.Optional("model"): vol.Schema(
+            {
+                vol.Required("file"): vol.All(str, vol.Match(MODEL_FILE)),
+                vol.Optional("up"): vol.In(["y", "z"]),
+                vol.Optional("turn"): vol.All(_whole, vol.In(MODEL_TURNS)),
+                vol.Optional("origin"): vol.In(["file"]),
+                vol.Optional("units"): vol.In(MODEL_UNITS),
+                vol.Optional("box"): vol.All(
+                    [vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))], vol.Length(min=3, max=3)
+                ),
+                vol.Optional("triangles"): vol.All(_whole, vol.Range(min=0, max=10_000_000)),
+                vol.Optional("name"): vol.All(str, vol.Length(max=120)),
+            }
+        ),
         # the slots its live parts are bound to (#466): the item panel links an entity to each; a slot's kind names
         # it and says which entities fit, unless it has a name and domains of its own
         vol.Optional("slots"): vol.All(
@@ -618,7 +645,14 @@ def _slots_fit(item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
-ITEM_SCHEMA = vol.All(_ITEM_FIELDS, _rack_fits, _slots_fit, _kit_fits)
+def _nodes_need_model(item: dict[str, Any]) -> dict[str, Any]:
+    """A part stands for a node of a model (#633) only in an item that has one."""
+    if "model" not in item and any("node" in part for part in item["parts"]):
+        raise vol.Invalid("a part names a node of a model, but the item has no model", path=["parts"])
+    return item
+
+
+ITEM_SCHEMA = vol.All(_ITEM_FIELDS, _rack_fits, _slots_fit, _kit_fits, _nodes_need_model)
 
 
 class PackError(Exception):
@@ -872,20 +906,30 @@ def verify_pack_file(text: str) -> dict[str, Any]:
     return _check(PACK_SCHEMA_V2, PACK_FILE, pack)
 
 
+def no_model(path: str, item: dict[str, Any]) -> dict[str, Any]:
+    """A pack's item, unless it is drawn from an own 3D model (#633): a model stays in the home it was uploaded to,
+    packs are data only; raises PackError."""
+    if "model" in item:
+        raise PackError("not_data", f"{path}: an own 3D model stays in its home; packs hold no models")
+    return item
+
+
 def _item_file(path: str, text: str) -> dict[str, Any]:
     """One checked item file; its name is the item's id ("seating/stool.json" holds "stool")."""
-    item = _check(ITEM_SCHEMA, path, no_links(path, _parse(path, text)))
+    item = no_model(path, _check(ITEM_SCHEMA, path, no_links(path, _parse(path, text))))
     stem = path.rsplit("/", 1)[-1].removesuffix(".json")
     if item["id"] != stem:
         raise PackError("invalid_content", f'{path}: the item id "{item["id"]}" must match the file name')
     return item
 
 
-def verify_item(data: Any) -> dict[str, Any]:
+def verify_item(data: Any, custom: bool = False) -> dict[str, Any]:
     """One item on its own, as an item file holds it (an item made in the item editor, #13): the same checks as an
-    item in a pack folder; raises PackError."""
+    item in a pack folder; `custom`: one of the household's own, which may be drawn from an own model (#633). Raises
+    PackError."""
     path = f"{data['id']}.json" if isinstance(data, dict) and isinstance(data.get("id"), str) else "item"
-    return _check(ITEM_SCHEMA, path, no_links(path, data))
+    item = _check(ITEM_SCHEMA, path, no_links(path, data))
+    return item if custom else no_model(path, item)
 
 
 def data_paths(paths: list[str]) -> list[str]:
@@ -1112,6 +1156,8 @@ def validate_payload(payload: Any) -> dict[str, Any]:
             # a Pro add-on newer than this installation (#218): ask for an update, not a cryptic error
             raise PackError("needs_update", ", ".join(unknown))
     clean = _check(PAYLOAD_SCHEMA, "", payload)
+    for item in clean["items"]:
+        no_model(item["id"], item)
     ids = [item["id"] for item in clean["items"]]
     if len(ids) != len(set(ids)):
         raise PackError("invalid_content", "item ids must be unique")

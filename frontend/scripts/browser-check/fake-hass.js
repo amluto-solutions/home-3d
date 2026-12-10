@@ -106,6 +106,8 @@ export function makeFakeHass(plan, build) {
     connection,
     callWS: async (msg) => answer(msg),
     callService: async () => undefined,
+    // signed-in fetches (own 3D models, #633) go to the harness's own server
+    fetchWithAuth: (path, init) => fetch(path, init),
   };
   let current = hass;
   let n = 0;

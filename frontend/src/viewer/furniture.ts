@@ -517,6 +517,25 @@ function full(hex: string): number {
  * are drawn in their full colour there, or a brown or blue bin turns blue or grey like any cupboard (#609).
  */
 let lightLook = false;
+/**
+ * The colours an own model (#633) is drawn in, in the neon look and the homely styles: an item's body and top in the
+ * current palette, and its outline.
+ */
+export function modelColours(): { side: number; top: number; edge: number } {
+  return { side: C.body, top: C.bodyTop, edge: EDGE_FURN.getHex() };
+}
+
+let ownModelsDrawn = false;
+
+/**
+ * Whether the models bundle draws the own models (#633), set with `on` once it has loaded: from then on their stand-in
+ * boxes leave the furniture (a floor's key changes with it).
+ */
+export function ownModels(on?: boolean): boolean {
+  if (on !== undefined) ownModelsDrawn = on;
+  return ownModelsDrawn;
+}
+
 export function setLightLook(on: boolean): void {
   lightLook = on;
 }
@@ -2187,7 +2206,11 @@ function buildFurniture(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f:
       break;
     default: {
       const item = packItem(f.type);
-      if (item) {
+      if (item?.model && !still && ownModelsDrawn) {
+        // an own 3D model (#633) is drawn by the models bundle (models/layer.ts), its stand-in too; only its shadow is
+        // here. Until that bundle has loaded, its parts below stand in.
+        if (base > 0.05) return;
+      } else if (item) {
         // a motorised curtain's fabric or a roll-down screen's cloth is drawn with its cover's state (pushPackMotion);
         // a pack's robot vacuum or mower drives around as the viewer's robot (pushPackRobot), only its dock stays here (#645, #605)
         const motion = packMotion(f.type);
@@ -2381,6 +2404,8 @@ function packModel(
   const advent = item.parts.some((p) => p.advent) ? adventCandles() : 4;
   for (const q of fitParts(item, w, d, h)) {
     if (skip?.(q)) continue;
+    // a link of an own model (#633) stands for a node of the model: it is never drawn as a shape
+    if (q.node) continue;
     if (q.advent && q.advent > advent) continue;
     // only some parts (the glowing ones of a speaker, a car's windows), a hair larger so they cover the item's own
     if (only && !only(q)) continue;
