@@ -28,6 +28,8 @@ A floor plan editor and a live 3D house inside Home Assistant. Free, open source
 | ![The lounge in 3D with its lights, heating and media beside it](docs/images/readme-room.jpg) | ![The house with solar panels and a floating energy card](docs/images/readme-energy.jpg) |
 | **Draw on the plan, watch the house grow** | **Open any floating card large** |
 | ![The editor with the plan on the left and the 3D house beside it](docs/images/readme-editor.jpg) | ![The solar card near full screen](docs/images/readme-cardzoom.jpg) |
+| **Watch your 3D printers** | **Every Bambu Lab printer, AMS on top** |
+| ![Two 3D printers with their cards: progress, time left, the job picture, temperatures and the camera](docs/images/readme-printer-card.jpg) | ![Bambu Lab printers from the A1 mini to the H3C, each with its filament unit](docs/images/readme-printers-range.jpg) |
 
 ## One house, many looks
 
@@ -47,9 +49,10 @@ Pick a style for each screen, change it by time of day, voice or automation, or 
 |---|---|
 | ✏️ **Plan editor** | Floors, rooms, walls, doors, windows, stairs, roofs, the garden and solar fields; import plans from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps |
 | 💡 **Live 3D** | Lights glow in their colours, covers move, doors open, cameras show their picture |
+| 🖨️ **3D printers** | Progress ring, chamber light and a card with the job picture, time left, temperatures and camera ([printers](docs/printers.md)) |
 | 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature |
 | 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
-| 🛋️ **Furniture** | 3,217 items in 14 built-in packs, plus [packs you can make and share](docs/packs.md) |
+| 🛋️ **Furniture** | 3,736 items in 19 built-in packs, plus [packs you can make and share](docs/packs.md) |
 | 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows |
 | 🧩 **Dashboard card** | The whole house or one room, with [templates](docs/card-options.md) for many screens |
 | 🎙️ **Voice** | "Style cozy", or ask the house a question |
@@ -90,6 +93,7 @@ Your plan stays in Home Assistant. No account, no licence check, no shop and no 
 | [Settings](docs/settings.md) | [Plan format](docs/plan-format.md) |
 | [Show and hide](docs/show-and-hide.md) | [Import a plan or let an AI draw it](docs/ai-import.md) |
 | [Racks and network gear](docs/racks.md) | [Development](docs/guide.md#development) |
+| [3D printers](docs/printers.md) | |
 
 ## Licence
 
