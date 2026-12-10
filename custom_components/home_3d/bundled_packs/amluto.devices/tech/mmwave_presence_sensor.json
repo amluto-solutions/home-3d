@@ -1,0 +1,20 @@
+{
+  "id": "mmwave_presence_sensor",
+  "name": {"en": "mmWave presence sensor"},
+  "size": [0.07, 0.035, 0.07],
+  "group": "tech",
+  "room": ["living", "bedroom", "office", "bath", "kitchen", "hall", "landing"],
+  "tags": ["presence sensor", "mmwave", "radar", "occupancy", "human presence", "aqara fp2", "everything presence", "zigbee", "sensor"],
+  "family": "presence_sensor",
+  "variant": {"en": "mmWave"},
+  "mount": "wall",
+  "wall_y": 2.1,
+  "electric": true,
+  "watts": 1,
+  "slots": [{"id": "presence", "kind": "glow", "name": {"en": "Presence"}, "domains": ["binary_sensor", "input_boolean", "sensor"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0571, "w": 1, "d": 0.8857, "y": 0, "h": 1, "color": "white", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.4143, "w": 0.7143, "d": 0.1714, "y": 0.1714, "h": 0.6571, "color": "#2a2c30", "round": 0.3},
+    {"shape": "sphere", "x": 0.0, "z": 0.4429, "w": 0.0857, "d": 0.1143, "y": 0.7143, "h": 0.0857, "color": "#3a9bff", "bind": {"slot": "presence", "kind": "glow"}}
+  ]
+}

@@ -166,6 +166,31 @@ data:
 
 Use `style: reset` to put the screens back to their own setting at once. A style chosen on a screen afterwards, in the device setting or on a card, ends one set this way.
 
+### Saved views
+
+A saved view keeps what a screen shows: the camera (angle, distance and the point it looks at), the floor, the open room, a style set from outside (`home_3d.set_style` or voice) and the layers (floating cards, power flow, heatmap). The home keeps up to 30 of them.
+
+- **Save a view.** In the 3D view of the panel, turn and zoom to the picture you want, then tap **+** in the button bar at the bottom. Enter a name. Only editors see **+**.
+- **Show a view.** Tap its button. The floor and room open and the camera flies there in one smooth, eased flight.
+- **Rename, delete, start view.** Tap **⋯** in the bar. Each view then shows ☆ (open the panel and the cards with this view; tap again to stop), ✎ (rename) and ✕ (delete).
+- **On a dashboard card.** Set `view_buttons: true` for all views, or a list of names. Set `start_saved_view: <name>` to open the card with a view. See [Card options](card-options.md).
+
+A view whose room was removed opens its floor; a view whose floor was removed opens the whole house.
+
+### Showing a place from an automation
+
+The action `home_3d.show` flies the open screens to a saved view, a floor, a room or an entity. Give exactly one of `view`, `floor`, `room` and `entity`:
+
+```yaml
+action: home_3d.show
+data:
+  room: Hallway                 # or view: "Garden watch", floor: "First floor" (house: the whole house), entity: binary_sensor.front_door
+  screens: ["Kitchen tablet"]   # names set in the view's settings or the card's option screen; leave out for every open screen
+  minutes: 2                    # optional: then the screen flies back to where it was
+```
+
+A room matches its name, id, area or an alias. An entity shows its device, or else the room of its area. A view, floor or room that no home knows is an error that the automation trace shows. With no screen open, nothing happens. Screens in time travel and the editor ignore the action. A tap on a view button cancels a pending return.
+
 ### Voice
 
 With the card's voice option on, say a sentence with a style word and a style: "style cozy", "switch the look to winter evening", "set style to realistic". "Reset the style" goes back to the screen's own style. The style names of your language work too (for example "Stil Wohnlich" in German).

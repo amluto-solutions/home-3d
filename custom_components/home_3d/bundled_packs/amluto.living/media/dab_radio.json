@@ -1,0 +1,26 @@
+{
+  "id": "dab_radio",
+  "name": {"en": "DAB radio"},
+  "size": [0.25, 0.12, 0.165],
+  "group": "media",
+  "room": ["kitchen", "bedroom", "living", "office", "utility"],
+  "tags": ["dab radio", "digital radio", "smart radio", "kitchen radio", "fm radio", "internet radio", "roberts", "pure"],
+  "family": "radio",
+  "variant": {"en": "DAB / smart radio"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 6,
+  "slots": [{"id": "radio", "kind": "glow", "name": {"en": "Radio"}, "domains": ["media_player", "switch", "input_boolean"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.025, "w": 1, "d": 0.8833, "y": 0, "h": 0.9091, "color": "wood", "round": 0.15},
+    {"shape": "rbox", "x": -0.17, "z": 0.475, "w": 0.58, "d": 0.05, "y": 0.1212, "h": 0.6667, "color": "fabric", "round": 0.2},
+    {"shape": "box", "x": 0.32, "z": 0.475, "w": 0.28, "d": 0.05, "y": 0.5152, "h": 0.2424, "color": "#14161a"},
+    {"shape": "box", "x": 0.32, "z": 0.4833, "w": 0.24, "d": 0.0333, "y": 0.5576, "h": 0.1576, "color": "#8fd3ff", "bind": {"slot": "radio", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.22, "z": 0.475, "w": 0.048, "d": 0.05, "y": 0.3697, "h": 0.0727, "color": "dark", "axis": "z"},
+    {"shape": "cyl", "x": 0.32, "z": 0.475, "w": 0.048, "d": 0.05, "y": 0.3697, "h": 0.0727, "color": "dark", "axis": "z"},
+    {"shape": "cyl", "x": 0.42, "z": 0.475, "w": 0.048, "d": 0.05, "y": 0.3697, "h": 0.0727, "color": "dark", "axis": "z"},
+    {"shape": "cyl", "x": 0.32, "z": 0.4667, "w": 0.128, "d": 0.0667, "y": 0.1152, "h": 0.1939, "color": "metal", "axis": "z"},
+    {"shape": "cyl", "x": 0.42, "z": -0.45, "w": 0.024, "d": 0.05, "y": 0.9091, "h": 0.0909, "color": "#c9d0d6"},
+    {"shape": "rbox", "x": 0.0, "z": -0.0417, "w": 0.72, "d": 0.3333, "y": 0.9091, "h": 0.0606, "color": "dark", "round": 0.4}
+  ]
+}

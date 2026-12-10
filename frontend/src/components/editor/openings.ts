@@ -311,7 +311,19 @@ export class OpeningsPart {
       const front = o.type === "door" && isFrontDoor(style);
       const cls = `fp3d-open fp3d-open-${o.type}${front ? " fp3d-open-front" : ""}${sel ? " fp3d-open-sel" : ""}`;
       let symbol;
-      if (o.type === "garage") {
+      if (o.type === "garage" && style === "roller") {
+        // a roller door: the curtain in the wall and its box as a rectangle, inside the room or outside (#632)
+        const inside = o.blind_side === "inside";
+        const k = inside ? across[0] : -across[1];
+        const d = inside ? 0.24 : -0.24;
+        const ext = (a: Vec2, b: Vec2, m: number): Vec2 => [a[0] + ((a[0] - b[0]) / (o.width || 1)) * m, a[1] + ((a[1] - b[1]) / (o.width || 1)) * m];
+        const m0 = ext(p0, p1, 0.07);
+        const m1 = ext(p1, p0, 0.07);
+        const c0 = q(p0, inside ? k - 0.04 : k + 0.04);
+        const c1 = q(p1, inside ? k - 0.04 : k + 0.04);
+        const r = [q(m0, k), q(m1, k), q(m1, k + d), q(m0, k + d)];
+        symbol = svg`<line x1=${c0[0]} y1=${c0[1]} x2=${c1[0]} y2=${c1[1]} /><path d="M${r[0][0]} ${r[0][1]}L${r[1][0]} ${r[1][1]}L${r[2][0]} ${r[2][1]}L${r[3][0]} ${r[3][1]}Z" fill="none" />`;
+      } else if (o.type === "garage") {
         // door panel just inside the room, with its track under the ceiling drawn dashed
         const a0 = q(p0, across[0] - 0.04);
         const a1 = q(p1, across[0] - 0.04);
@@ -644,6 +656,15 @@ export class OpeningsPart {
           </select></label
         >
         ${window || garage || door ? this.entitySelect(this.t(window ? "cover_entity" : "door_cover"), o.cover, autoPick("cover"), garage ? garageDrives : covers, (v) => this.updateOpening({ cover: v })) : nothing}
+        ${garage && o.style === "roller"
+          ? html`<label class="fp3d-field fp3d-wide"
+              >${this.t("roller_box_sits")}
+              <select ?disabled=${!admin} @change=${(e: Event) => this.updateOpening({ blind_side: (e.target as HTMLSelectElement).value === "inside" ? "inside" : null })}>
+                <option value="outside" ?selected=${o.blind_side !== "inside"}>${this.t("roller_box_outside")}</option>
+                <option value="inside" ?selected=${o.blind_side === "inside"}>${this.t("roller_box_inside")}</option>
+              </select></label
+            >`
+          : nothing}
         ${garage && isPulseDrive(o.cover) ? html`<p class="fp3d-sub fp3d-wide">${this.t("garage_pulse_hint")}</p>` : nothing}
         ${(window || garage || door) && o.cover !== "none" && (o.cover || autoPick("cover"))
           ? html`${isPulseDrive(o.cover) ? nothing : this.entitySelect(this.t("cover_position_entity"), o.position ?? null, undefined, positions, (v) => this.updateOpening({ position: v === "none" ? null : v }))}

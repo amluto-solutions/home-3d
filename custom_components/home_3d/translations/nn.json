@@ -46,6 +46,36 @@
           "description": "Kor lenge stilen blir, deretter går skjermen tilbake til si eiga innstilling. Tom: til det vert valt ein ny stil."
         }
       }
+    },
+    "show": {
+      "name": "Vis ei vising",
+      "description": "Flyg dei opne Home 3D-skjermane til ei lagra vising, ein etasje, eit rom eller ein entitet. Gje nøyaktig éin av vising, etasje, rom og entitet.",
+      "fields": {
+        "view": {
+          "name": "Vising",
+          "description": "Namnet på ei vising lagra med heimen (3D-vising, knapperad)."
+        },
+        "floor": {
+          "name": "Etasje",
+          "description": "Eit etasjenamn eller id; house viser heile huset."
+        },
+        "room": {
+          "name": "Rom",
+          "description": "Eit romnamn, id, område eller alias."
+        },
+        "entity": {
+          "name": "Entitet",
+          "description": "Viser kvar entiteten er: eininga, elles rommet."
+        },
+        "screens": {
+          "name": "Skjermar",
+          "description": "Berre visingane med desse skjermnamna flyttar seg (i innstillingane til visinga eller kortvalet screen). Tom: alle opne visingar."
+        },
+        "minutes": {
+          "name": "Minutt",
+          "description": "Etter så mange minutt flyg skjermen tilbake dit han var. Tom: han blir."
+        }
+      }
     }
   },
   "options": {

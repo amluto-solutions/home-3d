@@ -1,17 +1,17 @@
 # Let an AI write your plan
 
-> **Status:** Home 3D cannot load an AI-written plan yet. **⚙ Settings → Backup → Import …** in the editor accepts
-> only a Home 3D plan file, the kind the editor exports. The converter for the simple format below is in the source
-> (`frontend/src/import/simple.ts`, with tests) but is not yet in the editor. This page keeps the template ready
-> for that work.
+> **In the editor:** open the floor menu and choose **Import a plan …** (or use the button on an empty home's start
+> list, or **Settings → Backup → Plans from other programs**). The dialog has a **Copy the prompt for an AI** button
+> with the template below. Choose or drop the `.json` file the AI wrote: the dialog shows the floors and rooms it
+> found before anything changes.
 
 The template asks ChatGPT, Claude, Gemini or another AI to turn a floor plan into the simple
 [import format](plan-format.md): floors with rooms as outlines, doors and windows by their middle, furniture by
 kind and size. The converter then places doors and windows on their walls, joins the rooms and maps the
 furniture to Home 3D's kinds.
 
-Until the editor can import this format, draw the plan in the editor itself. A floor plan image can go under the
-floor as a background to trace over.
+If the AI's plan is not good enough, draw the plan in the editor itself. A floor plan image can go under the floor
+as a background to trace over.
 
 ## Template (copy it into the chat, then attach your plan)
 
@@ -49,5 +49,7 @@ Here is my floor plan:
 ```
 
 
-Save the AI's answer as a `.json` file. If something is off, tell the AI what to change ("the kitchen is 4.2 m wide,
-not 3.8") and ask again.
+Save the AI's answer as a `.json` file and import it with **Import a plan …**. The preview shows each floor with its
+rooms, doors and windows and its size. If something is off, tell the AI what to change ("the kitchen is 4.2 m wide,
+not 3.8") and ask again. Then choose where the plan goes: **New floors in this home**, **Add to this floor** or
+**A new home**. New floors and an addition are one step: **Undo** takes them away again.

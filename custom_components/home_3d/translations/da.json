@@ -46,6 +46,36 @@
           "description": "Hvor længe stilarten bliver, derefter går skærmen tilbage til sin egen indstilling. Tom: indtil der vælges en ny stilart."
         }
       }
+    },
+    "show": {
+      "name": "Vis en visning",
+      "description": "Flyver de åbne Home 3D-skærme til en gemt visning, en etage, et rum eller en entitet. Angiv præcis én af visning, etage, rum og entitet.",
+      "fields": {
+        "view": {
+          "name": "Visning",
+          "description": "Navnet på en visning gemt med hjemmet (3D-visning, knaplinje)."
+        },
+        "floor": {
+          "name": "Etage",
+          "description": "Et etagenavn eller id; house viser hele huset."
+        },
+        "room": {
+          "name": "Rum",
+          "description": "Et rumnavn, id, område eller alias."
+        },
+        "entity": {
+          "name": "Entitet",
+          "description": "Viser, hvor entiteten er: dens enhed, ellers dens rum."
+        },
+        "screens": {
+          "name": "Skærme",
+          "description": "Kun visningerne med disse skærmnavne flytter sig (i visningens indstillinger eller kortets indstilling screen). Tom: alle åbne visninger."
+        },
+        "minutes": {
+          "name": "Minutter",
+          "description": "Efter så mange minutter flyver skærmen tilbage, hvor den var. Tom: den bliver."
+        }
+      }
     }
   },
   "options": {

@@ -1,0 +1,23 @@
+{
+  "id": "bidet_wall_hung",
+  "name": {"en": "Bidet, wall-hung"},
+  "size": [0.36, 0.54, 0.56],
+  "group": "bath",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["bidet", "wall hung", "monobloc", "sanitaryware", "bathroom suite"],
+  "family": "bidet",
+  "variant": {"en": "Wall-hung"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3704, "w": 0.8333, "d": 0.2593, "y": 0.4286, "h": 0.1429, "color": "white", "edges": "faint"},
+    {"shape": "lathe", "x": 0.0, "z": 0.037, "w": 0.9722, "d": 0.9259, "y": 0.4286, "h": 0.2857, "color": "white", "profile": [[0, 0], [0.62, 0], [0.86, 0.45], [1, 0.95], [1, 1], [0.86, 1], [0.7, 0.55], [0.4, 0.35], [0, 0.35]], "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": -0.3611, "w": 0.7222, "d": 0.2778, "y": 0.6071, "h": 0.1161, "color": "white", "round": 0.3, "edges": "faint"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3333, "w": 0.1222, "d": 0.0815, "y": 0.7232, "h": 0.0357, "color": "#c9d0d6"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3333, "w": 0.0833, "d": 0.0556, "y": 0.7589, "h": 0.1964, "color": "#c9d0d6"},
+    {"shape": "loft", "x": 0.0, "z": -0.3148, "w": 0.0611, "d": 0.037, "y": 0.9018, "h": 0.0357, "color": "#c9d0d6", "tx": 0.0, "tz": -0.1481, "tw": 0.05, "td": 0.0296},
+    {"shape": "box", "x": 0.0, "z": -0.3796, "w": 0.0333, "d": 0.0926, "y": 0.9464, "h": 0.0304, "color": "#c9d0d6"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": -0.3611, "w": 0.72, "d": 0.2778},
+    {"shape": "circle", "x": 0, "z": 0.1111, "r": 0.46}
+  ]
+}

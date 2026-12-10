@@ -46,6 +46,36 @@
           "description": "Meddig marad a stílus, utána a képernyő visszatér a saját beállítására. Üres: amíg újra stílust nem választanak."
         }
       }
+    },
+    "show": {
+      "name": "Nézet mutatása",
+      "description": "A nyitott Home 3D képernyőket egy mentett nézethez, szinthez, helyiséghez vagy entitáshoz viszi. Pontosan egyet adj meg: nézet, szint, helyiség vagy entitás.",
+      "fields": {
+        "view": {
+          "name": "Nézet",
+          "description": "Az otthonnal mentett nézet neve (3D nézet, gombsor)."
+        },
+        "floor": {
+          "name": "Szint",
+          "description": "Szint neve vagy azonosítója; a house az egész házat mutatja."
+        },
+        "room": {
+          "name": "Helyiség",
+          "description": "Helyiség neve, azonosítója, területe vagy álneve."
+        },
+        "entity": {
+          "name": "Entitás",
+          "description": "Megmutatja, hol van az entitás: az eszköze, különben a helyisége."
+        },
+        "screens": {
+          "name": "Képernyők",
+          "description": "Csak az ilyen képernyőnevű nézetek mozdulnak (a nézet beállításaiban vagy a kártya screen opciójában). Üres: minden nyitott nézet."
+        },
+        "minutes": {
+          "name": "Perc",
+          "description": "Ennyi perc után a képernyő visszarepül oda, ahol volt. Üres: ott marad."
+        }
+      }
     }
   },
   "options": {

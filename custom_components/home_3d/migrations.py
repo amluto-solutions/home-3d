@@ -212,6 +212,16 @@ def show_rules(plan: dict[str, Any]) -> dict[str, Any]:
     return plan
 
 
+# ---------------------------------------------------------------------------- 8 -> 9: roller garage door (1.12.0)
+
+
+def roller_garage(plan: dict[str, Any]) -> dict[str, Any]:
+    """Version 8 -> 9: changes nothing. Home 3D 1.12.0 lets a garage door have the style `roller` (#632). A Home 3D
+    that reads version 8 would leave the style out as invalid and show "plan repaired"; the bump makes it open such a
+    plan read-only."""
+    return plan
+
+
 # MIGRATIONS[n - 1] turns a plan of version n into one of version n + 1
 MIGRATIONS: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (
     lights_to_lamps,
@@ -221,6 +231,7 @@ MIGRATIONS: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = (
     front_colours,
     gable_neighbours,
     show_rules,
+    roller_garage,
 )
 assert len(MIGRATIONS) == PLAN_VERSION - 1, "every plan version but the first has its migration"
 

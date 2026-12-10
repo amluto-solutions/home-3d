@@ -9,6 +9,7 @@ import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { ALWAYS, GeoBuffer, shade } from "./geo.ts";
 import { palette } from "./palette.ts";
+import { LOCK_COLOURS, type LockLook } from "../live-fx.ts";
 
 export interface OpeningState {
   /** Window sash or door leaf: 0 = closed, 1 = swung open. */
@@ -27,6 +28,8 @@ export interface OpeningState {
   sensed?: boolean;
   /** The door's smart lock is unlocked: the leaf's free edge glows softly (#682). */
   unlocked?: boolean;
+  /** The door's smart lock as the door shows it (#622): a badge on the leaf and a tint of the frame. */
+  lock?: LockLook | null;
 }
 
 export const CLOSED: OpeningState = { open: 0, open2: 0, tilt: 0, tilt2: 0, cover: null };
@@ -91,6 +94,86 @@ function panel(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: nu
     part(y0, cut, ALWAYS);
     part(cut, y1, bucket);
   }
+}
+
+/** Depth of a roller door's box (cassette) and its height above the opening,  */
+const ROLLER_BOX = 0.24;
+const ROLLER_BAR = 0.05;
+/** Distance between the slats of a roller door. */
+const ROLLER_PITCH = 0.075;
+
+/** True when a roller garage door has its box inside the garage (blind_side "inside"); else it sits outside. */
+export function rollerBoxInside(o: Pick<Opening, "blind_side">): boolean {
+  return o.blind_side === "inside";
+}
+
+/**
+ * A roller (roll-up) garage door (#632): a box over the opening (inside or outside), a guide rail down each side, and a
+ * curtain of horizontal slats hanging from the box. `cover` is the closed fraction: the curtain's lower edge rises by
+ * it, and the slats wind up into the box, so they vanish there (never a jump). The box rides on the wall face, the
+ * curtain runs in a plane just off it, tucked between the rails.
+ */
+function rollerDoor(info: OpeningInfo, tf: Tf, st: OpeningState, cut: number, bucket: number, frames: GeoBuffer, blinds: GeoBuffer): void {
+  const W = info.width;
+  const { sill: S, top: T } = info;
+  const inside = rollerBoxInside(info.opening);
+  // direction away from the wall face: towards the room inside, out of the house outside
+  const dir = inside ? 1 : -1;
+  const face = inside ? info.faceRoom : -info.faceOut;
+  const nA = face + dir * 0.002;
+  const nB = face + dir * ROLLER_BOX;
+  const plane = face + dir * 0.03;
+  const lo = Math.min(nA, nB);
+  const hi = Math.max(nA, nB);
+  // the box and rails take the door frame's colours, so the neon look edges them like the frame (a dark box vanished)
+  const boxC = new Color(OP.FRAME);
+  const frameTop = new Color(OP.FRAME_TOP);
+  // the box over the head, a little wider than the opening, and the rails on both sides, down to the floor
+  splitBox(frames, tf, -0.07, W + 0.07, lo, hi, T, T + ROLLER_BOX, boxC, frameTop, cut, bucket);
+  const r0 = Math.min(face, plane + dir * 0.025);
+  const r1 = Math.max(face, plane + dir * 0.025);
+  splitBox(frames, tf, -0.05, 0.05, r0, r1, S, T, new Color(OP.FRAME), frameTop, cut, bucket);
+  splitBox(frames, tf, W - 0.05, W + 0.05, r0, r1, S, T, new Color(OP.FRAME), frameTop, cut, bucket);
+  // a thin bright edge round the front of the box and along each rail: in the neon look they read as outlined parts
+  // (a plain dark navy box vanished against the wall); in the homely looks it is a slim metal trim
+  const edge = new Color(OP.HANDLE);
+  const edgeTop = new Color(OP.HANDLE_TOP);
+  const front = dir > 0 ? hi : lo;
+  const e0 = front - dir * 0.006;
+  const e1 = front + dir * 0.004;
+  const [en0, en1] = [Math.min(e0, e1), Math.max(e0, e1)];
+  const bt = T + ROLLER_BOX;
+  splitBox(frames, tf, -0.07, W + 0.07, en0, en1, T, T + 0.012, edge, edgeTop, cut, bucket);
+  splitBox(frames, tf, -0.07, W + 0.07, en0, en1, bt - 0.012, bt, edge, edgeTop, cut, bucket);
+  splitBox(frames, tf, -0.07, -0.058, en0, en1, T, bt, edge, edgeTop, cut, bucket);
+  splitBox(frames, tf, W + 0.058, W + 0.07, en0, en1, T, bt, edge, edgeTop, cut, bucket);
+  const rf = dir > 0 ? r1 : r0;
+  const [rn0, rn1] = [Math.min(rf - dir * 0.006, rf + dir * 0.004), Math.max(rf - dir * 0.006, rf + dir * 0.004)];
+  for (const [x0, x1] of [[-0.05, -0.038], [0.038, 0.05], [W - 0.05, W - 0.038], [W + 0.038, W + 0.05]]) splitBox(frames, tf, x0, x1, rn0, rn1, S, T, edge, edgeTop, cut, bucket);
+  const closed = Math.min(1, Math.max(0, st.cover ?? 1));
+  const bottom = T - closed * (T - S);
+  if (closed <= 0.001) return;
+  const slat = new Color(0xd4e0ff);
+  // slats from the box down to the heavier bottom bar; each is a thin strip standing nearly upright
+  const barTop = Math.min(T, bottom + ROLLER_BAR);
+  // the slats keep their place on the curtain (counted up from the bar), so they travel with it and the last ones
+  // are cut off at the box where they wind in
+  for (let y = barTop; y < T - 0.002; y += ROLLER_PITCH) {
+    const top = Math.min(T, y + ROLLER_PITCH - 0.004);
+    const f = (top - y) / (ROLLER_PITCH - 0.004);
+    // each slat leans a little, its lower edge proud of the one above (the profile's overlap)
+    const nLow = plane + dir * 0.012;
+    const nHigh = plane;
+    const a = tf(0.05, nLow, y);
+    const b = tf(W - 0.05, nLow, y);
+    const c = tf(W - 0.05, nHigh + (nLow - nHigh) * (1 - f), top);
+    const d = tf(0.05, nHigh + (nLow - nHigh) * (1 - f), top);
+    const fold = top <= cut + 1e-6 ? ALWAYS : y >= cut - 1e-6 ? bucket : ALWAYS;
+    blinds.tri(a, b, c, slat, slat, slat, [0, 0.03, 1, 0.03, 1, 0.03 + 0.82 * f], fold);
+    blinds.tri(a, c, d, slat, slat, slat, [0, 0.03, 1, 0.03 + 0.82 * f, 0, 0.03 + 0.82 * f], fold);
+  }
+  // the bottom bar slides up into the box with the curtain: it shrinks to nothing under the head
+  if (barTop - bottom > 0.002) splitBox(frames, tf, 0.05, W - 0.05, plane - 0.02, plane + 0.02, bottom, barTop, new Color(OP.FRAME), frameTop, cut, bucket);
 }
 
 /** A blind hung inside the room (a roller shade): windows and doors only, never a garage door. */
@@ -212,6 +295,33 @@ function boardsOf(info: OpeningInfo, infos: readonly OpeningInfo[], frames: GeoB
   if (boards.outside) splitBox(frames, tf, -0.03, W + 0.03, -info.faceOut - 0.06, mid - fd, S - 0.04, S - 0.02, new Color(OP.SILL), top, cut, bucket);
 }
 
+/** How far a lock's state tints its door's frame (#622). */
+const LOCK_TINT: Record<LockLook, number> = { locked: 0.22, unlocked: 0, jammed: 0.6, open_locked: 0.55 };
+
+/**
+ * A padlock badge on both faces of a door leaf (#622), its body's middle at x along the leaf and its bottom at y: a
+ * body of 50 × 40 mm and a shackle above it, closed while locked (jammed, too) and lifted with one leg free while
+ * unlocked.
+ */
+function lockBadge(buf: GeoBuffer, tf: Tf, x: number, y: number, thick: number, look: LockLook, cut: number, bucket: number): void {
+  const side = shade(LOCK_COLOURS[look], 0.75);
+  const top = shade(LOCK_COLOURS[look], 1);
+  const open = look === "unlocked";
+  const lift = open ? 0.012 : 0;
+  for (const [n0, n1] of [
+    [0.004, 0.016],
+    [-thick - 0.016, -thick - 0.004],
+  ]) {
+    const m0 = n0 + 0.003;
+    const m1 = n1 - 0.003;
+    splitBox(buf, tf, x - 0.025, x + 0.025, n0, n1, y, y + 0.04, side, top, cut, bucket);
+    // the shackle: two legs and a bar over them; unlocked, it rises and its right leg stands clear of the body
+    splitBox(buf, tf, x - 0.018, x - 0.01, m0, m1, y + 0.04, y + 0.064 + lift, side, top, cut, bucket);
+    splitBox(buf, tf, x + 0.01, x + 0.018, m0, m1, y + 0.04 + (open ? 0.016 : 0), y + 0.064 + lift, side, top, cut, bucket);
+    splitBox(buf, tf, x - 0.018, x + 0.018, m0, m1, y + 0.064 + lift, y + 0.072 + lift, side, top, cut, bucket);
+  }
+}
+
 export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number): OpeningParts {
   const frames = new GeoBuffer();
   const glass = new GeoBuffer();
@@ -242,6 +352,13 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       const garageOpen = info.opening.type === "garage" && (markClosed ? !!st.sensed && (st.cover ?? 1) >= 0.95 : (st.cover ?? 1) < 0.95);
       const frameC = garageOpen ? shade(OPEN_WARM, 0.8) : new Color(OP.FRAME);
       const frameTop = garageOpen ? shade(OPEN_WARM, 1) : new Color(OP.FRAME_TOP);
+      // a door's smart lock tints its frame (#622): faintly green while locked, red while jammed, amber while it is
+      // locked with the door standing open; unlocked keeps the frame (the leaf's edge glows instead, #682)
+      const tint = st.lock && info.opening.type === "door" ? LOCK_TINT[st.lock] : 0;
+      if (tint > 0) {
+        frameC.lerp(shade(LOCK_COLOURS[st.lock!], 0.8), tint);
+        frameTop.lerp(shade(LOCK_COLOURS[st.lock!], 1), tint);
+      }
       // a door may start above the floor (a cupboard door on a raised landing): everything stands on its sill
       splitBox(frames, tf, -0.045, 0.02, n0, n1, S, T + 0.045, frameC, frameTop, cut, bucket);
       splitBox(frames, tf, W - 0.02, W + 0.045, n0, n1, S, T + 0.045, frameC, frameTop, cut, bucket);
@@ -331,6 +448,9 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
         splitBox(frames, leafTf, hx0, hx1, -thick - 0.05, -thick - 0.004, hy - hh, hy + hh, new Color(OP.HANDLE), new Color(OP.HANDLE_TOP), cut, bucket);
         // an unlocked smart lock: a soft accent strip along the leaf's free edge, on both faces (#682)
         if (st.unlocked && atStart === info.hingeAtStart) splitBox(frames, leafTf, lw - 0.022, lw + 0.004, -thick - 0.006, 0.006, S + 0.03, T - 0.03, shade(UNLOCKED, 0.85), shade(UNLOCKED, 1), cut, bucket);
+        // the smart lock's badge above the handle on both faces (#622): a small padlock in its state's colour, its
+        // shackle closed while locked and lifted open while unlocked; it swings with the leaf
+        if (st.lock && atStart === info.hingeAtStart) lockBadge(frames, leafTf, (hx0 + hx1) / 2, hy + hh + 0.07, thick, st.lock, cut, bucket);
       }
     } else if (info.opening.type === "garage" && openingStyle(info.opening, info.exterior) === "up_and_over") {
       // up-and-over door (#24): one leaf on side arms a third of its height up; opening, the bottom swings out and up
@@ -346,6 +466,8 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       // the wall's cut height in leaf coordinates: the part above it folds away with the wall
       const cutU = Math.cos(a) > 0.01 ? (cut - py) / Math.cos(a) : py > cut ? -Infinity : Infinity;
       panel(blinds, leafTf, 0.02, W - 0.02, 0, -k, H - k, new Color(0xd4e0ff), cutU, bucket, 0.5);
+    } else if (info.opening.type === "garage" && openingStyle(info.opening, info.exterior) === "roller") {
+      rollerDoor(info, tf, st, cut, bucket, frames, blinds);
     } else if (info.opening.type === "garage") {
       // sectional door: the closed part hangs in the opening, the open part lies under the ceiling
       const closed = Math.min(1, Math.max(0, st.cover ?? 1));

@@ -118,12 +118,12 @@ def test_a_version_seven_plan_loads_unchanged_as_version_eight_and_1_8_x_opens_a
 ) -> None:
     """Plan version 8 (Home 3D 1.9.0): the 7 -> 8 step changes nothing. A plan can then hold show rules (#535) on its
     items; a Home 3D that reads versions up to 7 (1.8.x) refuses such a plan instead of leaving the rules out."""
-    assert PLAN_VERSION == 8
+    assert PLAN_VERSION >= 8
     older = {**copy.deepcopy(BUILDING), "version": 7}
     kept = copy.deepcopy(older)
     migrated = migrate_plan(older)
     assert older == kept, "the stored plan is left as it was"
-    assert migrated == {**kept, "version": 8}, "no key dropped, none added"
+    assert migrated == {**kept, "version": PLAN_VERSION}, "no key dropped, none added"
     assert migrate_plan(migrated) is migrated, "idempotent"
 
     newer = {**copy.deepcopy(BUILDING), "version": 8}

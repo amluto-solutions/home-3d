@@ -14,7 +14,7 @@ import { LEAK_COLOR, roomLiveSensors } from "./room-effects.ts";
 
 export { isOutage };
 
-export type AlertKind = "smoke" | "gas" | "co" | "water" | "alarm" | "alarm_pending" | "window_rain" | "power_outage" | "fridge_door" | "contact_unavailable";
+export type AlertKind = "smoke" | "gas" | "co" | "water" | "alarm" | "alarm_pending" | "window_rain" | "power_outage" | "fridge_door" | "contact_unavailable" | "lock_jammed" | "door_open_locked";
 
 /** How long a contact must be unavailable before it is a warning: a restart of Home Assistant passes without one. */
 export const UNAVAILABLE_AFTER = 10 * 60_000;
@@ -153,6 +153,16 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
       }
     }
   }
+  // a door's smart lock that is jammed, or locked while its door stands open (the bolt out, the door will not shut, #622)
+  for (const floor of building.floors) {
+    for (const o of floor.openings) {
+      const link = links.get(o.id);
+      if (!link?.lock) continue;
+      const look = openingState(hass, link, o.type).lock;
+      if (look === "jammed") out.push({ kind: "lock_jammed", entity: link.lock, roomId: o.room_id, floorId: floor.id, since: changedAt(hass, link.lock) });
+      else if (look === "open_locked") out.push({ kind: "door_open_locked", entity: link.lock, roomId: o.room_id, floorId: floor.id, since: latestChange(hass, [link.lock, link.contact, link.contact2]) });
+    }
+  }
   // Household: a fridge door open longer than its limit
   for (const fr of sources.fridges ?? []) {
     const f = building.floors.find((x) => x.id === fr.floorId)?.furniture.find((m) => m.id === fr.furnitureId);
@@ -183,6 +193,8 @@ export function alertColor(a: Pick<Alert, "kind" | "color">): [number, number, n
       return [0.45, 0.85, 1];
     case "contact_unavailable":
       return [0.72, 0.62, 1];
+    case "door_open_locked":
+      return [1, 0.69, 0.18];
     default:
       return [1, 0.2, 0.25];
   }
@@ -223,7 +235,7 @@ export interface AlertSnooze extends AlertRef {
 export const SAFETY_ALERTS: ReadonlySet<string> = new Set(["smoke", "co", "gas", "water", "alarm", "alarm_pending"]);
 
 /** The house's own kinds of warning (the rest come from modules). */
-export const HOUSE_ALERTS: ReadonlySet<string> = new Set<AlertKind>(["smoke", "gas", "co", "water", "alarm", "alarm_pending", "window_rain", "power_outage", "fridge_door", "contact_unavailable"]);
+export const HOUSE_ALERTS: ReadonlySet<string> = new Set<AlertKind>(["smoke", "gas", "co", "water", "alarm", "alarm_pending", "window_rain", "power_outage", "fridge_door", "contact_unavailable", "lock_jammed", "door_open_locked"]);
 
 /** Whether a warning of this kind may be ignored for good (all but the safety ones). */
 export function mayIgnoreAlert(kind: string): boolean {

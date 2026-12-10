@@ -4,11 +4,11 @@ This page describes the **simple import format**: a plan that a person, a script
 describe rooms, doors and windows by plain coordinates and furniture by kind and size, and a converter places
 everything properly (doors and windows on their walls, rooms joined, furniture mapped to Home 3D's kinds).
 
-> **Status:** the converters for this format and for other programs' files (Sweet Home 3D `.sh3d`, iPhone/iPad
-> RoomPlan JSON, CAD `.dxf`, 3D models `.glb`/`.gltf`/`.obj`/`.stl`, Floorplanner exports, Valetudo maps) are in the
-> source, in `frontend/src/import/`, with their tests. They are **not yet in the editor**: **⚙ Settings → Backup →
-> Import …** accepts only a Home 3D plan file (an export from the editor). This page is the format reference for that
-> work. See also [ai-import.md](ai-import.md).
+> **Importing in the editor:** the floor menu's **Import a plan …** (also on an empty home's start list, in
+> **Settings → Backup → Plans from other programs**, or drop a file on the plan) reads this format and other
+> programs' files: Sweet Home 3D `.sh3d`, iPhone/iPad RoomPlan JSON, CAD `.dxf`, 3D models `.glb`/`.gltf`/`.obj`/`.stl`,
+> Floorplanner exports, Valetudo maps and complete Home 3D plans. See [Importing other programs' plans](#importing-other-programs-plans)
+> below and [ai-import.md](ai-import.md).
 
 ## The file
 
@@ -57,9 +57,43 @@ Built-in furniture kinds: `sofa`, `sofa_l`, `sofa_u`, `armchair`, `stool`, `coff
 - Keep the corners exact: rooms that share a wall should share the same coordinates (with `rooms_at: "centre"`).
 - A door between two rooms is listed once.
 - The converter reports what it had to leave out (a door that lies on no room edge, a room with too few corners).
-- The source also holds a check for complete Home 3D plans written by hand or by an AI (`repairPlan` in
-  `frontend/src/import/simple.ts`): broken parts are repaired or left out, with a warning for each. Like the
-  converters, it is not yet in the editor.
+- A complete Home 3D plan written by hand or by an AI is checked as it is imported (`repairPlan` in
+  `frontend/src/import/simple.ts`): broken parts are repaired or left out, with a note for each in the preview.
+
+## Importing other programs' plans
+
+**Import a plan …** opens a dialog. Everything runs in the browser: the file goes nowhere until **Import** stores the
+result in the home.
+
+1. **Choose or drop the file.** The program is found by the file's name and its first bytes:
+
+   | File | From |
+   | --- | --- |
+   | `.sh3d` | Sweet Home 3D 5.3 or newer (an older file: open and save it in a newer Sweet Home 3D first) |
+   | `.json` | Apple RoomPlan (a CapturedRoom or CapturedStructure export of a LiDAR scan app), Floorplanner (JSON/FML export), a Valetudo robot map, this simple format, or a Home 3D plan |
+   | `.dxf` | CAD (AutoCAD, LibreCAD, ArchiCAD, Revit, magicplan …): walls, rooms, doors and windows by their layer names |
+   | `.glb`, `.gltf`, `.obj`, `.stl` | a 3D model (Blender, SketchUp …), cut through on each storey: walls, rooms between them, doors and windows from the gaps. A `.gltf` that uses other files must be exported as one `.glb`. |
+
+   A file Home 3D cannot read is named with the reason (unknown type, not JSON, damaged, too old, no plan found,
+   larger than 50 MB).
+2. **Check the preview.** It names the program, counts floors, rooms, doors, windows, furniture and free walls, draws
+   each floor (doors green, windows blue, furniture amber) and lists notes (a door that lay on no wall, decorations
+   left out, a robot map's estimated outlines).
+3. **Check the size.** The preview shows the plan's width and depth. A home under 2 m or over 250 m across was most
+   likely read in the wrong unit: the preview says so and offers the scale that fixes it. **Options → Scale** sets it
+   by hand (× 0.001 for millimetres, × 0.01 for centimetres, × 0.0254 for inches, × 0.3048 for feet …).
+4. **Options** (other programs' files): join rooms at their walls, square the plan to the axes, straighten nearly
+   straight edges, take the furniture or not, mirror, turn; for a DXF the role of each layer; for a 3D model its up axis.
+5. **Choose where it goes:**
+   - **New floors in this home**: on top of the highest floor. In an empty home they take the place of the empty floor
+     (and its Home Assistant floor link).
+   - **Add to this floor**: the floor shown in the preview goes onto the floor being edited, beside what is there.
+     Move it into place with the selection.
+   - **A new home**: the whole plan as a home of its own, named after the file. The home being edited stays as it is.
+
+New floors and an addition to a floor are one step: **Undo** takes them away again. Every imported room, wall, door,
+window and item gets a new id, so the same file can be imported twice. Then link the rooms to Home Assistant areas
+and place your devices.
 
 ## Energy sensor signs (stored plan)
 
@@ -88,6 +122,9 @@ So **bump `PLAN_VERSION` whenever the stored plan can hold a value an older rele
 
 ### Plan versions
 
+- **9**: Home 3D 1.12.0. The step from 8 changes nothing. A garage door can have the style `roller` (a roll-up door in a
+  box over the opening, #632). A Home 3D that reads versions up to 8 shows a version-9 plan read-only. The step changes
+  only the version, so the upgrade itself makes no restore point: take a backup first if you may go back to 1.11.x.
 - **8**: Home 3D 1.9.0. The step from 7 changes nothing. A placed device or furniture item can hold `show_rules`
   (when its icon and its card show, #535). See [Show rules](#show-rules). A Home 3D that reads versions up to 7 (1.8.x)
   shows a version-8 plan read-only. The step changes only the version, so the upgrade itself makes no restore point:

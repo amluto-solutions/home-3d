@@ -245,3 +245,46 @@ test("a garage door is the door only: no roller shutter or shutter box in front 
   const w = info("w", 1, 1.2, 0.9, 2.2, { cover: "cover.w" });
   assert.ok(Math.max(...ys(buildOpeningParts([w], new Map([["w", { open: 0, tilt: 0, cover: 1 }]]), 99))) > 2.3);
 });
+
+/** A roller garage door at a closed fraction: its curtain (blinds) and box, rails, bar (frames) as y and n-extent lists. */
+function rollerParts(closed: number, inside: boolean) {
+  const g = info("r", 0, 2.4, 0, 2.1, { type: "garage", style: "roller", blind_side: inside ? "inside" : null });
+  return buildOpeningParts([g], new Map([["r", { open: 0, tilt: 0, cover: closed, sensed: true }]]), 99);
+}
+function extent(geo: ReturnType<typeof rollerParts>["blinds"], axis: "y" | "z"): [number, number] {
+  const pos = geo.getAttribute("position");
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const v = axis === "y" ? pos.getY(i) : pos.getZ(i);
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  return [lo, hi];
+}
+
+test("a roller garage door winds up into its box: slats from the head down to the closed fraction (#632)", () => {
+  const shut = extent(rollerParts(1, false).blinds, "y");
+  assert.ok(shut[0] < 0.2 && shut[1] > 2.05, `shut curtain spans the opening ${shut}`);
+  const half = extent(rollerParts(0.5, false).blinds, "y");
+  assert.ok(half[0] > 1.0 && half[0] < 1.2 && half[1] > 2.05, `half: lower edge near the middle ${half}`);
+  // open: no slats left, they sit wound in the box
+  assert.equal(rollerParts(0, false).blinds.getAttribute("position").count, 0);
+  // eased, no jumps: a tiny change in the position moves the lower edge a tiny bit
+  const a = extent(rollerParts(0.51, false).blinds, "y")[0];
+  const b = extent(rollerParts(0.5, false).blinds, "y")[0];
+  assert.ok(Math.abs(a - b) < 0.05, `no jump ${a} ${b}`);
+});
+
+test("a roller garage door has its box over the head and a rail on each side, outside or inside (#632)", () => {
+  for (const inside of [false, true]) {
+    const open = rollerParts(0, inside);
+    const [y0, y1] = extent(open.frames, "y");
+    assert.ok(y1 > 2.1 + 0.2, `box stands above the head (${y1})`);
+    assert.ok(y0 < 0.01, `rails run to the floor (${y0})`);
+    const [z0, z1] = extent(open.frames, "z");
+    // the garage lies towards +z: the box is on that side inside, on the other side outside (the door is at z 0 in the test wall)
+    if (inside) assert.ok(z1 > 0.2, `box in the room ${z1}`);
+    else assert.ok(z0 < -0.2, `box outside ${z0}`);
+  }
+});

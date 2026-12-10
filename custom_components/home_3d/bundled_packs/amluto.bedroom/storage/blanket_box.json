@@ -1,0 +1,19 @@
+{
+  "id": "blanket_box",
+  "name": {"en": "Blanket box"},
+  "size": [1.0, 0.42, 0.46],
+  "group": "storage",
+  "room": ["bedroom", "living", "hall", "kids"],
+  "tags": ["blanket box", "storage chest", "linen chest", "end of bed", "trunk", "toy chest", "oak", "pine"],
+  "family": "blanket_box",
+  "variant": {"en": "Wooden"},
+  "slots": [{"id": "lid", "kind": "contact", "name": {"en": "Lid"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.9524, "y": 0.1304, "h": 0.7826, "color": "wood", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.1522, "color": "wood"},
+    {"shape": "box", "x": -0.25, "z": 0.4857, "w": 0.4, "d": 0.019, "y": 0.2609, "h": 0.5435, "color": "#a57b52"},
+    {"shape": "box", "x": 0.25, "z": 0.4857, "w": 0.4, "d": 0.019, "y": 0.2609, "h": 0.5435, "color": "#a57b52"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.913, "h": 0.087, "color": "wood", "round": 0.2, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}},
+    {"shape": "box", "x": 0.0, "z": 0.4976, "w": 0.12, "d": 0.0048, "y": 0.7826, "h": 0.087, "color": "#b8923a"}
+  ]
+}

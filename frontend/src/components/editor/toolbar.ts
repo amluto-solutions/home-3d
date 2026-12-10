@@ -328,6 +328,7 @@ export class ToolbarPart {
       <p class="fp3d-start-or">${t("start_or")}</p>
       <div class="fp3d-start-alt">
         ${this.hasStartAreas() ? html`<button class="fp3d-btn" @click=${() => this.startAreas()}>${t("start_areas")}</button>` : nothing}
+        <button class="fp3d-btn" @click=${() => this.openImport()}>${t("plan_import")}</button>
         <button class="fp3d-btn" @click=${() => this.dispatchEvent(new CustomEvent("load-sample", { bubbles: true, composed: true }))}>${t("home_sample")}</button>
       </div>
     </section>`;

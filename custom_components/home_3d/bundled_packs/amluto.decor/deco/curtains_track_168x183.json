@@ -1,0 +1,39 @@
+{
+  "id": "curtains_track_168x183",
+  "name": {"en": "Curtains on a track, pair 168 × 183 cm"},
+  "size": [1.72, 0.14, 1.87],
+  "group": "deco",
+  "room": ["living", "bedroom", "dining", "kids", "office", "nursery"],
+  "tags": ["curtains", "drapes", "track", "ready made", "pencil pleat", "window dressing", "blackout", "183 cm drop"],
+  "family": "curtains_track",
+  "variant": {"en": "168 × 183 cm"},
+  "mount": "wall",
+  "wall_y": 0.5,
+  "colors": {"fabric": "#b59a6a"},
+  "role_names": {"fabric": "fabric"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.25, "w": 1, "d": 0.2143, "y": 0.984, "h": 0.016, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": -0.4302, "z": -0.4286, "w": 0.0174, "d": 0.1429, "y": 0.9813, "h": 0.0187, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4286, "w": 0.0174, "d": 0.1429, "y": 0.9813, "h": 0.0187, "color": "white"},
+    {"shape": "box", "x": 0.4302, "z": -0.4286, "w": 0.0174, "d": 0.1429, "y": 0.9813, "h": 0.0187, "color": "white"},
+    {"shape": "cyl", "x": -0.4666, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": -0.425, "z": 0.1607, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": -0.3834, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": -0.3419, "z": 0.1607, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": -0.3003, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": -0.2587, "z": 0.1607, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": -0.2172, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "box", "x": -0.3419, "z": 0.0, "w": 0.293, "d": 0.4286, "y": 0.9439, "h": 0.0401, "color": "fabric"},
+    {"shape": "cyl", "x": 0.2172, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": 0.2587, "z": 0.1607, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": 0.3003, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": 0.3419, "z": 0.1607, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": 0.3834, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": 0.425, "z": 0.1607, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "cyl", "x": 0.4666, "z": -0.0536, "w": 0.0436, "d": 0.5357, "y": 0, "h": 0.984, "color": "fabric"},
+    {"shape": "box", "x": 0.3419, "z": 0.0, "w": 0.293, "d": 0.4286, "y": 0.9439, "h": 0.0401, "color": "fabric"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.1071, "w": 1.0, "d": 0.3571, "fill": true}
+  ]
+}

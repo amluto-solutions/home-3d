@@ -46,6 +46,36 @@
           "description": "How long the style stays, then the screen goes back to its own setting. Empty: until a style is chosen anew."
         }
       }
+    },
+    "show": {
+      "name": "Show a view",
+      "description": "Flies the open Home 3D screens to a saved view, a floor, a room or an entity. Give exactly one of view, floor, room and entity.",
+      "fields": {
+        "view": {
+          "name": "View",
+          "description": "The name of a view saved with the home (3D view, button bar)."
+        },
+        "floor": {
+          "name": "Floor",
+          "description": "A floor name or id; house shows the whole house."
+        },
+        "room": {
+          "name": "Room",
+          "description": "A room name, id, area or alias."
+        },
+        "entity": {
+          "name": "Entity",
+          "description": "Shows where this entity is: its device, else its room."
+        },
+        "screens": {
+          "name": "Screens",
+          "description": "Only the views with these screen names move (set in the view's settings or the card's option screen). Empty: every open view."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "After this many minutes the screen flies back to where it was. Empty: it stays."
+        }
+      }
     }
   },
   "options": {

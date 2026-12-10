@@ -1,0 +1,30 @@
+{
+  "id": "sun_lounger_acacia_cushion",
+  "name": {"en": "Sun lounger"},
+  "size": [0.7, 2.0, 0.95],
+  "group": "outdoor",
+  "room": ["garden", "terrace"],
+  "tags": ["sun lounger", "lounger", "sunbed", "recliner", "acacia", "wooden lounger", "cushion", "reclining", "wheels", "garden furniture"],
+  "family": "sun_lounger",
+  "variant": {"en": "Acacia, with cushion"},
+  "parts": [
+    {"shape": "box", "x": -0.4571, "z": 0.01, "w": 0.0571, "d": 0.97, "y": 0.2105, "h": 0.1263, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "box", "x": -0.4571, "z": 0.425, "w": 0.0714, "d": 0.025, "y": 0, "h": 0.2105, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "cyl", "x": -0.4714, "z": -0.43, "w": 0.05, "d": 0.08, "y": 0, "h": 0.1684, "color": "#3a3a38", "axis": "x"},
+    {"shape": "poly", "x": -0.4286, "z": -0.225, "w": 0.05, "d": 0.2648, "y": 0.3332, "h": 0.6073, "color": "#9a6a3c", "axis": "x", "pts": [[0.4441, -0.5], [-0.5, 0.4534], [-0.4441, 0.5], [0.5, -0.4534]], "finish": "wood"},
+    {"shape": "box", "x": 0.4571, "z": 0.01, "w": 0.0571, "d": 0.97, "y": 0.2105, "h": 0.1263, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "box", "x": 0.4571, "z": 0.425, "w": 0.0714, "d": 0.025, "y": 0, "h": 0.2105, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "cyl", "x": 0.4714, "z": -0.43, "w": 0.05, "d": 0.08, "y": 0, "h": 0.1684, "color": "#3a3a38", "axis": "x"},
+    {"shape": "poly", "x": 0.4286, "z": -0.225, "w": 0.05, "d": 0.2648, "y": 0.3332, "h": 0.6073, "color": "#9a6a3c", "axis": "x", "pts": [[0.4441, -0.5], [-0.5, 0.4534], [-0.4441, 0.5], [0.5, -0.4534]], "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.025, "w": 0.8571, "d": 0.04, "y": 0.3158, "h": 0.0211, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.155, "w": 0.8571, "d": 0.04, "y": 0.3158, "h": 0.0211, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.285, "w": 0.8571, "d": 0.04, "y": 0.3158, "h": 0.0211, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.415, "w": 0.8571, "d": 0.04, "y": 0.3158, "h": 0.0211, "color": "#9a6a3c", "finish": "wood"},
+    {"shape": "rbox", "x": 0.0, "z": 0.19, "w": 0.8286, "d": 0.56, "y": 0.3368, "h": 0.0737, "color": "#cfc8ba", "round": 0.35, "finish": "cushion"},
+    {"shape": "poly", "x": 0.0, "z": -0.2325, "w": 0.8286, "d": 0.2707, "y": 0.375, "h": 0.6079, "color": "#cfc8ba", "axis": "x", "pts": [[0.4051, -0.5], [-0.5, 0.4177], [-0.4051, 0.5], [0.5, -0.4177]], "finish": "cushion"},
+    {"shape": "poly", "x": 0.0, "z": -0.22, "w": 0.8571, "d": 0.2493, "y": 0.3175, "h": 0.5756, "color": "#9a6a3c", "axis": "x", "pts": [[0.4628, -0.5], [-0.5, 0.4693], [-0.4628, 0.5], [0.5, -0.4693]], "finish": "wood"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": false}
+  ]
+}

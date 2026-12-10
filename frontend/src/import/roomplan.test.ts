@@ -66,3 +66,9 @@ test("RoomPlan floor outlines and labels name the rooms", () => {
   };
   assert.equal(readRoomPlan(withFloors).floors[0].rooms[0].name, "Living room");
 });
+
+test("a scan without floor outlines: its room labels name the rooms found between the walls (#615)", () => {
+  const { building: b } = buildPlan(readRoomPlan(scan));
+  const names = b.floors[0].rooms.map((r) => r.name);
+  assert.ok(names.includes("Living room"), names.join(", "));
+});

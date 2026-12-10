@@ -57,6 +57,8 @@ export const PLAN_FIELDS = {
   "Placement.x": "moved",
   "Placement.z": "moved",
   "Placement.rotation": "turned",
+  // #624: a radar's zones on the plan move with it (its frame is its placement: x, z and rotation)
+  "RadarZone.points": "moved with its floor",
   // turned about the picture's middle (#1124): the corner then lands where the turned picture's corner lies
   "Background.x": "moved",
   "Background.z": "moved",
@@ -146,6 +148,7 @@ function moveFloor(t: PlanTransform, f: Floor, aspectOf?: AspectOf): void {
   for (const p of f.placements) {
     [p.x, p.z] = t.point([p.x, p.z]);
     if (t.quarter) p.rotation = deg(t, p.rotation ?? 0);
+    for (const z of p.radar?.zones ?? []) z.points = z.points.map(t.point);
   }
   for (const a of f.outdoor) moveArea(t, a);
   for (const w of f.walls ?? []) {

@@ -11,7 +11,7 @@
 import { hasScreen } from "./devices.ts";
 import { isCameraItem, isHeaterItem, isSensorItem, isThermostatItem, isVehicleItem } from "./furniture-links.ts";
 import { ENERGY_DEVICES, GANG_TYPES, isLamp, TECH_TYPES } from "./model.ts";
-import { energyRole, isElectric, packInfo } from "./packs.ts";
+import { energyRole, isElectric, isPictureFrame, packInfo } from "./packs.ts";
 import { isPrinter } from "./printer.ts";
 import type { HassEntity } from "./types.ts";
 
@@ -186,7 +186,8 @@ export function itemProfile(type: string): ItemProfile {
   const folds = FOLDS[kind].filter((f) => !(f === "glow" && kind === "furniture" && NO_GLOW.has(type)) && !(f === "energy" && controlOnly));
   const profile: ItemProfile = {
     kind,
-    main: MAIN[kind],
+    // a picture frame links what it shows: a calendar, a to-do list, an image or a camera (#628)
+    main: kind === "furniture" && isPictureFrame(type) ? "device" : MAIN[kind],
     folds,
     openFirst: furnitureLike ? "appearance" : null,
     mirror: kind !== "lamp" && kind !== "car" && kind !== "opening",

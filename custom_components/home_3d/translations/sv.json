@@ -46,6 +46,36 @@
           "description": "Hur länge stilen blir, sedan går skärmen tillbaka till sin egen inställning. Tom: tills en ny stil väljs."
         }
       }
+    },
+    "show": {
+      "name": "Visa en vy",
+      "description": "Flyger de öppna Home 3D-skärmarna till en sparad vy, en våning, ett rum eller en entitet. Ange exakt en av vy, våning, rum och entitet.",
+      "fields": {
+        "view": {
+          "name": "Vy",
+          "description": "Namnet på en vy som sparats med hemmet (3D-vy, knappfält)."
+        },
+        "floor": {
+          "name": "Våning",
+          "description": "Ett våningsnamn eller id; house visar hela huset."
+        },
+        "room": {
+          "name": "Rum",
+          "description": "Ett rumsnamn, id, område eller alias."
+        },
+        "entity": {
+          "name": "Entitet",
+          "description": "Visar var entiteten är: dess enhet, annars dess rum."
+        },
+        "screens": {
+          "name": "Skärmar",
+          "description": "Bara vyerna med dessa skärmnamn flyttar sig (i vyns inställningar eller kortets alternativ screen). Tomt: varje öppen vy."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Efter så många minuter flyger skärmen tillbaka dit den var. Tomt: den stannar."
+        }
+      }
     }
   },
   "options": {

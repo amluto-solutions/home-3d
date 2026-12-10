@@ -46,6 +46,36 @@
           "description": "Hoe lang de stijl blijft; daarna gaat het scherm terug naar zijn eigen instelling. Leeg: tot er opnieuw een stijl wordt gekozen."
         }
       }
+    },
+    "show": {
+      "name": "Weergave tonen",
+      "description": "Vliegt de open Home 3D-schermen naar een opgeslagen weergave, een verdieping, een kamer of een entiteit. Geef precies één van weergave, verdieping, kamer en entiteit.",
+      "fields": {
+        "view": {
+          "name": "Weergave",
+          "description": "De naam van een weergave die met het huis is opgeslagen (3D-weergave, knoppenbalk)."
+        },
+        "floor": {
+          "name": "Verdieping",
+          "description": "Een verdiepingsnaam of id; house toont het hele huis."
+        },
+        "room": {
+          "name": "Kamer",
+          "description": "Een kamernaam, id, ruimte of alias."
+        },
+        "entity": {
+          "name": "Entiteit",
+          "description": "Toont waar de entiteit is: haar apparaat, anders haar kamer."
+        },
+        "screens": {
+          "name": "Schermen",
+          "description": "Alleen de weergaven met deze schermnamen bewegen (in de instellingen van de weergave of de kaartoptie screen). Leeg: elke open weergave."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Na zoveel minuten vliegt het scherm terug naar waar het was. Leeg: het blijft."
+        }
+      }
     }
   },
   "options": {

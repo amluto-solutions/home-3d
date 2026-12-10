@@ -11,6 +11,9 @@ export interface HassArea {
   area_id: string;
   name: string;
   floor_id?: string | null;
+  /** The area's chosen primary sensors (Home Assistant 2026.2 and later; the registry list has them). */
+  temperature_entity_id?: string | null;
+  humidity_entity_id?: string | null;
 }
 
 /** Entry of the entity registry as the frontend sees it (hass.entities). */

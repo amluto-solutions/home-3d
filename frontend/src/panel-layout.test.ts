@@ -50,7 +50,7 @@ test("ids of renamed or removed entities are ignored", () => {
 });
 
 test("entities the panel does not list (no kind) stay out", () => {
-  const a = arrangePanel(["light.sample_a", "weather.sample_home"], kindOf, { pinned: ["weather.sample_home"] });
+  const a = arrangePanel(["light.sample_a", "automation.sample_home"], kindOf, { pinned: ["automation.sample_home"] });
   assert.deepEqual(a.pinned, []);
   assert.deepEqual(a.groups.flatMap((g) => g.ids), ["light.sample_a"]);
 });

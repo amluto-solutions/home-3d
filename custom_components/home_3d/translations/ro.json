@@ -46,6 +46,36 @@
           "description": "Cât rămâne stilul, apoi ecranul revine la setarea sa proprie. Gol: până când se alege din nou un stil."
         }
       }
+    },
+    "show": {
+      "name": "Arată o vedere",
+      "description": "Duce ecranele Home 3D deschise la o vedere salvată, un etaj, o cameră sau o entitate. Indică exact una dintre vedere, etaj, cameră și entitate.",
+      "fields": {
+        "view": {
+          "name": "Vedere",
+          "description": "Numele unei vederi salvate cu casa (vedere 3D, bara de butoane)."
+        },
+        "floor": {
+          "name": "Etaj",
+          "description": "Un nume sau id de etaj; house arată toată casa."
+        },
+        "room": {
+          "name": "Cameră",
+          "description": "Un nume, id, zonă sau alias de cameră."
+        },
+        "entity": {
+          "name": "Entitate",
+          "description": "Arată unde este entitatea: dispozitivul ei, altfel camera ei."
+        },
+        "screens": {
+          "name": "Ecrane",
+          "description": "Se mișcă doar vederile cu aceste nume de ecran (în setările vederii sau opțiunea screen a cardului). Gol: fiecare vedere deschisă."
+        },
+        "minutes": {
+          "name": "Minute",
+          "description": "După atâtea minute ecranul se întoarce unde era. Gol: rămâne."
+        }
+      }
     }
   },
   "options": {

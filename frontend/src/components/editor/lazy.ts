@@ -34,6 +34,8 @@ export const loadPackBrowser = once(() => import("../pack-browser.ts"));
 export const loadPetPanel = once(() => import("../pet-panel.ts"));
 /** "Start with the map" (#465): the note on an empty ground floor, a chunk of its own, drawn only for an admin there. */
 export const loadMapStart = once(() => import("../map-start.ts"));
+/** "Import a plan …" (#615): the dialog and the converters of other programs' files, a chunk of their own, loaded when the dialog opens. */
+export const loadPlanImport = once(() => import("../plan-import.ts"));
 /** Robot vacuum maps (#350): the floor's section and the alignment over the plan, a chunk of their own. */
 export const loadVacuumPanel = once(() => import("../vacuum-panel.ts"));
 /** The phone editor's bottom bar and More (#250): a chunk of its own, as only phone-wide screens draw it. */

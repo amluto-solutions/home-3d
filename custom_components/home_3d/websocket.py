@@ -29,6 +29,7 @@ from .const import (
     SIGNAL_BUILDING_UPDATED,
     SIGNAL_HOMES_UPDATED,
     SIGNAL_PETS_UPDATED,
+    SIGNAL_SHOW,
     SIGNAL_STYLE,
 )
 from .custom_items import not_reserved
@@ -1140,10 +1141,20 @@ def ws_voice_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConn
 
         stop_style = async_dispatcher_connect(hass, SIGNAL_STYLE, forward_style)
 
+        # a place to show (the action `home_3d.show`, #620) comes the same way: a view that asked for styles knows
+        # it (an older frontend with the flag ignores a message it does not know)
+        @callback
+        def forward_show(show: dict[str, Any]) -> None:
+            if style_wanted(screen, show):
+                connection.send_message(websocket_api.event_message(msg["id"], {"show": show}))
+
+        stop_show = async_dispatcher_connect(hass, SIGNAL_SHOW, forward_show)
+
         @callback
         def stop_both() -> None:
             stop()
             stop_style()
+            stop_show()
 
         connection.subscriptions[msg["id"]] = stop_both
     else:

@@ -1,0 +1,25 @@
+{
+  "id": "toilet_close_coupled",
+  "name": {"en": "Toilet, close-coupled"},
+  "size": [0.4, 0.66, 0.81],
+  "group": "bath",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["toilet", "wc", "close coupled", "loo", "cistern", "dual flush", "cloakroom"],
+  "family": "toilet",
+  "variant": {"en": "Close-coupled"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.3447, "w": 0.95, "d": 0.2652, "y": 0.5185, "h": 0.4259, "color": "white", "round": 0.12, "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.3409, "w": 1, "d": 0.2879, "y": 0.9444, "h": 0.0247, "color": "white", "edges": "faint"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3636, "w": 0.125, "d": 0.0758, "y": 0.9691, "h": 0.0309, "color": "#c9d0d6"},
+    {"shape": "loft", "x": 0.0, "z": -0.0303, "w": 0.5, "d": 0.3939, "y": 0, "h": 0.2963, "color": "white", "tx": 0.0, "tz": -0.0455, "tw": 0.4, "td": 0.303, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1242, "w": 0.9, "d": 0.7333, "y": 0.2469, "h": 0.2469, "color": "white", "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": -0.1515, "w": 0.85, "d": 0.1818, "y": 0.3827, "h": 0.1111, "color": "white", "round": 0.3, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1432, "w": 0.925, "d": 0.7106, "y": 0.4877, "h": 0.0432, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": -0.175, "z": -0.1742, "w": 0.06, "d": 0.0455, "y": 0.4938, "h": 0.0309, "color": "#c9d0d6"},
+    {"shape": "box", "x": 0.175, "z": -0.1742, "w": 0.06, "d": 0.0455, "y": 0.4938, "h": 0.0309, "color": "#c9d0d6"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": -0.3636, "w": 1, "d": 0.2727},
+    {"shape": "circle", "x": 0, "z": 0.1848, "r": 0.45}
+  ]
+}

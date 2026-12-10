@@ -46,6 +46,36 @@
           "description": "Per quanto tempo resta lo stile, poi lo schermo torna alla sua impostazione. Vuoto: finché non viene scelto di nuovo uno stile."
         }
       }
+    },
+    "show": {
+      "name": "Mostra una vista",
+      "description": "Porta gli schermi Home 3D aperti su una vista salvata, un piano, una stanza o un'entità. Indica esattamente uno tra vista, piano, stanza ed entità.",
+      "fields": {
+        "view": {
+          "name": "Vista",
+          "description": "Il nome di una vista salvata con la casa (vista 3D, barra dei pulsanti)."
+        },
+        "floor": {
+          "name": "Piano",
+          "description": "Un nome o id di piano; house mostra tutta la casa."
+        },
+        "room": {
+          "name": "Stanza",
+          "description": "Un nome, id, area o alias di stanza."
+        },
+        "entity": {
+          "name": "Entità",
+          "description": "Mostra dove si trova l'entità: il suo dispositivo, altrimenti la sua stanza."
+        },
+        "screens": {
+          "name": "Schermi",
+          "description": "Si muovono solo le viste con questi nomi di schermo (nelle impostazioni della vista o nell'opzione screen della scheda). Vuoto: tutte le viste aperte."
+        },
+        "minutes": {
+          "name": "Minuti",
+          "description": "Dopo questi minuti lo schermo torna dov'era. Vuoto: resta."
+        }
+      }
     }
   },
   "options": {

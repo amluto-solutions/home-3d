@@ -390,26 +390,94 @@ function copyFonts() {
 // a return round a corner, a sloping top, its elevation workspace; pen.ts shared with the kitchen) takes home-3d-kits.js
 // 152.3 -> 186.5 KB (with #613 merged: 158.5 -> 192.8 KB), budget 160 -> 194 KB (loaded only when Kits opens). Its ~150
 // English texts take the late English table to 165.1 KB: budget 160 -> 166 KB. Raised by the agent: review.
+// 9 Dec 2026 (run 26, #616 pack glow parts follow their light): lightColor / hsToRgb / xyToRgb / lightTint (devices.ts)
+// and glowColour (live-view.ts) take the wall tablet path from 1679.6 to 1681.0 KB (gzip 537.4 -> 538.0 KB): budget
+// 1680 -> 1682 KB, gzip 538 -> 539 KB. home-3d-3d.js 990.5 -> 990.9 KB stays inside its 991. Raised by the agent: review.
 // 9 Dec 2026 (run 25, bathroom kit #614): the bathroom kit (its fittings, proposal, rules, recipes and workspace, about the
 // kitchen's size) joins the Kits bundle: home-3d-kits.js 158.5 -> 212.3 KB (73.9 KB gzip) on its own, budget 160 -> 214 KB (Kits page
 // and editor only, never on a wall tablet or a first paint). Its 172 English texts take the late English table
 // (home-3d-i18n-register-late.js, editor only) to 166.1 KB: budget 160 -> 168 KB.
 // With the wardrobe kit #602 merged (both kits, the bathroom's pen now the shared pen.ts): home-3d-kits.js 245.7 KB (85.8 KB
 // gzip), budget 194 -> 248 KB; the late English table 173.5 KB, budget 166 -> 175 KB.
-const BUDGET = { "home-3d-kits.js": 248 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 175 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 12 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 28 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 335 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 991 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 78 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 80 * 1024, "home-3d-settings.js": 95 * 1024 };
-const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 103 * 1024, "home-3d-3d.js": 301 * 1024 };
+// 10 Dec 2026 (run 26, #625 Zigbee and Thread mesh map): reading, placing and drawing the networks and the layer's list are
+// a lazy chunk of their own (home-3d-mesh-panel-<hash>.js, 18.6 KB, a new budget of 20 KB; three.js is lent by the 3D
+// bundle) that loads only when an admin switches the layer on. What stays on the wall tablet path is a small handle in
+// the 3D view and 27 English texts: 1700.4 -> 1702.7 KB (gzip 545.4 KB) on its own; merged with #621 the wall tablet
+// path is 1705.4 KB (gzip 546.1 KB): budget 1704 -> 1706 KB, gzip 546 -> 547 KB; home-3d-view3d.js 335.6 KB (gzip
+// 106.0 KB): budget 335 -> 336 KB, gzip 106 -> 107 KB. Settings first open 119.8 -> 120.0 KB (the switch row): budget
+// 120 -> 121 KB. With the layer off none of it runs. Raised by the agent: review.
+// 9 Dec 2026 (run 26, #619 device health layer): the layer's list, report, badge words and badge styles are a lazy chunk
+// of their own (home-3d-health-panel-<hash>.js, 10.8 KB, a new budget of 12 KB) that loads only when the layer is switched
+// on. What stays on the wall tablet path is the glue in the 3D view, the badge slot on the pins and 20 English texts (the
+// table is in home-3d-3d.js too): merged with #615, #617 and #620 the wall tablet path goes 1696.2 -> 1700.4 KB (gzip
+// 544.6 KB): budget 1697 -> 1701 KB, gzip 544 -> 545 KB. home-3d-3d.js 991.6 KB stays inside its 992. Settings first open
+// 118.7 -> 119.8 KB (the two limit rows): budget 119 -> 120 KB. With the layer off none of it runs. Raised by the agent: review.
+// 9 Dec 2026 (run 26, #618 pins for every domain): 19 new device kinds (icons, state texts, tap actions) take the wall
+// tablet path from 1679.6 to 1684.9 KB (gzip 537.4 -> 539.2 KB): budget 1680 -> 1686 KB, gzip 538 -> 540 KB. Raised by the agent: review.
+// 9 Dec 2026 (run 26, #615): "Import a plan …" in the editor. The dialog and the converters of other programs' files
+// (src/import: Sweet Home 3D, RoomPlan, DXF, 3D models, Floorplanner, Valetudo, the simple format) are a lazy chunk of
+// the editor, home-3d-editor-plan-import-<hash>.js (70.0 KB), loaded only when the dialog opens: a new budget of 72 KB.
+// Its 91 English texts take the late English table (editor and Settings only, never a wall tablet) from 173.6 to
+// 179.8 KB: budget 175 -> 181 KB. The editor first open grows by the menu entries only (947.5 -> 951.0 KB, budget 1000);
+// the wall tablet path by the panel's home-open handler (+0.2 KB, within its budget). Raised by the agent: review.
+// 9 Dec 2026 (run 26, #620): the action `home_3d.show` and saved views (the button bar, the flight there and back, the
+// layers a view switches; saved-views.ts) take home-3d-view3d.js by about 5.6 KB (gzip +1.5 KB); merged with #616 and
+// #618 it is 330.4 KB, gzip 104.6 KB: gzip budget 104 -> 105 KB. viewer3d.flySaved takes home-3d-3d.js to 991.2 KB: budget
+// 991 -> 992 KB. The wall tablet path is 1695.4 KB / 542.8 KB gzip: budget 1688 -> 1696 KB, gzip 541 -> 543 KB. The editor
+// tools (save, rename, delete) are a chunk of their own (home-3d-view-tools.js, 1.3 KB, new budget 4 KB), loaded only on
+// the first tap of a tool. Raised by the agent: review.
+// 10 Dec 2026 (run 26, #623 smooth heatmaps; measured merged with #619 and #621): the four new sensor kinds (scales,
+// sensor finding, samples), the legend with every stop and the field hand-over add about 3.6 KB to home-3d-view3d.js
+// (338.1 KB, gzip 107.1 KB): budgets 335 -> 339 KB, gzip 106 -> 108 KB. The floor overlay (one mesh and one small texture
+// per floor while a heatmap is on) takes home-3d-3d.js to 993.1 KB (gzip 301.4 KB): budgets 992 -> 994 KB, gzip
+// 301 -> 302 KB; the 2D plan's heat image takes home-3d-2d.js to 80.3 KB: budget 80 -> 81 KB. The wall tablet path is
+// 1709.6 KB (gzip 547.9 KB): budget 1704 -> 1711 KB, gzip 546 -> 549 KB. The new heatmap choices in Settings take its first
+// open to 120.1 KB: budget 120 -> 121 KB. The interpolation itself is a lazy chunk (home-3d-heat-field.js, 3.8 KB, new
+// budget 6 KB), loaded the first time a heatmap is switched on: nothing of it while the heatmap is off. Raised by the
+// agent: review.
+// 10 Dec 2026 (#628 boards, merged with #623 #625 #632): the boards' sync in the 3D view takes home-3d-view3d.js to
+// 341.2 KB / 108.0 KB gzip (budget 340 -> 342 KB, gzip 108 -> 109 KB), the picture frame's window home-3d-3d.js to
+// 995.2 KB (995 -> 996 KB) and the wall tablet path to 1717.3 KB / 551.0 KB gzip (1715 -> 1718 KB, gzip 550 -> 552 KB).
+// The drawing and reading code (board-draw.ts, 6.2 KB) is a chunk of its own (budget 8 KB) that loads with the first board.
+// 10 Dec 2026 (run 26, #626 alarm map, merged with #628): the report, the drawing, the card to arm and disarm (code
+// pad), the open sensors and the zone editor are a lazy chunk of their own (home-3d-alarm-panel-<hash>.js, 30.4 KB, gzip
+// 10.0 KB, a new budget of 32 KB; three.js is lent by the 3D bundle) that loads only when the layer is switched on. What
+// stays on the wall tablet path is a small handle in the 3D view and 46 English texts: home-3d-view3d.js 342.7 KB (gzip
+// 108.5 KB), budget 342 -> 343 KB; the wall tablet path 1720.6 KB (gzip 551.9 KB), budget 1718 -> 1721 KB; the View
+// panel's switch row takes home-3d-view-panel.js to 28.0 KB, budget 28 -> 29 KB. With the layer off none of it runs.
+// Raised by the agent: review.
+// 10 Dec 2026 (run 26, #624 radar targets and zones): the radar's editor texts (30 English keys) take
+// home-3d-i18n-register-late.js to 182.2 KB: budget 181 -> 183 KB. The layer itself is a lazy chunk
+// (home-3d-radar-layer.js, 12.0 KB with the maths of radar.ts, new budget 13 KB), loaded only for a plan with a radar;
+// view3d only loads it, hands it each new hass and re-attaches it after a floor rebuild. Raised by the agent: review.
+// 10 Dec 2026 (run 26, #627 room effects: smoke and CO haze, valves, mist, water heaters, water and gas flow): the drawing
+// and the state mappings are a lazy chunk of their own (home-3d-env-fx-<hash>.js, 14.0 KB, gzip 6.0 KB, a new budget of
+// 16 KB; three.js is lent by the 3D bundle) that loads only for a 3D plan with a smoke/CO/gas detector, valve, humidifier,
+// water heater or flow sensor. What stays on the wall tablet path is envKind (live-fx.ts), the 3D view's handle, the
+// viewer's hook (fx-view.ts) and eased "open" parts: 1733.4 -> 1734.8 KB (gzip 556.3 -> 557.2 KB): budget 1734 -> 1735 KB,
+// gzip 557 -> 558 KB. Raised by the agent: review.
+// 10 Dec 2026 (run 26 speed, before 1.12.0): the 4x speed check (5 alternating runs each, medians) found no regression
+// against 1.11.0 (load ready 3367 -> 3275 ms, longest task 392 -> 396 ms: noise). The live effects' 3D code (viewer/fx-view.ts
+// and its curves, fx-curves.ts) left the 3D bundle for a lazy chunk of the main bundle (home-3d-fx-view-<hash>.js, 5.7 KB,
+// new budget 7 KB; three.js lent by the 3D bundle's funLib), loaded the first time a plan has a leak, event, Assist or
+// warning-lock effect to show. The room effects' hook (#627) moved from LiveFx to the viewer (fxExtra), so they need none
+// of it. Merged with #627: home-3d-3d.js 1003.2 -> 998.2 KB (gzip 305.2 -> 303.4 KB): budgets 1004 -> 999 KB, gzip
+// 306 -> 305 KB; home-3d-view3d.js 345.2 KB (gzip 109.2 KB): 346 KB; the wall tablet path 1734.8 -> 1730.0 KB (gzip
+// 557.2 -> 555.5 KB): budgets 1735 -> 1731 KB, gzip 558 -> 557 KB.
+const BUDGET = { "home-3d-env-fx.js": 16 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 72 * 1024, "home-3d-kits.js": 248 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 183 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 12 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 346 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 999 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 78 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 81 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024 };
+const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 110 * 1024, "home-3d-3d.js": 305 * 1024 }; // view3d gzip 104 KB: run 26 (9 Dec 2026), #616 + #618 together; 105 KB with #620; 106 KB with #621 (10 Dec 2026); 108 KB with #623
 
 // What is loaded before something shows, raw and as sent (gzip), with everything those files import (#179): a module
 // moved from one bundle to another does not slip through. Every page of Home Assistant loads the main bundle; a wall
 // tablet showing the house (the panel or a card) loads the 3D view and the 3D bundle on top.
 const PATHS = {
   "every page": { files: ["home-3d.js", "home-3d-app.js"], raw: 425 * 1024, gzip: 146 * 1024 },
-  "wall tablet": { files: ["home-3d.js", "home-3d-app.js", "home-3d-view3d.js", "home-3d-3d.js"], raw: 1680 * 1024, gzip: 538 * 1024 },
+  "wall tablet": { files: ["home-3d.js", "home-3d-app.js", "home-3d-view3d.js", "home-3d-3d.js"], raw: 1731 * 1024, gzip: 557 * 1024 } /* 10 Dec 2026 run 26 speed: live effects lazy, merged with #627 1730.0 KB / 555.5 KB gzip */ /* 10 Dec 2026: +#622 live effects (fans, leaks, locks, events, assist) ~11 KB; SPEED CHECK before 1.12.0 */ /* +#625 mesh handle 10 Dec 2026 */, // run 26 (10 Dec 2026): #615 #616 #618 #619 #620 #621 together, then #623; speed check before 1.12.0
   // #245: the editor's entry and its shared chunks, under the editor's old budget (the lazy chunks have their own)
   "editor first open": { files: ["home-3d-editor.js"], raw: 1000 * 1024 }, // run 12 (#406-#422, set 7 Nov 2026): 1000 KB, items 75 KB; speed checked at 4x. Before: run 7 (#363 #378 #382 #383 #384): 869.4 KB; owner: speed over size, editor open time checked live
   // #245: the Settings page split the same way, under its old 95 KB
   // 2026-11-13 #435: 98 -> 102 KB: the style registry (looks.ts, 3.5 KB) comes with ha-theme.ts's shownLook (View settings)
-  "settings first open": { files: ["home-3d-settings.js"], raw: 119 * 1024 },
+  "settings first open": { files: ["home-3d-settings.js"], raw: 121 * 1024 }, // 9 Dec 2026 (run 26, #619): the device health rows, 118.7 -> 119.8 KB
 };
 
 /** The file a budget name stands for: a chunk's is found by its name without the hash. */

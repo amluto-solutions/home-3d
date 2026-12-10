@@ -5,6 +5,7 @@ import type { Building } from "./model.ts";
 import type { PackPreview, PackUpdateSettings, PackUpdateStatus } from "./pack-updates.ts";
 import type { FurniturePack, PackItem, PackOrigin, PlanRecipe } from "./packs.ts";
 import type { ScreenStyle } from "./style-override.ts";
+import type { ScreenShow } from "./saved-views.ts";
 import type { HomeAssistant } from "./types.ts";
 import { checkFits } from "./ws-size.ts";
 
@@ -90,12 +91,14 @@ export interface Ask {
 export type { ScreenStyle } from "./style-override.ts";
 
 /** `screen`: the view's screen name ("" none): a sentence for one screen reaches only the views of that name (#366). */
-export function subscribeAsk(hass: HomeAssistant, screen: string, callback: (ask: Ask) => void, onStyle?: (style: ScreenStyle) => void): Promise<() => Promise<void>> {
+export function subscribeAsk(hass: HomeAssistant, screen: string, callback: (ask: Ask) => void, onStyle?: (style: ScreenStyle) => void, onShow?: (show: ScreenShow) => void): Promise<() => Promise<void>> {
   const subscribe = (styles: boolean) =>
-    hass.connection.subscribeMessage<Ask | { style: ScreenStyle }>(
+    hass.connection.subscribeMessage<Ask | { style: ScreenStyle } | { show: ScreenShow }>(
       (ev) => {
-        // a style (the action `home_3d.set_style`) comes only to a view that asked for them, and never as a sentence
+        // a style (the action `home_3d.set_style`) comes only to a view that asked for them, and never as a sentence;
+        // a place to show (the action `home_3d.show`, #620) comes the same way
         if ("style" in ev && typeof ev.style === "object") onStyle?.(ev.style);
+        else if ("show" in ev && typeof ev.show === "object" && ev.show) onShow?.(ev.show);
         else if (typeof (ev as Ask).text === "string") callback(ev as Ask);
       },
       { type: "home_3d/voice/subscribe", screen, ...(styles ? { style: true } : {}) },

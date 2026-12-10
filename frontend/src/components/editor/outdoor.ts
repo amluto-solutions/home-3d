@@ -1,7 +1,7 @@
 // Outdoor areas: adding, editing and drawing them, their devices and form, and the bins' kerb spot.
 
 import { html, nothing, svg } from "lit";
-import { areaEntities, entityName, groupByDevice, isPlaceable, kindOf } from "../../devices.ts";
+import { areaEntities, autoPlaceable, entityName, groupByDevice, isPlaceable, kindOf } from "../../devices.ts";
 import { OUTDOOR_TOP, poolShapePoints } from "../../model.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { iconPath } from "../../icons.ts";
@@ -187,7 +187,8 @@ export class OutdoorPart {
       ...floor.placements.filter((pl) => pointInPolygon([pl.x, pl.z], zone.points)).map((pl) => pl.entity_id),
       ...floor.furniture.filter((m) => isLamp(m.type) && m.entity && pointInPolygon([m.x, m.z], zone.points)).map((m) => m.entity!),
     ]);
-    const open = groups.map((g) => g.primary).filter((id) => !placed.has(id));
+    // "Place all" leaves helpers and settings out: they are placed one by one (#618)
+    const open = groups.map((g) => g.primary).filter((id) => !placed.has(id) && autoPlaceable(kindOf(id)));
     const pinned = new Set(a.panel ?? []);
     const hidden = new Set(a.hidden ?? []);
     const noState = new Set(a.no_state ?? []);

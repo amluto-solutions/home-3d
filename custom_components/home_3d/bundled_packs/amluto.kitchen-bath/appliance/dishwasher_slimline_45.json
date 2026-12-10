@@ -1,0 +1,43 @@
+{
+  "id": "dishwasher_slimline_45",
+  "name": {"en": "Dishwasher, slimline 45 cm"},
+  "size": [0.45, 0.6, 0.85],
+  "group": "appliance",
+  "room": ["kitchen", "utility"],
+  "tags": ["dishwasher", "slimline", "45 cm", "freestanding", "10 place", "dish washer", "eco"],
+  "family": "dishwasher",
+  "variant": {"en": "Slimline 45"},
+  "electric": true,
+  "watts": 1900,
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door"}}, {"id": "running", "kind": "power", "name": {"en": "Running (power or switch)"}}],
+  "role_names": {"white": "main"},
+  "parts": [
+    {"shape": "cyl", "x": -0.4111, "z": 0.3667, "w": 0.0667, "d": 0.05, "y": 0, "h": 0.0141, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.4111, "z": 0.3667, "w": 0.0667, "d": 0.05, "y": 0, "h": 0.0141, "color": "dark", "fix": "wdh"},
+    {"shape": "box", "x": 0.0, "z": 0.3917, "w": 0.9556, "d": 0.0667, "y": 0.0141, "h": 0.08, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.4833, "w": 1, "d": 0.0333, "y": 0.0141, "h": 0.9859, "color": "white"},
+    {"shape": "box", "x": -0.4778, "z": -0.0208, "w": 0.0444, "d": 0.8917, "y": 0.0141, "h": 0.9624, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": 0.4778, "z": -0.0208, "w": 0.0444, "d": 0.8917, "y": 0.0141, "h": 0.9624, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9765, "h": 0.0235, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0208, "w": 0.9111, "d": 0.8917, "y": 0.0965, "h": 0.0235, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.45, "w": 0.9111, "d": 0.0333, "y": 0.12, "h": 0.8329, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.0208, "w": 0.8667, "d": 0.7583, "y": 0.1788, "h": 0.0094, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.35, "w": 0.8667, "d": 0.0167, "y": 0.1788, "h": 0.1647, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0208, "w": 0.8667, "d": 0.7583, "y": 0.5781, "h": 0.0094, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.35, "w": 0.8667, "d": 0.0167, "y": 0.5781, "h": 0.1176, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0208, "w": 0.8667, "d": 0.7583, "y": 0.8824, "h": 0.0094, "color": "#b9c0c6", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.4625, "w": 0.9911, "d": 0.075, "y": 0.0941, "h": 0.7882, "color": "white", "edges": "faint", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "box", "x": 0.0, "z": 0.4625, "w": 0.9911, "d": 0.075, "y": 0.8824, "h": 0.0918, "color": "white", "edges": "faint", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "box", "x": 0.0, "z": 0.4992, "w": 0.7333, "d": 0.0017, "y": 0.8882, "h": 0.0082, "color": "dark", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "box", "x": -0.3222, "z": 0.4983, "w": 0.2667, "d": 0.0033, "y": 0.9176, "h": 0.0294, "color": "#1d2226", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "cyl", "x": -0.0556, "z": 0.4967, "w": 0.0311, "d": 0.0067, "y": 0.9235, "h": 0.0165, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "cyl", "x": 0.0556, "z": 0.4967, "w": 0.0311, "d": 0.0067, "y": 0.9235, "h": 0.0165, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "cyl", "x": 0.1667, "z": 0.4967, "w": 0.0311, "d": 0.0067, "y": 0.9235, "h": 0.0165, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "sphere", "x": 0.4111, "z": 0.495, "w": 0.0356, "d": 0.01, "y": 0.9224, "h": 0.0188, "color": "#7fe3ff", "bind": {"slot": "running", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.4217, "w": 0.9111, "d": 0.0067, "y": 0.1082, "h": 0.8447, "color": "metal", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1},
+    {"shape": "line", "x1": -0.5, "z1": 0.425, "x2": 0.5, "z2": 0.425}
+  ]
+}

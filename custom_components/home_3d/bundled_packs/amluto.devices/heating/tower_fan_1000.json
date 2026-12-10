@@ -50,7 +50,8 @@
       "y": 0.0294,
       "h": 0.9706,
       "color": "white",
-      "round": 0.4
+      "round": 0.4,
+      "sweep": 0
     },
     {
       "shape": "box",
@@ -60,7 +61,8 @@
       "d": 0.0444,
       "y": 0.18,
       "h": 0.7,
-      "color": "dark"
+      "color": "dark",
+      "sweep": 0
     }
   ],
   "symbol": [

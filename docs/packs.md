@@ -221,6 +221,8 @@ All measures of a part are **fractions of the item's size**:
   is `frontend/src/advent.ts`, ported from NeonPlan 3D 4.1.2, MIT, Mastershort).
 - `spin` (optional): fan blades, `"y"` (about the upright axis, a ceiling fan) or `"z"` (about the front axis, a desk
   fan). They turn while the item's fan runs. See [Live parts](#live-parts).
+- `sweep` (optional, 1.12.0): a fan's head, which sweeps from side to side while the fan oscillates; the number is the
+  share of the item's depth from its middle where it turns (its stand's pole). See [Fan heads](#fan-heads-sweep).
 
 ### Round shapes
 
@@ -695,6 +697,18 @@ the item's fan: a pack lamp with fan blades (an item with `light`) gets a **Fan*
 built-in ceiling fan does, and turns at the fan's speed; any other item turns with its own entity (a fan at its speed,
 a switch at a middle pace while it is on). A part has either `spin` or `bind`, not both.
 
+Fan blades turn the other way while the fan runs in reverse (Home Assistant's `direction`, a ceiling fan's winter
+mode); they speed up and coast down rather than jump to a speed (1.12.0).
+
+#### Fan heads: `sweep`
+
+A desk, pedestal or tower fan's head sweeps from side to side while its fan oscillates (`oscillating`, 1.12.0): mark
+each part of the head (the motor, the guard, the blades) with `"sweep"` and the share of the item's depth from its
+middle where it turns, the stand's pole (`-0.5` to `0.5`, `0` for the middle), e.g. `"sweep": -0.2`. The head turns
+40° to either side and back in about 12 seconds, slowing at either end like a pendulum; turned off, it stops where it
+is. The item's `spin` parts sweep with it. A part has `sweep` or `spin` or `bind`, only one of them. Home 3D before
+1.12.0 asks for an update for an item that uses it, and `tools/publish_packs.py` holds such a pack back.
+
 #### Our own cabinets
 
 Home 3D's own wardrobes, chests of drawers, bedside tables, sideboards, TV benches, display cabinets, shoe cabinets and
@@ -1107,7 +1121,7 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, loaded from disk, offl
 | `amluto.office` | Office & tech | office, tech (cameras, computers; not 3D printers) |
 | `amluto.it` | IT & network | racks, switches, routers, NAS, access points, UPS |
 | `amluto.decor` | Decor & plants | deco, frame, candle, vase, tray, cushion, throw, plant |
-| `amluto.outdoor` | Garden & outdoor | outdoor, sport, vehicle |
+| `amluto.outdoor` | Garden & outdoor | outdoor, sport, vehicle, heating, pets, kids (climbing frame, playhouse); the garden round of #630 (garden buildings, play kit, decking) is made by `tools/gen_garden26.py` |
 | `amluto.outdoor-plants` | Garden plants & ground | plant (50 plants in sizes and colours), outdoor (grass, soils and mulch, raised beds); made by `tools/gen_plants.py` |
 | `amluto.outdoor-hardscape` | Garden hardscape & street | outdoor (fences, walls, gates, kerbs, roads and pavements, driveways), lamp (street lights); made by `tools/gen_hardscape.py` |
 | `amluto.household` | Household & building | household, architecture, pets; later living and access (stairlift, through-floor lift, grab rails, bathroom aids, riser recliner, profiling bed, wheelchairs, walkers, hoist, ramps; made by `tools/gen_access.py`) |

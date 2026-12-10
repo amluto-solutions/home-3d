@@ -10,6 +10,7 @@ import type { Building } from "./model.ts";
 import { getPacks, packsVersion } from "./packs.ts";
 import { effectSettings } from "./room-effects.ts";
 import { pointInPolygon } from "./model.ts";
+import { formatTime, timeStyleOf } from "./time-text.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 import type { DeviceMarker } from "./viewer/viewer3d.ts";
 
@@ -17,6 +18,8 @@ const t = (hass: HomeAssistant | undefined, key: I18nKey) => translate(hass, key
 
 /** Short, localised state text for a marker or a panel row. */
 export function stateText(hass: HomeAssistant | undefined, st: HassEntity | undefined): string {
+  // a button never pressed, an event that never came, a picture not yet taken: "unknown" is normal there (#618)
+  if (st?.state === "unknown" && /^(button|input_button|event|image)\./.test(st.entity_id)) return "";
   if (!st || isUnavailable(st)) return t(hass, "state_unavailable");
   const a = st.attributes;
   switch (kindOf(st.entity_id)) {
@@ -55,9 +58,107 @@ export function stateText(hass: HomeAssistant | undefined, st: HassEntity | unde
       const digits = hass?.entities?.[st.entity_id]?.display_precision ?? 1;
       return Number.isFinite(v) ? `${formatNumber(hass, v, digits)}${unit ? ` ${unit}` : ""}` : st.state;
     }
+    // #618
+    case "humidifier":
+      if (st.state !== "on") return t(hass, "state_off");
+      return typeof a.humidity === "number" ? `${formatNumber(hass, a.humidity, 0)} %` : t(hass, "state_on");
+    case "valve":
+      if (typeof a.current_position === "number" && st.state !== "opening" && st.state !== "closing") return `${a.current_position} %`;
+      return haState(hass, st);
+    case "water_heater": {
+      const unit = hass ? tempUnit(hass) : "°C";
+      const v = typeof a.current_temperature === "number" ? a.current_temperature : typeof a.temperature === "number" ? a.temperature : null;
+      const temp = v !== null ? `${formatNumber(hass, v, 0)} ${unit}` : null;
+      if (st.state === "off") return temp ? `${temp} · ${t(hass, "state_off")}` : t(hass, "state_off");
+      return temp ?? haState(hass, st);
+    }
+    case "remote":
+    case "siren":
+      return t(hass, st.state === "on" ? "state_on" : "state_off");
+    case "number": {
+      const v = Number(st.state);
+      const unit = (a.unit_of_measurement as string | undefined) ?? "";
+      const digits = hass?.entities?.[st.entity_id]?.display_precision ?? (Number.isInteger(v) ? 0 : 1);
+      return Number.isFinite(v) ? `${formatNumber(hass, v, digits)}${unit ? ` ${unit}` : ""}` : st.state;
+    }
+    case "text":
+      return st.state.length > 24 ? `${st.state.slice(0, 23)}…` : st.state;
+    case "update":
+      // the version waiting, else the one installed – the same in every language
+      if (st.state === "on" && typeof a.latest_version === "string") return `↑ ${a.latest_version}`;
+      return typeof a.installed_version === "string" ? a.installed_version : haState(hass, st);
+    case "event": {
+      // what happened last ("ring", "single press"), as Home Assistant words it
+      const type = typeof a.event_type === "string" ? a.event_type : "";
+      return type ? haAttr(hass, st, "event_type", type) : "";
+    }
+    case "todo": {
+      const n = Number(st.state);
+      return Number.isFinite(n) ? t2(hass, "state_todo_n", { n }) : st.state;
+    }
+    case "timer": {
+      const end = typeof a.finishes_at === "string" ? Date.parse(a.finishes_at) : Number.NaN;
+      // the time it ends, not a countdown: a pin ticking every second would cost the wall tablet a redraw each time
+      if (st.state === "active" && Number.isFinite(end)) return t2(hass, "state_timer_until", { time: formatTime(end, timeStyleOf(hass)) });
+      return haState(hass, st);
+    }
+    case "weather": {
+      const unit = String(a.temperature_unit ?? (hass ? tempUnit(hass) : "°C"));
+      const condition = haState(hass, st);
+      return typeof a.temperature === "number" ? `${formatNumber(hass, a.temperature, 0)} ${unit} · ${condition}` : condition;
+    }
+    case "air": {
+      const v = Number(st.state);
+      return Number.isFinite(v) ? `${formatNumber(hass, v, 0)} µg/m³` : st.state;
+    }
+    case "vacuum":
+    case "mower":
+    case "alarm":
+    case "select":
+    // a voice satellite (#622): idle, listening, processing, responding, as Home Assistant words it
+    case "assist":
+      return haState(hass, st);
+    case "button":
+    case "image":
     default:
       return "";
   }
+}
+
+const t2 = (hass: HomeAssistant | undefined, key: I18nKey, vars: Record<string, string | number>) => translate(hass, key, vars);
+
+type Formatters = { formatEntityState?: (s: HassEntity) => string; formatEntityAttributeValue?: (s: HassEntity, attr: string) => string };
+
+/**
+ * A state as Home Assistant words it in the user's language ("Armed away", "Docked", an option of a select), else our
+ * own text for it, else the raw state made readable ("armed_away" → "Armed away").
+ */
+function haState(hass: HomeAssistant | undefined, st: HassEntity): string {
+  try {
+    const own = (hass as Formatters | undefined)?.formatEntityState?.(st);
+    if (own) return own;
+  } catch {
+    /* an older Home Assistant: our own text below */
+  }
+  const ours = translateState(hass, st.state);
+  return ours === st.state ? readable(st.state) : ours;
+}
+
+/** An attribute's value as Home Assistant words it, else made readable. */
+function haAttr(hass: HomeAssistant | undefined, st: HassEntity, attr: string, raw: string): string {
+  try {
+    const own = (hass as Formatters | undefined)?.formatEntityAttributeValue?.(st, attr);
+    if (own) return own;
+  } catch {
+    /* an older Home Assistant */
+  }
+  return readable(raw);
+}
+
+/** "armed_away" → "Armed away". */
+function readable(state: string): string {
+  const s = state.replace(/_/g, " ").trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
 function translateState(hass: HomeAssistant | undefined, state: string): string {

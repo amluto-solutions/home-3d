@@ -87,6 +87,34 @@ START_VIEW_SCHEMA = vol.Schema(
     extra=vol.ALLOW_EXTRA,
 )
 
+# a saved view (#620, frontend saved-views.ts): a name, the camera (its target's height counts from the floor), the
+# floor and room shown (None: the house, no room), a style id and the layers it switches (None: left as they are)
+MAX_SAVED_VIEWS = 30
+SAVED_VIEW_SCHEMA = vol.Schema(
+    {
+        vol.Required("id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=40)),
+        vol.Required("camera"): START_VIEW_SCHEMA,
+        vol.Optional("floor_id", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
+        vol.Optional("room_id", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
+        vol.Optional("style", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
+        vol.Optional("layers", default=None): vol.Any(
+            None,
+            vol.Schema(
+                {
+                    vol.Optional("holograms"): vol.Any(None, bool),
+                    vol.Optional("flows"): vol.Any(None, bool),
+                    # a heatmap mode as the frontend names it (heatmap.ts); a word it does not know leaves the heatmap
+                    # as it is (a free string, so a new mode needs no new plan version)
+                    vol.Optional("heat"): vol.Any(None, vol.All(str, vol.Length(max=20))),
+                },
+                extra=vol.ALLOW_EXTRA,
+            ),
+        ),
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+
 # a colour as "#rrggbb" (wall colours, the facade colour: #437)
 _HEX_COLOR = vol.All(str, vol.Match(r"^#[0-9a-fA-F]{6}$"))
 
@@ -182,8 +210,8 @@ MATERIALS = ["matt", "gloss", "fabric", "glass", "metal", "rattan"]
 # door looks (room door, front doors with glass and sidelights, glass and sliding door) and window looks
 _OPENING_STYLES = ["interior", "front", "front_glass", "sidelight", "sidelights", "glass", "sliding", "passage"]
 _OPENING_STYLES += ["standard", "bars", "glass_wall"]
-# garage doors: sectional (the default) or up-and-over (#24)
-_OPENING_STYLES += ["sectional", "up_and_over"]
+# garage doors: sectional (the default), up-and-over (#24) or roller (#632)
+_OPENING_STYLES += ["sectional", "up_and_over", "roller"]
 
 OPENING_SCHEMA = vol.Schema(
     {
@@ -751,6 +779,34 @@ FURNITURE_SCHEMA = vol.Schema(
     extra=vol.ALLOW_EXTRA,
 )
 
+# an mmWave radar's links (#624): its target sensors (left out or None: found on the device), whether its x runs the
+# other way, and its zones on the plan. Optional, so the plan format stays 9
+MAX_RADAR_TARGETS = 8
+MAX_RADAR_ZONES = 16
+RADAR_TARGET_SCHEMA = vol.Schema(
+    {
+        vol.Required("x"): vol.All(str, vol.Length(min=1, max=255)),
+        vol.Required("y"): vol.All(str, vol.Length(min=1, max=255)),
+        vol.Optional("polar"): bool,
+    }
+)
+RADAR_ZONE_SCHEMA = vol.Schema(
+    {
+        vol.Required("id"): _ID,
+        vol.Optional("name"): vol.Any(None, vol.All(str, vol.Length(max=60))),
+        vol.Required("points"): vol.All([_POINT], vol.Length(min=3, max=64)),
+        vol.Optional("occupancy"): _ENTITY_REF,
+        vol.Optional("device_zone"): vol.Any(None, vol.All(int, vol.Range(min=0, max=99))),
+    }
+)
+RADAR_SCHEMA = vol.Schema(
+    {
+        vol.Optional("targets"): vol.Any(None, vol.All([RADAR_TARGET_SCHEMA], vol.Length(max=MAX_RADAR_TARGETS))),
+        vol.Optional("mirror"): bool,
+        vol.Optional("zones"): vol.All([RADAR_ZONE_SCHEMA], vol.Length(max=MAX_RADAR_ZONES)),
+    }
+)
+
 PLACEMENT_SCHEMA = vol.Schema(
     {
         vol.Required("entity_id"): vol.All(str, vol.Length(max=255)),
@@ -800,6 +856,8 @@ PLACEMENT_SCHEMA = vol.Schema(
         ),
         # fixed against moving by accident
         vol.Optional("locked", default=None): vol.Any(None, bool),
+        # an mmWave radar (#624): its targets and zones live on the plan; None or left out = not a radar
+        vol.Optional("radar"): vol.Any(None, RADAR_SCHEMA),
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -1195,6 +1253,21 @@ SURROUNDINGS_SCHEMA = vol.Schema(
 )
 
 
+# An alarm zone (#626): a group of rooms armed in the arm modes listed (home, away, night, vacation, custom_bypass)
+ALARM_MODES = ("home", "away", "night", "vacation", "custom_bypass")
+ALARM_ZONE_SCHEMA = vol.Schema(
+    {
+        vol.Required("id"): _ID,
+        vol.Required("name"): vol.All(str, vol.Length(max=40)),
+        vol.Optional("rooms", default=list): vol.All([vol.All(str, vol.Length(max=64))], vol.Length(max=200)),
+        vol.Optional("modes", default=list): vol.All([vol.In(ALARM_MODES)], vol.Length(max=len(ALARM_MODES))),
+        vol.Optional("sensors"): vol.Any(None, vol.In(("all", "contacts"))),
+        vol.Optional("panel"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+
+
 SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required("wall_exterior"): vol.All(vol.Coerce(float), vol.Range(min=0.02, max=1)),
@@ -1260,6 +1333,10 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("favorites", default=list): vol.All([vol.All(str, vol.Length(max=255))], vol.Length(max=40)),
         # the camera the house view opens with (None = fitted from the front left)
         vol.Optional("start_view", default=None): vol.Any(None, START_VIEW_SCHEMA),
+        # named views kept with the home (#620): camera, floor, room, style and layers; shown as buttons, as the
+        # view a screen opens with (`start_saved_view`, an id) and by the action `home_3d.show`
+        vol.Optional("views", default=list): vol.All([SAVED_VIEW_SCHEMA], vol.Length(max=MAX_SAVED_VIEWS)),
+        vol.Optional("start_saved_view", default=None): vol.Any(None, vol.All(str, vol.Length(min=1, max=64))),
         vol.Optional("roof", default=lambda: {"type": "none", "pitch": 35, "overhang": 0.4}): ROOF_SCHEMA,
         # the weather entity for the weather outside (None = the first one)
         vol.Optional("weather_entity", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
@@ -1473,6 +1550,18 @@ SETTINGS_SCHEMA = vol.Schema(
         # how long the holiday effect plays when the view opens (#385): "none", "brief" (None), "long", "always". Kept
         # open (any short text, an unknown one plays as "brief") so a new choice needs no plan version (#379)
         vol.Optional("season_effect"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+        # the alarm map (#626): the alarm panel it shows and alarm zones (rooms, the arm modes that arm them, doors and
+        # windows only, a panel of their own such as an Alarmo area); every key optional, so the plan format stays
+        vol.Optional("alarm"): vol.Any(
+            None,
+            vol.Schema(
+                {
+                    vol.Optional("panel"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+                    vol.Optional("zones"): vol.Any(None, vol.All([ALARM_ZONE_SCHEMA], vol.Length(max=12))),
+                },
+                extra=vol.ALLOW_EXTRA,
+            ),
+        ),
         # festive roof (#594): fairy lights along the eaves (their own light or switch, colours, the whole outline) and
         # snow on the roof (while it snows, and at Christmas); every key optional, missing = the default
         vol.Optional("winter"): vol.Any(
@@ -1639,6 +1728,23 @@ _PRICE_SOURCE = vol.Any(
     vol.All(str, vol.Length(min=1, max=255)),
 )
 
+# Own chips in the header bar (#621): any entity, an optional label and icon; the list's order is the order shown
+MAX_ENERGY_CHIPS = 12
+ENERGY_CHIP_SCHEMA = vol.Schema(
+    {
+        vol.Required("id"): _ID,
+        vol.Required("entity"): vol.All(str, vol.Length(max=255)),  # empty while it is being picked; not shown
+        vol.Optional("label"): vol.All(str, vol.Length(max=40)),
+        vol.Optional("icon"): vol.All(str, vol.Length(max=64)),
+        # colour thresholds: amber at warn, red at alert (numeric states), red while the state is alert_state
+        vol.Optional("warn"): vol.All(vol.Coerce(float), vol.Range(min=-1e9, max=1e9)),
+        vol.Optional("alert"): vol.All(vol.Coerce(float), vol.Range(min=-1e9, max=1e9)),
+        vol.Optional("direction"): vol.In(("above", "below")),
+        vol.Optional("alert_state"): vol.All(str, vol.Length(max=60)),
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+
 # Power sensors in watts: grid positive = import, battery positive = discharging (both can be inverted)
 ENERGY_SCHEMA = vol.Schema(
     {
@@ -1673,6 +1779,9 @@ ENERGY_SCHEMA = vol.Schema(
         vol.Optional("price_mode", default="one"): vol.In(PRICE_MODES),
         vol.Optional("price_peak", default=None): _PRICE_SOURCE,
         vol.Optional("price_cheap", default=None): _PRICE_SOURCE,
+        # own chips in the header bar and whether the energy chips hide (#621); optional, so the plan format stays
+        vol.Optional("chips"): vol.All([ENERGY_CHIP_SCHEMA], vol.Length(max=MAX_ENERGY_CHIPS)),
+        vol.Optional("hide_energy_chips"): bool,
     },
     extra=vol.ALLOW_EXTRA,
 )

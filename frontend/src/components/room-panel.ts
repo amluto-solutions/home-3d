@@ -3,7 +3,7 @@
 
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { areaEntities, coverControls, slatTilt, slatsInverted, entityName, groupByDevice, isUnavailable, kindOf, roomClimateSensors, roomClimateValue, roomPanelEntities, fromCelsius, tempUnit, type DeviceKind } from "../devices.ts";
+import { areaEntities, coverControls, isActive, TOGGLE_KINDS, slatTilt, slatsInverted, entityName, groupByDevice, isUnavailable, kindOf, roomClimateSensors, roomClimateValue, roomPanelEntities, fromCelsius, tempUnit, type DeviceKind } from "../devices.ts";
 import { askConfirm } from "../ask.ts";
 import { callServiceSafe } from "../failure.ts";
 import { confirmGroup } from "../confirm-group.ts";
@@ -384,7 +384,23 @@ export class Fp3dRoomPanel extends LitElement {
     if (kind === "camera") return this.cameraTile(st);
     if (kind === "sensor" || kind === "binary") return this.sensorRow(st);
     if (kind === "scene" || kind === "script") return html`<div class="fp3d-rp-scenes">${this.sceneButton(st)}</div>`;
+    if (kind === "button") return this.buttonRow(st);
+    // #618: what has no toggle of its own (an alarm panel, a robot, a value, an option …) shows its state; its name
+    // opens Home Assistant's details, where it is worked
+    if (kind && !TOGGLE_KINDS.has(kind) && kind !== "lock") return this.sensorRow(st);
     return this.switchRow(st);
+  }
+
+  /** A button or input_button: pressed with a tap (asking first where marked, #618). */
+  private buttonRow(st: HassEntity) {
+    const id = st.entity_id;
+    return html`<div class="fp3d-rp-row">
+      <span class="fp3d-rp-icon">${icon("button")}</span>
+      ${this.nameButton(id)}
+      <button class="fp3d-btn fp3d-rp-small" ?disabled=${isUnavailable(st)} @click=${async () => (await this.askFor(id)) && this.call(id.slice(0, id.indexOf(".")), "press", { entity_id: id })}>
+        ${this.t("device_press")}
+      </button>
+    </div>`;
   }
 
   private sceneButton(st: HassEntity) {
@@ -645,7 +661,7 @@ export class Fp3dRoomPanel extends LitElement {
     const id = st.entity_id;
     const kind = kindOf(id)!;
     const domain = id.slice(0, id.indexOf("."));
-    const on = kind === "lock" ? st.state === "unlocked" || st.state === "open" : st.state === "on";
+    const on = kind === "lock" ? st.state === "unlocked" || st.state === "open" : kind === "valve" ? isActive(st) : st.state === "on";
     const act = () => (kind === "lock" ? this.call("lock", on ? "lock" : "unlock", { entity_id: id }) : this.call(domain, "toggle", { entity_id: id }));
     return html`<div class="fp3d-rp-row">
       <span class="fp3d-rp-icon ${on ? "fp3d-rp-on" : ""}">${icon(kind)}</span>
@@ -682,7 +698,7 @@ export class Fp3dRoomPanel extends LitElement {
 
   private sensorRow(st: HassEntity) {
     const kind = kindOf(st.entity_id)!;
-    const warn = kind === "binary" && st.state === "on";
+    const warn = kind === "binary" ? st.state === "on" : kind !== "sensor" && isActive(st);
     return html`<div class="fp3d-rp-row">
       <span class="fp3d-rp-icon ${warn ? "fp3d-rp-on" : ""}">${icon(kind)}</span>
       ${this.nameButton(st.entity_id)}

@@ -13,7 +13,7 @@ test("a lamp switched by a relay takes colour and brightness from its colour ent
   // the bulb unavailable: the relay's own (plain) glow
   assert.deepEqual(lightGlow(relay as never, { ...bulb, state: "unavailable" } as never)!.color, [1, 0.71, 0.28]);
 });
-import { mediaScreenLit, chargerStatus, displayOn, waterHeating, legacyContactPairs, slatTilt, slatsInverted, climateReading, coverTiltButtons, isPulseDrive, isRelevant, apOnline, fanSpeed, climateModeGlow, cooktopLevel, onlyColor, appColor, carLocked, areaEntities, otherAreaEntities, roomClimateSensors, roomClimateValue, unassignedEntities, autoPlace, entityName, fridgeDoors, furnitureEntities, groupByDevice, isActive, kindOf, lightGlow, openingEntities, openingOpen, openingState, powerSensorsOf, primaryEntities, roomPanelEntities, windowPosition, confirmEntities, robotRoom, robotRoomAcross, robotRoomSensor, roomKey, vacuumCleaning } from "./devices.ts";
+import { mediaScreenLit, chargerStatus, displayOn, waterHeating, legacyContactPairs, slatTilt, slatsInverted, climateReading, coverTiltButtons, isPulseDrive, isRelevant, apOnline, fanSpeed, climateModeGlow, cooktopLevel, onlyColor, appColor, carLocked, areaEntities, otherAreaEntities, roomClimateSensors, roomClimateValue, loadAreaSensors, unassignedEntities, autoPlace, entityName, fridgeDoors, furnitureEntities, groupByDevice, isActive, kindOf, lightGlow, openingEntities, openingOpen, openingState, powerSensorsOf, primaryEntities, roomPanelEntities, windowPosition, confirmEntities, robotRoom, robotRoomAcross, robotRoomSensor, roomKey, vacuumCleaning } from "./devices.ts";
 import type { Floor, Opening, Room } from "./model.ts";
 import { centroid, newFloor, outdoorZones, pointInPolygon } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -60,7 +60,8 @@ function hassWith(): HomeAssistant {
 
 test("area entities include device areas and skip hidden, config and unsupported entities", () => {
   const ids = areaEntities(hassWith(), "living");
-  assert.deepEqual(ids, ["light.ceiling", "light.floor_lamp", "cover.blind", "sensor.temp"]);
+  // an update entity without a category can be placed since #618 (it comes after the first twelve kinds)
+  assert.deepEqual(ids, ["light.ceiling", "light.floor_lamp", "cover.blind", "sensor.temp", "update.x"]);
   assert.deepEqual(areaEntities(hassWith(), null), []);
 });
 
@@ -1123,4 +1124,55 @@ test("a media player lights its screen while it plays, pauses, buffers or is on;
   for (const s of ["idle", "off", "standby", "unavailable", "unknown"]) assert.equal(mediaScreenLit(mp(s)), false, s);
   assert.equal(mediaScreenLit(mp("idle", { device_class: "tv" })), true);
   assert.equal(mediaScreenLit(undefined), false);
+});
+
+test("room climate prefers the area's primary sensors and falls back (#617)", async () => {
+  const st = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({ entity_id, state, attributes });
+  const temp = (id: string, v: string, name: string) => st(id, v, { device_class: "temperature", unit_of_measurement: "°C", friendly_name: name });
+  const area = { area_id: "den", name: "Den", temperature_entity_id: "sensor.den_chosen", humidity_entity_id: "sensor.den_hum" };
+  const hass = {
+    language: "en",
+    areas: { den: area },
+    devices: { thermo: { id: "thermo", area_id: "den" } },
+    entities: {
+      "sensor.den_guess": { entity_id: "sensor.den_guess", device_id: "thermo" },
+      "sensor.den_setpoint": { entity_id: "sensor.den_setpoint", device_id: "thermo" },
+      "sensor.den_chosen": { entity_id: "sensor.den_chosen" },
+    },
+    states: {
+      "sensor.den_guess": temp("sensor.den_guess", "20", "Den"),
+      "sensor.den_setpoint": temp("sensor.den_setpoint", "25", "Den Setpoint"),
+      "sensor.den_chosen": temp("sensor.den_chosen", "18.5", "Shelf"),
+      "sensor.den_hum": st("sensor.den_hum", "55", { device_class: "humidity", unit_of_measurement: "%" }),
+    },
+    connection: {},
+  } as unknown as HomeAssistant;
+  const room: Room = { id: "r", name: "Den", area_id: "den", points: [[0, 0], [3, 0], [3, 3], [0, 3]], floor_material: "tiles" };
+  const floor = { ...newFloor("ground", "Ground floor", 0), rooms: [room] };
+  // the area's sensor wins over the automatic guess
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_chosen"]);
+  assert.equal(roomClimateValue(hass, floor, room, "temperature"), 18.5);
+  assert.equal(roomClimateValue(hass, floor, room, "humidity"), 55);
+  // a sensor chosen for the room itself still wins over the area's
+  assert.deepEqual(roomClimateSensors(hass, floor, { ...room, climate: { temperature: "sensor.den_guess" } }, "temperature"), ["sensor.den_guess"]);
+  // unavailable or missing: today's guess, the set point still excluded
+  hass.states["sensor.den_chosen"] = temp("sensor.den_chosen", "unavailable", "Shelf");
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_guess"]);
+  assert.equal(roomClimateValue(hass, floor, room, "temperature"), 20);
+  delete hass.states["sensor.den_chosen"];
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_guess"]);
+  // a room without an area is not affected
+  assert.deepEqual(roomClimateSensors(hass, floor, { ...room, area_id: null }, "temperature"), []);
+  // the registry list is read once per connection when hass.areas lacks the fields
+  hass.states["sensor.den_chosen"] = temp("sensor.den_chosen", "17", "Shelf");
+  hass.areas = { den: { area_id: "den", name: "Den" } };
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_guess"]);
+  let calls = 0;
+  (hass as unknown as { callWS: unknown }).callWS = async () => (calls++, [area]);
+  loadAreaSensors(hass);
+  loadAreaSensors(hass);
+  await new Promise((r) => setTimeout(r, 0));
+  loadAreaSensors(hass);
+  assert.equal(calls, 1);
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_chosen"]);
 });

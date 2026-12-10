@@ -271,6 +271,7 @@ export class FloorsPart {
                             <button class="fp3d-chip" @click=${() => (close(), this.addFloor())}>${this.t("floor_empty")}</button>
                           </div>`
                         : nothing}
+                      <button role="menuitem" class="fp3d-menu-item" @click=${() => (close(), this.openImport())}>${this.t("plan_import")}</button>
                       ${floor
                         ? html`<button
                             role="menuitem"

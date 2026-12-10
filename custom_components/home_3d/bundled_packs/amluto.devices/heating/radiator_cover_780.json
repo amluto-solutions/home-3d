@@ -1,0 +1,35 @@
+{
+  "id": "radiator_cover_780",
+  "name": {"en": "Radiator cover 78 cm"},
+  "size": [0.78, 0.19, 0.82],
+  "group": "heating",
+  "room": ["living", "hall", "dining", "bedroom", "landing", "kids"],
+  "tags": ["radiator cover", "radiator cabinet", "radiator shelf", "lattice", "grille", "mdf", "heating"],
+  "family": "radiator_cover",
+  "variant": {"en": "78 cm"},
+  "surface": true,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9756, "h": 0.0244, "color": "white", "round": 0.3, "edges": "faint"},
+    {"shape": "box", "x": -0.4885, "z": -0.0132, "w": 0.0231, "d": 0.9737, "y": 0, "h": 0.9756, "color": "white"},
+    {"shape": "box", "x": 0.4885, "z": -0.0132, "w": 0.0231, "d": 0.9737, "y": 0, "h": 0.9756, "color": "white"},
+    {"shape": "box", "x": -0.4449, "z": 0.4395, "w": 0.0641, "d": 0.0684, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": 0.4449, "z": 0.4395, "w": 0.0641, "d": 0.0684, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4395, "w": 0.9538, "d": 0.0684, "y": 0, "h": 0.122, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4395, "w": 0.9538, "d": 0.0684, "y": 0.9024, "h": 0.0732, "color": "white"},
+    {"shape": "box", "x": -0.2949, "z": 0.4421, "w": 0.0154, "d": 0.0316, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": -0.1769, "z": 0.4421, "w": 0.0154, "d": 0.0316, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": -0.059, "z": 0.4421, "w": 0.0154, "d": 0.0316, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": 0.059, "z": 0.4421, "w": 0.0154, "d": 0.0316, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": 0.1769, "z": 0.4421, "w": 0.0154, "d": 0.0316, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": 0.2949, "z": 0.4421, "w": 0.0154, "d": 0.0316, "y": 0.122, "h": 0.7805, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4421, "w": 0.8256, "d": 0.0316, "y": 0.2261, "h": 0.0146, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4421, "w": 0.8256, "d": 0.0316, "y": 0.3376, "h": 0.0146, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4421, "w": 0.8256, "d": 0.0316, "y": 0.4491, "h": 0.0146, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4421, "w": 0.8256, "d": 0.0316, "y": 0.5606, "h": 0.0146, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4421, "w": 0.8256, "d": 0.0316, "y": 0.6721, "h": 0.0146, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4421, "w": 0.8256, "d": 0.0316, "y": 0.7836, "h": 0.0146, "color": "white"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0}
+  ]
+}

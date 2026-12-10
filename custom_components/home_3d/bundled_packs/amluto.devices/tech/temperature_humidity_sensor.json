@@ -1,0 +1,21 @@
+{
+  "id": "temperature_humidity_sensor",
+  "name": {"en": "Temperature and humidity sensor with display"},
+  "size": [0.065, 0.022, 0.065],
+  "group": "tech",
+  "room": ["living", "bedroom", "kids", "nursery", "office", "bath", "kitchen", "loft"],
+  "tags": ["temperature sensor", "humidity sensor", "thermometer", "hygrometer", "e ink", "zigbee", "aqara", "sensor"],
+  "family": "climate_sensor",
+  "variant": {"en": "With display"},
+  "mount": "wall",
+  "wall_y": 1.5,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0455, "w": 1, "d": 0.9091, "y": 0, "h": 1, "color": "white", "round": 0.25},
+    {"shape": "box", "x": 0.0, "z": 0.4318, "w": 0.8, "d": 0.1364, "y": 0.1846, "h": 0.6615, "color": "#d9dcd6"},
+    {"shape": "box", "x": -0.2154, "z": 0.4545, "w": 0.1538, "d": 0.0909, "y": 0.4923, "h": 0.2769, "color": "#2b2d30"},
+    {"shape": "box", "x": 0.0, "z": 0.4545, "w": 0.1538, "d": 0.0909, "y": 0.4923, "h": 0.2769, "color": "#2b2d30"},
+    {"shape": "box", "x": 0.2154, "z": 0.4545, "w": 0.1231, "d": 0.0909, "y": 0.6462, "h": 0.1231, "color": "#2b2d30"},
+    {"shape": "box", "x": -0.1846, "z": 0.4545, "w": 0.0923, "d": 0.0909, "y": 0.2462, "h": 0.1538, "color": "#2b2d30"},
+    {"shape": "box", "x": -0.0615, "z": 0.4545, "w": 0.0923, "d": 0.0909, "y": 0.2462, "h": 0.1538, "color": "#2b2d30"}
+  ]
+}

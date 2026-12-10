@@ -37,9 +37,13 @@ export interface NowInput {
   cars: (NowTarget & { name: string; present: boolean; charging: boolean; soc: number | null })[];
   /** The person who looks is away from home: safety lines come first. */
   away: boolean;
+  /** The device health layer's devices that need a look (#619), worst first; only while the layer is on. */
+  health?: (NowTarget & { name: string; text: string })[];
+  /** Events of the plan's event entities within the last minutes (#622), newest first: what happened (its type) and when (ms). */
+  events?: (NowTarget & { name: string; what: string; at: number })[];
 }
 
-export type NowKind = "alert" | "open" | "unlocked" | "people" | "household" | "lights" | "energy" | "car" | "calm";
+export type NowKind = "alert" | "open" | "unlocked" | "people" | "household" | "lights" | "energy" | "car" | "health" | "event" | "calm";
 
 export interface NowItem {
   kind: NowKind;
@@ -62,6 +66,8 @@ export interface NowWords {
   away: string;
   nobodyHome: string;
   lights(n: number): string;
+  /** "1 event just now" / "{n} events just now" (#622). */
+  events?(n: number): string;
   energyUse: string;
   energySolar: string;
   energyGrid: string;
@@ -72,6 +78,8 @@ export interface NowWords {
   calm: string;
   calmDetail: string;
   watts(w: number): string;
+  /** "3 devices need a look" (#619). */
+  health?(n: number): string;
 }
 
 /** At most `max` names, then an ellipsis. */
@@ -141,10 +149,30 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
     });
   }
 
+  // what the event entities reported in the last minutes (#622): a button pressed, a doorbell, a camera's line crossed
+  const events = [...(i.events ?? [])].sort((a, b) => b.at - a.at);
+  if (events.length && w.events) {
+    out.push({
+      kind: "event",
+      level: 0,
+      title: w.events(events.length),
+      detail: join(events.map((e) => (e.what ? `${e.name} (${e.what})` : e.name))),
+      targets: events.map((e) => ({ entity: e.entity, floorId: e.floorId, roomId: e.roomId, label: e.what ? `${e.name} · ${e.what}` : e.name })),
+    });
+  }
+
   for (const c of i.cars) {
     const soc = c.soc !== null ? `${Math.round(c.soc)} %` : "";
     const state = !c.present ? w.carAway : c.charging ? w.charging : "";
     if (state || soc) out.push({ kind: "car", level: 0, title: c.name, detail: [state, soc].filter(Boolean).join(" · "), targets: [] });
+  }
+
+  // the device health layer (#619): good to know, never a warning (a low battery is no open window)
+  const sick = i.health ?? [];
+  if (sick.length && w.health) {
+    const seen = new Set<string>();
+    const names = sick.filter((h) => !seen.has(h.name) && seen.add(h.name)).map((h) => h.name);
+    out.push({ kind: "health", level: 0, title: w.health(names.length), detail: join(names), targets: sick.map((h) => ({ entity: h.entity, label: `${h.name} · ${h.text}` })) });
   }
 
   const e = i.energy;

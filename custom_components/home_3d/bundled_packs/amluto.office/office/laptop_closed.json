@@ -1,0 +1,19 @@
+{
+  "id": "laptop_closed",
+  "name": {"en": "Laptop, closed"},
+  "size": [0.33, 0.23, 0.018],
+  "group": "office",
+  "room": ["office", "study", "bedroom", "kitchen", "living", "kids"],
+  "tags": ["laptop", "notebook", "computer", "macbook", "chromebook", "pc", "device tracker", "work from home"],
+  "family": "laptop",
+  "variant": {"en": "Closed"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 45,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Charging"}, "domains": ["device_tracker", "binary_sensor", "switch", "input_boolean", "sensor"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.9444, "color": "#b9bec4", "round": 0.3},
+    {"shape": "box", "x": 0.0, "z": 0.0022, "w": 0.9394, "d": 0.9609, "y": 0.4722, "h": 0.0556, "color": "#8e949a"},
+    {"shape": "sphere", "x": 0.0, "z": 0.487, "w": 0.0121, "d": 0.0174, "y": 0.2222, "h": 0.2222, "color": "#3fd06a", "bind": {"slot": "status", "kind": "blink"}}
+  ]
+}

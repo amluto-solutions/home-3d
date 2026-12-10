@@ -1,0 +1,27 @@
+{
+  "id": "clock_radio",
+  "name": {"en": "Clock radio"},
+  "size": [0.2, 0.1, 0.085],
+  "group": "media",
+  "room": ["bedroom", "kids", "kitchen"],
+  "tags": ["clock radio", "alarm clock", "bedside radio", "fm radio", "dab radio", "alarm"],
+  "family": "radio",
+  "variant": {"en": "Clock radio"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 4,
+  "slots": [{"id": "radio", "kind": "glow", "name": {"en": "Radio"}, "domains": ["media_player", "switch", "input_boolean"]}],
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": -0.05, "w": 1, "d": 0.9, "y": 0, "h": 0.9412, "color": "dark", "tx": 0.0, "tz": -0.12, "tw": 1, "td": 0.7},
+    {"shape": "box", "x": 0.0, "z": 0.41, "w": 0.85, "d": 0.06, "y": 0.1765, "h": 0.6235, "color": "#0b0b0c"},
+    {"shape": "box", "x": -0.3, "z": 0.44, "w": 0.13, "d": 0.04, "y": 0.2941, "h": 0.4118, "color": "#ff4a3a", "bind": {"slot": "radio", "kind": "glow"}},
+    {"shape": "box", "x": -0.125, "z": 0.44, "w": 0.13, "d": 0.04, "y": 0.2941, "h": 0.4118, "color": "#ff4a3a", "bind": {"slot": "radio", "kind": "glow"}},
+    {"shape": "box", "x": 0.125, "z": 0.44, "w": 0.13, "d": 0.04, "y": 0.2941, "h": 0.4118, "color": "#ff4a3a", "bind": {"slot": "radio", "kind": "glow"}},
+    {"shape": "box", "x": 0.3, "z": 0.44, "w": 0.13, "d": 0.04, "y": 0.2941, "h": 0.4118, "color": "#ff4a3a", "bind": {"slot": "radio", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.0, "z": 0.44, "w": 0.03, "d": 0.04, "y": 0.4118, "h": 0.0706, "color": "#ff4a3a", "bind": {"slot": "radio", "kind": "glow"}},
+    {"shape": "box", "x": -0.3, "z": -0.21, "w": 0.15, "d": 0.18, "y": 0.9412, "h": 0.0588, "color": "#3a3d42"},
+    {"shape": "box", "x": -0.1, "z": -0.21, "w": 0.15, "d": 0.18, "y": 0.9412, "h": 0.0588, "color": "#3a3d42"},
+    {"shape": "box", "x": 0.1, "z": -0.21, "w": 0.15, "d": 0.18, "y": 0.9412, "h": 0.0588, "color": "#3a3d42"},
+    {"shape": "box", "x": 0.3, "z": -0.21, "w": 0.15, "d": 0.18, "y": 0.9412, "h": 0.0588, "color": "#3a3d42"}
+  ]
+}

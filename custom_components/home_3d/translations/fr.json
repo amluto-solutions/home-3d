@@ -46,6 +46,36 @@
           "description": "Durée du style, puis l'écran revient à son propre réglage. Vide : jusqu'à ce qu'un style soit de nouveau choisi."
         }
       }
+    },
+    "show": {
+      "name": "Afficher une vue",
+      "description": "Amène les écrans Home 3D ouverts vers une vue enregistrée, un étage, une pièce ou une entité. Indiquez exactement un seul élément parmi vue, étage, pièce et entité.",
+      "fields": {
+        "view": {
+          "name": "Vue",
+          "description": "Le nom d'une vue enregistrée avec la maison (vue 3D, barre de boutons)."
+        },
+        "floor": {
+          "name": "Étage",
+          "description": "Un nom ou id d'étage ; house montre toute la maison."
+        },
+        "room": {
+          "name": "Pièce",
+          "description": "Un nom, id, zone ou alias de pièce."
+        },
+        "entity": {
+          "name": "Entité",
+          "description": "Montre où se trouve l'entité : son appareil, sinon sa pièce."
+        },
+        "screens": {
+          "name": "Écrans",
+          "description": "Seules les vues portant ces noms d'écran bougent (dans les réglages de la vue ou l'option screen de la carte). Vide : toutes les vues ouvertes."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Après ce nombre de minutes, l'écran revient là où il était. Vide : il reste."
+        }
+      }
     }
   },
   "options": {

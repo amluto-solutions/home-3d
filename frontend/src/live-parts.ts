@@ -12,7 +12,8 @@
  * louvre), or travel along a straight line or a path by its entity's share (1.11.0, #607: a stairlift's carriage on
  * its rail, a through-floor lift's car; #613: round the turn of an L or U stair).
  */
-export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel";
+export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel" | "sweep";
+/** The kinds a pack writes in a part's `bind`; "sweep" (#622) is a fan head's, marked with `"sweep": true` instead. */
 export const BIND_KINDS: readonly BindKind[] = ["open", "slide", "spin", "level", "blink", "glow", "tilt", "travel"];
 
 /**
@@ -33,6 +34,15 @@ export const SLOT_DOMAINS: Record<SlotKind, readonly string[]> = {
   power: ["switch", "sensor", "binary_sensor", "input_boolean", "media_player", "climate", "water_heater"],
   glow: ["light", "switch", "binary_sensor", "input_boolean", "media_player"],
 };
+
+/**
+ * What a linked light that is on lends a glowing part (#616): its colour (0–1 channels; null when the light reports
+ * none, so the part keeps its own) and its level (0–1, devices.ts lightGlow's brightness curve).
+ */
+export interface GlowTint {
+  color: readonly [number, number, number] | null;
+  level: number;
+}
 
 /** A part's tie to its item's slot: what it does and how far. */
 export interface PartBind {
@@ -198,23 +208,31 @@ export interface PackSlot {
   domains?: string[];
 }
 
-/** The parts the house model leaves out for the viewer to draw on their own (live and turning parts). */
-export function isLivePart(p: { bind?: PartBind; spin?: "y" | "z" }): boolean {
-  return !!p.bind || p.spin === "y" || p.spin === "z";
+/** What marks a part as live: a bind, fan blades (`spin`) or a fan's head that sweeps (`sweep`, #622). */
+type LiveMarks = { bind?: PartBind; spin?: "y" | "z"; sweep?: number };
+
+/** The parts the house model leaves out for the viewer to draw on their own (live, turning and sweeping parts). */
+export function isLivePart(p: LiveMarks): boolean {
+  return !!p.bind || p.spin === "y" || p.spin === "z" || typeof p.sweep === "number";
 }
 
 /** The tie a turning part (fan blades, #1084) counts as: the item's fan, about its axis. */
 export const FAN_SLOT = "~fan";
 
-/** The tie a part stands for: its own bind, or the item's fan for a `spin` part; null for a part that does not move. */
-export function partBind(p: { bind?: PartBind; spin?: "y" | "z" }): PartBind | null {
+/**
+ * The tie a part stands for: its own bind, the item's fan for a `spin` part, the fan's oscillation for a `sweep` part
+ * (#622: the head of a desk or pedestal fan, the body of a tower fan); null for a part that does not move.
+ */
+export function partBind(p: LiveMarks): PartBind | null {
   if (p.bind) return p.bind;
   if (p.spin === "y" || p.spin === "z") return { slot: FAN_SLOT, kind: "spin", axis: p.spin };
+  // its pivot's depth share rides in `amount`: the parts of one head share it
+  if (typeof p.sweep === "number") return { slot: FAN_SLOT, kind: "sweep", amount: p.sweep };
   return null;
 }
 
 /** The parts of an item that live, by group (one moving model each): same slot, kind, edge, axis and amount. */
-export function liveGroups<P extends { bind?: PartBind; spin?: "y" | "z" }>(parts: readonly P[]): Map<string, { bind: PartBind; parts: P[] }> {
+export function liveGroups<P extends LiveMarks>(parts: readonly P[]): Map<string, { bind: PartBind; parts: P[] }> {
   const out = new Map<string, { bind: PartBind; parts: P[] }>();
   for (const p of parts) {
     const bind = partBind(p);
@@ -242,8 +260,8 @@ function pathSig(path: readonly (readonly number[])[]): string {
   return `${path.length}.${(h >>> 0).toString(36)}`;
 }
 
-/** An item with parts that move or light with Home Assistant (bound parts or fan blades). */
-export function hasLiveParts(item: { parts?: readonly { bind?: PartBind; spin?: "y" | "z" }[] } | null | undefined): boolean {
+/** An item with parts that move or light with Home Assistant (bound parts, fan blades, a sweeping head). */
+export function hasLiveParts(item: { parts?: readonly LiveMarks[] } | null | undefined): boolean {
   return !!item?.parts?.some(isLivePart);
 }
 
@@ -251,7 +269,7 @@ export function hasLiveParts(item: { parts?: readonly { bind?: PartBind; spin?: 
  * An item the library marks ✨ Live: one with slots (the library's index carries no parts, and a bound part always
  * names a slot of its item) or, once its recipe is here, one with live parts.
  */
-export function isLiveItem(item: { slots?: readonly unknown[]; parts?: readonly { bind?: PartBind; spin?: "y" | "z" }[] } | null | undefined): boolean {
+export function isLiveItem(item: { slots?: readonly unknown[]; parts?: readonly LiveMarks[] } | null | undefined): boolean {
   return !!item && (!!item.slots?.length || hasLiveParts(item));
 }
 
@@ -259,6 +277,11 @@ export function isLiveItem(item: { slots?: readonly unknown[]; parts?: readonly 
 export function packSpinAxis(item: { parts?: readonly { spin?: "y" | "z" }[] } | null | undefined): "y" | "z" | null {
   const p = item?.parts?.find((x) => x.spin === "y" || x.spin === "z");
   return p ? (p.spin as "y" | "z") : null;
+}
+
+/** Whether an item has a head (or body) that sweeps with its fan's oscillation (#622). */
+export function packSweeps(item: { parts?: readonly { sweep?: number }[] } | null | undefined): boolean {
+  return !!item?.parts?.some((p) => typeof p.sweep === "number");
 }
 
 /** The domains a slot takes: its own, else its kind's; empty means any. */

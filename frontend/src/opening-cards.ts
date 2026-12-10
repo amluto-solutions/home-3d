@@ -40,6 +40,7 @@ export const OPENING_CARDS: readonly OpeningCard[] = [
   card("glass_wall", "window", "preset_glass_wall", "glass_wall", "glass_wall"),
   card("garage", "garage", "style_sectional", "garage", null),
   card("up_and_over", "garage", "style_up_and_over", "garage", "up_and_over"),
+  card("roller", "garage", "style_roller", "garage", "roller"),
 ];
 
 /** The card groups in their order, with their heading. */
@@ -58,7 +59,7 @@ export function isCellarWindow(o: Pick<Opening, "type" | "leaves" | "height" | "
 export function openingCardOf(o: Pick<Opening, "type" | "leaves" | "sill" | "height" | "style">): OpeningCard {
   const by = (id: string) => OPENING_CARDS.find((c) => c.id === id)!;
   const two = o.leaves === 2;
-  if (o.type === "garage") return by(o.style === "up_and_over" ? "up_and_over" : "garage");
+  if (o.type === "garage") return by(o.style === "up_and_over" || o.style === "roller" ? o.style : "garage");
   if (o.type === "door") {
     if (two) return by("door_double");
     const own = o.style ? OPENING_CARDS.find((c) => c.group === "door" && c.style === o.style && c.preset !== "door_double") : undefined;

@@ -1,0 +1,14 @@
+{
+  "id": "chair_raisers",
+  "name": {"en": "Chair raisers, set of four"},
+  "size": [0.56, 0.56, 0.11],
+  "group": "household",
+  "room": ["living", "bedroom", "dining"],
+  "tags": ["chair raisers", "furniture raisers", "leg risers", "bed raisers", "mobility", "later living", "access"],
+  "parts": [
+    {"shape": "lathe", "x": -0.4107, "z": -0.4107, "w": 0.1786, "d": 0.1786, "y": 0, "h": 1, "color": "#e8e6e1", "profile": [[1, 0], [0.75, 0.9], [0.75, 1], [0.55, 1], [0.55, 0.75], [0, 0.75]]},
+    {"shape": "lathe", "x": -0.4107, "z": 0.4107, "w": 0.1786, "d": 0.1786, "y": 0, "h": 1, "color": "#e8e6e1", "profile": [[1, 0], [0.75, 0.9], [0.75, 1], [0.55, 1], [0.55, 0.75], [0, 0.75]]},
+    {"shape": "lathe", "x": 0.4107, "z": -0.4107, "w": 0.1786, "d": 0.1786, "y": 0, "h": 1, "color": "#e8e6e1", "profile": [[1, 0], [0.75, 0.9], [0.75, 1], [0.55, 1], [0.55, 0.75], [0, 0.75]]},
+    {"shape": "lathe", "x": 0.4107, "z": 0.4107, "w": 0.1786, "d": 0.1786, "y": 0, "h": 1, "color": "#e8e6e1", "profile": [[1, 0], [0.75, 0.9], [0.75, 1], [0.55, 1], [0.55, 0.75], [0, 0.75]]}
+  ]
+}

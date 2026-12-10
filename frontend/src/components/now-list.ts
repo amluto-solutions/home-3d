@@ -8,7 +8,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { defineElement } from "../define.ts";
 import type { NowAction, NowItem, NowKind, NowStop, NowTarget } from "../now.ts";
 
-const ICON: Record<NowKind, string> = { alert: "⚠️", open: "🪟", unlocked: "🔓", people: "👤", household: "🧺", lights: "💡", energy: "⚡", car: "🚗", calm: "✅" };
+const ICON: Record<NowKind, string> = { alert: "⚠️", open: "🪟", unlocked: "🔓", people: "👤", household: "🧺", lights: "💡", energy: "⚡", car: "🚗", health: "🩺", event: "🔔", calm: "✅" };
 const STOP_ICON: Record<NowStop["kind"], string> = { open: "🪟", unlocked: "🔓", lights: "💡" };
 
 /** The element's words, in the user's language. */

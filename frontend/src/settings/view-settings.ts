@@ -4,6 +4,7 @@
 // values. A file of its own so the View panel's lazy chunk carries these rows without the whole registry. No Lit, no
 // texts table: labels are text keys.
 
+import { HEAT_MODES } from "../heat-modes.ts";
 import { ACCENT_DEFAULT } from "../colour-reset.ts";
 import { shownStyle } from "../ha-theme.ts";
 import { STYLE_IDS, styleById, styleChoices, type StyleId, type StylePlan } from "../looks.ts";
@@ -11,6 +12,9 @@ import { lookOf, type Look } from "../themes.ts";
 import { ZOOM_LATE_DEFAULT, zoomChoices, zoomLateOf, zoomStyleOk } from "../zoom-pref.ts";
 import { DISPLAY_HIDDEN_KEY, hiddenText, OBJECT_TYPES, parseHidden, SHOW_FURNITURE_KEY } from "../display-pref.ts";
 import { parsePinZoom, PLAN_PIN_ZOOM_DEFAULT, PLAN_PIN_ZOOM_KEY, PLAN_PIN_ZOOM_MAX } from "../plan-pins.ts";
+import { MESH_KEY } from "../mesh-pref.ts";
+import { ALARM_KEY } from "../alarm-pref.ts";
+import { HEALTH_BATTERY_DEFAULT, HEALTH_BATTERY_KEY, HEALTH_KEY, HEALTH_MINUTES_DEFAULT, HEALTH_MINUTES_KEY, healthBattery, healthMinutes } from "../health-pref.ts";
 import type { Option, SectionId, Setting, SettingsEnv, TextKey } from "./registry.ts";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -221,7 +225,7 @@ export const LOOK: Setting[] = [
   deviceChoice("explode", "view3d", "show", "explode", ["1", "0"], "1", "st_floors", opts([["1", "floors_apart"], ["0", "floors_stacked"]]), undefined, ["floors", "apart", "stacked", "explode"]),
   deviceChoice("floor_stack", "view3d", "show", "floor_stack", ["dim", "stacked", "single"], "dim", "st_floor_stack", opts([["dim", "floor_stack_short_dim"], ["stacked", "floor_stack_short_stacked"], ["single", "floor_stack_short_single"]]), undefined, ["floors", "below", "dimmed"]),
   deviceSwitch("roof", "view3d", "show", "roof", false, "st_keep_roof", "roof_keep_hint", ["roof", "zoom"]),
-  deviceChoice("heat", "view3d", "show", "heat", ["none", "temperature", "humidity", "co2", "values"], "none", "st_heat", opts([["none", "heat_nothing"], ["temperature", "heat_c_temp"], ["humidity", "heat_c_hum"], ["co2", "heat_c_co2"], ["values", "heat_values"]]), "st_heat_hint", ["heatmap", "temperature", "humidity", "co2", "colour"], "select"),
+  deviceChoice("heat", "view3d", "show", "heat", HEAT_MODES, "none", "st_heat", opts([["none", "heat_nothing"], ["temperature", "heat_c_temp"], ["humidity", "heat_c_hum"], ["co2", "heat_c_co2"], ["pm25", "heat_c_pm25"], ["voc", "heat_c_voc"], ["illuminance", "heat_c_illuminance"], ["noise", "heat_c_noise"], ["values", "heat_values"]]), "st_heat_hint", ["heatmap", "temperature", "humidity", "co2", "pm25", "voc", "light", "lux", "noise", "colour"], "select"),
   // #268: the kinds of objects the 3D view shows (what is ticked); the preference keeps the hidden ones, so a kind added later shows
   {
     id: "display",
@@ -258,6 +262,42 @@ export const LOOK: Setting[] = [
   deviceSwitch("door_pins", "view3d", "show", "door_pins", false, "door_pins", "door_pins_hint"),
   // #350: robot vacuum maps on the floors (offered only for a plan with maps); on by default
   { ...deviceSwitch("vacuum_maps", "view3d", "show", "vacuum_maps", true, "st_vacuum_maps", "st_vacuum_maps_hint"), visible: (env) => !!env.building?.settings.vacuum_maps?.length },
+  // #619: the device health layer (low batteries, unavailable devices, updates) and its two limits; off by default
+  deviceSwitch("health", "view3d", "show", HEALTH_KEY, false, "health", "health_hint", ["battery", "batteries", "unavailable", "update", "health"]),
+  {
+    id: "health_battery",
+    section: "view3d",
+    card: "show",
+    scope: "device",
+    permission: "everyone",
+    label: "health_battery",
+    hint: "health_battery_hint",
+    keywords: ["battery", "low", "threshold", "percent", "health"],
+    control: { kind: "number", step: 5, min: 1, max: 99, unit: "%" },
+    default: HEALTH_BATTERY_DEFAULT,
+    prefKeys: [HEALTH_BATTERY_KEY],
+    read: (env) => healthBattery(env.prefs.get(HEALTH_BATTERY_KEY)),
+    write: (env, v) => env.prefs.set(HEALTH_BATTERY_KEY, v === null || v === HEALTH_BATTERY_DEFAULT ? null : String(Math.round(clamp(v, 1, 99)))),
+  } as Setting<number | null>,
+  {
+    id: "health_minutes",
+    section: "view3d",
+    card: "show",
+    scope: "device",
+    permission: "everyone",
+    label: "health_minutes",
+    hint: "health_minutes_hint",
+    keywords: ["unavailable", "unknown", "offline", "minutes", "delay", "health"],
+    control: { kind: "number", step: 1, min: 0, max: 1440, unit: "min" },
+    default: HEALTH_MINUTES_DEFAULT,
+    prefKeys: [HEALTH_MINUTES_KEY],
+    read: (env) => healthMinutes(env.prefs.get(HEALTH_MINUTES_KEY)),
+    write: (env, v) => env.prefs.set(HEALTH_MINUTES_KEY, v === null || v === HEALTH_MINUTES_DEFAULT ? null : String(Math.round(clamp(v, 0, 1440)))),
+  } as Setting<number | null>,
+  // #625: the Zigbee and Thread mesh map (network data: Home Assistant admins only); off by default
+  { ...deviceSwitch("mesh", "view3d", "show", MESH_KEY, false, "mesh", "mesh_hint", ["zigbee", "thread", "zha", "matter", "lqi", "signal", "network", "mesh"]), permission: "ha_admin", visible: (env) => env.hass?.user?.is_admin === true },
+  // #626: the alarm map (state, arming, open doors and windows, zones); off by default
+  deviceSwitch("alarm_map", "view3d", "show", ALARM_KEY, false, "alarm_map", "alarm_map_hint", ["alarm", "security", "arm", "disarm", "alarmo", "intruder", "burglar", "zone"]),
 ];
 
 /**
@@ -295,6 +335,8 @@ export interface ViewContext {
   kiosk: boolean;
   /** The plan has robot vacuum maps (#350): their switch is offered. */
   vacuums?: boolean;
+  /** A Home Assistant admin looks (#625): the mesh map's switch is offered. */
+  admin?: boolean;
 }
 
 /** A row of the View panel: a setting of LOOK or SCREEN by its id. */
@@ -327,6 +369,8 @@ export function viewSections(ctx: ViewContext): ViewSection[] {
   if (ctx.roof && !ctx.plan2d) show.push({ id: "roof", disabled: ctx.floorOpen });
   show.push({ id: "trail" }, { id: "weather" }, { id: "nav" }, ...["flows", "holos", "door_pins"].map((id) => ({ id })));
   if (ctx.vacuums && !ctx.plan2d) show.push({ id: "vacuum_maps" });
+  show.push({ id: "health" }, { id: "alarm_map" });
+  if (ctx.admin && !ctx.plan2d) show.push({ id: "mesh" });
   const shows: ViewSection = { id: "show", title: "st_card_show", rows: show, hint: show.some((r) => r.disabled) ? "pick_all_floors" : undefined, openOnPhone: false };
   if (ctx.kiosk) return [{ ...shows, openOnPhone: true }];
   return [

@@ -1,0 +1,21 @@
+{
+  "id": "humidifier_nursery",
+  "name": {"en": "Nursery humidifier"},
+  "size": [0.22, 0.22, 0.36],
+  "group": "heating",
+  "room": ["nursery", "kids", "bedroom"],
+  "tags": ["humidifier", "cool mist", "ultrasonic", "baby", "nursery", "air quality", "night light"],
+  "electric": true,
+  "watts": 25,
+  "slots": [{"id": "running", "kind": "power", "name": {"en": "Humidifier"}, "domains": ["humidifier", "switch", "fan", "input_boolean", "binary_sensor"]}, {"id": "light", "kind": "glow", "name": {"en": "Night light"}}, {"id": "tank", "kind": "level", "name": {"en": "Water level"}, "domains": ["sensor", "number", "input_number", "humidifier"]}],
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.2222, "color": "white", "profile": [[0.8, 0], [1, 0.4], [0.95, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9318, "d": 0.9318, "y": 0.1944, "h": 0.0333, "color": "#ffd6a8", "bind": {"slot": "light", "kind": "glow", "amount": 1}},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.9091, "d": 0.9091, "y": 0.2222, "h": 0.5556, "color": "glass", "profile": [[0.95, 0], [1, 0.5], [0.9, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.7727, "d": 0.7727, "y": 0.2361, "h": 0.4722, "color": "#8fc7e8", "profile": [[1, 0], [1, 1], [0, 1]], "bind": {"slot": "tank", "kind": "level"}},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.8182, "d": 0.8182, "y": 0.7778, "h": 0.1111, "color": "white", "profile": [[1, 0], [0.7, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.1818, "d": 0.1818, "y": 0.8333, "h": 0.0556, "color": "#cfd8e0"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.3182, "d": 0.3182, "y": 0.8889, "h": 0.1111, "color": "#eef6ff", "bind": {"slot": "running", "kind": "glow", "amount": 2}, "profile": [[0.4, 0], [1, 0.5], [0.6, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.4545, "w": 0.1364, "d": 0.0455, "y": 0.0694, "h": 0.0833, "color": "#9aa0a6", "axis": "z"}
+  ]
+}

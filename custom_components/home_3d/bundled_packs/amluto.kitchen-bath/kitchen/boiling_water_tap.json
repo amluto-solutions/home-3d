@@ -1,0 +1,20 @@
+{
+  "id": "boiling_water_tap",
+  "name": {"en": "Boiling-water tap"},
+  "size": [0.06, 0.24, 0.36],
+  "group": "kitchen",
+  "room": ["kitchen"],
+  "tags": ["boiling water tap", "instant boiling", "hot water tap", "quooker", "zip", "kettle tap", "3 in 1 tap", "mixer tap"],
+  "mount": "surface",
+  "slots": [{"id": "heating", "kind": "glow", "name": {"en": "Heating"}, "domains": ["switch", "binary_sensor", "sensor", "water_heater", "input_boolean"]}],
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": -0.3333, "w": 1, "d": 0.25, "y": 0, "h": 0.0833, "color": "#c9d0d6", "profile": [[1, 0], [1, 0.3], [0.85, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": -0.3333, "w": 0.5667, "d": 0.1417, "y": 0.0833, "h": 0.75, "color": "#c9d0d6"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3333, "w": 0.6167, "d": 0.1542, "y": 0.5972, "h": 0.0167, "color": "#ff6a3a", "bind": {"slot": "heating", "kind": "glow"}},
+    {"shape": "loft", "x": 0.0, "z": -0.25, "w": 0.4667, "d": 0.1167, "y": 0.8056, "h": 0.1389, "color": "#c9d0d6", "tx": 0.0, "tz": -0.0833, "tw": 0.4667, "td": 0.1167},
+    {"shape": "cyl", "x": 0.0, "z": 0.0625, "w": 0.4333, "d": 0.375, "y": 0.9083, "h": 0.0722, "color": "#c9d0d6", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.25, "w": 0.4333, "d": 0.1083, "y": 0.7222, "h": 0.2583, "color": "#c9d0d6"},
+    {"shape": "lathe", "x": 0.0, "z": 0.25, "w": 0.5333, "d": 0.1333, "y": 0.6528, "h": 0.0833, "color": "#c9d0d6", "profile": [[0.6, 0], [1, 0.3], [1, 1], [0, 1]]},
+    {"shape": "rbox", "x": 0.0, "z": -0.1625, "w": 0.4, "d": 0.175, "y": 0.4444, "h": 0.1111, "color": "#1d1f22", "round": 0.4}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "laptop_open",
+  "name": {"en": "Laptop, open"},
+  "size": [0.33, 0.3, 0.225],
+  "group": "office",
+  "room": ["office", "study", "bedroom", "kitchen", "living", "kids"],
+  "tags": ["laptop", "notebook", "computer", "macbook", "chromebook", "pc", "device tracker", "work from home"],
+  "family": "laptop",
+  "variant": {"en": "Open"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 45,
+  "slots": [{"id": "screen", "kind": "glow", "name": {"en": "Screen"}, "domains": ["device_tracker", "binary_sensor", "switch", "input_boolean", "sensor"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0667, "w": 1, "d": 0.7667, "y": 0, "h": 0.0711, "color": "#b9bec4", "round": 0.3},
+    {"shape": "box", "x": 0.0, "z": -0.1, "w": 0.8485, "d": 0.3333, "y": 0.0711, "h": 0.0067, "color": "#1d1f23"},
+    {"shape": "box", "x": 0.0, "z": 0.2883, "w": 0.3333, "d": 0.2433, "y": 0.0711, "h": 0.0044, "color": "#a6abb1"},
+    {"shape": "poly", "x": 0.0, "z": -0.3976, "w": 0.9697, "d": 0.2005, "y": 0.0533, "h": 0.9084, "color": "#b9bec4", "axis": "x", "pts": [[0.4036, -0.5], [-0.5, 0.4924], [-0.4036, 0.5], [0.5, -0.4924]]},
+    {"shape": "poly", "x": 0.0, "z": -0.3855, "w": 0.8788, "d": 0.1653, "y": 0.1118, "h": 0.8002, "color": "#7fb4ff", "axis": "x", "pts": [[0.4708, -0.5], [-0.5, 0.4978], [-0.4708, 0.5], [0.5, -0.4978]], "bind": {"slot": "screen", "kind": "glow"}}
+  ]
+}

@@ -32,6 +32,7 @@ import voluptuous as vol
 from .const import DATA_ASK, DATA_VOICE, DOMAIN, SIGNAL_STYLE, STORAGE_KEY_VOICE
 from .locate.answers import Located, async_locate
 from .locate.service import DATA_LOCATE, SIGNAL_LOCATE_DEVICES
+from .show import async_setup_show, async_unload_show
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -652,6 +653,8 @@ async def async_setup_voice(hass: HomeAssistant) -> None:
         async_dispatcher_send(hass, SIGNAL_STYLE, style_message(call.data))
 
     hass.services.async_register(DOMAIN, SERVICE_STYLE, handle_style, schema=STYLE_SCHEMA)
+    # a saved view, floor, room or entity for the open screens (#620): the same way as a style
+    async_setup_show(hass)
 
     # the sentence files are written only when an admin picks them in the voice settings (never on setup)
     settings = VoiceSettings(hass)
@@ -667,6 +670,7 @@ def async_unload_voice(hass: HomeAssistant) -> None:
     """Service and intent go with the integration."""
     hass.services.async_remove(DOMAIN, SERVICE_ASK)
     hass.services.async_remove(DOMAIN, SERVICE_STYLE)
+    async_unload_show(hass)
     intent.async_remove(hass, INTENT_ASK)
     hass.data.pop(DATA_ASK, None)
     settings: VoiceSettings | None = hass.data.pop(DATA_VOICE, None)

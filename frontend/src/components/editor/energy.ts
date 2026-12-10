@@ -9,10 +9,11 @@ import { energySensorFor } from "../../wire-ends.ts";
 import { ON_OFF_RATE, ratesFromSensors, tariffStates } from "../../cheap-rate.ts";
 import { prefsRates, type EnergyInfo, type RatePrefs } from "../../energy-rates.ts";
 import { formatNumber } from "../../i18n-core.ts";
+import { energyChipsHidden, moveChip, MAX_ENERGY_CHIPS } from "../../energy-chips.ts";
 import { need, loadMultiSelect } from "./lazy.ts";
 import type { EntityOption } from "../../entity-options.ts";
 import { type I18nKey } from "../../i18n.ts";
-import { centroid, ENERGY_DEVICES, DEFAULT_HOLOGRAM, type HologramSettings, signedArea, pointInPolygon, uid, type Building, type EnergySystem, MAX_ENERGY_SYSTEMS, type Floor, type Furniture, type SolarField, type Room, type Vec2 } from "../../model.ts";
+import { centroid, ENERGY_DEVICES, DEFAULT_HOLOGRAM, type HologramSettings, signedArea, pointInPolygon, uid, type Building, type EnergyChip, type EnergySystem, MAX_ENERGY_SYSTEMS, type Floor, type Furniture, type SolarField, type Room, type Vec2 } from "../../model.ts";
 import { energyRole, furnitureSize, packInfo, packItemName } from "../../packs.ts";
 import { round, isEnergyDevice, numberish } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
@@ -22,6 +23,12 @@ export const SIGN_CHOICES = {
   grid: ["energy_grid_sign_import", "energy_grid_sign_export"],
   battery: ["energy_battery_sign_discharge", "energy_battery_sign_charge"],
 } as const satisfies Record<"grid" | "battery", readonly [I18nKey, I18nKey]>;
+
+/** A typed number, or undefined for an empty or invalid field (the threshold is then off). */
+function numberOrUndefined(raw: string): number | undefined {
+  const n = raw.trim() === "" ? NaN : Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
 
 /** EnergyPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class EnergyPart {
@@ -588,6 +595,61 @@ export class EnergyPart {
     </div>`;
   }
 
+  /** Own chips in the header bar (#621): any entity, an optional label and icon, in the order of the list. */
+  renderEnergyChips(this: Fp3dEditor) {
+    const e = this._doc.energy;
+    const admin = this.isEditor;
+    const chips = e.chips ?? [];
+    const options = this.entityOptions(() => true);
+    const set = (id: string, patch: Partial<EnergyChip>) => this.setEnergy({ chips: chips.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
+    return html`<div class="fp3d-wide">
+      <h4>${this.t("chips_title")}</h4>
+      <p class="fp3d-sub">${this.t("chips_hint")}</p>
+      <label class="fp3d-check"
+        ><input .checked=${energyChipsHidden(e)} type="checkbox" ?disabled=${!admin} @change=${(ev: Event) => this.setEnergy({ hide_energy_chips: (ev.target as HTMLInputElement).checked })} />
+        ${this.t("chips_hide_energy")}</label
+      >
+      ${chips.map(
+        (c, i) => html`<div class="fp3d-form fp3d-chip-row" data-chip=${c.id}>
+          ${this.entitySelect(this.t("chip_entity"), c.entity, undefined, options, (v) => v && v !== "none" && set(c.id, { entity: v }))}
+          <label class="fp3d-field"
+            ><span>${this.t("chip_label")}</span>
+            <input type="text" maxlength="40" .value=${c.label ?? ""} ?disabled=${!admin} @change=${(ev: Event) => set(c.id, { label: (ev.target as HTMLInputElement).value.trim() })}
+          /></label>
+          <label class="fp3d-field"
+            ><span>${this.t("chip_icon")}</span>
+            <input type="text" maxlength="64" placeholder="mdi:thermometer" .value=${c.icon ?? ""} ?disabled=${!admin} @change=${(ev: Event) => set(c.id, { icon: (ev.target as HTMLInputElement).value.trim() })}
+          /></label>
+          <label class="fp3d-field"
+            ><span>${this.t("chip_warn")}</span>
+            <input type="number" step="any" .value=${c.warn === undefined ? "" : String(c.warn)} ?disabled=${!admin} @change=${(ev: Event) => set(c.id, { warn: numberOrUndefined((ev.target as HTMLInputElement).value) })}
+          /></label>
+          <label class="fp3d-field"
+            ><span>${this.t("chip_alert")}</span>
+            <input type="number" step="any" .value=${c.alert === undefined ? "" : String(c.alert)} ?disabled=${!admin} @change=${(ev: Event) => set(c.id, { alert: numberOrUndefined((ev.target as HTMLInputElement).value) })}
+          /></label>
+          <label class="fp3d-field"
+            ><span>${this.t("chip_direction")}</span>
+            <select ?disabled=${!admin} @change=${(ev: Event) => set(c.id, { direction: (ev.target as HTMLSelectElement).value === "below" ? "below" : "above" })}>
+              <option value="above" ?selected=${c.direction !== "below"}>${this.t("chip_above")}</option>
+              <option value="below" ?selected=${c.direction === "below"}>${this.t("chip_below")}</option>
+            </select></label
+          >
+          <label class="fp3d-field"
+            ><span>${this.t("chip_alert_state")}</span>
+            <input type="text" maxlength="60" placeholder="on" .value=${c.alert_state ?? ""} ?disabled=${!admin} @change=${(ev: Event) => set(c.id, { alert_state: (ev.target as HTMLInputElement).value.trim() })}
+          /></label>
+          <div class="fp3d-actions">
+            <button class="fp3d-btn" ?disabled=${!admin || i === 0} aria-label=${this.t("chip_up")} @click=${() => this.setEnergy({ chips: moveChip(chips, c.id, -1) })}>↑</button>
+            <button class="fp3d-btn" ?disabled=${!admin || i === chips.length - 1} aria-label=${this.t("chip_down")} @click=${() => this.setEnergy({ chips: moveChip(chips, c.id, 1) })}>↓</button>
+            <button class="fp3d-btn" ?disabled=${!admin} @click=${() => this.setEnergy({ chips: chips.filter((x) => x.id !== c.id) })}>${this.t("chip_remove")}</button>
+          </div>
+        </div>`,
+      )}
+      <button class="fp3d-btn" ?disabled=${!admin || chips.length >= MAX_ENERGY_CHIPS} @click=${() => this.setEnergy({ chips: [...chips, { id: uid("chip"), entity: "" }] })}>${this.t("chip_add")}</button>
+    </div>`;
+  }
+
   /**
    * Rates and costs (#323), either/or: set up here (the price sensor, the cheap rate entity or daily window; the default)
    * or Home Assistant's existing sensors (price, peak/off-peak tariff entity, cost and earning sensors, or the Energy
@@ -834,6 +896,7 @@ export class EnergyPart {
         ${this.renderSignChoice("battery", e.battery_invert, (v) => this.setEnergy({ battery_invert: v }))}
         ${this.entitySelect(this.t("energy_battery_soc"), e.battery_soc, devices.soc[0] ?? null, soc, pick("battery_soc"))}
         ${this.renderEnergySystems(power, soc)}
+        ${this.renderEnergyChips()}
         ${this.entitySelect(this.t("energy_consumption_sensor"), e.consumption, null, power, pick("consumption"))}
         ${this.entitySelect(this.t("energy_gas_meter"), e.gas ?? null, undefined, meter("gas"), (v) => this.setEnergy({ gas: v === "none" ? null : v }))}
         ${this.entitySelect(this.t("energy_water_meter"), e.water ?? null, undefined, meter("water"), (v) => this.setEnergy({ water: v === "none" ? null : v }))}

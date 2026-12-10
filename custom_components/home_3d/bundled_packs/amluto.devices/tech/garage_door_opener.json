@@ -1,0 +1,40 @@
+{
+  "id": "garage_door_opener",
+  "name": {"en": "Garage door opener, ceiling-mounted"},
+  "size": [0.24, 3.3, 0.3],
+  "group": "tech",
+  "room": ["garage"],
+  "tags": ["garage door opener", "garage", "opener", "door motor", "roller door", "sectional door", "rail", "belt drive"],
+  "mount": "ceiling",
+  "electric": true,
+  "watts": 120,
+  "slots": [{"id": "position", "name": {"en": "Door position"}, "domains": ["cover", "sensor", "number", "input_number", "binary_sensor", "input_boolean", "switch"]}, {"id": "lights", "kind": "glow", "name": {"en": "Lamp"}}],
+  "role_names": {"white": "case", "metal": "frame", "dark": "trim"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.2083, "d": 0.8182, "y": 0.5667, "h": 0.2, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.0667, "d": 0.8061, "y": 0.5167, "h": 0.05, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.3636, "w": 0.25, "d": 0.0091, "y": 0.7667, "h": 0.2333, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.3636, "w": 0.4167, "d": 0.0182, "y": 0.9667, "h": 0.0333, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.25, "d": 0.0091, "y": 0.7667, "h": 0.2333, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.4167, "d": 0.0182, "y": 0.9667, "h": 0.0333, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.2424, "w": 0.25, "d": 0.0091, "y": 0.7667, "h": 0.2333, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": 0.2424, "w": 0.4167, "d": 0.0182, "y": 0.9667, "h": 0.0333, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.4894, "w": 0.375, "d": 0.0091, "y": 0.3333, "h": 0.6667, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": -0.4742, "w": 0.125, "d": 0.0182, "y": 0.45, "h": 0.2, "color": "dark", "axis": "x"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4121, "w": 0.9167, "d": 0.1636, "y": 0.2, "h": 0.8, "color": "white", "round": 0.2, "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.3273, "w": 0.5, "d": 0.0061, "y": 0.6, "h": 0.0667, "color": "dark"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4121, "w": 0.5833, "d": 0.103, "y": 0.15, "h": 0.05, "color": "#f6f1e0", "round": 0.3, "glow": true, "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.4886, "w": 0.75, "d": 0.0076, "y": 0.4167, "h": 0.05, "color": "dark"},
+    {"shape": "sphere", "x": 0.2917, "z": 0.4879, "w": 0.0583, "d": 0.0042, "y": 0.4, "h": 0.0467, "color": "#2fa05a"},
+    {"shape": "rbox", "x": 0.0, "z": -0.3636, "w": 0.2667, "d": 0.0424, "y": 0.3833, "h": 0.3, "color": "dark", "round": 0.3, "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
+    {"shape": "box", "x": 0.0, "z": -0.3636, "w": 0.1, "d": 0.0303, "y": 0.7167, "h": 0.05, "color": "metal", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
+    {"shape": "box", "x": 0.0, "z": -0.4091, "w": 0.1, "d": 0.1152, "y": 0.25, "h": 0.0667, "color": "metal", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
+    {"shape": "box", "x": 0.0, "z": -0.4636, "w": 0.1, "d": 0.0061, "y": 0.25, "h": 0.35, "color": "metal", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
+    {"shape": "cyl", "x": 0.0, "z": -0.3273, "w": 0.0333, "d": 0.0024, "y": 0.0, "h": 0.3833, "color": "dark", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
+    {"shape": "sphere", "x": 0.0, "z": -0.3273, "w": 0.1458, "d": 0.0106, "y": 0.0, "h": 0.1167, "color": "#c0392b", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": -0.0606, "w": 0.2083, "d": 0.8182, "fill": true},
+    {"shape": "rect", "x": 0, "z": 0.4121, "w": 0.9167, "d": 0.1636}
+  ]
+}

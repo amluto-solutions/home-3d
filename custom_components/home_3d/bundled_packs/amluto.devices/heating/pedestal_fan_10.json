@@ -61,7 +61,8 @@
       "y": 0.7842,
       "h": 0.09,
       "color": "white",
-      "axis": "z"
+      "axis": "z",
+      "sweep": -0.1176
     },
     {
       "shape": "cyl",
@@ -73,7 +74,8 @@
       "h": 0.3,
       "color": "glass",
       "axis": "z",
-      "edges": "faint"
+      "edges": "faint",
+      "sweep": -0.1176
     },
     {
       "shape": "cyl",
@@ -84,7 +86,8 @@
       "y": 0.7032,
       "h": 0.252,
       "color": "white",
-      "axis": "z"
+      "axis": "z",
+      "sweep": -0.1176
     },
     {
       "shape": "cyl",
@@ -95,7 +98,8 @@
       "y": 0.8082,
       "h": 0.042,
       "color": "metal",
-      "axis": "z"
+      "axis": "z",
+      "sweep": -0.1176
     }
   ],
   "symbol": [

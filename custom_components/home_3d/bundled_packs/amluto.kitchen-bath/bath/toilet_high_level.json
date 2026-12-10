@@ -1,0 +1,34 @@
+{
+  "id": "toilet_high_level",
+  "name": {"en": "Toilet, high-level cistern"},
+  "size": [0.46, 0.58, 2.1],
+  "group": "bath",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["toilet", "wc", "high level", "victorian", "traditional", "pull chain", "cistern", "period", "loo"],
+  "family": "toilet",
+  "variant": {"en": "High-level cistern"},
+  "role_names": {"white": "main", "wood": "seat", "dark": "frame"},
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": -0.1552, "w": 0.4348, "d": 0.4483, "y": 0, "h": 0.1143, "color": "white", "tx": 0.0, "tz": -0.1724, "tw": 0.3478, "td": 0.3448, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0466, "w": 0.7826, "d": 0.8862, "y": 0.0952, "h": 0.0952, "color": "white", "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": -0.2931, "w": 0.7391, "d": 0.2069, "y": 0.1476, "h": 0.0429, "color": "white", "round": 0.3, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0681, "w": 0.8043, "d": 0.8603, "y": 0.1881, "h": 0.0167, "color": "wood", "edges": "faint"},
+    {"shape": "box", "x": -0.1522, "z": -0.319, "w": 0.0522, "d": 0.0517, "y": 0.1905, "h": 0.0119, "color": "#c9d0d6"},
+    {"shape": "box", "x": 0.1522, "z": -0.319, "w": 0.0522, "d": 0.0517, "y": 0.1905, "h": 0.0119, "color": "#c9d0d6"},
+    {"shape": "cyl", "x": 0.0, "z": -0.4397, "w": 0.0826, "d": 0.0655, "y": 0.1714, "h": 0.7238, "color": "#c9d0d6"},
+    {"shape": "cyl", "x": 0.0, "z": -0.4086, "w": 0.087, "d": 0.1276, "y": 0.1619, "h": 0.019, "color": "#c9d0d6", "axis": "z"},
+    {"shape": "loft", "x": -0.3261, "z": -0.3448, "w": 0.0652, "d": 0.3103, "y": 0.8286, "h": 0.0667, "color": "dark", "tx": -0.3261, "tz": -0.3448, "tw": 0.0652, "td": 0.0345},
+    {"shape": "box", "x": -0.3261, "z": -0.3362, "w": 0.0652, "d": 0.3276, "y": 0.8857, "h": 0.0095, "color": "dark"},
+    {"shape": "loft", "x": 0.3261, "z": -0.3448, "w": 0.0652, "d": 0.3103, "y": 0.8286, "h": 0.0667, "color": "dark", "tx": 0.3261, "tz": -0.3448, "tw": 0.0652, "td": 0.0345},
+    {"shape": "box", "x": 0.3261, "z": -0.3362, "w": 0.0652, "d": 0.3276, "y": 0.8857, "h": 0.0095, "color": "dark"},
+    {"shape": "rbox", "x": 0.0, "z": -0.3233, "w": 0.913, "d": 0.3362, "y": 0.8952, "h": 0.0857, "color": "white", "round": 0.1, "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.3147, "w": 0.9783, "d": 0.3707, "y": 0.981, "h": 0.019, "color": "wood", "edges": "faint"},
+    {"shape": "box", "x": 0.3641, "z": -0.1595, "w": 0.2065, "d": 0.0259, "y": 0.9476, "h": 0.0071, "color": "#c9d0d6"},
+    {"shape": "cyl", "x": 0.4457, "z": -0.1586, "w": 0.013, "d": 0.0103, "y": 0.6286, "h": 0.3214, "color": "#c9d0d6"},
+    {"shape": "lathe", "x": 0.4457, "z": -0.1586, "w": 0.0696, "d": 0.0552, "y": 0.5714, "h": 0.0571, "color": "wood", "profile": [[0, 0], [0.7, 0.05], [1, 0.4], [0.6, 0.9], [0.3, 1], [0, 1]]}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": -0.4483, "w": 1, "d": 0.1034},
+    {"shape": "circle", "x": 0, "z": 0.1155, "r": 0.3913}
+  ]
+}

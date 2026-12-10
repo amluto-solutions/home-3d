@@ -651,13 +651,14 @@ def test_door_keeps_its_opening_angle() -> None:
 
 
 def test_garage_door_keeps_its_style() -> None:
-    """A garage door is sectional (the default) or up-and-over (#24)."""
+    """A garage door is sectional (the default), up-and-over (#24) or roller (#632)."""
     garage = {"id": "o1", "room_id": "r1", "edge": 0, "offset": 1, "type": "garage", "width": 2.3}
     garage |= {"sill": 0, "height": 2.1}
     assert OPENING_SCHEMA({**garage, "style": "up_and_over"})["style"] == "up_and_over"
     assert OPENING_SCHEMA({**garage, "style": "sectional"})["style"] == "sectional"
+    assert OPENING_SCHEMA({**garage, "style": "roller", "blind_side": "inside"})["style"] == "roller"
     with pytest.raises(vol.Invalid):
-        OPENING_SCHEMA({**garage, "style": "roller"})
+        OPENING_SCHEMA({**garage, "style": "tilt"})
 
 
 def test_item_keeps_when_it_shows() -> None:
@@ -728,6 +729,35 @@ def test_vacuum_maps() -> None:
         SETTINGS_SCHEMA({**base, "vacuum_maps": [{**vm, "opacity": 0}]})
     with pytest.raises(vol.Invalid):
         SETTINGS_SCHEMA({**base, "vacuum_maps": [{**vm, "camera": ""}]})
+
+
+def test_alarm_zones() -> None:
+    """The alarm map (#626): optional; zones keep their rooms, known arm modes, doors-only flag and own panel."""
+    base = {"wall_exterior": 0.3, "wall_interior": 0.12, "grid": 0.05}
+    assert "alarm" not in SETTINGS_SCHEMA(base)
+    assert SETTINGS_SCHEMA({**base, "alarm": None})["alarm"] is None
+    zone = {
+        "id": "perimeter",
+        "name": "Perimeter",
+        "rooms": ["r1", "r2"],
+        "modes": ["home", "away", "night"],
+        "sensors": "contacts",
+    }
+    out = SETTINGS_SCHEMA({**base, "alarm": {"panel": "alarm_control_panel.house", "zones": [zone]}})["alarm"]
+    assert out["panel"] == "alarm_control_panel.house"
+    assert out["zones"][0] == zone
+    bare = SETTINGS_SCHEMA(
+        {**base, "alarm": {"zones": [{"id": "z", "name": "Upstairs", "panel": "alarm_control_panel.up"}]}}
+    )["alarm"]["zones"][0]
+    assert bare["rooms"] == [] and bare["modes"] == [] and bare["panel"] == "alarm_control_panel.up"
+    with pytest.raises(vol.Invalid):
+        SETTINGS_SCHEMA({**base, "alarm": {"zones": [{**zone, "modes": ["armed_away"]}]}})
+    with pytest.raises(vol.Invalid):
+        SETTINGS_SCHEMA({**base, "alarm": {"zones": [{**zone, "sensors": "motion"}]}})
+    with pytest.raises(vol.Invalid):
+        SETTINGS_SCHEMA({**base, "alarm": {"zones": [{**zone, "id": "bad id"}]}})
+    with pytest.raises(vol.Invalid):
+        SETTINGS_SCHEMA({**base, "alarm": {"zones": [zone] * 13}})
 
 
 def test_pet_coats_and_eye_colours() -> None:
@@ -1035,3 +1065,72 @@ def test_a_stored_link_to_a_backslash_path_loads_with_the_target_left_out() -> N
     kept = fixed["floors"][0]["placements"][0]
     assert kept["entity_id"] == "switch.gate"
     assert kept["actions"]["tap"].get("target") is None
+
+
+def test_energy_chips_schema() -> None:
+    """Own chips in the header bar (#621): optional, ordered, limited."""
+    assert "chips" not in ENERGY_SCHEMA({})
+    chips = [
+        {"id": "a", "entity": "weather.home", "label": "Outside"},
+        {"id": "b", "entity": "sensor.x", "icon": "mdi:thermometer"},
+    ]
+    energy = ENERGY_SCHEMA({"chips": chips, "hide_energy_chips": True})
+    assert [c["id"] for c in energy["chips"]] == ["a", "b"]
+    assert energy["hide_energy_chips"] is True
+    for bad in (
+        {"chips": [{"entity": "sensor.x"}]},
+        {"chips": [{"id": "a", "entity": "sensor.x", "label": "x" * 41}]},
+        {"chips": [{"id": f"c{i}", "entity": "sensor.x"} for i in range(13)]},
+        {"hide_energy_chips": "yes"},
+    ):
+        with pytest.raises(vol.Invalid):
+            ENERGY_SCHEMA(bad)
+
+
+def test_energy_chip_thresholds_schema() -> None:
+    """Chip thresholds (#621): optional numbers, a direction and an alert state."""
+    chip = {"id": "a", "entity": "sensor.x", "warn": "800", "alert": 1200, "direction": "above", "alert_state": "on"}
+    out = ENERGY_SCHEMA({"chips": [chip]})["chips"][0]
+    assert (out["warn"], out["alert"], out["direction"], out["alert_state"]) == (800.0, 1200.0, "above", "on")
+    assert "warn" not in ENERGY_SCHEMA({"chips": [{"id": "a", "entity": "sensor.x"}]})["chips"][0]
+    for bad in ({"warn": "hot"}, {"direction": "up"}, {"alert_state": "x" * 61}):
+        with pytest.raises(vol.Invalid):
+            ENERGY_SCHEMA({"chips": [{"id": "a", "entity": "sensor.x", **bad}]})
+
+
+def test_placement_radar_schema() -> None:
+    """mmWave radar (#624): optional on a placement, its targets and zones checked."""
+    base = {"entity_id": "binary_sensor.radar_presence", "x": 1, "z": 2, "y": None}
+    assert "radar" not in PLACEMENT_SCHEMA(base)
+    assert PLACEMENT_SCHEMA({**base, "radar": None})["radar"] is None
+    radar = {
+        "targets": [
+            {"x": "sensor.r_target_1_x", "y": "sensor.r_target_1_y"},
+            {"x": "sensor.r_d", "y": "sensor.r_a", "polar": True},
+        ],
+        "mirror": True,
+        "zones": [
+            {
+                "id": "zone_1",
+                "name": "Sofa",
+                "points": [[0, 0], [1, 0], [1, "1.5"]],
+                "occupancy": "binary_sensor.r_zone_1_occupancy",
+                "device_zone": 1,
+            }
+        ],
+    }
+    out = PLACEMENT_SCHEMA({**base, "radar": radar})["radar"]
+    assert out["zones"][0]["points"][2] == [1.0, 1.5]
+    assert out["targets"][1]["polar"] is True
+    assert PLACEMENT_SCHEMA({**base, "radar": {}})["radar"] == {}
+    for bad in (
+        {"targets": [{"x": "sensor.a"}]},
+        {"targets": [{"x": "a", "y": "b"}] * 9},
+        {"zones": [{"id": "z", "points": [[0, 0], [1, 0]]}]},
+        {"zones": [{"id": "bad id", "points": [[0, 0], [1, 0], [1, 1]]}]},
+        {"zones": [{"id": "z", "points": [[0, 0], [1, 0], [1, 1]], "device_zone": 100}]},
+        {"mirror": "yes"},
+        {"other": 1},
+    ):
+        with pytest.raises(vol.Invalid):
+            PLACEMENT_SCHEMA({**base, "radar": bad})

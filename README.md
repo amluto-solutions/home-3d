@@ -45,7 +45,7 @@ Pick a style for each screen, change it by time of day, voice or automation, or 
 
 | | |
 |---|---|
-| ✏️ **Plan editor** | Floors, rooms, walls, doors, windows, stairs, roofs, the garden and solar fields |
+| ✏️ **Plan editor** | Floors, rooms, walls, doors, windows, stairs, roofs, the garden and solar fields; import plans from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps |
 | 💡 **Live 3D** | Lights glow in their colours, covers move, doors open, cameras show their picture |
 | 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature |
 | 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
@@ -88,7 +88,7 @@ Your plan stays in Home Assistant. No account, no licence check, no shop and no 
 | [Phone view](docs/phone-view.md) | [Language packs](docs/languages.md) |
 | [Card options](docs/card-options.md) | [Themes](docs/THEMES.md) |
 | [Settings](docs/settings.md) | [Plan format](docs/plan-format.md) |
-| [Show and hide](docs/show-and-hide.md) | [Let an AI draw your plan](docs/ai-import.md) |
+| [Show and hide](docs/show-and-hide.md) | [Import a plan or let an AI draw it](docs/ai-import.md) |
 | [Racks and network gear](docs/racks.md) | [Development](docs/guide.md#development) |
 
 ## Licence

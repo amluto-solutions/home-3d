@@ -22,6 +22,28 @@ const GROUP_OF: Record<DeviceKind, PanelGroup> = {
   binary: "sensors",
   scene: "scenes",
   script: "scenes",
+  // #618: what heats or wets the air and the water with the climate, what is worked with the switches, what only
+  // reports (or is set in Home Assistant's details) with the sensors
+  humidifier: "climate",
+  water_heater: "climate",
+  remote: "media",
+  valve: "switches",
+  vacuum: "switches",
+  mower: "switches",
+  alarm: "switches",
+  siren: "switches",
+  button: "switches",
+  number: "sensors",
+  select: "sensors",
+  text: "sensors",
+  update: "sensors",
+  event: "sensors",
+  assist: "media",
+  todo: "sensors",
+  timer: "sensors",
+  weather: "sensors",
+  air: "sensors",
+  image: "sensors",
 };
 
 /** The group an entity of this kind is listed in (null: the panel does not list it). */

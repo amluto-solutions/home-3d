@@ -51,5 +51,6 @@ test("the read-only 2D plan hides pins zoomed out, but not the chosen room's or 
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./plan2d/viewer2d.ts", import.meta.url), "utf8");
   assert.match(src, /classList\.toggle\("fp3d-p2d-far", !pinsShown\(v\.k, this\.pinCut\)\)/);
-  assert.match(src, /\.fp3d-p2d-far \.fp3d-p2d-pin:not\(\.fp3d-dev-full\):not\(\.fp3d-p2d-flash\) \{ display: none; \}/);
+  // a pin with a health badge (#619) stays too
+  assert.match(src, /\.fp3d-p2d-far \.fp3d-p2d-pin:not\(\.fp3d-dev-full\):not\(\.fp3d-p2d-flash\):not\(\[class\*="fp3d-dev-h-"\]\) \{ display: none; \}/);
 });

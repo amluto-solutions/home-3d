@@ -18,6 +18,7 @@ const NOT_PLAN: Record<string, string> = {
   "SurroundWay.p": "map metres, placed by Surroundings.x/z and north",
   "SurroundArea.p": "map metres, placed by Surroundings.x/z and north",
   "Surroundings.trees": "map metres, placed by Surroundings.x/z and north",
+  "RadarTarget.x": "an entity id (#624): the radar's target sensor",
 };
 
 /** Field names and types that hold plan coordinates or a plan direction. */
@@ -87,6 +88,7 @@ function plan(): Building {
   g.furniture.push({ id: "bin", type: "bin", x: 12, z: 1, rotation: 30, w: 0.6, d: 0.7, h: 1, variant: null, bin_kerb: { x: 14, z: 7 } });
   g.furniture.push({ id: "pump", type: "pool_pump", x: 3, z: 10, rotation: 0, w: 0.5, d: 0.4, h: 0.4, variant: null });
   g.placements.push({ entity_id: "light.sample_lounge", x: 2, z: 2, y: null, rotation: 45 });
+  g.placements.push({ entity_id: "binary_sensor.sample_radar", x: 1, z: 0.1, y: null, rotation: 0, radar: { zones: [{ id: "zone_1", points: rect(1, 1, 3, 3) }] } });
   g.walls = [{ id: "fw", a: [1, 1], b: [3, 1] }];
   g.background = { image_id: "img", x: 1, z: -1, width: 12, opacity: 0.5, rotation: 10 };
   g.start_view = { theta: -0.6, phi: 0.9, radius: 14, target: { x: 5, y: 0, z: 2 } };
@@ -189,6 +191,7 @@ const CHECKS: Record<keyof typeof PLAN_FIELDS, (t: PlanTransform, a: Building, b
   "Placement.x": (t, a, b) => assert.deepEqual(xz(b.floors[0].placements[0]), pt(t, a.floors[0].placements[0])),
   "Placement.z": (t, a, b) => assert.deepEqual(xz(b.floors[0].placements[0]), pt(t, a.floors[0].placements[0])),
   "Placement.rotation": (t, a, b) => assert.equal(b.floors[0].placements[0].rotation, rot(t, a.floors[0].placements[0].rotation!)),
+  "RadarZone.points": (t, a, b) => assert.deepEqual(b.floors[0].placements[1].radar!.zones![0].points, a.floors[0].placements[1].radar!.zones![0].points.map(t.point)),
   // a turn turns the picture about its middle (#1124; square when its size is not known)
   "Background.x": (t, a, b) => assert.deepEqual(backgroundMiddle(b.floors[0].background!, 1), t.point(backgroundMiddle(a.floors[0].background!, 1))),
   "Background.z": (t, a, b) => assert.deepEqual(backgroundMiddle(b.floors[0].background!, 1), t.point(backgroundMiddle(a.floors[0].background!, 1))),

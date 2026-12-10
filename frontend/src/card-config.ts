@@ -1,5 +1,6 @@
 // Configuration of the dashboard card, shared by the card and its visual editor (a bundle of its own).
 
+import { HEAT_COLOR_MODES, type HeatMode } from "./heat-modes.ts";
 import type { Building, CardTemplate, StartView } from "./model.ts";
 import type { Quality, WallMode } from "./viewer/viewer3d.ts";
 
@@ -63,8 +64,8 @@ export interface CardConfig {
   ghost?: boolean;
   /** Own buttons in the central menu (replace the ones set in the editor): label, icon, action, target, data (D143). */
   buttons?: { label: string; icon?: string; action: "navigate" | "more_info" | "service" | "fire_dom_event"; target?: string; data?: Record<string, unknown> }[];
-  /** Heatmap of the rooms: none | temperature | humidity | co2. */
-  heatmap?: "none" | "temperature" | "humidity" | "co2";
+  /** Heatmap of the rooms: none | temperature | humidity | co2 | pm25 | voc | illuminance | noise | values (#623). */
+  heatmap?: HeatMode;
   /**
    * The look (#439): a style id (neon, blueprint, day, realistic, focus, synthwave, cozy, evening, winter, model, pastel,
    * warm, or an own `my_*` one), "auto" (Day while the sun is up, Neon at night), "house" (the house's style plan) or
@@ -147,6 +148,13 @@ export interface CardConfig {
   screen?: string;
   /** Scene and script chips of the selected room (default true). */
   scenes?: boolean;
+  /**
+   * The home's saved views as buttons (#620): true for all of them (an editor also saves and manages views there), or
+   * the names of the ones to show, in this order (default off).
+   */
+  view_buttons?: boolean | string[];
+  /** The saved view (its name or id) this card opens with (#620); default: the home's own, if one is chosen. */
+  start_saved_view?: string;
   /** Motion trail: where motion was reported in the last half hour, with times (default off). */
   motion_trail?: boolean;
   /** Weather outside the house: rain, snow, fog, clouds, sun and moon (default on). */
@@ -220,7 +228,7 @@ export function phonePlaces(raw: unknown): PhonePlace[] {
   return out;
 }
 
-export const CARD_CONTROLS =["view", "walls", "floors", "temperature", "humidity", "co2"] as const;
+export const CARD_CONTROLS = ["view", "walls", "floors", ...HEAT_COLOR_MODES] as const;
 export type CardControl = (typeof CARD_CONTROLS)[number];
 
 /** Whether the card shows the 2D plan (#41): the card's own 2D/3D switch (`chosen`, null: not used) wins over its view option. */

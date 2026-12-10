@@ -1,0 +1,27 @@
+{
+  "id": "oil_tank_bunded_1800",
+  "name": {"en": "Heating oil tank, bunded 1,800 l"},
+  "size": [2.0, 1.2, 1.45],
+  "group": "energy",
+  "room": ["garden"],
+  "tags": ["oil tank", "heating oil", "kerosene", "bunded tank", "off grid", "oilfox", "watchman", "apollo", "oil level", "1800 litres"],
+  "family": "oil_tank",
+  "variant": {"en": "1,800 l"},
+  "slots": [{"id": "level", "kind": "level", "name": {"en": "Oil level"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.9667, "y": 0, "h": 0.9655, "color": "#2f5d3a", "round": 0.18, "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.1931, "h": 0.0345, "color": "#2a5434", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.52, "h": 0.0345, "color": "#2a5434", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.76, "h": 0.0345, "color": "#2a5434", "round": 0.4},
+    {"shape": "cyl", "x": -0.25, "z": 0.0, "w": 0.21, "d": 0.35, "y": 0.9448, "h": 0.0414, "color": "#244a2e"},
+    {"shape": "rbox", "x": 0.25, "z": 0.0, "w": 0.12, "d": 0.1667, "y": 0.9586, "h": 0.0414, "color": "#244a2e", "round": 0.3},
+    {"shape": "cyl", "x": 0.375, "z": 0.0, "w": 0.025, "d": 0.0417, "y": 0.9586, "h": 0.0414, "color": "#1a1c1e"},
+    {"shape": "rbox", "x": -0.07, "z": 0.0, "w": 0.06, "d": 0.1, "y": 0.9655, "h": 0.0345, "color": "#e9e9e9", "round": 0.3},
+    {"shape": "box", "x": 0.42, "z": 0.4954, "w": 0.04, "d": 0.0042, "y": 0.2483, "h": 0.4759, "color": "glass"},
+    {"shape": "box", "x": 0.42, "z": 0.4988, "w": 0.03, "d": 0.0025, "y": 0.2552, "h": 0.4621, "color": "#d6a32c", "bind": {"slot": "level", "kind": "level"}},
+    {"shape": "rbox", "x": -0.4, "z": 0.4875, "w": 0.1, "d": 0.025, "y": 0.0414, "h": 0.1241, "color": "#244a2e", "round": 0.3}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "fill": true}
+  ]
+}

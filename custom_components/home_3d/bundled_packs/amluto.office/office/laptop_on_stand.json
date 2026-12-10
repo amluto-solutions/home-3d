@@ -1,0 +1,24 @@
+{
+  "id": "laptop_on_stand",
+  "name": {"en": "Laptop on a riser stand"},
+  "size": [0.33, 0.3, 0.37],
+  "group": "office",
+  "room": ["office", "study", "bedroom", "kitchen", "living", "kids"],
+  "tags": ["laptop", "notebook", "computer", "macbook", "chromebook", "pc", "device tracker", "work from home"],
+  "family": "laptop",
+  "variant": {"en": "On a riser stand"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 45,
+  "slots": [{"id": "screen", "kind": "glow", "name": {"en": "Screen"}, "domains": ["device_tracker", "binary_sensor", "switch", "input_boolean", "sensor"]}],
+  "parts": [
+    {"shape": "poly", "x": -0.3636, "z": 0.0583, "w": 0.0182, "d": 0.7833, "y": 0, "h": 0.3377, "color": "metal", "axis": "x", "pts": [[0.5, -0.5], [-0.4149, -0.5], [-0.5, 0.5], [0.5, -0.1959]]},
+    {"shape": "poly", "x": 0.3636, "z": 0.0583, "w": 0.0182, "d": 0.7833, "y": 0, "h": 0.3377, "color": "metal", "axis": "x", "pts": [[0.5, -0.5], [-0.4149, -0.5], [-0.5, 0.5], [0.5, -0.1959]]},
+    {"shape": "poly", "x": 0.0, "z": 0.0583, "w": 0.7576, "d": 0.7833, "y": 0.0811, "h": 0.2728, "color": "metal", "axis": "x", "pts": [[0.5, -0.5], [-0.5, 0.4406], [-0.5, 0.5], [0.5, -0.4406]]},
+    {"shape": "box", "x": 0.0, "z": 0.0917, "w": 0.7879, "d": 0.7167, "y": 0, "h": 0.0162, "color": "metal"},
+    {"shape": "poly", "x": 0.0, "z": 0.05, "w": 1, "d": 0.8667, "y": 0.0864, "h": 0.3272, "color": "#b9bec4", "axis": "x", "pts": [[0.5, -0.5], [-0.5, 0.3678], [-0.5, 0.5], [0.5, -0.3678]]},
+    {"shape": "poly", "x": 0.0, "z": 0.0417, "w": 0.8485, "d": 0.6167, "y": 0.1733, "h": 0.2061, "color": "#1d1f23", "axis": "x", "pts": [[0.5, -0.5], [-0.5, 0.4803], [-0.5, 0.5], [0.5, -0.4803]]},
+    {"shape": "poly", "x": 0.0, "z": -0.4221, "w": 0.9697, "d": 0.1172, "y": 0.4027, "h": 0.5643, "color": "#b9bec4", "axis": "x", "pts": [[0.3311, -0.5], [-0.5, 0.496], [-0.3311, 0.5], [0.5, -0.496]]},
+    {"shape": "poly", "x": 0.0, "z": -0.4098, "w": 0.8788, "d": 0.0912, "y": 0.4371, "h": 0.4984, "color": "#7fb4ff", "axis": "x", "pts": [[0.4457, -0.5], [-0.5, 0.4989], [-0.4457, 0.5], [0.5, -0.4989]], "bind": {"slot": "screen", "kind": "glow"}}
+  ]
+}

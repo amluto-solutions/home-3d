@@ -229,7 +229,10 @@ test("the viewer's live parts: as drawn without a value, swing open, then rest; 
     assert.ok(turned.some((y) => Math.abs(y + (100 * Math.PI) / 180) < 1e-6), String(turned));
     live.setValues(new Map());
     for (let i = 0; i < 3; i++) r = live.step((t += 100), floors, false, new Set());
-    assert.deepEqual(r, { moving: false, turning: false }, "unlinked again: back as drawn, then still");
+    assert.equal(r.moving, false, "unlinked again: the door is back as drawn");
+    assert.equal(r.turning, true, "the blades coast down, they do not stop at once (#622)");
+    for (let i = 0; i < 300; i++) r = live.step((t += 100), floors, false, new Set());
+    assert.deepEqual(r, { moving: false, turning: false }, "then all is still");
     // hidden with its item; a moved item is built again at its new place
     live.step((t += 100), floors, false, new Set(["base_unit_live"]));
     assert.equal(fv.group.children.filter((g) => !g.visible).length, 3);

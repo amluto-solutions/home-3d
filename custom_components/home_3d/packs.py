@@ -194,6 +194,13 @@ def _rising(points: list[list[float]], path: str) -> None:
             raise vol.Invalid("a shell's stations run from z 0 (back) to z 1 (front)", path=[path])
 
 
+def _not_bool(value: Any) -> Any:
+    """A number, not true or false (which Python counts as 1 and 0)."""
+    if isinstance(value, bool):
+        raise vol.Invalid("expected a number")
+    return value
+
+
 def _shape_fields(part: dict[str, Any]) -> dict[str, Any]:
     """A lathe has a profile and only a lathe; only a rounded box or a shell has a rounding; a shell has a side view
     and only a shell has one, a plan or a taper; a poly has an outline and only a poly has one."""
@@ -271,6 +278,9 @@ _PART_FIELDS = vol.Schema(
         vol.Optional("taper"): _range(TAPER_RANGE),
         # fan blades (#1084): turn while the item's fan runs, about the upright ("y") or the front axis ("z")
         vol.Optional("spin"): vol.In(["y", "z"]),
+        # a fan's head (#622): sweeps from side to side while its fan oscillates, about the upright line through the
+        # item's middle across and this share of its depth from its middle (where its stand's pole is, -0.5 to 0.5)
+        vol.Optional("sweep"): vol.All(_not_bool, vol.Coerce(float), vol.Range(min=-0.5, max=0.5)),
         # an Advent candle's flame (#598): drawn only from the n-th Sunday of Advent (1 to 4) until 6 January
         vol.Optional("advent"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
         # a live part (#466): moves or lights with the entity linked to one of the item's slots - a door opens
@@ -320,6 +330,10 @@ def _bind_fields(part: dict[str, Any]) -> dict[str, Any]:
     """A live part's fields fit its kind: only a door has a hinge, only a turning part an axis, a drawer slides at
     most its item's depth; fan blades (spin) are no bound part."""
     bind = part.get("bind")
+    if "sweep" in part and ("spin" in part or bind is not None):
+        raise vol.Invalid(
+            "a fan's head (sweep) is neither its blades (spin) nor bound to a slot (bind)", path=["sweep"]
+        )
     if bind is None:
         return part
     if "spin" in part:

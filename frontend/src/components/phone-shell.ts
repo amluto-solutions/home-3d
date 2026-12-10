@@ -110,6 +110,7 @@ export class Fp3dPhoneShell extends LitElement {
       away: this.t("now_away"),
       nobodyHome: this.t("now_nobody"),
       lights: n("now_lights_one", "now_lights"),
+      events: n("now_events_one", "now_events"),
       energyUse: this.t("energy_consumption"),
       energySolar: this.t("energy_solar"),
       energyGrid: this.t("energy_grid_import"),
@@ -120,6 +121,7 @@ export class Fp3dPhoneShell extends LitElement {
       calm: this.t(away ? "now_calm_away" : "now_calm"),
       calmDetail: this.t("now_calm_detail"),
       watts: (w) => this.watts(w),
+      health: n("now_health_one", "now_health"),
     };
   }
 

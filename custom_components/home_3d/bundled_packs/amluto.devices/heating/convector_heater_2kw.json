@@ -1,0 +1,32 @@
+{
+  "id": "convector_heater_2kw",
+  "name": {"en": "Convector heater 2 kW"},
+  "size": [0.62, 0.22, 0.46],
+  "group": "heating",
+  "room": ["living", "bedroom", "office", "conservatory", "garage", "hall"],
+  "tags": ["convector heater", "electric heater", "portable heater", "panel heater", "turbo", "2 kw", "heater"],
+  "family": "portable_heater",
+  "variant": {"en": "Convector 2 kW"},
+  "electric": true,
+  "watts": 2000,
+  "slots": [{"id": "heat", "kind": "glow", "name": {"en": "Heater"}, "domains": ["climate", "switch", "sensor", "binary_sensor", "input_boolean"]}],
+  "parts": [
+    {"shape": "rbox", "x": -0.3871, "z": 0.0, "w": 0.0968, "d": 1, "y": 0, "h": 0.0652, "color": "#3a3d41", "round": 0.3},
+    {"shape": "box", "x": -0.3871, "z": 0.0, "w": 0.0387, "d": 0.1818, "y": 0.0652, "h": 0.087, "color": "#3a3d41"},
+    {"shape": "rbox", "x": 0.3871, "z": 0.0, "w": 0.0968, "d": 1, "y": 0, "h": 0.0652, "color": "#3a3d41", "round": 0.3},
+    {"shape": "box", "x": 0.3871, "z": 0.0, "w": 0.0387, "d": 0.1818, "y": 0.0652, "h": 0.087, "color": "#3a3d41"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.4091, "y": 0.1304, "h": 0.8696, "color": "white", "round": 0.15, "edges": "faint"},
+    {"shape": "box", "x": -0.0806, "z": 0.2114, "w": 0.7419, "d": 0.0136, "y": 0.913, "h": 0.0761, "color": "#2a2c2f"},
+    {"shape": "box", "x": -0.4194, "z": 0.0, "w": 0.0968, "d": 0.2727, "y": 0.9978, "h": 0.0022, "color": "#ff7a2a", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "box", "x": -0.2581, "z": 0.0, "w": 0.0968, "d": 0.2727, "y": 0.9978, "h": 0.0022, "color": "#ff7a2a", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "box", "x": -0.0968, "z": 0.0, "w": 0.0968, "d": 0.2727, "y": 0.9978, "h": 0.0022, "color": "#ff7a2a", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "box", "x": 0.0645, "z": 0.0, "w": 0.0968, "d": 0.2727, "y": 0.9978, "h": 0.0022, "color": "#ff7a2a", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "box", "x": 0.2258, "z": 0.0, "w": 0.0968, "d": 0.2727, "y": 0.9978, "h": 0.0022, "color": "#ff7a2a", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "box", "x": -0.0806, "z": 0.2114, "w": 0.7419, "d": 0.0136, "y": 0.1739, "h": 0.0652, "color": "#2a2c2f"},
+    {"shape": "box", "x": 0.3952, "z": 0.2159, "w": 0.1452, "d": 0.0227, "y": 0.4348, "h": 0.4783, "color": "#e2e4e6"},
+    {"shape": "cyl", "x": 0.3952, "z": 0.25, "w": 0.0726, "d": 0.0545, "y": 0.7554, "h": 0.0978, "color": "#5b6066", "axis": "z"},
+    {"shape": "box", "x": 0.3952, "z": 0.2409, "w": 0.0645, "d": 0.0273, "y": 0.6043, "h": 0.0522, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.3952, "z": 0.2409, "w": 0.0645, "d": 0.0273, "y": 0.5174, "h": 0.0522, "color": "#3a3d41"},
+    {"shape": "sphere", "x": 0.3952, "z": 0.2364, "w": 0.0161, "d": 0.0273, "y": 0.4674, "h": 0.0217, "color": "#ffb02a", "bind": {"slot": "heat", "kind": "glow", "amount": 1}}
+  ]
+}

@@ -46,6 +46,36 @@
           "description": "Kuinka kauan tyyli pysyy, sitten näyttö palaa omaan asetukseensa. Tyhjä: kunnes valitaan uusi tyyli."
         }
       }
+    },
+    "show": {
+      "name": "Näytä näkymä",
+      "description": "Siirtää avoimet Home 3D -näytöt tallennettuun näkymään, kerrokseen, huoneeseen tai entiteettiin. Anna tasan yksi: näkymä, kerros, huone tai entiteetti.",
+      "fields": {
+        "view": {
+          "name": "Näkymä",
+          "description": "Kodin kanssa tallennetun näkymän nimi (3D-näkymä, painikepalkki)."
+        },
+        "floor": {
+          "name": "Kerros",
+          "description": "Kerroksen nimi tai tunnus; house näyttää koko talon."
+        },
+        "room": {
+          "name": "Huone",
+          "description": "Huoneen nimi, tunnus, alue tai alias."
+        },
+        "entity": {
+          "name": "Entiteetti",
+          "description": "Näyttää, missä entiteetti on: sen laite, muuten sen huone."
+        },
+        "screens": {
+          "name": "Näytöt",
+          "description": "Vain näkymät, joilla on nämä näyttönimet, siirtyvät (näkymän asetuksissa tai kortin asetuksessa screen). Tyhjä: jokainen avoin näkymä."
+        },
+        "minutes": {
+          "name": "Minuutit",
+          "description": "Näin monen minuutin jälkeen näyttö palaa entiseen paikkaansa. Tyhjä: se jää."
+        }
+      }
     }
   },
   "options": {

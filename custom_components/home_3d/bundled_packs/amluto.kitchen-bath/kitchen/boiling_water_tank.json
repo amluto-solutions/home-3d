@@ -1,0 +1,20 @@
+{
+  "id": "boiling_water_tank",
+  "name": {"en": "Boiling-water tank (under sink)"},
+  "size": [0.22, 0.22, 0.44],
+  "group": "kitchen",
+  "room": ["kitchen"],
+  "tags": ["boiling water tank", "boiler tank", "quooker tank", "under sink", "instant boiling", "hot water", "2.2 kw"],
+  "electric": true,
+  "watts": 2200,
+  "slots": [{"id": "power", "kind": "power", "name": {"en": "Heating"}}],
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.9091, "d": 0.9091, "y": 0, "h": 0.8182, "color": "#e5e7ea", "profile": [[0.9, 0], [1, 0.05], [1, 0.92], [0.85, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.5909, "d": 0.5909, "y": 0.8182, "h": 0.0909, "color": "#2f3237", "profile": [[1, 0], [0.9, 1], [0, 1]]},
+    {"shape": "sphere", "x": 0.0, "z": 0.4091, "w": 0.0636, "d": 0.0455, "y": 0.8409, "h": 0.0318, "color": "#ff6a3a", "bind": {"slot": "power", "kind": "glow"}},
+    {"shape": "cyl", "x": -0.1591, "z": -0.1364, "w": 0.0545, "d": 0.0545, "y": 0.9091, "h": 0.0909, "color": "#b87333"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1364, "w": 0.0545, "d": 0.0545, "y": 0.9091, "h": 0.0909, "color": "#3a7bd5"},
+    {"shape": "cyl", "x": 0.1591, "z": -0.1364, "w": 0.0545, "d": 0.0545, "y": 0.9091, "h": 0.0909, "color": "#d2463a"},
+    {"shape": "cyl", "x": 0.3636, "z": 0.2727, "w": 0.2727, "d": 0.2727, "y": 0.1136, "h": 0.6136, "color": "#cfd3d8"}
+  ]
+}

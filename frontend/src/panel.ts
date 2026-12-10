@@ -30,7 +30,10 @@ import { controls, tokens } from "./styles.ts";
 import type { HomeAssistant } from "./types.ts";
 import type { MarkerMode } from "./components/view3d.ts";
 import type { ViewContext } from "./settings/view-settings.ts";
-import type { HeatMode } from "./heatmap.ts";
+import { heatModeOf, type HeatMode } from "./heat-modes.ts";
+import { HEALTH_BATTERY_KEY, HEALTH_KEY, HEALTH_MINUTES_KEY, healthBattery, healthMinutes } from "./health-pref.ts";
+import { MESH_KEY, meshAllowed } from "./mesh-pref.ts";
+import { ALARM_KEY } from "./alarm-pref.ts";
 import { lookOf, type Look } from "./themes.ts";
 import { zoomLateOf } from "./zoom-pref.ts";
 import { contrastChrome, lightChrome } from "./scheme.ts";
@@ -173,6 +176,11 @@ export class Floorplan3dPanel extends LitElement {
     _holos: { state: true },
     _doorPins: { state: true },
     _vacuumMaps: { state: true },
+    _health: { state: true },
+    _healthBattery: { state: true },
+    _healthMinutes: { state: true },
+    _mesh: { state: true },
+    _alarm: { state: true },
     _director: { state: true },
     _micProbe: { state: true },
     _voiceHere: { state: true },
@@ -292,6 +300,14 @@ export class Floorplan3dPanel extends LitElement {
   private declare _doorPins: boolean;
   /** Robot vacuum maps on the floors (#350), this device's View switch. */
   private declare _vacuumMaps: boolean;
+  /** The device health layer (#619) and its battery threshold (%) and minutes before an unavailable device counts. */
+  private declare _health: boolean;
+  private declare _healthBattery: number;
+  private declare _healthMinutes: number;
+  /** The Zigbee and Thread mesh map (#625), this device's View switch (shown to Home Assistant admins only). */
+  private declare _mesh: boolean;
+  /** The alarm map (#626), this device's View switch. */
+  private declare _alarm: boolean;
   /** Kamera-Cockpit: the live director works on this device (its own switch, default off). */
   private declare _director: boolean;
   /** The microphone probe opened from the editor (the live director's section). */
@@ -381,7 +397,7 @@ export class Floorplan3dPanel extends LitElement {
     const pinSize = prefs.get("pinSize");
     this._pinSize = pinSize === "small" || pinSize === "large" ? pinSize : "normal";
     const heat = prefs.get("heat");
-    this._heat = heat === "temperature" || heat === "humidity" || heat === "co2" || heat === "values" ? heat : "none";
+    this._heat = heatModeOf(heat) ?? "none";
     this._theme = lookOf(prefs.get("theme"));
     this._zoomStyle = prefs.get("zoom_style") ?? "";
     this._zoomLate = Math.round(zoomLateOf(prefs.get("zoom_late")) * 100);
@@ -418,6 +434,11 @@ export class Floorplan3dPanel extends LitElement {
     this._holos = prefs.get("holos") !== "0";
     this._doorPins = prefs.get("door_pins") === "1";
     this._vacuumMaps = prefs.get("vacuum_maps") !== "0";
+    this._health = prefs.get(HEALTH_KEY) === "1";
+    this._healthBattery = healthBattery(prefs.get(HEALTH_BATTERY_KEY));
+    this._healthMinutes = healthMinutes(prefs.get(HEALTH_MINUTES_KEY));
+    this._mesh = prefs.get(MESH_KEY) === "1";
+    this._alarm = prefs.get(ALARM_KEY) === "1";
     this._director = directorOnHere();
     this._voiceHere = voiceOnHere();
     this._screen = screenName();
@@ -850,7 +871,7 @@ export class Floorplan3dPanel extends LitElement {
 
   /** Where the 3D view is, for what the View panel offers (as the Show menu did). */
   private viewContext(b: Building): ViewContext {
-    return { floors: b.floors.length, floorOpen: !!this._floorId, roof: b.settings.roof.type !== "none", plan2d: this._plan2d, kiosk: this._tablet, vacuums: !!b.settings.vacuum_maps?.length };
+    return { floors: b.floors.length, floorOpen: !!this._floorId, roof: b.settings.roof.type !== "none", plan2d: this._plan2d, kiosk: this._tablet, vacuums: !!b.settings.vacuum_maps?.length, admin: meshAllowed(this.hass) };
   }
 
   /** A change made here or on the Extensions page: saved, and one more step of the editor's undo history (#66). */
@@ -1500,6 +1521,7 @@ export class Floorplan3dPanel extends LitElement {
       @mic-probe=${() => loadVoice().then(() => (this._micProbe = true)).catch(() => undefined)}
       @open-extensions=${() => this.setMode("extensions")}
       @load-sample=${() => void this.loadSample()}
+      @home-open=${(e: CustomEvent<{ home: string | null }>) => this.openHome(e.detail.home ?? undefined)}
       @building-changed=${(e: CustomEvent<{ building: Building }>) => this.data.edit(e.detail.building)}
     ></fp3d-editor>`;
   }
@@ -1762,9 +1784,16 @@ export class Floorplan3dPanel extends LitElement {
           .holograms=${this._holos}
           .doorPins=${this._doorPins}
           .vacuumMaps=${this._vacuumMaps}
+          .health=${this._health}
+          .healthBattery=${this._healthBattery}
+          .healthMinutes=${this._healthMinutes}
+          .mesh=${this._mesh && meshAllowed(this.hass)}
+          .alarm=${this._alarm}
           .director=${this._director}
           .voice=${this._voiceHere}
           .screen=${this._screen || null}
+          .viewButtons=${true}
+          .viewTools=${!this._tablet}
           .panelOpen=${this.roomPanelShown}
           .floorId=${b.floors.length > 1 ? this._floorId : (b.floors[0]?.id ?? null)}
           .roomId=${this._roomId}

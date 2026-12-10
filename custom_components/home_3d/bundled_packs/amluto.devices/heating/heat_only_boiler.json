@@ -1,0 +1,35 @@
+{
+  "id": "heat_only_boiler",
+  "name": {"en": "Heat-only boiler (regular)"},
+  "size": [0.39, 0.29, 0.66],
+  "group": "heating",
+  "room": ["kitchen", "utility", "garage", "loft"],
+  "tags": ["heat only boiler", "regular boiler", "conventional boiler", "boiler", "gas boiler", "open vented", "central heating", "condensing"],
+  "family": "heat_only_boiler",
+  "variant": {"en": "Heat-only"},
+  "electric": true,
+  "watts": 70,
+  "mount": "wall",
+  "wall_y": 1.2,
+  "slots": [{"id": "burner", "kind": "power", "name": {"en": "Burner (heating on)"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.1818, "h": 0.7273, "color": "white", "round": 0.06, "edges": "faint"},
+    {"shape": "cyl", "x": 0.0, "z": -0.0862, "w": 0.2564, "d": 0.3448, "y": 0.9091, "h": 0.0909, "color": "#e8e8e8"},
+    {"shape": "box", "x": 0.0, "z": 0.4655, "w": 0.9487, "d": 0.069, "y": 0.1818, "h": 0.0758, "color": "#d9dcdf"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4931, "w": 0.7949, "d": 0.0138, "y": 0.197, "h": 0.1515, "color": "dark", "round": 0.2},
+    {"shape": "box", "x": -0.0513, "z": 0.4983, "w": 0.2564, "d": 0.0034, "y": 0.2424, "h": 0.0606, "color": "#3aa0ff", "edges": "faint"},
+    {"shape": "sphere", "x": 0.1564, "z": 0.4948, "w": 0.0564, "d": 0.0103, "y": 0.2576, "h": 0.0333, "color": "#ffb35c", "bind": {"slot": "burner", "kind": "glow"}},
+    {"shape": "cyl", "x": -0.3333, "z": 0.4897, "w": 0.0897, "d": 0.0207, "y": 0.2462, "h": 0.053, "color": "metal", "axis": "z"},
+    {"shape": "cyl", "x": 0.3077, "z": 0.4897, "w": 0.0897, "d": 0.0207, "y": 0.2462, "h": 0.053, "color": "metal", "axis": "z"},
+    {"shape": "cyl", "x": -0.2564, "z": 0.0, "w": 0.0564, "d": 0.0759, "y": 0, "h": 0.1818, "color": "#b87333"},
+    {"shape": "cyl", "x": -0.2564, "z": 0.0, "w": 0.0769, "d": 0.1034, "y": 0.1364, "h": 0.0303, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0564, "d": 0.0759, "y": 0, "h": 0.1818, "color": "#d8a33a"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0769, "d": 0.1034, "y": 0.1364, "h": 0.0303, "color": "metal"},
+    {"shape": "cyl", "x": 0.2564, "z": 0.0, "w": 0.0564, "d": 0.0759, "y": 0, "h": 0.1818, "color": "#b87333"},
+    {"shape": "cyl", "x": 0.2564, "z": 0.0, "w": 0.0769, "d": 0.1034, "y": 0.1364, "h": 0.0303, "color": "metal"},
+    {"shape": "cyl", "x": 0.4359, "z": -0.1379, "w": 0.0564, "d": 0.0759, "y": 0, "h": 0.1818, "color": "#f2f2f2"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1}
+  ]
+}

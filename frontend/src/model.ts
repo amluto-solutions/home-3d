@@ -1,6 +1,7 @@
 // Data model shared by editor, 3D view and backend (see custom_components/home_3d/schema.py).
 // Units are metres; x grows to the right, z grows downwards (as in the 2D editor).
 
+import type { SavedView } from "./saved-views.ts";
 import type { RackContents } from "./rack.ts";
 import { packItem, type PlanRecipe } from "./packs.ts";
 import type { LampModel } from "./viewer/viewer3d.ts";
@@ -535,6 +536,39 @@ export interface Placement {
   detect_pins?: boolean | null;
   /** Cameras: the detection sensors that count, chosen by hand (any device's); null = those of the camera's device (#815). */
   detect_sensors?: string[] | null;
+  /**
+   * An mmWave radar (#624): its targets move as dots on the plan, its zones light. `rotation` is the way it faces, `fov`
+   * and `reach` its field of view (null: 120° and 6 m). Left out or null: not a radar.
+   */
+  radar?: RadarSettings | null;
+}
+
+/** An mmWave radar's links (#624). */
+export interface RadarSettings {
+  /** The target sensors, chosen by hand; none or null: those found on the device (`…_target_1_x` / `_y` …). */
+  targets?: RadarTarget[] | null;
+  /** The sensor's + x is its left (not its right as it looks into the room). */
+  mirror?: boolean;
+  /** Zones in plan metres; each lights while its occupancy sensor is on (none: while a target is inside). */
+  zones?: RadarZone[];
+}
+
+/** One target's sensors: x across and y straight out (mm or another length unit), or with `polar` distance and angle. */
+export interface RadarTarget {
+  x: string;
+  y: string;
+  polar?: boolean;
+}
+
+export interface RadarZone {
+  id: string;
+  name?: string | null;
+  /** The corners on the plan (m), at least 3. */
+  points: Vec2[];
+  /** The binary sensor that is on while someone is in the zone (null: lit while a target is inside). */
+  occupancy?: string | null;
+  /** The device's own zone number it was read from (written back as the rectangle round it); null: the plan's only. */
+  device_zone?: number | null;
 }
 
 export interface Background {
@@ -1070,6 +1104,15 @@ export interface BuildingSettings {
    * (`christmas_snow`, on unless false). See winter.ts.
    */
   winter?: { roof_lights?: boolean; roof_entity?: string | null; roof_color?: boolean; roof_outline?: boolean; snow?: boolean; christmas_snow?: boolean } | null;
+  /**
+   * The alarm map (#626): the alarm panel it shows (missing = found), and alarm zones: rooms, the arm modes that arm
+   * them (home, away, night, vacation, custom_bypass), "contacts" for doors and windows only, and a panel of their own
+   * (an Alarmo area). Every key optional. See alarm.ts.
+   */
+  alarm?: {
+    panel?: string | null;
+    zones?: { id: string; name: string; rooms: string[]; modes: ("home" | "away" | "night" | "vacation" | "custom_bypass")[]; sensors?: "all" | "contacts" | null; panel?: string | null }[] | null;
+  } | null;
   /** Easter eggs (#139): one house-wide switch for every surprise (the Halloween ghost and later ones), on unless false. */
   easter_eggs?: boolean;
   /** Plan lock: rooms, walls, doors, windows and outdoor areas cannot be moved by accident. */
@@ -1091,6 +1134,10 @@ export interface BuildingSettings {
   tablet_idle?: number | null;
   /** The camera the house view opens with (3D view, card, kiosk); null = fitted from the front left. */
   start_view?: StartView | null;
+  /** Named views kept with the home (#620): camera, floor, room, style and layers (saved-views.ts). */
+  views?: SavedView[];
+  /** The saved view (its id) the panel and the cards open with (null: the start view above, #620). */
+  start_saved_view?: string | null;
   /** What a module keeps for the whole house (its settings), by the module's id. */
   mods?: ModuleData | null;
   /** The neighbourhood from OpenStreetMap around the house (surroundings.ts, #462), fetched once and kept in the plan. */
@@ -1545,6 +1592,23 @@ export interface EnergySystem {
 /** How many further inverter / battery setups a plan can hold (#285; the backend allows the same). */
 export const MAX_ENERGY_SYSTEMS = 8;
 
+/** An own chip in the header bar (#621): any entity, with an optional label and icon; the list's order is the order shown. */
+export interface EnergyChip {
+  id: string;
+  entity: string;
+  /** Own name (absent or empty: the entity's name). */
+  label?: string;
+  /** Material Design icon name, with or without "mdi:" (absent: the entity's own icon, if any). */
+  icon?: string;
+  /** Colour thresholds for a numeric state: the accent turns amber at `warn` and red at `alert` (both optional). */
+  warn?: number;
+  alert?: number;
+  /** Whether a value at or above ("above", the default) or at or below ("below") a threshold crosses it. */
+  direction?: "above" | "below";
+  /** For a binary or text state: the state (as Home Assistant stores it, e.g. "on", "open") that turns the accent red. */
+  alert_state?: string;
+}
+
 /** Energy flow: meter position and power sensors (W). Grid positive = import, battery positive = discharging. */
 export interface EnergySettings {
   meter: { floor_id: string; x: number; z: number } | null;
@@ -1554,6 +1618,10 @@ export interface EnergySettings {
   battery: string | null;
   battery_invert: boolean;
   battery_soc: string | null;
+  /** Own chips in the header bar next to the energy chips (#621). */
+  chips?: EnergyChip[];
+  /** Hide the energy chips (Consumption, Grid, Solar, Battery …) and show only the own chips (#621). */
+  hide_energy_chips?: boolean;
   /** House consumption (W); null = from the balance of grid, solar and battery. */
   consumption: string | null;
   tariff: string | null;
@@ -1603,7 +1671,7 @@ export interface PresenceLink {
  * version (custom_components/home_3d/migrations.py) before anyone sees it; the frontend never changes the version of a
  * plan it was given, so a plan it saves is migrated again where needed (an older backend keeps a version-1 plan).
  */
-export const PLAN_VERSION = 8;
+export const PLAN_VERSION = 9;
 
 /** Whether `version` is one of a plan this frontend reads (1 up to PLAN_VERSION). */
 export function knownPlanVersion(version: unknown): version is number {
@@ -2324,8 +2392,8 @@ export const OPENING_DEFAULTS = {
 export const DOOR_STYLES = ["interior", "front", "front_glass", "sidelight", "sidelights", "glass", "sliding", "passage"] as const;
 /** "glass_wall": fixed floor-to-ceiling glazing without sashes, slim mullions (an indoor glass wall, #163). */
 export const WINDOW_STYLES = ["standard", "bars", "glass_wall"] as const;
-/** Garage doors: a sectional door rolls up under the ceiling; an up-and-over door tilts up in one piece (#24). */
-export const GARAGE_STYLES = ["sectional", "up_and_over"] as const;
+/** Garage doors: a sectional door rolls up under the ceiling; an up-and-over door tilts up in one piece (#24); a roller door winds up into a box above the opening (#632). */
+export const GARAGE_STYLES = ["sectional", "up_and_over", "roller"] as const;
 export type OpeningStyle = (typeof DOOR_STYLES)[number] | (typeof WINDOW_STYLES)[number] | (typeof GARAGE_STYLES)[number];
 
 /** The styles an opening of this type can have. */
@@ -2383,6 +2451,18 @@ export function lockAlong(o: Pick<Opening, "type" | "style" | "width" | "leaves"
   const x1 = lights?.x1 ?? W;
   if (o.leaves !== 2) return (x0 + x1) / 2;
   return hingeAtStart ? x0 + (x1 - x0) / 4 : x1 - (x1 - x0) / 4;
+}
+
+/**
+ * Where a door's latch is along it (#622): the leaf's edge across from its hinges, where the bolt goes into the frame;
+ * on a double door where the leaves meet.
+ */
+export function latchAlong(o: Pick<Opening, "type" | "style" | "width" | "leaves" | "sidelight_hinge" | "sidelight_width" | "sidelight_width2">, hingeAtStart: boolean): number {
+  const lights = sidelightLayout(o.width, openingStyle(o, false), hingeAtStart, o);
+  const x0 = lights?.x0 ?? 0;
+  const x1 = lights?.x1 ?? o.width;
+  if (o.leaves === 2) return (x0 + x1) / 2;
+  return hingeAtStart ? x1 : x0;
 }
 
 /** A front door look (thick leaf, threshold, light above it). */

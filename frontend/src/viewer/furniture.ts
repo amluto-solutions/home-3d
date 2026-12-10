@@ -6,7 +6,7 @@
 import { Color } from "three";
 import type { Furniture, Vec2 } from "../model.ts";
 import { builtinBase, gangsOf, stairPlan, stairsULayout, STAIR_WINDERS, POOL_VALVE_Y } from "../model.ts";
-import { isDockedRobot, isPackType, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
+import { frameWindow, isDockedRobot, isPackType, isPictureFrame, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
 import { fitParts } from "../pack-scale.ts";
 import { adventCandles } from "../advent.ts";
 import { isLivePart, liveKey, partBind, pathTrack, type PartBind, type PathTrack } from "../live-parts.ts";
@@ -1767,6 +1767,13 @@ function screenRectUnmirrored(f: Furniture, floor?: Floor): { x0: number; x1: nu
     const x1 = (part.x + part.w / 2) * w;
     const inset = Math.min(0.02, (x1 - x0) * 0.05);
     return { x0: x0 + inset, x1: x1 - inset, y0: base + part.y * h + inset, y1: base + (part.y + part.h) * h - inset, z: (part.z + part.d / 2) * d };
+  }
+  // a picture frame (#628): its picture, where a calendar, a to-do list or an image shows
+  const framed = isPictureFrame(f.type) ? packItem(f.type) : undefined;
+  const win = framed ? frameWindow(fitParts(framed, w, d, h)) : null;
+  if (win) {
+    const base = floor ? mountBase(floor, f) : 0;
+    return { x0: win.x0 * w, x1: win.x1 * w, y0: base + win.y0 * h, y1: base + win.y1 * h, z: win.z * d };
   }
   // built-in models are lifted as a whole by their mount height
   const lift = floor && f.type !== "fridge_smart" ? mountBase(floor, f) - builtinBase(f) : 0;

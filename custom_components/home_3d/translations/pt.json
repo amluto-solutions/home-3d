@@ -46,6 +46,36 @@
           "description": "Quanto tempo o estilo fica; depois o ecrã volta à sua própria definição. Vazio: até ser escolhido de novo um estilo."
         }
       }
+    },
+    "show": {
+      "name": "Mostrar uma vista",
+      "description": "Leva os ecrãs Home 3D abertos para uma vista guardada, um piso, uma divisão ou uma entidade. Indique exatamente um de vista, piso, divisão e entidade.",
+      "fields": {
+        "view": {
+          "name": "Vista",
+          "description": "O nome de uma vista guardada com a casa (vista 3D, barra de botões)."
+        },
+        "floor": {
+          "name": "Piso",
+          "description": "Um nome ou id de piso; house mostra a casa toda."
+        },
+        "room": {
+          "name": "Divisão",
+          "description": "Um nome, id, área ou alias de divisão."
+        },
+        "entity": {
+          "name": "Entidade",
+          "description": "Mostra onde está a entidade: o seu dispositivo, senão a sua divisão."
+        },
+        "screens": {
+          "name": "Ecrãs",
+          "description": "Só as vistas com estes nomes de ecrã se movem (nas definições da vista ou na opção screen do cartão). Vazio: todas as vistas abertas."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Após estes minutos o ecrã volta para onde estava. Vazio: fica."
+        }
+      }
     }
   },
   "options": {

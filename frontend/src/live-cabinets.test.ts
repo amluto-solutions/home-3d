@@ -69,7 +69,8 @@ for (const [pack, groups] of Object.entries(WHERE)) {
     for (const name of readdirSync(dir)) {
       if (!name.endsWith(".json")) continue;
       const item = JSON.parse(readFileSync(join(dir, name), "utf8")) as PackItem;
-      if (item.slots?.length) items.push({ pack, group, item });
+      // lights (glow, status) are drawn in their entity's state, not their file colour: only moving parts are compared (#629)
+      if (item.slots?.length && !item.parts.some((p) => p.bind?.kind === "glow" || p.bind?.kind === "blink")) items.push({ pack, group, item });
     }
   }
 }

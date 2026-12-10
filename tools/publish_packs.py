@@ -56,6 +56,8 @@ HELD_BIND_KINDS = ("travel", "tilt")
 HELD_BIND_FIELDS = ("piece", "flicker")
 # Home 3D 1.11.0 (#613): a travelling part that follows a path (`path`, a stairlift round an L or U stair).
 HELD_BIND_FIELDS += ("path",)
+# Home 3D 1.12.0 (#622): a fan's head that sweeps while the fan oscillates (`sweep`) is unknown before 1.12.0.
+HELD_PART_FIELDS += ("sweep",)
 
 IKEA_PACK = "amluto.ikea-uk"
 IKEA_NOTICE = (

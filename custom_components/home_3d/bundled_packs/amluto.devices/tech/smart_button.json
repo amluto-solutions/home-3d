@@ -1,0 +1,15 @@
+{
+  "id": "smart_button",
+  "name": {"en": "Smart button"},
+  "size": [0.05, 0.05, 0.016],
+  "group": "tech",
+  "room": ["living", "bedroom", "kitchen", "hall", "office", "kids"],
+  "tags": ["smart button", "wireless switch", "scene button", "zigbee button", "ikea shortcut", "aqara", "sensor", "event"],
+  "family": "smart_button",
+  "variant": {"en": "Round"},
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 1, "color": "white", "profile": [[0.95, 0], [1, 0.4], [0.85, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.6, "d": 0.6, "y": 0.8125, "h": 0.1875, "color": "#e6e8ea", "profile": [[1, 0], [0.9, 1], [0, 1]]}
+  ]
+}

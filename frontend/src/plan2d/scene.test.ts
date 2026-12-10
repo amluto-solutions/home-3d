@@ -192,3 +192,22 @@ test("a tapped rack is drawn from the plan: its gear with the view's names and t
   assert.equal(rackDraw(floor, "sofa"), null);
   assert.equal(rackDraw(floor, "gone"), null);
 });
+
+test("a roller garage door is drawn with its box as a rectangle, outside or inside, and no dashed track (#632)", () => {
+  const floor = newFloor("g", "Ground", 0);
+  floor.rooms = [rect("a", 0, 0, 6, 3)];
+  floor.openings = [
+    opening("sect", "door", { type: "garage", width: 2.5, offset: 2 }),
+    opening("out", "door", { type: "garage", style: "roller", width: 2.5, offset: 2 }),
+    opening("in", "door", { type: "garage", style: "roller", blind_side: "inside", width: 2.5, offset: 2 }),
+  ];
+  const [sect, out, inside] = planOpenings(floor, { exterior: 0.3, interior: 0.1 }, new Map(), new Map());
+  assert.equal(sect.lines.length, 1);
+  // the curtain line and the four sides of the box
+  assert.equal(out.lines.length, 5);
+  assert.equal(out.dashed.length, 0);
+  const zs = (o: typeof out) => o.lines.slice(1).flatMap((l) => [l[0][1], l[1][1]]);
+  // the north wall is at z 0: the room lies at +z, so the outside box is on the negative side and the inside one on the positive
+  assert.ok(Math.min(...zs(out)) < -0.2 && Math.max(...zs(out)) < 0.2);
+  assert.ok(Math.max(...zs(inside)) > 0.2 && Math.min(...zs(inside)) > -0.2);
+});

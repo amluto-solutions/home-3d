@@ -46,6 +46,36 @@
           "description": "Cuánto dura el estilo; luego la pantalla vuelve a su propio ajuste. Vacío: hasta que se elija de nuevo un estilo."
         }
       }
+    },
+    "show": {
+      "name": "Mostrar una vista",
+      "description": "Lleva las pantallas abiertas de Home 3D a una vista guardada, una planta, una habitación o una entidad. Indica exactamente una de vista, planta, habitación y entidad.",
+      "fields": {
+        "view": {
+          "name": "Vista",
+          "description": "El nombre de una vista guardada con la casa (vista 3D, barra de botones)."
+        },
+        "floor": {
+          "name": "Planta",
+          "description": "Un nombre o id de planta; house muestra toda la casa."
+        },
+        "room": {
+          "name": "Habitación",
+          "description": "Un nombre, id, área o alias de habitación."
+        },
+        "entity": {
+          "name": "Entidad",
+          "description": "Muestra dónde está la entidad: su dispositivo o, si no, su habitación."
+        },
+        "screens": {
+          "name": "Pantallas",
+          "description": "Solo se mueven las vistas con estos nombres de pantalla (en los ajustes de la vista o la opción screen de la tarjeta). Vacío: todas las vistas abiertas."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Tras estos minutos la pantalla vuelve adonde estaba. Vacío: se queda."
+        }
+      }
     }
   },
   "options": {

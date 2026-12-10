@@ -1,0 +1,28 @@
+{
+  "id": "toilet_wall_hung",
+  "name": {"en": "Toilet, wall-hung with frame"},
+  "size": [0.55, 0.72, 1.0],
+  "group": "bath",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["toilet", "wc", "wall hung", "wall mounted", "rimless", "concealed cistern", "frame", "flush plate", "loo"],
+  "family": "toilet",
+  "variant": {"en": "Wall-hung"},
+  "role_names": {"white": "main"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3611, "w": 1, "d": 0.2778, "y": 0, "h": 0.98, "color": "#d6d2ca", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.3507, "w": 1, "d": 0.2986, "y": 0.98, "h": 0.02, "color": "#e9e6e0", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.2181, "w": 0.4364, "d": 0.0083, "y": 0.8, "h": 0.15, "color": "#c9d0d6"},
+    {"shape": "box", "x": -0.1045, "z": -0.2118, "w": 0.1909, "d": 0.0042, "y": 0.81, "h": 0.13, "color": "metal"},
+    {"shape": "box", "x": 0.1045, "z": -0.2118, "w": 0.1909, "d": 0.0042, "y": 0.81, "h": 0.13, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.125, "w": 0.5818, "d": 0.1944, "y": 0.24, "h": 0.08, "color": "white", "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1347, "w": 0.6545, "d": 0.7139, "y": 0.26, "h": 0.14, "color": "white", "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": -0.1389, "w": 0.6182, "d": 0.1667, "y": 0.31, "h": 0.09, "color": "white", "round": 0.3, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1521, "w": 0.6727, "d": 0.6931, "y": 0.395, "h": 0.035, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": -0.1273, "z": -0.1597, "w": 0.0436, "d": 0.0417, "y": 0.4, "h": 0.025, "color": "#c9d0d6"},
+    {"shape": "box", "x": 0.1273, "z": -0.1597, "w": 0.0436, "d": 0.0417, "y": 0.4, "h": 0.025, "color": "#c9d0d6"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": -0.3611, "w": 1, "d": 0.2778},
+    {"shape": "circle", "x": 0, "z": 0.1903, "r": 0.3273}
+  ]
+}

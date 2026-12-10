@@ -19,7 +19,7 @@ import { familyPresets, partFamily, partFinishes, partName, partOrder } from "..
 import { ownMaterial, setRoleMaterial, usualMaterial, type Material } from "../../role-materials.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { itemTempSource, shadeKind } from "../../room-effects.ts";
-import { energyRole, isElectric, isKitType, isRobotMower, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType } from "../../packs.ts";
+import { energyRole, isElectric, isKitType, isPictureFrame, isRobotMower, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType } from "../../packs.ts";
 import { packSpinAxis } from "../../live-parts.ts";
 import { kitHeightOff } from "../../kits/kit-follow.ts";
 import { isCameraLinkable, isThermostatItem, linkField, linkFilter } from "../../furniture-links.ts";
@@ -776,7 +776,7 @@ export class ItemFormPart {
     const entities = this.entityOptions(linkFilter(hass, f.type), f.type);
     const power = this.entityOptions((id) => this.isPowerSensor(id));
     const doorSensors = f.type === "fridge_smart" ? this.entityOptions((id) => id.startsWith("binary_sensor.")) : [];
-    const hint: I18nKey = lamp ? (f.type === "lamp_pendant" ? "lamp_hint_pendant" : "lamp_hint") : media ? "furn_links_hint_tv" : isRobotVacuum(f.type) ? "robot_hint" : isRobotMower(f.type) ? "robot_mower_hint" : "furn_links_hint";
+    const hint: I18nKey = lamp ? (f.type === "lamp_pendant" ? "lamp_hint_pendant" : "lamp_hint") : media ? "furn_links_hint_tv" : isRobotVacuum(f.type) ? "robot_hint" : isRobotMower(f.type) ? "robot_mower_hint" : isPictureFrame(f.type) ? "board_hint" : "furn_links_hint";
     const autoPick = this.autoFurnitureLink(f, "entity");
     return html`<div class="fp3d-form fp3d-links">
         ${f.type === "grid_point"

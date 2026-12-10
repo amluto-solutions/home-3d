@@ -1,0 +1,25 @@
+{
+  "id": "feed_expansion_tank",
+  "name": {"en": "Feed and expansion tank"},
+  "size": [0.48, 0.34, 0.42],
+  "group": "heating",
+  "room": ["loft", "utility", "plantroom"],
+  "tags": ["feed and expansion", "f and e tank", "header tank", "expansion tank", "loft tank", "vented system", "open vent", "water level"],
+  "family": "feed_expansion_tank",
+  "variant": {"en": "18 litres (loft)"},
+  "slots": [{"id": "level", "kind": "level", "name": {"en": "Water level"}}],
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.8333, "d": 0.8235, "y": 0, "h": 0.7143, "color": "#1c1d1f", "tx": 0.0, "tz": 0.0, "tw": 0.9583, "td": 0.9412, "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.7143, "h": 0.0714, "color": "#26282b", "round": 0.3},
+    {"shape": "box", "x": -0.2083, "z": 0.4824, "w": 0.0833, "d": 0.0235, "y": 0.0952, "h": 0.5, "color": "glass"},
+    {"shape": "box", "x": -0.2083, "z": 0.4971, "w": 0.0583, "d": 0.0059, "y": 0.1071, "h": 0.3929, "color": "#3a8fd0", "bind": {"slot": "level", "kind": "level"}},
+    {"shape": "cyl", "x": 0.3542, "z": 0.0, "w": 0.0458, "d": 0.0647, "y": 0.7857, "h": 0.1905, "color": "#b87333"},
+    {"shape": "cyl", "x": 0.2708, "z": 0.0, "w": 0.2083, "d": 0.0647, "y": 0.9262, "h": 0.0524, "color": "#b87333", "axis": "x"},
+    {"shape": "cyl", "x": 0.1875, "z": 0.0, "w": 0.0458, "d": 0.0647, "y": 0.5952, "h": 0.381, "color": "#b87333"},
+    {"shape": "cyl", "x": 0.3125, "z": -0.2353, "w": 0.0312, "d": 0.0441, "y": 0.6429, "h": 0.2619, "color": "#b87333"},
+    {"shape": "cyl", "x": -0.375, "z": 0.1765, "w": 0.25, "d": 0.0647, "y": 0.0929, "h": 0.0524, "color": "#b87333", "axis": "x"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0}
+  ]
+}

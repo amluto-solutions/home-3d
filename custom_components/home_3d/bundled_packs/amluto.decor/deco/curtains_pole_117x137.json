@@ -1,0 +1,36 @@
+{
+  "id": "curtains_pole_117x137",
+  "name": {"en": "Curtains on a pole, pair 117 × 137 cm"},
+  "size": [1.33, 0.15, 1.45],
+  "group": "deco",
+  "room": ["living", "bedroom", "dining", "kids", "office", "nursery"],
+  "tags": ["curtains", "drapes", "pole", "ready made", "eyelet", "window dressing", "blackout", "137 cm drop"],
+  "family": "curtains_pole",
+  "variant": {"en": "117 × 137 cm"},
+  "mount": "wall",
+  "wall_y": 0.95,
+  "colors": {"fabric": "#7b8ea6"},
+  "role_names": {"fabric": "fabric"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0333, "w": 0.9248, "d": 0.1867, "y": 0.9628, "h": 0.0193, "color": "wood", "axis": "x"},
+    {"shape": "sphere", "x": -0.4662, "z": 0.0333, "w": 0.0526, "d": 0.4667, "y": 0.9483, "h": 0.0483, "color": "wood"},
+    {"shape": "box", "x": -0.4173, "z": -0.2333, "w": 0.0226, "d": 0.5333, "y": 0.9448, "h": 0.0379, "color": "wood"},
+    {"shape": "sphere", "x": 0.4662, "z": 0.0333, "w": 0.0526, "d": 0.4667, "y": 0.9483, "h": 0.0483, "color": "wood"},
+    {"shape": "box", "x": 0.4173, "z": -0.2333, "w": 0.0226, "d": 0.5333, "y": 0.9448, "h": 0.0379, "color": "wood"},
+    {"shape": "cyl", "x": -0.4154, "z": -0.01, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": -0.3724, "z": 0.1633, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": -0.3294, "z": -0.01, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": -0.2864, "z": 0.1633, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": -0.2434, "z": -0.01, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": -0.2004, "z": 0.1633, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": 0.2004, "z": -0.01, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": 0.2434, "z": 0.1633, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": 0.2864, "z": -0.01, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": 0.3294, "z": 0.1633, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": 0.3724, "z": -0.01, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"},
+    {"shape": "cyl", "x": 0.4154, "z": 0.1633, "w": 0.0489, "d": 0.4333, "y": 0, "h": 0.9586, "color": "fabric"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0667, "w": 1.0, "d": 0.3333, "fill": true}
+  ]
+}

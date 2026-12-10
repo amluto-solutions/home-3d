@@ -1,0 +1,21 @@
+{
+  "id": "co2_monitor",
+  "name": {"en": "CO2 monitor"},
+  "size": [0.11, 0.06, 0.085],
+  "group": "tech",
+  "room": ["office", "bedroom", "living", "kids", "nursery", "study"],
+  "tags": ["co2 monitor", "carbon dioxide", "air quality", "ventilation", "aranet", "ndir", "sensor"],
+  "family": "air_quality_monitor",
+  "variant": {"en": "CO2"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 1,
+  "slots": [{"id": "alert", "kind": "status", "name": {"en": "CO2 alert"}, "domains": ["binary_sensor", "sensor"]}],
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": -0.0833, "w": 1, "d": 0.8333, "y": 0, "h": 0.9412, "color": "white", "tx": 0.0, "tz": -0.2, "tw": 1, "td": 0.5},
+    {"shape": "box", "x": 0.0, "z": 0.3, "w": 0.8182, "d": 0.0667, "y": 0.2588, "h": 0.5647, "color": "#1c1e22"},
+    {"shape": "box", "x": -0.0682, "z": 0.35, "w": 0.5, "d": 0.0333, "y": 0.4706, "h": 0.2588, "color": "#e8f0e8", "glow": true},
+    {"shape": "sphere", "x": 0.2909, "z": 0.35, "w": 0.0909, "d": 0.1, "y": 0.5294, "h": 0.1176, "color": "#3fd06a", "bind": {"slot": "alert", "kind": "blink"}},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.7273, "d": 0.6667, "y": 0, "h": 0.0706, "color": "#d0d3d6"}
+  ]
+}

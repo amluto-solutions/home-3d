@@ -75,6 +75,7 @@ import { settleSideDrag, syncSideDrag } from "./editor/side-drag.ts";
 import { ItemFoldsPart } from "./editor/item-folds.ts";
 import { DevicePanelPart } from "./editor/device-panel.ts";
 import { CamerasPart } from "./editor/cameras.ts";
+import { RadarPart } from "./editor/radar-form.ts";
 import { renderOverlap } from "./editor/overlap.ts";
 import { ToolbarPart } from "./editor/toolbar.ts";
 import { SidePanelPart } from "./editor/side-panel.ts";
@@ -90,6 +91,7 @@ import { FieldsPart } from "./editor/fields.ts";
 import { SettingsPart } from "./editor/settings.ts";
 import { preloadParts } from "./editor/lazy.ts";
 import { BackupPart } from "./editor/backup.ts";
+import { carriesFiles, PlanImportPart } from "./editor/plan-import-part.ts";
 import { PhonePart, type SheetHeight } from "./editor/phone.ts";
 import { PetsPart } from "./editor/pets.ts";
 import { MAP_START_KEY, MapTemplatePart } from "./editor/map-template.ts";
@@ -124,6 +126,7 @@ export class Fp3dEditor extends LitElement {
     _split: { state: true },
     _splitRatio: { state: true },
     _backupBusy: { state: true },
+    _import: { state: true },
     _wall3d: { state: true },
     _names3d: { state: true },
     _solarDim: { state: true },
@@ -282,6 +285,8 @@ export class Fp3dEditor extends LitElement {
   /** Share of the width the plan takes next to the 3D pane (0.2 … 0.8). */
   declare _splitRatio: number;
   declare _backupBusy: boolean;
+  /** The import dialog (#615), open with the file to read at once (dropped on the plan) or none. */
+  declare _import: { file: File | null } | null;
   /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves). */
   declare _wall3d: WallMode;
   /** Room names in the 3D pane (a switch beside the walls choice; this device only) (#458). */
@@ -695,6 +700,7 @@ export class Fp3dEditor extends LitElement {
       /* no storage */
     }
     this._backupBusy = false;
+    this._import = null;
     // the 3D pane's wall view stays as it was last set on this device (#309)
     this._wall3d = "cut";
     this._wallsOpen = false;
@@ -1173,6 +1179,12 @@ export class Fp3dEditor extends LitElement {
 
   /** Drag an unplaced entity from the side bar onto the plan (#83). */
   onPlanDragOver = (e: DragEvent): void => {
+    // a file from the computer: a plan to import (#615)
+    if (this.isEditor && carriesFiles(e.dataTransfer) && e.dataTransfer) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      return;
+    }
     if (this.isEditor && this.floor && e.dataTransfer?.types.includes(ENTITY_DRAG)) {
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
@@ -1181,6 +1193,12 @@ export class Fp3dEditor extends LitElement {
 
   /** Dropped on the plan: the entity is placed at that point (a light in a room as a ceiling lamp, like Place). */
   onPlanDrop = (e: DragEvent): void => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file && this.isEditor) {
+      e.preventDefault();
+      this.openImport(file);
+      return;
+    }
     const id = e.dataTransfer?.getData(ENTITY_DRAG);
     const svg = this.renderRoot.querySelector("svg.fp3d-plan");
     if (!id || !svg || !this.isEditor || !this.floor) return;
@@ -1222,7 +1240,7 @@ export class Fp3dEditor extends LitElement {
     const floor = this.floor;
     const walls = floor ? generateWalls(floor.rooms, { exterior: this._doc.settings.wall_exterior, interior: this._doc.settings.wall_interior }, floor.walls ?? []) : null;
     return html`
-      ${this.renderPreview()} ${this.renderWallView()} ${this.renderPartCard()} ${this.renderHelp()} ${this.renderRackSheet()}
+      ${this.renderPreview()} ${this.renderWallView()} ${this.renderPartCard()} ${this.renderHelp()} ${this.renderImport()} ${this.renderRackSheet()}
       <div class="fp3d-editor ${this.narrow ? "fp3d-narrow" : ""} ${this._phone ? "fp3d-phone" : ""} ${this._sheeted ? "fp3d-sheeted" : ""} ${this._sheeted && this._typing ? "fp3d-typing" : ""}" style=${`--fp3d-side-w:${this._sideWidth}px`}>
         <!-- one toolbar row across the plan and the sidebar (#249) -->
         <div class="fp3d-toolbar">
@@ -1253,6 +1271,7 @@ export class Fp3dEditor extends LitElement {
               ${floor ? this.renderOutdoorGhosts(floor) : nothing} ${floor ? this.renderOutdoor(floor) : nothing} ${floor ? this.renderRooms(floor) : nothing} ${floor ? this.renderFurniture(floor) : nothing} ${this.renderPlaceGhost()}
               ${floor ? this.renderFreeWalls(floor) : nothing}
               ${floor && walls ? this.renderOpenings(floor, walls.walls) : nothing} ${floor ? this.renderMeter(floor) : nothing}
+              ${floor && this._tool === "select" ? this.renderRadarPlan(floor) : nothing}
               ${floor && this._tool === "select" ? this.renderDevices(floor) : nothing}
               ${floor && this._tool === "select" ? this.renderPets(floor) : nothing}
               ${this.room && this.isEditor && this._tool === "select" && !this._openingId && !this._furnitureId && !this.isFixedItem("room", this.room.id) ? this.renderHandles(this.room) : nothing}
@@ -1388,8 +1407,8 @@ export class Fp3dEditor extends LitElement {
 }
 
 /** The area modules' methods (#202): one class per editor area under editor/, all on this element. */
-export interface Fp3dEditor extends Pane3dPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
-mixParts(Fp3dEditor, [Pane3dPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
+export interface Fp3dEditor extends Pane3dPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
+mixParts(Fp3dEditor, [Pane3dPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
 
 defineElement("fp3d-editor", Fp3dEditor);
 

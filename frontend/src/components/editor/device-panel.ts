@@ -2,9 +2,9 @@
 // pets, the device form and the room's device list.
 
 import { html, nothing, svg } from "lit";
-import { areaEntities, autoPlace, hiddenInHa, defaultHeight, entityName, furnitureEntities, groupByDevice, isPlaceable, kindOf, otherAreaEntities, unassignedEntities } from "../../devices.ts";
+import { areaEntities, autoPlace, autoPlaceable, hiddenInHa, defaultHeight, entityName, furnitureEntities, groupByDevice, isPlaceable, kindOf, otherAreaEntities, unassignedEntities } from "../../devices.ts";
 import { powerSensorFor } from "../../energy.ts";
-import { TOGGLE_KINDS } from "../../devices.ts";
+import { PRESS_KINDS, TOGGLE_KINDS } from "../../devices.ts";
 import { iconPath } from "../../icons.ts";
 import { bounds, centroid, splitAliases, FURNITURE_SIZE, isLamp, pointInPolygon, uid, type Floor, type LampMount, type Placement, type Room, type Vec2 } from "../../model.ts";
 import { detectCameraModel, setCameraLook } from "../../camera-models.ts";
@@ -298,7 +298,7 @@ export class DevicePanelPart {
             >
             ${this.renderCameraDetections(pl.entity_id)}`
           : nothing}
-        ${kind && TOGGLE_KINDS.has(kind)
+        ${kind && (TOGGLE_KINDS.has(kind) || PRESS_KINDS.has(kind))
           ? html`<label class="fp3d-check fp3d-wide" title=${this.t("device_confirm_hint")}
               ><input type="checkbox" .checked=${!!pl.confirm} ?disabled=${!admin} @change=${(ev: Event) => this.updateDevice({ confirm: (ev.target as HTMLInputElement).checked })} />
               ${this.t("device_confirm")}</label
@@ -312,6 +312,7 @@ export class DevicePanelPart {
           : nothing}
         ${powerSensorFor(this.hass!, pl.entity_id) ? this.circuitSelect(pl.circuit ?? null, powerSensorFor(this.hass!, pl.entity_id), (v) => this.updateDevice({ circuit: v })) : nothing}
         ${powerSensorFor(this.hass!, pl.entity_id) ? this.wireEnergySelect(pl.energy ?? null, powerSensorFor(this.hass!, pl.entity_id)!, (v) => this.updateDevice({ energy: v })) : nothing}
+        ${kind === "camera" ? nothing : this.renderRadarForm(pl)}
         ${this.markerSelect(pl.marker ?? null, (v) => this.updateDevice({ marker: v }))}
         <label class="fp3d-field fp3d-wide" title=${this.t("device_name_hint")}
           >${this.t("furn_name")}
@@ -349,7 +350,8 @@ export class DevicePanelPart {
     const ids = hass ? [...area, ...[...placedHere].filter((id) => !area.includes(id) && hiddenInHa(hass, id) && isPlaceable(kindOf(id)))] : area;
     const groups = hass ? groupByDevice(hass, ids) : [];
     // the automatic placement only takes each device's main entity
-    const unplacedMain = groups.map((g) => g.primary).filter((id) => !placedHere.has(id));
+    // helpers and settings (a value, an option, a button …) are placed one by one, not all at once (#618)
+    const unplacedMain = groups.map((g) => g.primary).filter((id) => !placedHere.has(id) && autoPlaceable(kindOf(id)));
     const q = this._deviceQuery.trim().toLowerCase();
     const matches = (id: string) => !q || entityName(hass, id, areaName).toLowerCase().includes(q) || id.includes(q);
     const ceilingLights = this.floor?.placements.filter(

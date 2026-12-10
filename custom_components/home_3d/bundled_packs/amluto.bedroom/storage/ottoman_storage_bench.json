@@ -1,0 +1,23 @@
+{
+  "id": "ottoman_storage_bench",
+  "name": {"en": "Ottoman storage bench"},
+  "size": [1.0, 0.42, 0.46],
+  "group": "storage",
+  "room": ["bedroom", "living", "hall", "kids"],
+  "tags": ["ottoman", "storage bench", "blanket box", "end of bed", "footstool", "upholstered", "storage"],
+  "family": "blanket_box",
+  "variant": {"en": "Upholstered"},
+  "slots": [{"id": "lid", "kind": "contact", "name": {"en": "Lid"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.087, "h": 0.7391, "color": "fabric", "round": 0.08, "edges": "faint"},
+    {"shape": "cyl", "x": -0.45, "z": -0.381, "w": 0.035, "d": 0.0833, "y": 0, "h": 0.0978, "color": "wood"},
+    {"shape": "cyl", "x": -0.45, "z": 0.381, "w": 0.035, "d": 0.0833, "y": 0, "h": 0.0978, "color": "wood"},
+    {"shape": "cyl", "x": 0.45, "z": -0.381, "w": 0.035, "d": 0.0833, "y": 0, "h": 0.0978, "color": "wood"},
+    {"shape": "cyl", "x": 0.45, "z": 0.381, "w": 0.035, "d": 0.0833, "y": 0, "h": 0.0978, "color": "wood"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8261, "h": 0.1739, "color": "cushion", "round": 0.35, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}},
+    {"shape": "sphere", "x": -0.3, "z": 0.0, "w": 0.016, "d": 0.0381, "y": 0.9652, "h": 0.0348, "color": "cushion", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}},
+    {"shape": "sphere", "x": -0.1, "z": 0.0, "w": 0.016, "d": 0.0381, "y": 0.9652, "h": 0.0348, "color": "cushion", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}},
+    {"shape": "sphere", "x": 0.1, "z": 0.0, "w": 0.016, "d": 0.0381, "y": 0.9652, "h": 0.0348, "color": "cushion", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}},
+    {"shape": "sphere", "x": 0.3, "z": 0.0, "w": 0.016, "d": 0.0381, "y": 0.9652, "h": 0.0348, "color": "cushion", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}}
+  ]
+}

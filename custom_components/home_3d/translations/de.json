@@ -46,6 +46,36 @@
           "description": "Wie lange der Stil bleibt, danach geht der Bildschirm auf seine eigene Einstellung zurück. Leer: bis ein Stil neu gewählt wird."
         }
       }
+    },
+    "show": {
+      "name": "Ansicht zeigen",
+      "description": "Fliegt die offenen Home-3D-Bildschirme zu einer gespeicherten Ansicht, einer Etage, einem Raum oder einer Entität. Gib genau eines von Ansicht, Etage, Raum und Entität an.",
+      "fields": {
+        "view": {
+          "name": "Ansicht",
+          "description": "Der Name einer mit dem Zuhause gespeicherten Ansicht (3D-Ansicht, Knopfleiste)."
+        },
+        "floor": {
+          "name": "Etage",
+          "description": "Ein Etagenname oder eine ID; house zeigt das ganze Haus."
+        },
+        "room": {
+          "name": "Raum",
+          "description": "Ein Raumname, eine ID, ein Bereich oder ein Alias."
+        },
+        "entity": {
+          "name": "Entität",
+          "description": "Zeigt, wo diese Entität ist: ihr Gerät, sonst ihren Raum."
+        },
+        "screens": {
+          "name": "Bildschirme",
+          "description": "Nur die Ansichten mit diesen Bildschirmnamen bewegen sich (in den Einstellungen der Ansicht oder der Karten-Option screen). Leer: jede offene Ansicht."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Nach so vielen Minuten fliegt der Bildschirm dorthin zurück, wo er war. Leer: er bleibt."
+        }
+      }
     }
   },
   "options": {

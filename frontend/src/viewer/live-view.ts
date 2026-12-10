@@ -5,10 +5,11 @@
 // a fault (a fault pulses). Without an entity a part stands as drawn. Nothing is drawn per frame unless something moves.
 // Ported from NeonPlan 3D 3.4.0 (MIT, Mastershort): the poses and the value steps; the class around them is our own.
 
-import { Group, LineSegments, Mesh, MeshBasicMaterial, type Material } from "three";
+import { Color, Group, LineSegments, Mesh, MeshBasicMaterial, SRGBColorSpace, type Material } from "three";
 import type { Floor } from "../model.ts";
 import { mountBase, packItem, packsVersion } from "../packs.ts";
-import { foldShare, hasLiveParts, liveGroups, pathAt, travelStep, travelTop } from "../live-parts.ts";
+import { FAN_SLOT, foldShare, hasLiveParts, liveGroups, pathAt, travelStep, travelTop, type GlowTint } from "../live-parts.ts";
+import { spinEase, sweepStep, type SweepState } from "../live-fx.ts";
 import { pushPackLive, type LiveModel } from "./furniture.ts";
 import { DEG, GeoBuffer, LineBuffer } from "./geo.ts";
 
@@ -36,6 +37,17 @@ interface LivePart {
   value: number;
   /** A travelling part's speed (shares of its way a second, signed): it speeds up and slows down (#613). */
   speed: number;
+  /** A glowing part's linked light while it is on (#616): its colour and level; null: the part's own colour. */
+  tint: GlowTint | null;
+  /** The item's own turn about the upright (radians) and its middle on the floor, which a fan head sweeps from (#622). */
+  rot: number;
+  cx: number;
+  cz: number;
+  /** A fan's head (#622): its swing; the head's turn now (radians). */
+  swing: SweepState | null;
+  yaw: number;
+  /** The item's sweeping head, which the item's fan blades turn with (#622); null for parts that do not sweep. */
+  head: LivePart | null;
 }
 
 /** About a second from closed to open. */
@@ -44,17 +56,28 @@ const SPEED = 1.6;
 export class LiveParts {
   private parts = new Map<string, LivePart>();
   private values = new Map<string, number>();
+  private tints = new Map<string, GlowTint>();
   private last = 0;
+  /** The sweeping fan heads (#622), stepped first so their blades follow them in the same frame. */
+  private heads: LivePart[] = [];
 
   /** Any live part in the view. */
   get size(): number {
     return this.parts.size;
   }
 
-  /** The values by "<furniture id>|<group key>" (live-values.ts); the parts move towards them. */
-  setValues(values: Map<string, number>): void {
+  /**
+   * The values by "<furniture id>|<group key>" (live-values.ts); the parts move towards them. `tints`: the linked
+   * lights of glowing parts (#616); only the material's colour changes on the next step, nothing is rebuilt.
+   */
+  setValues(values: Map<string, number>, tints: Map<string, GlowTint> = new Map()): void {
     this.values = values;
-    for (const [id, p] of this.parts) p.target = values.get(id) ?? NaN;
+    this.tints = tints;
+    for (const [id, p] of this.parts) {
+      p.target = values.get(id) ?? NaN;
+      // a light turning off fades out in its own colour: its last tint stays until it is dim (at off the tint is moot)
+      p.tint = tints.get(id) ?? (p.target <= 0 ? p.tint : null);
+    }
     this.last = 0;
   }
 
@@ -78,6 +101,8 @@ export class LiveParts {
           const id = `${f.id}|${key}`;
           seen.add(id);
           let part = this.parts.get(id);
+          // a rebuilt fan keeps its blades' speed and its head's swing (#622): a new look is no jump
+          const was = part;
           if (part && (part.sig !== sig || part.floor !== fv)) {
             this.drop(part);
             this.parts.delete(id);
@@ -101,7 +126,13 @@ export class LiveParts {
             group.rotation.y = -(f.rotation * DEG);
             const target = this.values.get(id) ?? NaN;
             // a new part shows where its entity is at once, it does not swing there
-            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, sig, target, value: target, speed: 0 };
+            const sweeps = model.bind.kind === "sweep";
+            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, sig, target, value: target, speed: 0, tint: this.tints.get(id) ?? null, rot: group.rotation.y, cx: f.x, cz: f.z, swing: sweeps ? { phase: 0, rate: 0 } : null, yaw: 0, head: null };
+            if (was && was.model.bind.kind === model.bind.kind && (model.bind.kind === "spin" || model.bind.kind === "sweep")) {
+              part.value = was.value;
+              part.swing = was.swing;
+              part.yaw = was.yaw;
+            }
             this.parts.set(id, part);
             pose(part, 0);
           }
@@ -113,6 +144,11 @@ export class LiveParts {
       this.drop(p);
       this.parts.delete(id);
     }
+    // a fan's blades sweep with its head (#622): every fan part of an item follows the item's sweeping head
+    const byItem = new Map<string, LivePart>();
+    for (const p of this.parts.values()) if (p.swing) byItem.set(p.furnitureId, p);
+    this.heads = [...byItem.values()];
+    for (const p of this.parts.values()) p.head = !p.swing && p.model.bind.slot === FAN_SLOT ? (byItem.get(p.furnitureId) ?? null) : null;
     this.last = 0;
   }
 
@@ -121,12 +157,21 @@ export class LiveParts {
    * a step towards its value. `moving`: a door or drawer is on its way (frames at full rate); `turning`: blades or a
    * drum turn or a fault pulses (the slower frames of turning fans).
    */
-  step(now: number, floors: ReadonlyMap<string, LiveFloor>, cutWalls: boolean, hidden: ReadonlySet<string>): { moving: boolean; turning: boolean } {
+  step(now: number, floors: ReadonlyMap<string, LiveFloor>, cutWalls: boolean, hidden: ReadonlySet<string>, still = false): { moving: boolean; turning: boolean } {
     if (!this.parts.size) return { moving: false, turning: false };
     const dt = this.last ? Math.min(0.2, (now - this.last) / 1000) : 0;
     this.last = now;
     let moving = false;
     let turning = false;
+    // fan heads first (#622): a head sweeps like a pendulum while its fan oscillates and stops where it is when it no
+    // longer does; with reduced motion it stands
+    for (const h of this.heads) {
+      const swing = h.swing!;
+      if (still) swing.rate = 0;
+      const on = !still && h.target > 0;
+      h.yaw = sweepStep(swing, on, dt);
+      if (on || swing.rate > 0) turning = true;
+    }
     for (const p of this.parts.values()) {
       const fv = floors.get(p.floor.floor.id);
       if (!fv || fv !== p.floor) {
@@ -136,13 +181,28 @@ export class LiveParts {
       if (p.group.parent !== fv.group) fv.group.add(p.group);
       p.group.visible = !hidden.has(p.furnitureId) && !(cutWalls && p.y > Math.min(fv.floor.cut_height, fv.floor.height));
       const b = p.model.bind;
+      const head = p.swing ? p : p.head;
+      if (head) {
+        // the head turns about its stand's pole: the upright line at its share of the item's depth from the middle
+        const a = (head.model.bind.amount ?? 0) * head.model.depth;
+        const turned = p.rot + head.yaw;
+        p.group.rotation.y = turned;
+        p.group.position.x = p.cx + a * (Math.sin(p.rot) - Math.sin(turned));
+        p.group.position.z = p.cz + a * (Math.cos(p.rot) - Math.cos(turned));
+      }
+      if (b.kind === "sweep") continue;
       if (b.kind === "spin") {
-        p.value = p.target;
-        if (p.target > 0) {
+        // blades speed up and coast down, and a fan put in reverse runs down and up the other way (#622): p.value is
+        // the speed they turn at now (signed), easing towards the fan's
+        const want = Number.isNaN(p.target) ? 0 : p.target;
+        p.value = spinEase(Number.isNaN(p.value) ? 0 : p.value, want, dt);
+        // a fan just switched on turns from the next frame (this one has no time yet)
+        if (want !== 0) turning = true;
+        if (p.value !== 0) {
           turning = true;
           // turns a minute at full speed (default one a second); a desk fan's blades turn faster than a ceiling fan's
           const rate = ((b.amount ?? (b.axis === "z" && b.slot === "~fan" ? 150 : 60)) / 60) * Math.PI * 2;
-          const turn = p.target * rate * dt;
+          const turn = p.value * rate * dt;
           if (b.axis === "x") p.mesh.rotation.x -= turn;
           else if (b.axis === "z") p.mesh.rotation.z -= turn;
           else p.mesh.rotation.y -= turn;
@@ -154,10 +214,10 @@ export class LiveParts {
         p.value = Number.isNaN(p.target) ? NaN : b.kind === "level" ? 1 : 0;
         moving = true;
       }
-      if (b.kind === "travel" && !Number.isNaN(p.target) && (p.value !== p.target || p.speed !== 0)) {
+      if ((b.kind === "travel" || b.kind === "open") && !Number.isNaN(p.target) && (p.value !== p.target || p.speed !== 0)) {
         // a stairlift or a lift's car speeds up, goes at about 0.6 m a second (at least four seconds end to end) and
-        // slows down to a stop: never a jump, never a sudden halt (#613)
-        [p.value, p.speed] = travelStep(p.value, p.speed, p.target, dt, travelTop(p.model.travel));
+        // slows down to a stop: never a jump, never a sudden halt (#613); a door or a valve's lever swings the same way (#627)
+        [p.value, p.speed] = travelStep(p.value, p.speed, p.target, dt, b.kind === "open" ? SPEED : travelTop(p.model.travel));
         moving = true;
       } else if (!Number.isNaN(p.target) && p.value !== p.target) {
         const step = dt * SPEED;
@@ -181,6 +241,7 @@ export class LiveParts {
   dispose(): void {
     for (const p of this.parts.values()) this.drop(p);
     this.parts.clear();
+    this.heads = [];
   }
 
   private drop(p: LivePart): void {
@@ -196,6 +257,22 @@ export function blinkColour(v: number): number {
   return v > 2.5 ? 0xffb02e : v > 1.5 ? 0xff3b4f : v > 0.5 ? 0x3dff8a : v < -0.5 ? 0xff3b4f : 0x39414f;
 }
 
+const TINT = new Color();
+
+/**
+ * A glowing part's colour into `c` at `on` (0–1, its fade from off to on): its own colour `rest`, dim (0.22) while off
+ * and full while on; with a linked light's `tint` (#616) it turns to the light's colour (when it reports one) and its
+ * brightness sets how bright it is on (0.3 at the dimmest, 1 at full), never darker than off. No new objects.
+ */
+export function glowColour(c: Color, rest: number, on: number, tint: GlowTint | null): Color {
+  c.setHex(rest);
+  if (!tint) return c.multiplyScalar(0.22 + 0.78 * on);
+  if (tint.color) c.lerp(TINT.setRGB(tint.color[0], tint.color[1], tint.color[2], SRGBColorSpace), on);
+  // lightGlow's level is 0.2 + 0.8 * sqrt(brightness): back to sqrt(brightness), the perceived share
+  const lit = 0.3 + 0.7 * Math.max(0, Math.min(1, (tint.level - 0.2) / 0.8));
+  return c.multiplyScalar(0.22 + (lit - 0.22) * on);
+}
+
 /**
  * How far a flame dips at `now` (0 to 1): three waves at odd rates, so it never repeats visibly; `at` (the part's pivot)
  * sets each flame's phase, so the flames of one item do not waver in step.
@@ -207,7 +284,7 @@ export function flicker(now: number, at: readonly number[]): number {
 }
 
 /** A live part at its value: turned open, slid out, filled, tinted. */
-export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value">, now: number): void {
+export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value"> & { tint?: GlowTint | null }, now: number): void {
   const { bind: b, rest } = p.model;
   const m = p.mesh;
   // no entity linked: the part as the item was drawn (closed, full, in its own colour)
@@ -264,9 +341,11 @@ export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value">, now:
       break;
     }
     case "glow": {
-      // its own colour, dim while off and full while on; a flame (`flicker`, #608) wavers while it burns
+      // its own colour, dim while off and full while on; a flame (`flicker`, #608) wavers while it burns. A linked light
+      // that is on (#616) lends its colour (when it reports one) and its brightness, as the built-in lamps show it
       const on = Math.max(0, Math.min(1, v));
-      p.mat?.color.setHex(rest).multiplyScalar((0.22 + 0.78 * on) * (b.flicker && on > 0 ? 1 - 0.3 * on * flicker(now, p.model.pivot) : 1));
+      const wave = b.flicker && on > 0 ? 1 - 0.3 * on * flicker(now, p.model.pivot) : 1;
+      if (p.mat) glowColour(p.mat.color, rest, on, p.tint ?? null).multiplyScalar(wave);
       break;
     }
     case "tilt": {
@@ -277,6 +356,7 @@ export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value">, now:
       break;
     }
     case "spin":
+    case "sweep":
       break;
   }
 }

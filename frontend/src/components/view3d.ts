@@ -5,7 +5,7 @@ import { hostAt, losers, type MediaCandidate } from "../media-groups.ts";
 import { css, html, LitElement, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { actionIndex, gestureAction, runItemAction, TapSequencer, type ActionOwner, type ItemAction } from "../item-actions.ts";
-import { carState, type CarState, heatSensorOn, roomClimateValue,
+import { loadAreaSensors, carState, type CarState, heatSensorOn, roomClimateValue,
   appColor,
   mediaScreenLit,
   areaEntities,
@@ -21,7 +21,8 @@ import { carState, type CarState, heatSensorOn, roomClimateValue,
   openingOpen,
   openingState,
   slatsInverted,
-  TOGGLE_KINDS,
+  tapAction,
+  domainOf,
   type FurnitureLinks,
   type OpeningEntities, awningStates, confirmEntities, fridgeDoors, hasScreen, isMediaFurniture, isTvItemType, pictureRuleMatches,
   fromCelsius,
@@ -49,16 +50,31 @@ import { carState, type CarState, heatSensorOn, roomClimateValue,
 import { linkedContactIds } from "../opening-links.ts";
 import { effectSettings, itemShade, motionRooms, tempShade } from "../room-effects.ts";
 import type { NowInput, NowTarget } from "../now.ts";
+import type { HealthReport } from "../health.ts";
+import type { HealthPin } from "./health-panel.ts";
+import { HEALTH_BATTERY_DEFAULT, HEALTH_MINUTES_DEFAULT } from "../health-pref.ts";
+import { guardImport } from "../guard-import.ts";
+
+/** The device health layer's chunk (#619): its list element and the report's working out. */
+type HealthModule = typeof import("./health-panel.ts");
+/** The mesh map's layer (#625), from its chunk: it reads the networks, places and draws them, and feeds its list. */
+type MeshLayer = InstanceType<typeof import("./mesh-panel.ts").MeshLayer>;
+/** mmWave radar targets and zones (#624), from their chunk: loaded only for a plan with a radar. */
+type RadarLayer = InstanceType<typeof import("../radar-layer.ts").RadarLayer>;
+type EnvFx = InstanceType<typeof import("../env-fx.ts").EnvFx>;
+/** The alarm map's layer (#626), from its chunk: the report, the drawing and the card to arm and disarm. */
+type AlarmLayer = InstanceType<typeof import("./alarm-panel.ts").AlarmLayer>;
 import { roomTiles } from "../room-tiles.ts";
 import { alertEntities, alertKey, alertSources, alertText, alertTint, clearedSnoozes, dismissAlert, findAlerts, HOUSE_ALERTS, isOutage, mayIgnoreAlert, shownAlerts, snoozeKey, type Alert, type AlertSources } from "../alerts.ts";
 import { iconSvg, mdiIcon } from "../icons.ts";
+import { chipViews, energyChipsHidden, TOP_CONTROLS_SELECTOR } from "../energy-chips.ts";
 import { neonSignPicture, signFont, signLight, signLines, signText, signValue } from "../neon-sign.ts";
 import { uiIcon } from "../ui-icons.ts";
 import { applianceIdle, binColors, calendarItems, type DayEvent, fetchDayEvents, householdCalendars, binDue, binNext, binOut, binOutToggleable, binPlace, binTagsShown, doorsOf, fetchPickups, FinishedMemory, fridgeOpenTooLong, groupTags, hassCountry, isFinishedState, mailboxPost, nextFridgeCheck, plantThirsty, remainingMinutes, remainingText, servicesDue, sameHousehold, setHouseholdCountry, wasteCalendars, isPackPlant, type HouseholdItem, type HouseholdTag, type Pickup } from "../household.ts";
 import { BAR_RGB, CHARGE_BAR_COUNT, chargeBars, DARK_BAR_RGB } from "../charge-bars.ts";
 import { batteryCharge, deviceSensors, energySummary, mainSolarSensor, pvWithStrings, stringsPower, fetchSolarRows, fetchTodayChange, type EnergyPrefs, fieldLevels, fieldPowers, findConsumers, flowDots, isLoad, flowSegments, mixColor, sourceMix, gridPoint, powerSensorFor, readPower, solarCurvePath, solarDayFromStats, type Consumer, type EnergySummary, type SolarDay, type FlowKind, type StatRow } from "../energy.ts";
 import { fieldFace, fieldSize, roofFaces, roofWindowRoom } from "../solar.ts";
-import { type CustomButton, type EnergySettings, type EntityRef, DEFAULT_HOLOGRAM, lockAlong, type PoolPipe, type RoofWindow, type ShowRule, type SolarField, uid } from "../model.ts";
+import { type CustomButton, type EnergySettings, type EntityRef, DEFAULT_HOLOGRAM, latchAlong, lockAlong, type PoolPipe, type RoofWindow, type ShowRule, type SolarField, uid } from "../model.ts";
 
 /** A service call from the 3D view; a refused one shows a short message instead of doing nothing (#171). */
 function safeCall(hass: HomeAssistant, domain: string, service: string, data: Record<string, unknown>): void {
@@ -154,7 +170,8 @@ import { shownLook, shownStyle, type CardStyle } from "../ha-theme.ts";
 import { allStyles, setCustomStyles, styleById, type StyleDef, type StylePlan } from "../looks.ts";
 import { keepOverride, liveOverride, overrideFor, readOverride, styleIsForScreen, type ScreenStyle, type StyleOverride } from "../style-override.ts";
 import { contrastChrome, lightChrome } from "../scheme.ts";
-import { HEAT_SCALES, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
+import { HEAT_SCALES, floorSamples, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
+import type { HeatField, HeatGrid } from "../heat-field.ts";
 import { furnitureName } from "../furniture-names.ts";
 import type { RackDraw, RackElevation } from "../rack-elevation.ts";
 
@@ -164,6 +181,8 @@ import { fetchImage } from "../api.ts";
 import { FallbackPlanSaver } from "../plan-fallback.ts";
 import { PictureCache } from "../picture-cache.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
+import { boardAspect, BOARD_MAX, boardSource, isBoardItem, type BoardSource } from "../board.ts";
+import type { BoardFeed, BoardStyle, BoardTexts } from "../board-draw.ts";
 import { timeStyleOf } from "../time-text.ts";
 import { holdTarget } from "../hold.ts";
 import { popupKind, popupPosition } from "../device-popup-model.ts";
@@ -172,8 +191,9 @@ import { buildWhere, elsewhere, tapInRoomOn, type Where, type WhereIndex, type W
 import { loadDevicePopup, loadFind, loadFloorTabs, loadQuickMenu, loadViewNav, loadWeatherTile } from "../load-parts.ts";
 import { need } from "../lazy-part.ts";
 import { liveValues } from "../live-values.ts";
-import { packSpinAxis } from "../live-parts.ts";
-import { energyRole, getPacks, getPlanRecipes, isPackCooktop, isPackHeater, isPackType, isRobotMower, isRobotVacuum, isThermostatItem, mountBase, packAmbilight, packInfo, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
+import { packSpinAxis, type GlowTint } from "../live-parts.ts";
+import { assistStage, envKind, eventAt, eventColour, EVENT_RECENT, fanTurn, leakWet, lockWarns, type FxSpec } from "../live-fx.ts";
+import { energyRole, getPacks, getPlanRecipes, isPackCooktop, isPackHeater, isPackType, isPictureFrame, isRobotMower, isRobotVacuum, isThermostatItem, mountBase, packAmbilight, packInfo, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
 import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
@@ -243,6 +263,7 @@ import type { HistorySpec, ReplayInfo } from "../timetravel/types.ts";
 import { sunPath, type SunHeight, type SunPath } from "../sun-path.ts";
 import { cheapRate, ratesFromSensors } from "../cheap-rate.ts";
 import { askConfirm } from "../ask.ts";
+import { findView, layerHeat, showTarget, viewButtons, viewPlace, viewsOf, type SavedView, type ScreenShow, type ViewLayers } from "../saved-views.ts";
 import "./ask-dialog.ts";
 import { BackLayers, navHosted } from "../back-stack.ts";
 import { fetchTodayKwh, wireEnds, type WireEnd } from "../wire-ends.ts";
@@ -356,6 +377,11 @@ export class Fp3dView3d extends LitElement {
     flows: { attribute: false },
     holograms: { attribute: false },
     doorPins: { attribute: false },
+    health: { attribute: false },
+    healthBattery: { attribute: false },
+    healthMinutes: { attribute: false },
+    mesh: { attribute: false },
+    alarm: { attribute: false },
     furnish: { type: Boolean },
     surfaceGrab: { attribute: false },
     furnishTypes: { attribute: false },
@@ -391,6 +417,12 @@ export class Fp3dView3d extends LitElement {
     _solarMore: { state: true },
     _flows: { state: true },
     _legendMin: { state: true },
+    _healthReport: { state: true },
+    _healthOpen: { state: true },
+    _meshTick: { state: true },
+    _meshOpen: { state: true },
+    _alarmTick: { state: true },
+    _alarmOpen: { state: true },
     _holoShow: { state: true },
     _energyFold: { state: true },
     _swipe: { state: true },
@@ -466,6 +498,11 @@ export class Fp3dView3d extends LitElement {
     rackCards: { attribute: false },
     _rackRows: { state: true },
     _sceneFired: { state: true },
+    viewButtons: { attribute: false },
+    viewTools: { attribute: false },
+    startSaved: { attribute: false },
+    _layers: { state: true },
+    _viewsEdit: { state: true },
     replay: { attribute: false },
     _info: { state: true },
     _styleOverride: { state: true },
@@ -569,6 +606,39 @@ export class Fp3dView3d extends LitElement {
   declare holograms: boolean | null;
   /** View option "Door sensor pins" (#349): off, the contact sensors linked to a door or window show on the opening only. */
   declare doorPins: boolean;
+  /** View option "Device health" (#619): low batteries, unavailable devices and updates get a badge and a list. */
+  declare health: boolean;
+  /** Its battery threshold (%) and the minutes a device must be unavailable before it counts. */
+  declare healthBattery: number;
+  declare healthMinutes: number;
+  /** The health layer's report (null while the layer is off or its chunk loads). */
+  private declare _healthReport: HealthReport | null;
+  /** The health list is open. */
+  private declare _healthOpen: boolean;
+  /** The health layer's chunk (components/health-panel.ts), once loaded: it also works the report out. */
+  private healthMod: HealthModule | null = null;
+  private healthTimer: ReturnType<typeof setTimeout> | undefined;
+  /** View option "Zigbee and Thread mesh" (#625): the panel passes it on for a Home Assistant admin only. */
+  declare mesh: boolean;
+  /** Counts the mesh layer's news (its list redraws), and its list is open. */
+  private declare _meshTick: number;
+  private declare _meshOpen: boolean;
+  /** The mesh map's layer while it is on and its chunk is there. */
+  private meshLayer: MeshLayer | null = null;
+  /** The radar layer (#624) while the plan has a radar and a viewer is there. */
+  private radarLayer: RadarLayer | null = null;
+  private radarLoading = false;
+  /** The room effects (#627) once their chunk is there, and the devices they were last given. */
+  private envFx: EnvFx | null = null;
+  private envPlaced: readonly DeviceMarker[] | null = null;
+  private envLoading = false;
+  /** View option "Alarm map" (#626), its layer's news and its card being open, and the layer once its chunk is there. */
+  declare alarm: boolean;
+  private declare _alarmTick: number;
+  private declare _alarmOpen: boolean;
+  private alarmLayer: AlarmLayer | null = null;
+  private alarmLoading = false;
+  private meshLoading = false;
   private declare _holoShow: boolean;
   /** The energy row is folded to the Consumption tile (#348; kept per device). */
   private declare _energyFold: boolean;
@@ -807,6 +877,21 @@ export class Fp3dView3d extends LitElement {
   /** Scene and script chips of the selected room. */
   declare scenes: boolean;
   private declare _sceneFired: string | null;
+  /** The saved views shown as buttons (#620): all (true), the ones named, or none (false). */
+  declare viewButtons: boolean | string[];
+  /** An editor may save the view as it stands, and rename, delete or pick the start one, from the button bar (#620). */
+  declare viewTools: boolean;
+  /** The saved view (id or name) this screen opens with (the card's `start_view` as a name); else the home's own. */
+  declare startSaved: string | null;
+  /** Layers a saved view switched (#620): they win over the screen's own until it is left or a layer is switched. */
+  private declare _layers: ViewLayers | null;
+  /** The bar's edit mode: rename, delete, pick the start view. */
+  private declare _viewsEdit: boolean;
+  /** Where a screen goes back to after `home_3d.show` with minutes (#620), and what the show set. */
+  private showBack: { floorId: string | null; roomId: string | null; view: ReturnType<FloorplanViewer["getView"]>; style: StyleOverride | null; layers: ViewLayers | null; styleSet?: StyleOverride | null } | null = null;
+  private showBackTimer?: ReturnType<typeof setTimeout>;
+  private flyTimer?: ReturnType<typeof setTimeout>;
+  private startSavedDone = false;
   /** Night (kiosk): no effects, cables or floor pictures. */
   declare dimmed: boolean;
   /** Screensaver: the view turns slowly by itself. */
@@ -897,6 +982,9 @@ export class Fp3dView3d extends LitElement {
   private declare _flows: boolean;
 
   private viewer: ViewerSurface | null = null;
+  /** The live effects last asked for, and whether their chunk is on its way (pushFx). */
+  private fxWanted: FxSpec[] = [];
+  private fxLoading = false;
   private starting = false;
   /** States of the placed entities as last sent to the viewer. */
   private shownStates = new Map<string, HassEntity | undefined>();
@@ -951,6 +1039,21 @@ export class Fp3dView3d extends LitElement {
   syncPace = 0;
   /** Room values of the current heatmap (for the legend). */
   private heatValues = new Map<string, number>();
+  /** The smooth heatmap (#623): what the last fields were made from, the room grid per floor, the last inputs looked at. */
+  private heatSig = "";
+  private heatGrids = new WeakMap<Floor, { key: string; grid: HeatGrid | null }>();
+  private heatTags = new WeakMap<Floor, number>();
+  private heatMod: typeof import("../heat-field.ts") | null = null;
+  private heatLoading = false;
+  private heatTagSeq = 0;
+
+  /** A number per floor object: a changed plan brings new floor objects and so new numbers. */
+  private heatTag(f: Floor): number {
+    let n = this.heatTags.get(f);
+    if (n === undefined) this.heatTags.set(f, (n = ++this.heatTagSeq));
+    return n;
+  }
+  private heatSeen: { hass: HomeAssistant; b: Building; mode: string; skip: string } | null = null;
   /** Entities whose state changes redraw markers, cables, people and floor labels. */
   private watched: string[] = [];
   /** Stored images used as screen pictures, as data URLs (fetched once); null while loading or missing. */
@@ -1092,9 +1195,25 @@ export class Fp3dView3d extends LitElement {
     this.dimmed = false;
     this.autoOrbit = false;
     this.startView = null;
+    this.viewButtons = false;
+    this.viewTools = false;
+    this.startSaved = null;
+    this._layers = null;
+    this._viewsEdit = false;
     this.cameraWall = false;
     this.holograms = null;
     this.doorPins = false;
+    this.health = false;
+    this.healthBattery = HEALTH_BATTERY_DEFAULT;
+    this.healthMinutes = HEALTH_MINUTES_DEFAULT;
+    this._healthReport = null;
+    this._healthOpen = false;
+    this.mesh = false;
+    this._meshTick = 0;
+    this._meshOpen = false;
+    this.alarm = false;
+    this._alarmTick = 0;
+    this._alarmOpen = false;
     try {
       this._flows = localStorage.getItem("home3d.flows") === "1";
       this._legendMin = localStorage.getItem("home3d.legendMin") === "1";
@@ -1130,7 +1249,7 @@ export class Fp3dView3d extends LitElement {
     const hass = this.hass;
     if (this.unsubAsk || !hass?.connection || !this.isConnected) return;
     this.askScreen = (this.screen ?? "").trim();
-    this.unsubAsk = subscribeAsk(hass, this.askScreen, (ask) => void this.onAsk(ask), (st) => this.onStyle(st)).catch(() => {
+    this.unsubAsk = subscribeAsk(hass, this.askScreen, (ask) => void this.onAsk(ask), (st) => this.onStyle(st), (sh) => this.onShow(sh)).catch(() => {
       // a replay or an older backend: nothing to listen to
       this.unsubAsk = null;
       return async () => {};
@@ -1167,6 +1286,169 @@ export class Fp3dView3d extends LitElement {
     this.setStyleOverride(st.style, st.minutes ?? null);
   }
 
+  /** The heatmap shown: a saved view's (#620), else the screen's. */
+  private heat(): HeatMode {
+    return layerHeat(this._layers) ?? this.heatMode;
+  }
+
+  /** Whether the power flow shows: a saved view's (#620), else the card's option, else the screen's switch. */
+  private flowsShown(): boolean {
+    return !!(this._layers?.flows ?? this.flows ?? this._flows);
+  }
+
+  /** The action `home_3d.show` for the open screens (#620): this view when it is named, or when none is. */
+  private onShow(msg: ScreenShow): void {
+    const b = this.building;
+    if (this.replay || this.furnish || !b || !this.viewer || !styleIsForScreen(msg.screens, this.screen)) return;
+    const target = showTarget(b, msg);
+    // a view, floor or room this home does not know (another home's): nothing moves
+    if (!target) return;
+    this.rememberBack(msg.minutes ?? null);
+    if (this._through) this.endThrough();
+    if (target.kind === "view") this.showSaved(target.view);
+    else if (target.kind === "entity") this.showEntity(target.entity);
+    else this.goPlace(target.floorId, target.kind === "room" ? target.roomId : null);
+  }
+
+  /** Opens a floor (null: the house) and a room (null: none) through the host, as taps would. */
+  private goPlace(floorId: string | null, roomId: string | null): void {
+    const single = (this.building?.floors.length ?? 0) <= 1;
+    const floorChange = !single && this.floorId !== floorId;
+    if (floorChange || (this.roomId && this.roomId !== roomId)) this.fire("floor-tap", { floorId: single ? (this.floorId ?? floorId) : floorId });
+    // the host switches the floor first; the room follows once it has rendered
+    if (roomId && this.roomId !== roomId) setTimeout(() => this.fire("room-tap", { floorId, roomId }), floorChange ? 60 : 0);
+  }
+
+  /** A saved view (#620): its floor and room open, its style and layers apply, and the camera flies there (eased). */
+  private showSaved(v: SavedView): void {
+    const b = this.building;
+    if (!b || !this.viewer) return;
+    const place = viewPlace(b, v);
+    this.goPlace(place.floorId, place.roomId);
+    if (v.style) {
+      this.setStyleOverride(v.style, null);
+      if (this.showBack) this.showBack.styleSet = this._styleOverride;
+    }
+    this._layers = v.layers ? { ...v.layers } : null;
+    this.viewer.setAutoOrbit(0);
+    this.afterPlace(place.floorId, place.roomId, () => {
+      this.viewer?.flySaved(v.camera);
+      if (this.autoOrbit) setTimeout(() => this.viewer?.setAutoOrbit(0.06), 1800);
+    });
+  }
+
+  /**
+   * Runs `fly` as soon as the host shows the floor and room asked for (at most 800 ms: a card fixed to a floor never
+   * switches). The floor's and the room's own flights have only just begun then, so the one flight takes over from
+   * where the camera still is: no detour out to the floor's framing and back in.
+   */
+  private afterPlace(floorId: string | null, roomId: string | null, fly: () => void): void {
+    clearTimeout(this.flyTimer);
+    const t0 = Date.now();
+    const single = (this.building?.floors.length ?? 0) <= 1;
+    const wait = () => {
+      const there = (single || this.floorId === floorId) && (this.roomId ?? null) === roomId;
+      if (there || Date.now() - t0 > 800) fly();
+      else this.flyTimer = setTimeout(wait, 20);
+    };
+    wait();
+  }
+
+  /** `home_3d.show` with minutes: where the screen was (kept from the first of a series), and when to go back. */
+  private rememberBack(minutes: number | null): void {
+    clearTimeout(this.showBackTimer);
+    this.showBackTimer = undefined;
+    const v = this.viewer;
+    if (!minutes || !v) {
+      this.showBack = null;
+      return;
+    }
+    this.showBack ??= { floorId: this.floorId, roomId: this.roomId, view: this._through?.back ?? v.getView(), style: this._styleOverride, layers: this._layers };
+    this.showBackTimer = setTimeout(() => this.showDue(), minutes * 60000);
+  }
+
+  /** The show's time is up: back to the floor, room, camera, style and layers it had (a style set since stays). */
+  private showDue(): void {
+    const back = this.showBack;
+    this.showBack = null;
+    this.showBackTimer = undefined;
+    if (!back || !this.viewer) return;
+    this.goPlace(back.floorId, back.roomId);
+    this._layers = back.layers;
+    if (back.styleSet !== undefined && this._styleOverride === back.styleSet) {
+      this._styleOverride = back.style;
+      keepOverride(back.style);
+      this.endStyleAt(back.style);
+    }
+    this.afterPlace(back.floorId, back.roomId, () => this.viewer?.flyTo(back.view, 1600));
+  }
+
+  /** A view button: the view, and no way back pending (someone chose it). */
+  private pickView(v: SavedView): void {
+    clearTimeout(this.showBackTimer);
+    this.showBack = null;
+    this.showSaved(v);
+  }
+
+  /** The saved view this screen opens with, once (the card's own, else the home's). */
+  private applyStartSaved(): void {
+    const b = this.building;
+    if (this.startSavedDone || !b || !this.viewer || this.replay || this.furnish) return;
+    this.startSavedDone = true;
+    const v = findView(viewsOf(b), this.startSaved ?? b.settings.start_saved_view);
+    if (v) setTimeout(() => this.showSaved(v), 300);
+  }
+
+  /** The editor tools of the saved views (save, rename, delete): a chunk of their own, loaded on the first tap. */
+  private viewTool(run: (m: typeof import("./view-tools.ts"), h: import("./view-tools.ts").ViewToolsHost) => Promise<void>): void {
+    if (!this.mayEdit) return;
+    const host = {
+      hass: this.hass,
+      building: this.building,
+      now: () => {
+        const camera = this.viewer?.currentView();
+        if (!camera) return null;
+        return { camera, floorId: this.floorId, roomId: this.roomId, style: liveOverride(this._styleOverride, Date.now()), layers: { holograms: this.holoVisible(), flows: this.flowsShown(), heat: this.heat() } };
+      },
+      change: (c: (b: Building) => void) => this.changePlan(c),
+    };
+    void import("./view-tools.ts").then((m) => run(m, host)).catch((err) => this.serviceFailed("home_3d/building/save", err));
+  }
+
+  /** The view the panel and the cards open with (a second tap: none again). */
+  private startWithView(id: string): void {
+    const start = this.building?.settings.start_saved_view ?? null;
+    this.setPlanSettings({ start_saved_view: start === id ? null : id });
+  }
+
+  /** The saved views as buttons (#620); with the tools, an editor saves the view and manages the list. */
+  private renderViews(up: boolean) {
+    const b = this.building;
+    if (!b || !this.hass || this.plan2d || this.replay || this.furnish) return nothing;
+    const all = viewsOf(b);
+    const tools = this.viewTools && this.mayEdit && !this.viewOnly;
+    const edit = tools && this._viewsEdit && all.length > 0;
+    const shown = edit ? all : viewButtons(all, this.viewButtons);
+    if (!shown.length && !tools) return nothing;
+    const t = (k: I18nKey) => translate(this.hass, k);
+    const start = b.settings.start_saved_view ?? null;
+    return html`<nav class="fp3d-views ${up ? "fp3d-views-up" : ""}" aria-label=${t("views_bar")}>
+      ${shown.map((v) =>
+        edit
+          ? html`<span class="fp3d-view-edit">
+              <button class="fp3d-chip" aria-pressed=${start === v.id} title=${t(start === v.id ? "view_start_on" : "view_start")} @click=${() => this.startWithView(v.id)}>${start === v.id ? "★" : "☆"} ${v.name}</button>
+              <button class="fp3d-chip fp3d-chip-icon" title=${t("view_rename")} aria-label=${`${t("view_rename")}: ${v.name}`} @click=${() => this.viewTool((m, h) => m.renameSaved(h, v))}>✎</button>
+              <button class="fp3d-chip fp3d-chip-icon" title=${t("delete")} aria-label=${`${t("delete")}: ${v.name}`} @click=${() => this.viewTool((m, h) => m.deleteSaved(h, v))}>✕</button>
+            </span>`
+          : html`<button class="fp3d-chip" @click=${() => this.pickView(v)}>${v.name}</button>`,
+      )}
+      ${tools
+        ? html`<button class="fp3d-chip fp3d-chip-icon" title=${t("view_save")} aria-label=${t("view_save")} @click=${() => this.viewTool((m, h) => m.saveView(h))}>+</button>
+            ${all.length ? html`<button class="fp3d-chip fp3d-chip-icon" aria-pressed=${this._viewsEdit} title=${t("view_manage")} aria-label=${t("view_manage")} @click=${() => (this._viewsEdit = !this._viewsEdit)}>⋯</button>` : nothing}`
+        : nothing}
+    </nav>`;
+  }
+
   private unwatchAsk(): void {
     const sub = this.unsubAsk;
     this.unsubAsk = null;
@@ -1188,6 +1470,11 @@ export class Fp3dView3d extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.boards?.stop();
+    this.boards = undefined;
+    clearTimeout(this.showBackTimer);
+    clearTimeout(this.flyTimer);
+    this.showBack = null;
     this.backLayers.closeAll();
     clearTimeout(this.holdTimer);
     clearInterval(this.wireTimer);
@@ -1207,6 +1494,9 @@ export class Fp3dView3d extends LitElement {
     this.pets = null;
     this.petsFor = null;
     this.dropVacuums();
+    this.meshLayer?.drop(true);
+    this.dropRadar();
+    this.alarmLayer?.drop();
     this.ghost?.dispose();
     this.ghost = null;
     this.season?.dispose();
@@ -1256,6 +1546,7 @@ export class Fp3dView3d extends LitElement {
     this.holoIds = "";
     // the room tint goes to the next viewer again (#1105; ported from NeonPlan 3D 3.3.1, MIT, Mastershort)
     this.tintSig = "";
+    this.heatSig = "";
     clearTimeout(this.flashTimer);
     this.flashTimer = undefined;
     clearTimeout(this.infoTimer);
@@ -1320,6 +1611,8 @@ export class Fp3dView3d extends LitElement {
         if (this._central && !(e.target as Element | null)?.closest?.(".fp3d-central, .fp3d-central-btn")) this._central = false;
         if (this._info) this._info = null;
       });
+      // a new viewer gets the heatmap's fields again (#623)
+      this.heatSig = "";
       this.viewer = mod.createViewer(host, {
         quality: this.quality,
         explode: this.explode,
@@ -1384,6 +1677,7 @@ export class Fp3dView3d extends LitElement {
       this.syncDevicesSoon();
       void this.syncPets();
       void this.syncVacuums();
+      void this.syncRadar();
       void this.syncGhost();
       void this.syncSeason();
       this.viewer.setFloor(this.floorId, false);
@@ -1420,6 +1714,9 @@ export class Fp3dView3d extends LitElement {
     this.pets = null;
     this.petsFor = null;
     this.dropVacuums();
+    this.meshLayer?.drop(false);
+    this.dropRadar();
+    this.alarmLayer?.drop();
     this.ghost?.dispose();
     this.ghost = null;
     this._through = null;
@@ -1446,6 +1743,8 @@ export class Fp3dView3d extends LitElement {
     // a replay ticks with updates of its own: it is never skipped
     // robot vacuum maps (#350): their markers follow every new state, rendered or not
     if (changed.has("hass")) this.vacuums?.setHass(hass);
+    // radar targets (#624) likewise: they move with every new reading of their own sensors, paced or not
+    if (changed.has("hass")) this.radarLayer?.setHass(hass);
     if (changed.size !== 1 || !changed.has("hass") || !old || !hass || this.replay) return true;
     // (so the show/hide check below only runs live, with the clock; a replay returned above and syncs with its own moment, #394)
     // beside the editor's plan (#389): a new hass alone updates the view at most once every `syncPace` ms (trailing),
@@ -1518,7 +1817,10 @@ export class Fp3dView3d extends LitElement {
       setCustomStyles(this.building?.settings?.styles_custom);
     }
     // waste bins start from the colours usual in the Home Assistant's country
-    if (changed.has("hass") && this.hass) setHouseholdCountry(hassCountry(this.hass));
+    if (changed.has("hass") && this.hass) {
+      setHouseholdCountry(hassCountry(this.hass));
+      loadAreaSensors(this.hass);
+    }
   }
 
   /** Back closes a device's controls, a sheet, a rack's front, the star menu and a socket's menu first (#322): in the panel only, never on a dashboard. */
@@ -1584,6 +1886,11 @@ export class Fp3dView3d extends LitElement {
       this.menuFreshTimer = setTimeout(() => (this._menuFresh = false), 400);
     }
     this.watchEnergy();
+    // the device health layer (#619) and the mesh map (#625): their chunks load before the viewer is there too (a
+    // switch already on when the view opens: the first update comes before the 3D view has started)
+    if (changed.has("health")) this.watchHealth();
+    if (changed.has("mesh") || changed.has("plan2d")) this.watchMesh();
+    if (changed.has("alarm") || changed.has("plan2d")) this.watchAlarm();
     // the camera wall as a free window (#314): its place and size are put on the element after each render
     this.wallWin?.attach(this.renderRoot.querySelector<HTMLElement>(".fp3d-wall"));
     // the chrome goes light with the Day look (#85): the shared tokens read the attribute, nested parts inherit it
@@ -1643,6 +1950,7 @@ export class Fp3dView3d extends LitElement {
       if (roomsNew && !changed.has("building")) v.setBuilding(this.viewPlan(this.building!));
       if (changed.has("building") || changed.has("packs") || changed.has("petsOn")) void this.syncPets();
       if (changed.has("building") || changed.has("vacuumMaps")) void this.syncVacuums();
+      if (changed.has("building")) void this.syncRadar();
       if (changed.has("building") || changed.has("packs") || changed.has("ghostOn")) void this.syncGhost();
       if (changed.has("building") || changed.has("ghostOn")) void this.syncSeason();
       if (changed.has("startView") && changed.get("startView") !== undefined) {
@@ -1651,12 +1959,14 @@ export class Fp3dView3d extends LitElement {
       }
       if (changed.has("building") || changed.has("theme") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
       // with symbols only in rooms, opening or closing a room changes which ones show
-      const forced = ["building", "hiddenTypes", "furnitureOn", "markerMode", "heatMode", "flows", "alerts", "dimmed", "doorPins"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
+      const forced = ["building", "hiddenTypes", "furnitureOn", "markerMode", "heatMode", "flows", "_layers", "alerts", "dimmed", "doorPins", "health", "healthBattery", "healthMinutes"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
       // time travel: a tick moves the clock even when no replayed state changed – the trail and a camera's
       // detections follow it (one sync per tick at most, and only when they are shown)
       const ticked = this.replayTicked && !!this.replay;
       this.replayTicked = false;
-      if (forced || packsNew || roomsNew || changed.has("hass") || ticked) this.syncDevices(forced || packsNew || roomsNew, ticked && (this.trail || this.detecting));
+      // boards follow the floor shown and the look (#628)
+      const boarded = this.boardsAnywhere && (changed.has("floorId") || changed.has("theme"));
+      if (forced || packsNew || roomsNew || changed.has("hass") || ticked || boarded) this.syncDevices(forced || packsNew || roomsNew, ticked && (this.trail || this.detecting));
     });
     if (startChanged && this.atStart()) v.resetView();
     if (changed.has("hass") || changed.has("director")) this.direct();
@@ -1670,6 +1980,9 @@ export class Fp3dView3d extends LitElement {
       if (label !== this.sceneLabel) v.setDescription((this.sceneLabel = label));
     }
     if (changed.has("floorId") || (roomsNew && this.roomId)) v.setFloor(this.floorId);
+    if (!this.startSavedDone && this.building) this.applyStartSaved();
+    // the host's heatmap switched by hand: a saved view's heatmap gives way
+    if (changed.has("heatMode") && changed.get("heatMode") !== undefined && this._layers?.heat != null) this._layers = { ...this._layers, heat: null };
     if ((changed.has("roomId") && (this.roomId || changed.get("roomId"))) || (roomsNew && this.roomId)) v.selectRoom(this.roomId);
     // the house of other rooms, with none open: framed anew
     else if (roomsNew && !changed.has("floorId")) v.resetView();
@@ -1768,6 +2081,157 @@ export class Fp3dView3d extends LitElement {
     }, 600_000);
   }
 
+  /**
+   * The device health layer (#619) on or off. On: its chunk loads (once), then the pins are drawn again with their
+   * badges. Off: nothing of it runs (a wall tablet without the layer pays nothing).
+   */
+  private watchHealth(): void {
+    if (!this.health) {
+      clearTimeout(this.healthTimer);
+      this.healthTimer = undefined;
+      this._healthReport = null;
+      this._healthOpen = false;
+      return;
+    }
+    if (this.healthMod) return;
+    guardImport(import("./health-panel.ts")).then(
+      (mod) => {
+        this.healthMod = mod;
+        // the pins' badge styles come with the chunk: the 3D view's own stylesheet carries none of it
+        mod.addPinStyles(this.renderRoot);
+        if (this.health) this.syncDevices(true);
+      },
+      (err: unknown) => console.error("Home 3D: the device health layer failed to load", err),
+    );
+  }
+
+  /**
+   * The health report for the placed devices (#619), and the badges of their pins; null while the layer is off. A device
+   * that is unavailable but not yet for the set minutes is looked at again when it will be.
+   */
+  private healthNow(hass: HomeAssistant, ids: string[], now: number): Map<string, HealthPin> | null {
+    const mod = this.health ? this.healthMod : null;
+    clearTimeout(this.healthTimer);
+    this.healthTimer = undefined;
+    if (!mod) return null;
+    // the very same report while the list says the same (a sync runs at every state change): the list does not redraw
+    const { report, pins } = mod.healthPass(hass, ids, { battery: this.healthBattery, minutes: this.healthMinutes }, now, this._healthReport);
+    // the battery sensors and update entities of the placed devices are watched from now on
+    const extra = report.watched.filter((id) => !this.shownStates.has(id));
+    if (extra.length) {
+      this.watched = [...this.watched, ...extra];
+      for (const id of extra) this.shownStates.set(id, hass.states[id]);
+    }
+    if (report.next !== null && !this.replay) this.healthTimer = setTimeout(() => this.syncDevices(false, true), Math.max(1000, report.next - now + 50));
+    this._healthReport = report;
+    return pins;
+  }
+
+  /** The health layer's button and list (#619), once its chunk is there. */
+  private renderHealth() {
+    if (!this.health || !this._healthReport || this._walk) return nothing;
+    return html`<fp3d-health-panel
+      .hass=${this.hass}
+      .report=${this._healthReport}
+      .now=${this.now()}
+      ?open=${this._healthOpen}
+      @health-open=${(e: CustomEvent<boolean>) => {
+        this._healthOpen = e.detail;
+        if (e.detail) this._meshOpen = false;
+      }}
+      @health-show=${(e: CustomEvent<{ entity: string }>) => this.showEntity(e.detail.entity)}
+    ></fp3d-health-panel>`;
+  }
+
+  /**
+   * The mesh map (#625) on or off. On (an admin, in 3D): its chunk loads once and its layer reads the networks. Off: the
+   * layer goes with its drawing; nothing of it runs (a wall tablet without the layer pays nothing).
+   */
+  private watchMesh(): void {
+    if (!this.mesh || this.plan2d) {
+      this.meshLayer?.dispose();
+      this.meshLayer = null;
+      this._meshOpen = false;
+      return;
+    }
+    if (this.meshLayer || this.meshLoading) return;
+    this.meshLoading = true;
+    guardImport(import("./mesh-panel.ts")).then(
+      (mod) => {
+        this.meshLoading = false;
+        if (!this.mesh || this.plan2d || this.meshLayer) return;
+        this.meshLayer = new mod.MeshLayer(this as never, load3d, () => this._meshTick++);
+        this.syncDevices(true);
+      },
+      (err: unknown) => {
+        this.meshLoading = false;
+        console.error("Home 3D: the mesh map failed to load", err);
+      },
+    );
+  }
+
+  /**
+   * The alarm map (#626) on or off. On: its chunk loads once and its layer works out the report at each device sync and
+   * draws in 3D (not on the 2D plan). Off: the layer goes with its drawing; nothing of it runs.
+   */
+  private watchAlarm(): void {
+    this.alarmLayer?.drop();
+    if (!this.alarm) {
+      this.alarmLayer?.dispose();
+      this.alarmLayer = null;
+      this._alarmOpen = false;
+      return;
+    }
+    if (this.alarmLayer || this.alarmLoading) return this.syncDevices(true);
+    this.alarmLoading = true;
+    guardImport(import("./alarm-panel.ts")).then(
+      (mod) => {
+        this.alarmLoading = false;
+        if (!this.alarm || this.alarmLayer) return;
+        this.alarmLayer = new mod.AlarmLayer(this as never, load3d, () => this._alarmTick++);
+        this.syncDevices(true);
+      },
+      (err: unknown) => {
+        this.alarmLoading = false;
+        console.error("Home 3D: the alarm map failed to load", err);
+      },
+    );
+  }
+
+  /** The alarm map's chip, card and banner (#626), once its chunk is there; it stands above the other layers' buttons. */
+  private renderAlarm() {
+    if (!this.alarmLayer || this._walk) return nothing;
+    return html`<fp3d-alarm-panel
+      .hass=${this.hass}
+      .layer=${this.alarmLayer}
+      .building=${this.building}
+      .tick=${this._alarmTick}
+      .stack=${Number(this.health && !!this._healthReport) + Number(!!this.meshLayer)}
+      ?open=${this._alarmOpen}
+      ?canEdit=${this.mayEdit && !!this.hass?.user?.is_admin}
+      @alarm-open=${(e: CustomEvent<boolean>) => (this._alarmOpen = e.detail)}
+      @alarm-show=${(e: CustomEvent<{ entity: string }>) => this.showEntity(e.detail.entity)}
+      @alarm-settings=${(e: CustomEvent<Building["settings"]["alarm"]>) => this.setPlanSettings({ alarm: e.detail })}
+    ></fp3d-alarm-panel>`;
+  }
+
+  /** The mesh map's button and list (#625), once its chunk is there. */
+  private renderMesh() {
+    if (!this.meshLayer || this._walk) return nothing;
+    return html`<fp3d-mesh-panel
+      .hass=${this.hass}
+      .layer=${this.meshLayer}
+      .tick=${this._meshTick}
+      ?open=${this._meshOpen}
+      ?above=${this.health && !!this._healthReport}
+      @mesh-open=${(e: CustomEvent<boolean>) => {
+        this._meshOpen = e.detail;
+        if (e.detail) this._healthOpen = false;
+      }}
+      @mesh-show=${(e: CustomEvent<{ entity: string }>) => this.showEntity(e.detail.entity)}
+    ></fp3d-mesh-panel>`;
+  }
+
   private syncDevices(force: boolean, timed = false): void {
     // a sync during an update notes no reads (#177): whether a new hass needs one is `watched` (shouldUpdate checks it),
     // and a full sync reads far more states than it shows (the locating goes through all of them)
@@ -1805,7 +2269,7 @@ export class Fp3dView3d extends LitElement {
       this.watched = watchedEntities(hass, b, {
         openings: this.openingLinks,
         furniture: this.furnitureLinks,
-        heat: this.heatMode !== "none" || this.roomLabels,
+        heat: this.heat() !== "none" || this.roomLabels,
         warnings: this.alertSrc ? alertEntities(this.alertSrc) : [],
         weatherEntityId: this.weatherEntityId,
       });
@@ -1902,6 +2366,19 @@ export class Fp3dView3d extends LitElement {
     v.setHiddenItems(hiddenItems);
     const linkedContacts = this.doorPins || this.furnish ? undefined : linkedContactIds(this.openingLinks?.values() ?? []);
     const placed = [...deviceMarkers, ...furniture.markers, ...this.lockMarkers(hass, b)];
+    // the device health layer (#619): a badge on the pins of devices that need a look; those pins show in any case
+    const badges = this.healthNow(hass, placed.map((m) => m.id), now);
+    // the mesh map (#625): its links between the placed devices of the networks
+    this.meshLayer?.pass(placed);
+    // radar targets (#624): their drawings follow floors the 3D view built anew
+    this.radarLayer?.check();
+    // the alarm map (#626): its sensors (placed, and the doors' and windows' contacts) watched from now on
+    const alarmIds = this.alarmLayer?.pass(placed, this.openingLinks, (id) => this.openingSpot(b, id)) ?? [];
+    for (const id of alarmIds)
+      if (!this.shownStates.has(id)) {
+        this.watched = [...this.watched, id];
+        this.shownStates.set(id, hass.states[id]);
+      }
     // where a tap can reach (#454): built when a tap needs it
     this.whereInput = { building: b, markers: placed, furnitureTargets: furniture.targets, openingTargets: this.openingTargets() };
     this.whereCache = null;
@@ -1929,10 +2406,12 @@ export class Fp3dView3d extends LitElement {
         // a lock at its door asks for its text itself (full): the symbol mode does not take that away
         const rule = this.iconRuleShows(m, judged);
         const in3d = this.showPin(marker, rule);
+        const health = badges?.get(m.id);
+        if (health) return { ...marker, pin: true, full: m.show === "always" || m.full === true, caption, ...health };
         return { ...marker, pin: (this.plan2d ? pinIn2d(marker, this.markerMode, in3d, rule !== null) : in3d) && !carded, full: m.show === "always" || m.full === true, caption };
       }),
       // Energy: the street end of the grid cable carries a pin with what comes in or goes out
-      ...((this.flows ?? this._flows) && !this.dimmed && summary.grid !== null ? [this.gridPin(hass, b, summary.grid)] : []).filter((m): m is NonNullable<typeof m> => !!m),
+      ...(this.flowsShown() && !this.dimmed && summary.grid !== null ? [this.gridPin(hass, b, summary.grid)] : []).filter((m): m is NonNullable<typeof m> => !!m),
       // Kamera-Cockpit: what a camera detects right now stands in front of it as a pin
       ...detections,
       // trail spots carry a pin with the time of the motion; the same sensor again stacks its pins
@@ -1967,7 +2446,9 @@ export class Fp3dView3d extends LitElement {
     v.setScreens(furniture.screens);
     v.setFridgeDoors(fridgeDoors(hass, b.floors));
     // live parts of pack items (#466) and pack fan blades (#1084): doors, drawers, drums, levels, status lights
-    v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null));
+    // glowing parts linked to a light take its colour and brightness (#616)
+    const glowTints = new Map<string, GlowTint>();
+    v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null, glowTints), glowTints);
     // linked rack gear's status LEDs (#119): only colours change in 3D, never the racks' geometry
     v.setRackLeds(rackLedStates(hass, b.floors));
     v.setAwnings(awningStates(hass, b.floors, this.furnitureLinks));
@@ -1983,6 +2464,9 @@ export class Fp3dView3d extends LitElement {
     const types = new Map(b.floors.flatMap((f) => f.openings.map((o) => [o.id, o.type] as const)));
     const openingStates = new Map([...this.openingLinks!].map(([id, e]) => [id, openingState(hass, e, types.get(id))]));
     v.setOpeningStates(openingStates, jump);
+    // the small live effects (#622): leak puddles, event bursts, Assist rings, warning locks at their doors
+    this.pushFx(v, this.dimmed ? [] : this.fxSpecs(hass, b, placed, openingStates));
+    this.syncEnvFx(hass, b, placed);
     const own = this.alertSrc ? findAlerts(hass, b, this.alertSrc, this.openingLinks!) : [];
     const modulesOn = this.alerts && anyModule();
     const fromModules = modulesOn ? moduleAlerts(this.sceneHost(hass, b)).map((a) => ({ kind: a.kind, entity: a.entity, roomId: a.roomId, floorId: a.floorId, text: a.text, color: a.color, quiet: !a.roomId })) : [];
@@ -2361,7 +2845,7 @@ export class Fp3dView3d extends LitElement {
     const keep = anchors.map((a, i) => (!this._walk || (!!room && pointInPolygon([a.p[0], a.p[2]], room))) && this.cardShown(cards[i].rule));
     const shownCards = cards.filter((_, i) => keep[i]);
     // the energy cables' ends at the consumers (#29): hovered or tapped they tell today's kWh; their anchors follow the cards'
-    const cables = !!(this.flows ?? this._flows) && !this.dimmed;
+    const cables = this.flowsShown() && !this.dimmed;
     const wires = cables && !this._walk ? wireEnds(hass, consumers).filter((w) => b.floors.some((f) => f.id === w.floorId)) : [];
     if (JSON.stringify(wires) !== JSON.stringify(this._wires)) this._wires = wires;
     this.holoCount = shownCards.length;
@@ -2558,7 +3042,27 @@ export class Fp3dView3d extends LitElement {
       energy: this._energy ? { consumption: this._energy.consumption, solar: this._energy.solar, grid: this._energy.grid, soc: this._energy.soc } : null,
       cars: this.spokenCars(hass, b).map((c) => ({ name: c.name, present: c.present, charging: c.charging, soc: c.soc, floorId: c.floorId })),
       away: !!me && me.state !== "home",
+      // the device health layer (#619), while it is on
+      health: this.healthMod && this._healthReport
+        ? this._healthReport.list.map((i) => ({ name: entityName(hass, i.entity), text: this.healthMod!.issueText(hass, i, this.now()), entity: i.entity }))
+        : undefined,
+      events: this.recentEvents(hass, b),
     };
+  }
+
+  /** The plan's event entities that fired in the last minutes (#622), for the "What's going on?" list. */
+  private recentEvents(hass: HomeAssistant, b: Building): NonNullable<NowInput["events"]> {
+    const now = Date.now();
+    return b.floors.flatMap((floor) =>
+      floor.placements.flatMap((p) => {
+        if (!p.entity_id.startsWith("event.")) return [];
+        const st = hass.states[p.entity_id];
+        const at = eventAt(st);
+        if (!Number.isFinite(at) || now - at > EVENT_RECENT || at > now + 60_000) return [];
+        const room = floor.rooms.find((r) => pointInPolygon([p.x, p.z], r.points));
+        return [{ entity: p.entity_id, name: entityName(hass, p.entity_id), what: stateText(hass, st), at, floorId: floor.id, roomId: room?.id ?? null }];
+      }),
+    );
   }
 
   /** The phone view's house check begins or ends (#493): the glass cards rest meanwhile. */
@@ -4092,17 +4596,18 @@ export class Fp3dView3d extends LitElement {
     const hass = this.hass;
     if (!v || !b || !hass) return;
     let tint: Map<string, [number, number, number]> | null = null;
-    if (this.heatMode !== "none" && this.heatMode !== "values") {
-      const mode = this.heatMode;
+    const mode = this.heat();
+    if (mode !== "none" && mode !== "values") {
       const values = roomValues(hass, b, mode);
       // the legend's "nothing found" line depends on it: render again when that changes
       if (!values.size !== !this.heatValues.size) this.requestUpdate();
       this.heatValues = values;
       tint = new Map([...values].map(([id, value]) => [id, heatColor(mode, value)]));
     }
+    this.applyHeatField(v, hass, b, mode);
     // "values": the numbers at the room names instead of coloured floors
     const info = new Map<string, string>();
-    if (this.heatMode === "values") {
+    if (mode === "values") {
       for (const floor of b.floors)
         // outdoor areas acting as rooms show their values too (the garden's temperature, #100)
         for (const room of zonesOf(floor)) {
@@ -4140,6 +4645,70 @@ export class Fp3dView3d extends LitElement {
     if (sig === this.tintSig) return;
     this.tintSig = sig;
     v.setRoomTint(tint);
+  }
+
+  /**
+   * The smooth heatmap (#623): per floor a small picture of the values spread between the sensors, handed to the
+   * viewer only when a value, the plan or the rooms with a warning change (never per frame); none while it is off.
+   */
+  private applyHeatField(v: ViewerSurface, hass: HomeAssistant, b: Building, mode: HeatMode): void {
+    if (mode === "none" || mode === "values") {
+      this.heatSeen = null;
+      if (this.heatSig !== "") {
+        this.heatSig = "";
+        v.setHeatField(null);
+      }
+      return;
+    }
+    // rooms with a warning keep their pulsing floor: the field leaves them out
+    const skip = this._alerts.filter((a) => !a.quiet && a.roomId).map((a) => a.roomId).join(",");
+    // the pulse calls this many times a second with the same states: nothing to look at again
+    const seen = this.heatSeen;
+    if (seen && seen.hass === hass && seen.b === b && seen.mode === mode && seen.skip === skip && this.heatSig) return;
+    // the field's code is a chunk of its own, loaded the first time a heatmap is on: nothing of it while it is off
+    const mod = this.heatMod;
+    if (!mod) {
+      if (!this.heatLoading) {
+        this.heatLoading = true;
+        void import("../heat-field.ts").then((m) => {
+          this.heatMod = m;
+          this.heatSeen = null;
+          this.applyTint();
+        });
+      }
+      return;
+    }
+    this.heatSeen = { hass, b, mode, skip };
+    const { cell, max } = mod.gridSize(v.low);
+    const skipped = new Set(skip ? skip.split(",") : []);
+    const floors = b.floors.map((floor) => {
+      const samples = floorSamples(hass, floor, mode);
+      for (const id of skipped) samples.delete(id);
+      return { floor, samples };
+    });
+    // a new plan (new floor objects) makes the fields again even with the same values
+    const plan = b.floors.map((f) => this.heatTag(f)).join(",");
+    const sig = `${mode}|${cell}|${plan}|${floors
+      .map(({ floor, samples }) => `${floor.id}:${[...samples].map(([id, list]) => `${id}=${list.map((x) => `${x.x.toFixed(2)},${x.z.toFixed(2)},${x.value.toPrecision(4)}`).join("/")}`).join(";")}`)
+      .join("|")}`;
+    if (sig === this.heatSig) return;
+    const fields: HeatField[] = [];
+    for (const { floor, samples } of floors) {
+      if (!samples.size) continue;
+      const key = `${cell},${max}`;
+      let kept = this.heatGrids.get(floor);
+      if (!kept || kept.key !== key) {
+        kept = { key, grid: mod.floorGrid(floor, cell, max) };
+        this.heatGrids.set(floor, kept);
+      }
+      const grid = kept.grid;
+      if (!grid) continue;
+      const values = mod.heatValues(grid, samples);
+      const pixels = mod.heatPixels(grid, values, (x) => heatColor(mode, x));
+      fields.push({ floorId: floor.id, x0: grid.x0, z0: grid.z0, width: grid.cols * grid.cell, depth: grid.rows * grid.cell, cols: grid.cols, rows: grid.rows, pixels });
+    }
+    this.heatSig = sig;
+    v.setHeatField(fields.length ? fields : null);
   }
 
   /**
@@ -4435,7 +5004,7 @@ export class Fp3dView3d extends LitElement {
           x: f.x,
           z: f.z,
           y: markerHeight(f) + mountBase(floor, f),
-          icon: f.icon ? mdiIcon(f.icon) : boiler ? mdiIcon("water-boiler") : iconSvg(kind ?? "switch"),
+          icon: f.icon ? mdiIcon(f.icon) : boiler ? mdiIcon("water-boiler") : link.entity?.startsWith("calendar.") ? mdiIcon("calendar") : iconSvg(kind ?? "switch"),
           name: f.name || (link.entity ? entityName(hass, link.entity) : furnitureName(hass, f.type)),
           ownName: f.name || undefined,
           showName: !!f.show_name,
@@ -4497,8 +5066,10 @@ export class Fp3dView3d extends LitElement {
     // the same list again is no new state: no second update of the view after every sync (#389)
     const household = today.filter((it, i) => today.findIndex((x) => x.text === it.text) === i);
     if (!sameHousehold(household, this._household)) this._household = household;
-    // picture rules: the first rule whose entity is in its state puts its picture on the screen (a Pro feature)
     this.cameraScreens = 0;
+    // boards (#628): a frame, a TV or a wall tablet linked to a calendar, a to-do list, an image or a camera shows it
+    this.boardScreens(hass, b, screens);
+    // picture rules: the first rule whose entity is in its state puts its picture on the screen (a Pro feature)
     const fridges = fridgeDoors(hass, b.floors);
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
@@ -4532,6 +5103,87 @@ export class Fp3dView3d extends LitElement {
     }
     this.watchCameras(this.cameraScreens > 0 || !!this._through || this.cameraWall || this.projecting);
     return { markers, consumers, screens, targets };
+  }
+
+  /** The calendars and lists the boards on the shown floor read (#628); none without such boards. */
+  private boards?: BoardFeed;
+  /** Whether the plan has any board at all: a floor change then syncs again (the boards follow the floor shown). */
+  private boardsAnywhere = false;
+  /** The boards' drawing and reading code (board-draw.ts), once loaded. */
+  private boardDraw?: typeof import("../board-draw.ts");
+  private boardDrawLoad?: Promise<void>;
+
+  /**
+   * Boards (#628): each frame, TV or wall tablet on the floor shown (the whole house: all floors) whose own Device is a
+   * calendar, a to-do list, an image or a camera gets its picture, at most BOARD_MAX. Only the Device an admin chose
+   * counts, never an automatic pick. A plan without boards stops the feed: no timer, no fetch.
+   */
+  private boardScreens(hass: HomeAssistant, b: Building, screens: Map<string, ScreenState>): void {
+    const linked = (f: Furniture) => (typeof f.entity === "string" && boardSource(f.entity) && isBoardItem(f.type) ? f.entity : null);
+    this.boardsAnywhere = b.floors.some((fl) => fl.furniture.some((f) => !!linked(f)));
+    const shown = this.floorId ? b.floors.filter((fl) => fl.id === this.floorId) : b.floors;
+    const list: { f: Furniture; entity: string; source: BoardSource }[] = [];
+    for (const floor of this.boardsAnywhere ? shown : []) {
+      for (const f of floor.furniture) {
+        const entity = linked(f);
+        if (!entity || !hass.states[entity] || list.length >= BOARD_MAX) continue;
+        list.push({ f, entity, source: boardSource(entity)! });
+      }
+    }
+    const reads = new Map(list.filter((x) => x.source === "calendar" || x.source === "todo").map((x) => [x.entity, x.source as "calendar" | "todo"]));
+    if (!reads.size) {
+      this.boards?.stop();
+      this.boards = undefined;
+    }
+    if (!list.length) return;
+    // the drawing and reading code is a chunk of its own: loaded with the first board, then the boards sync again
+    const draw = this.boardDraw;
+    if (!draw) {
+      this.boardDrawLoad ??= guardImport(import("../board-draw.ts")).then(
+        (m) => {
+          this.boardDraw = m;
+          this.syncDevices(true);
+        },
+        () => (this.boardDrawLoad = undefined),
+      );
+      // an image or a camera needs no drawing: it shows at once
+    }
+    if (draw && reads.size) {
+      this.boards ??= new draw.BoardFeed(
+        () => this.hass,
+        () => this.syncDevices(true),
+      );
+      this.boards.show(reads);
+    }
+    const look = this.effectiveTheme();
+    const real = look === "realistic" || look === "day";
+    const texts: BoardTexts = {
+      today: translate(hass, "bin_today"),
+      tomorrow: translate(hass, "bin_tomorrow"),
+      allDay: translate(hass, "board_all_day"),
+      nothing: translate(hass, "board_nothing"),
+      allDone: translate(hass, "board_all_done"),
+      more: (n) => translate(hass, "board_more", { n }),
+    };
+    for (const { f, entity, source } of list) {
+      const st = hass.states[entity];
+      const frame = isPictureFrame(f.type);
+      let picture: string | null = null;
+      if (source === "camera") picture = this.pictureUrl(`camera:${entity}`);
+      else if (source === "image") {
+        const pic = st.attributes.entity_picture;
+        picture = typeof pic === "string" && !isUnavailable(st) ? pic : null;
+      } else {
+        const data = this.boards?.data(entity);
+        if (!data || !draw) continue;
+        const rows = data.source === "calendar" ? draw.agendaRows(data.events, new Date(this.now()), texts, timeStyleOf(hass)) : draw.todoRows(data.items, texts);
+        const style: BoardStyle = !real ? "neon" : frame || f.screen_bg === "white" ? "paper" : "screen";
+        picture = draw.drawBoard({ source: data.source, title: entityName(hass, entity), rows, aspect: boardAspect(f), style, texts });
+      }
+      if (!picture) continue;
+      // a frame's printed picture is lit by the room, not a backlight: a little less bright than a screen
+      screens.set(f.id, { color: [0.03, 0.03, 0.04], level: frame && real ? 0.8 : 1, picture, plain: true });
+    }
   }
 
   /**
@@ -5183,7 +5835,8 @@ export class Fp3dView3d extends LitElement {
       upright: !!f.upright,
       rise: f.rise ?? 0,
       // a ceiling fan's blades turn with its fan entity (D606)
-      fanSpeed: model === "fan" ? fanSpeed(f.fan && f.fan !== "none" ? hass.states[f.fan] : undefined) : undefined,
+      // (negative in reverse, the winter mode, #622)
+      fanSpeed: model === "fan" ? fanTurn(f.fan && f.fan !== "none" ? hass.states[f.fan] : undefined) : undefined,
       size: [f.w, f.d, f.h],
       base,
       top,
@@ -5707,8 +6360,10 @@ export class Fp3dView3d extends LitElement {
 
   private renderAlerts() {
     const b = this.building;
-    if (!this._alerts.length || !b) return nothing;
-    const shown = this._alerts.slice(0, 3);
+    // the alarm map shows its own panel's alarm with the sensor that set it off (#626)
+    const alerts = this._alerts.filter((a) => !this.alarmLayer || !a.kind.startsWith("alarm") || a.entity !== this.alarmLayer.panel);
+    if (!alerts.length || !b) return nothing;
+    const shown = alerts.slice(0, 3);
     // editors dismiss a warning for now or for good (#138); not while replaying, not on a locked tablet
     const may = this.mayEdit;
     const t = (k: I18nKey) => translate(this.hass, k);
@@ -5731,7 +6386,7 @@ export class Fp3dView3d extends LitElement {
             : nothing}
         </span>`;
       })}
-      ${this._alerts.length > 3 ? html`<span class="fp3d-alert-more">+${this._alerts.length - 3}</span>` : nothing}
+      ${alerts.length > 3 ? html`<span class="fp3d-alert-more">+${alerts.length - 3}</span>` : nothing}
     </div>`;
   }
 
@@ -5837,6 +6492,58 @@ export class Fp3dView3d extends LitElement {
     }
   }
 
+  /**
+   * Smoke and CO haze, valves, mist, water heaters, water and gas flow (#627): their chunk (env-fx.ts, three.js from the
+   * 3D bundle) loads only for a 3D plan with such a device; without one nothing is loaded or kept.
+   */
+  private syncEnvFx(hass: HomeAssistant, b: Building, placed: readonly DeviceMarker[]): void {
+    const v = this.viewer;
+    const want = !this.plan2d && !!v && placed.some((m) => envKind(hass.states[m.id]));
+    if (this.envFx && (!want || this.envFx.viewer !== v)) {
+      this.envFx.dispose();
+      this.envFx = null;
+    }
+    this.envPlaced = want ? placed : null;
+    if (this.envFx) return this.envFx.set(hass, b, placed, this.dimmed);
+    if (!want || this.envLoading) return;
+    this.envLoading = true;
+    Promise.all([guardImport(import("../env-fx.ts")), load3d()])
+      .then(([chunk, mod]) => {
+        // the viewer or the plan may have changed while it loaded: the newest devices are drawn
+        if (v === this.viewer && this.envPlaced && this.rawHass && this.building && !this.envFx) (this.envFx = new chunk.EnvFx(mod.funLib, v as never)).set(this.rawHass, this.building, this.envPlaced, this.dimmed);
+      })
+      .catch((err) => console.error("Home 3D: room effects", err))
+      .finally(() => (this.envLoading = false));
+  }
+
+  private dropRadar(): void {
+    this.radarLayer?.dispose();
+    this.radarLayer = null;
+  }
+
+  /**
+   * mmWave radar targets and zones (#624): while the plan has a radar (a placed device with `radar` set), their chunk
+   * draws them in 3D (three.js from the 3D bundle) or on the 2D plan. None: nothing is loaded or kept.
+   */
+  private async syncRadar(): Promise<void> {
+    const b = this.building;
+    const v = this.viewer;
+    if (!v || !b || !b.floors.some((f) => f.placements.some((p) => p.radar))) return this.dropRadar();
+    if (this.radarLayer) return this.radarLayer.update(b);
+    if (this.radarLoading) return;
+    this.radarLoading = true;
+    try {
+      const [chunk, lib] = await Promise.all([guardImport(import("../radar-layer.ts")), this.plan2d ? null : load3d().then((m) => m.funLib)]);
+      // (the plan may have changed while it loaded: the layer starts with the newest)
+      if (v === this.viewer && this.building) this.radarLayer = chunk.startRadars({ lib, viewer: v, building: this.building, hass: this.rawHass });
+    } catch (err) {
+      console.error("Home 3D: radar layer", err);
+    }
+    this.radarLoading = false;
+    // the viewer changed while it loaded (2D and 3D switched): the new one is served now
+    if (v !== this.viewer) void this.syncRadar();
+  }
+
   /** Fun pack "Halloween": while it is unlocked and the ghost switched on, it floats through the house now and then. */
   private async syncGhost(): Promise<void> {
     const b = this.building;
@@ -5904,7 +6611,7 @@ export class Fp3dView3d extends LitElement {
         text: (key, vars) => translate(this.hass, key as I18nKey, vars),
         low: () => this._low,
         effect: () => this.building?.settings.season_effect,
-        avoid: () => [...stage.querySelectorAll<HTMLElement>(":scope > .fp3d-energy, :scope > .fp3d-walk-btn, :scope > .fp3d-walk-exit")],
+        avoid: () => [...stage.querySelectorAll<HTMLElement>(TOP_CONTROLS_SELECTOR)],
       });
     } catch (err) {
       console.error("Home 3D: the seasonal theme failed to load", err);
@@ -6446,6 +7153,70 @@ export class Fp3dView3d extends LitElement {
     return { devices, items, spoken };
   }
 
+  /**
+   * The small live effects of the placed devices and the doors' locks (#622, live-fx.ts): a puddle at a wet leak
+   * sensor (spreading from when it turned wet), an event entity's last event (the viewer bursts at a new one), an Assist
+   * satellite's step, a lock that is jammed or locked while its door stands open (a pulse on the frame by its latch).
+   */
+  /**
+   * The live effects to the viewer. Their 3D code (viewer/fx-view.ts) is a lazy chunk (run 26 speed): it loads the first
+   * time the plan has an effect to show, so a wall tablet without leak sensors, events, Assist satellites or smart locks
+   * never fetches or runs it. The specs asked for while it loads are handed over once it is there.
+   */
+  private pushFx(v: ViewerSurface, specs: FxSpec[]): void {
+    this.fxWanted = specs;
+    if (v.hasLiveFx() || !specs.length) {
+      v.setLiveFx(specs);
+      return;
+    }
+    if (this.fxLoading) return;
+    this.fxLoading = true;
+    Promise.all([guardImport(import("../viewer/fx-view.ts")), load3d()])
+      .then(([m, mod]) => {
+        const now = this.viewer;
+        if (!now || now.hasLiveFx()) return;
+        now.attachLiveFx(new m.LiveFx(mod.funLib));
+        now.setLiveFx(this.fxWanted);
+      })
+      .catch((err) => console.error("Home 3D: the live effects failed to load", err))
+      .finally(() => (this.fxLoading = false));
+  }
+
+  private fxSpecs(hass: HomeAssistant, b: Building, placed: readonly DeviceMarker[], openings: ReadonlyMap<string, ReturnType<typeof openingState>>): FxSpec[] {
+    const out: FxSpec[] = [];
+    const seen = new Set<string>();
+    for (const m of placed) {
+      const st = hass.states[m.id];
+      if (!st || seen.has(m.id)) continue;
+      seen.add(m.id);
+      const y = m.y ?? 1;
+      if (leakWet(st)) {
+        const since = Date.parse(st.last_changed ?? "");
+        out.push({ kind: "leak", id: m.id, floorId: m.floorId, x: m.x, z: m.z, since: Number.isFinite(since) ? since : Date.now() });
+      } else if (m.id.startsWith("event.")) {
+        const at = eventAt(st);
+        if (Number.isFinite(at)) out.push({ kind: "event", id: m.id, floorId: m.floorId, x: m.x, y, z: m.z, at, colour: eventColour(st) });
+      } else if (m.id.startsWith("assist_satellite.")) {
+        const stage = assistStage(st);
+        if (stage) out.push({ kind: "assist", id: m.id, floorId: m.floorId, x: m.x, y, z: m.z, stage });
+      }
+    }
+    for (const floor of b.floors) {
+      for (const o of floor.openings) {
+        const look = openings.get(o.id)?.lock;
+        const lock = this.openingLinks?.get(o.id)?.lock;
+        if (!lock || !lockWarns(look)) continue;
+        // on the frame at the latch, where the bolt goes, a little into the room off the wall's middle (the spot stands
+        // 0.2 m into it), clear of a thick outer wall
+        const spot = this.openingSpot(b, o.id, "latch");
+        if (!spot) continue;
+        const into = 0.26 - 0.2;
+        out.push({ kind: "lock", id: `lock:${o.id}`, floorId: floor.id, x: spot.x + Math.sin(spot.theta) * into, y: o.sill + Math.min(1.05, o.height * 0.5) + 0.12, z: spot.z + Math.cos(spot.theta) * into, theta: spot.theta, look: look! });
+      }
+    }
+    return out;
+  }
+
   /** The smart locks of the doors (D636): a pin at each door that has one, red while it is unlocked; a tap locks or unlocks. */
   private lockMarkers(hass: HomeAssistant, b: Building): (DeviceMarker & { fromFurniture: boolean })[] {
     const out: (DeviceMarker & { fromFurniture: boolean })[] = [];
@@ -6482,7 +7253,7 @@ export class Fp3dView3d extends LitElement {
    * Where an opening of the plan is: the middle of its frame at the height of its middle, and from which side to
    * look at it – from inside its room (null: not drawn).
    */
-  private openingSpot(b: Building, openingId: string, lock = false): { floorId: string; x: number; z: number; y: number; theta: number; depth: number } | null {
+  private openingSpot(b: Building, openingId: string, lock: boolean | "latch" = false): { floorId: string; x: number; z: number; y: number; theta: number; depth: number } | null {
     for (const floor of b.floors) {
       const o = floor.openings.find((x) => x.id === openingId);
       if (!o) continue;
@@ -6501,7 +7272,9 @@ export class Fp3dView3d extends LitElement {
       let along = o.offset;
       if (lock) {
         const startIsLeft = d[0] * n[1] - d[1] * n[0] > 0;
-        along = o.offset - o.width / 2 + lockAlong(o, (o.hinge === "left") === startIsLeft);
+        const hingeAtStart = (o.hinge === "left") === startIsLeft;
+        // "latch": the frame's edge where the bolt goes (#622), else the lock on the leaf
+        along = o.offset - o.width / 2 + (lock === "latch" ? latchAlong(o, hingeAtStart) : lockAlong(o, hingeAtStart));
       }
       const [x, z] = pointOnRoomEdge(host.room, host.edge, along);
       // how far the room reaches in front of the opening: the nearest of its edges a ray along n meets
@@ -7598,9 +8371,11 @@ export class Fp3dView3d extends LitElement {
       this._menu = { entity: entityId, x, y };
       return;
     }
-    if (kind && TOGGLE_KINDS.has(kind)) {
-      void this.confirmFor(entityId).then((yes) => yes && toggleEntity(this.hass, entityId));
-    } else openMoreInfo(this, entityId);
+    // toggle, press (asking first where marked) or Home Assistant's details: arming an alarm, sounding a siren, a value (#618)
+    const action = kind ? tapAction(entityId) : "more_info";
+    if (action === "toggle") void this.confirmFor(entityId).then((yes) => yes && toggleEntity(this.hass, entityId));
+    else if (action === "press") void this.confirmFor(entityId).then((yes) => yes && safeCall(this.hass, domainOf(entityId), "press", { entity_id: entityId }));
+    else openMoreInfo(this, entityId);
   }
 
   /**
@@ -7738,6 +8513,7 @@ export class Fp3dView3d extends LitElement {
 
   /** Hide or show every hologram (the plants' and the devices'): with many devices the view gets crowded. */
   private toggleHolos(): void {
+    if (this._layers?.holograms != null) [this._holoShow, this._layers] = [this._layers.holograms, { ...this._layers, holograms: null }];
     this._holoShow = !this._holoShow;
     try {
       localStorage.setItem("home3d.holos", this._holoShow ? "1" : "0");
@@ -7747,7 +8523,7 @@ export class Fp3dView3d extends LitElement {
   }
 
   private holoVisible(): boolean {
-    return this.holograms ?? this._holoShow;
+    return this._layers?.holograms ?? this.holograms ?? this._holoShow;
   }
 
   /** Whether the glass cards show at all (the card's options and the holograms switch) (#484). */
@@ -7766,6 +8542,8 @@ export class Fp3dView3d extends LitElement {
   }
 
   private toggleFlows(): void {
+    // a saved view's power flow gives way: the switch turns what shows
+    if (this._layers?.flows != null) [this._flows, this._layers] = [this._layers.flows, { ...this._layers, flows: null }];
     this._flows = !this._flows;
     try {
       localStorage.setItem("home3d.flows", this._flows ? "1" : "0");
@@ -7775,23 +8553,34 @@ export class Fp3dView3d extends LitElement {
     this.syncDevices(true);
   }
 
+  /** The own chips of the header bar (#621): live state with its unit, a tap opens Home Assistant's more-info. */
+  private renderOwnChips() {
+    return chipViews(this.hass, this.building?.energy).map(
+      (c) => html`<button type="button" class="fp3d-energy-item fp3d-energy-tile fp3d-energy-chip ${c.missing ? "fp3d-energy-chip-missing" : ""} fp3d-energy-chip-${c.level}" data-level=${c.level} data-entity=${c.entity} title=${`${c.label}: ${c.value}`} @click=${() => openMoreInfo(this, c.entity)}>
+        <span>${c.icon ? html`<ha-icon icon=${`mdi:${c.icon}`}></ha-icon>` : nothing}<i>${c.label}</i></span><b>${c.value}</b>
+      </button>`,
+    );
+  }
+
   private renderEnergy() {
-    const e = this._energy;
-    if (!e || this.roomId || !this.showEnergy) return nothing;
+    if (this.roomId || !this.showEnergy) return nothing;
+    const own = this.renderOwnChips();
+    const e = energyChipsHidden(this.building?.energy) ? null : this._energy;
+    if (!e && !own.length) return nothing;
     const t = (k: Parameters<typeof translate>[1]) => translate(this.hass, k);
     const items: { cls: string; label: string; value: string }[] = [];
-    if (e.consumption !== null) items.push({ cls: "total", label: t("energy_consumption"), value: formatPower(this.hass, e.consumption) });
-    if (e.grid !== null) {
+    if (e && e.consumption !== null) items.push({ cls: "total", label: t("energy_consumption"), value: formatPower(this.hass, e.consumption) });
+    if (e && e.grid !== null) {
       const exporting = e.grid < 0;
       items.push({ cls: exporting ? "export" : "grid", label: t(exporting ? "energy_grid_export" : "energy_grid_import"), value: formatPower(this.hass, Math.abs(e.grid)) });
     }
-    if (e.solar !== null) items.push({ cls: "solar", label: t("energy_solar"), value: formatPower(this.hass, e.solar) });
-    if (e.battery !== null || e.soc !== null) {
+    if (e && e.solar !== null) items.push({ cls: "solar", label: t("energy_solar"), value: formatPower(this.hass, e.solar) });
+    if (e && (e.battery !== null || e.soc !== null)) {
       const parts = [e.battery !== null ? formatPower(this.hass, Math.abs(e.battery)) : null, e.soc !== null ? `${Math.round(e.soc)} %` : null].filter(Boolean);
       items.push({ cls: "battery", label: t("energy_battery"), value: parts.join(" · ") });
     }
-    if (e.tariff) items.push({ cls: "tariff", label: t("energy_tariff"), value: `${formatNumber(this.hass, e.tariff.value, 3)} ${e.tariff.unit}`.trim() });
-    if (this._costs) items.push({ cls: "cost", label: t(this._costs.net ? "energy_cost_net_today" : "energy_cost_today"), value: this._costs.value });
+    if (e?.tariff) items.push({ cls: "tariff", label: t("energy_tariff"), value: `${formatNumber(this.hass, e.tariff.value, 3)} ${e.tariff.unit}`.trim() });
+    if (e && this._costs) items.push({ cls: "cost", label: t(this._costs.net ? "energy_cost_net_today" : "energy_cost_today"), value: this._costs.value });
     // a tap on any tile folds the row to Consumption (the first tile when there is none) and a tap again unfolds it (#348)
     const foldable = items.length > 1;
     const folded = foldable && this._energyFold;
@@ -7800,7 +8589,7 @@ export class Fp3dView3d extends LitElement {
     const flows = this.flows === null;
     const holos = this.holograms === null && this._holos.length > 0;
     return html`<div class="fp3d-energy" aria-live="off">
-      ${this._cheap && !folded ? html`<div class="fp3d-energy-item fp3d-energy-cheap" role="status"><span>${t("cheap_rate")}</span><b>${t("cheap_rate_now")}</b></div>` : nothing}
+      ${e && this._cheap && !folded ? html`<div class="fp3d-energy-item fp3d-energy-cheap" role="status"><span>${t("cheap_rate")}</span><b>${t("cheap_rate_now")}</b></div>` : nothing}
       ${shown.map((i) =>
         foldable
           ? html`<button type="button" class="fp3d-energy-item fp3d-energy-tile fp3d-energy-${i.cls} fp3d-energy-fold" aria-expanded=${!folded} title=${t(folded ? "energy_unfold" : "energy_fold")} @click=${() => this.toggleEnergyFold()}>
@@ -7810,6 +8599,7 @@ export class Fp3dView3d extends LitElement {
               <span>${i.label}</span><b>${i.value}</b>
             </div>`,
       )}
+      ${own}
       ${flows || holos
         ? html`<div class="fp3d-flow-pair">${flows
             ? html`<button class="fp3d-energy-item fp3d-flow-toggle" aria-pressed=${this._flows} title=${`${t("flows_hint")} (${t(this._flows ? "flow_on" : "flow_off")})`} aria-label=${t("flows")} @click=${() => this.toggleFlows()}>
@@ -7825,20 +8615,29 @@ export class Fp3dView3d extends LitElement {
   }
 
   private renderLegend() {
-    if (this.heatMode === "none" || this.heatMode === "values") return nothing;
-    const scale = HEAT_SCALES[this.heatMode];
+    const heat = this.heat();
+    if (heat === "none" || heat === "values") return nothing;
+    const scale = HEAT_SCALES[heat];
     // temperatures are coloured in °C and shown in Home Assistant's unit
-    const temp = this.heatMode === "temperature";
-    const lo = temp ? fromCelsius(this.hass, scale.stops[0][0]) : scale.stops[0][0];
-    const hi = temp ? fromCelsius(this.hass, scale.stops[scale.stops.length - 1][0]) : scale.stops[scale.stops.length - 1][0];
+    const temp = heat === "temperature";
     const unit = temp ? tempUnit(this.hass) : scale.unit;
+    const n = scale.stops.length;
+    // the value of every stop under the bar where it lies (the stops are evenly spaced); folded: the two ends
+    const ticks = scale.stops
+      .map(([v], i) => ({ i, v: temp ? fromCelsius(this.hass, v) : v }))
+      .filter(({ i }) => !this._legendMin || i === 0 || i === n - 1)
+      .map(({ i, v }) => {
+        const text = Math.abs(v) >= 1000 ? `${formatNumber(this.hass, v / 1000, 0)}k` : formatNumber(this.hass, v, Number.isInteger(v) ? 0 : 1);
+        // folded, the title is hidden: the unit goes with the top value
+        return html`<span style=${`--at:${i / (n - 1)}`}>${text}${this._legendMin && i === n - 1 ? ` ${unit}` : ""}</span>`;
+      });
     const t = (k: Parameters<typeof translate>[1]) => translate(this.hass, k);
     // a tap folds it to a slim bar with the range, and back (#310)
     const min = this._legendMin;
     return html`<button type="button" class="fp3d-legend${min ? " fp3d-legend-min" : ""}" aria-expanded=${min ? "false" : "true"} @click=${() => this.toggleLegend()}>
-      <b class=${min ? "fp3d-sr-only" : ""}>${t(`heat_${this.heatMode}`)}</b>
-      <span class="fp3d-legend-bar" style="background:${heatGradient(this.heatMode)}"></span>
-      <span class="fp3d-legend-range"><span>${formatNumber(this.hass, lo, 0)} ${unit}</span><span>${formatNumber(this.hass, hi, 0)} ${unit}</span></span>
+      <b class=${min ? "fp3d-sr-only" : ""}>${t(`heat_${heat}`)} <span class="fp3d-legend-unit">${unit}</span></b>
+      <span class="fp3d-legend-bar" style="background:${heatGradient(heat)}"></span>
+      <span class="fp3d-legend-range">${ticks}</span>
       ${this.heatValues.size || min ? nothing : html`<span class="fp3d-legend-none">${t("heat_none_found")}</span>`}
     </button>`;
   }
@@ -7910,6 +8709,7 @@ export class Fp3dView3d extends LitElement {
     // the floor tabs (#548) take the top left; a clock at the top stands under them
     const tabs = this.tabsShown();
     const topClock = this.clock === "tl" || this.clock === "tr";
+    const scenes = this.clean || this._walk ? nothing : this.renderScenes();
     const style = `${this._energyEnd ? `--fp3d-energy-end:${this._energyEnd}px;` : ""}--fp3d-pin-k:${pinK};--fp3d-room-scale:${labelScale(this.building?.settings)};--fp3d-sky:${mix(stage.night[0], stage.day[0])};--fp3d-ground:${mix(stage.night[1], stage.day[1])}${own ? `;background:${own}` : ""}`;
     return html`<div
       @touchstart=${this.keepTouch}
@@ -7924,7 +8724,7 @@ export class Fp3dView3d extends LitElement {
       ${this.renderZoomBg()}
       ${this._error ? html`<p class="fp3d-error">${this._error}</p>` : nothing} ${tabs ? this.renderTabs([this.renderEnergy(), this.renderLegend(), topClock ? this.renderClock() : nothing]) : this.clean ? nothing : this.renderEnergy()} ${this.renderHologram()} ${this.clean ? nothing : this.renderWires()} ${this.clean || tabs ? nothing : this.renderLegend()}
       ${this.phoneView && this.clean && this._find !== null && !this._walk ? html`<div class="fp3d-find-up">${this.renderFind()}</div>` : nothing}
-      ${tabs && topClock ? nothing : this.renderClock()} ${this.renderAlerts()} ${this.clean || this._walk ? nothing : html`${this.renderHousehold()} ${this.renderThumbs()} ${this.renderScenes()} ${this.renderFind()} ${this.renderCentral()}`} ${this.clean ? nothing : this.renderWalk()} ${this.renderSwipe()} ${this.renderInfo()} ${this.renderBinInfo()} ${this.renderGangMenu()} ${this.renderThrough()} ${this.renderCameraWall()} ${this.renderSheet()} ${this.renderRackView()} ${this.renderNote()} ${this.renderTourStop()}
+      ${tabs && topClock ? nothing : this.renderClock()} ${this.renderAlerts()} ${this.clean ? nothing : this.renderHealth()} ${this.clean ? nothing : this.renderMesh()} ${this.clean ? nothing : this.renderAlarm()} ${this.clean || this._walk ? nothing : html`${this.renderHousehold()} ${this.renderThumbs()} ${scenes} ${this.renderViews(scenes !== nothing)} ${this.renderFind()} ${this.renderCentral()}`} ${this.clean ? nothing : this.renderWalk()} ${this.renderSwipe()} ${this.renderInfo()} ${this.renderBinInfo()} ${this.renderGangMenu()} ${this.renderThrough()} ${this.renderCameraWall()} ${this.renderSheet()} ${this.renderRackView()} ${this.renderNote()} ${this.renderTourStop()}
       ${this.renderMenu()} ${this.renderPopup()} ${this.renderViewNav()} ${this.renderEye()} ${this.renderRoomList()}
       ${this.renderMic()}
       ${this.mapShown() ? html`<a class="fp3d-osm-credit" href=${OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer">${OSM_ATTRIBUTION}</a>` : nothing}
@@ -8322,6 +9122,37 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-scenes .fp3d-chip {
         pointer-events: auto;
+      }
+      /* the saved views (#620): a row of buttons at the bottom, above the room's scenes when those show */
+      .fp3d-views {
+        position: absolute;
+        left: 60px;
+        right: 60px;
+        bottom: calc(10px + var(--fp3d-bottom-inset, 0px));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .fp3d-views-up {
+        bottom: calc(52px + var(--fp3d-bottom-inset, 0px));
+      }
+      /* a room's panel lies over the right side: the bar comes back when it closes */
+      .fp3d-panel-open .fp3d-views {
+        display: none;
+      }
+      .fp3d-views .fp3d-chip {
+        pointer-events: auto;
+      }
+      .fp3d-views .fp3d-chip-icon {
+        min-width: 34px;
+        padding-inline: 8px;
+      }
+      .fp3d-view-edit {
+        display: inline-flex;
+        gap: 2px;
       }
       @media (prefers-reduced-motion: reduce) {
         .fp3d-alert,
@@ -9616,7 +10447,7 @@ export class Fp3dView3d extends LitElement {
         width: 140px;
         accent-color: var(--fp3d-accent);
       }
-      .fp3d-through-on :is(.fp3d-pin, .fp3d-dev, .fp3d-energy, .fp3d-legend, .fp3d-thumbs, .fp3d-scenes, .fp3d-find-btn, .fp3d-stats) {
+      .fp3d-through-on :is(.fp3d-pin, .fp3d-dev, .fp3d-energy, .fp3d-legend, .fp3d-thumbs, .fp3d-scenes, .fp3d-views, .fp3d-find-btn, .fp3d-stats) {
         display: none;
       }
       fp3d-quick-menu {
@@ -9639,7 +10470,7 @@ export class Fp3dView3d extends LitElement {
         bottom: calc(104px + var(--fp3d-bottom-inset, 0px));
         display: grid;
         gap: 4px;
-        min-width: 180px;
+        min-width: 200px;
         padding: 8px 11px;
         border-radius: 12px;
         background: var(--fp3d-chrome);
@@ -9666,11 +10497,22 @@ export class Fp3dView3d extends LitElement {
         height: 8px;
         border-radius: 4px;
       }
+      /* each stop's value under its place on the bar (#623): the first and last flush with the ends */
       .fp3d-legend-range {
-        display: flex;
-        justify-content: space-between;
+        position: relative;
+        height: 1.35em;
         color: var(--fp3d-muted);
         font-variant-numeric: tabular-nums;
+      }
+      .fp3d-legend-range > span {
+        position: absolute;
+        left: calc(var(--at) * 100%);
+        transform: translateX(calc(var(--at) * -100%));
+        white-space: nowrap;
+      }
+      .fp3d-legend-unit {
+        font-weight: 400;
+        color: var(--fp3d-muted);
       }
       .fp3d-legend-none {
         color: var(--fp3d-warm);
@@ -10451,6 +11293,56 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-energy-item span {
         font-size: 11px;
+        color: var(--fp3d-muted);
+      }
+      /* an own chip (#621): a button dressed as a tile; a long name or value stops at the edge instead of widening the row */
+      .fp3d-energy-chip {
+        border: 0;
+        border-left: 3px solid var(--fp3d-accent);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        max-width: min(100%, 220px);
+      }
+      .fp3d-energy-chip:focus-visible {
+        outline: 2px solid var(--fp3d-accent);
+        outline-offset: 2px;
+      }
+      .fp3d-energy-chip span {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+      }
+      .fp3d-energy-chip span i {
+        font-style: normal;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fp3d-energy-chip b {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fp3d-energy-chip ha-icon {
+        --mdc-icon-size: 13px;
+        flex: none;
+      }
+      .fp3d-energy-chip-warn {
+        border-left-color: #ffb020;
+      }
+      .fp3d-energy-chip-alert {
+        border-left-color: #ff4d4d;
+      }
+      .fp3d-energy-chip-warn b {
+        color: #ffb020;
+      }
+      .fp3d-energy-chip-alert b {
+        color: #ff6b6b;
+      }
+      .fp3d-energy-chip-missing b {
         color: var(--fp3d-muted);
       }
       .fp3d-energy-item b {

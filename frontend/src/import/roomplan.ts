@@ -133,6 +133,14 @@ export function readRoomPlan(data: unknown): RawPlan {
       const s = sections.find((x) => x.center && pointInPolygon([x.center[0], x.center[2]], r.points));
       if (s?.label) r.name = LABELS[s.label] ?? s.label;
     }
+  // without floor outlines (before iOS 17) the rooms are found between the walls later: a label names the room it is in (#615)
+  for (const s of sections) {
+    const text = s.label ? (LABELS[s.label] ?? s.label) : "";
+    const f = floors.get(s.story ?? 0);
+    const c = s.center;
+    if (!text || !c || !f || f.rooms.some((r) => pointInPolygon([c[0], c[2]], r.points))) continue;
+    (f.labels ??= []).push({ at: [c[0], c[2]], text });
+  }
 
   // heights from the ground floor's level (the phone's own height is the scan's origin)
   const ground = floors.get(0)?.elevation ?? Math.min(...[...floors.values()].map((f) => f.elevation));

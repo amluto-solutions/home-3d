@@ -1,5 +1,6 @@
 // Lovelace card (loaded automatically by the integration, no resource needed).
 
+import { HEAT_COLOR_MODES, heatModesOffered } from "./heat-modes.ts";
 import { defineElement } from "./define.ts";
 import { zonesOf, type Building } from "./model.ts";
 import { confirmEntities, haNavigate } from "./devices.ts";
@@ -594,7 +595,8 @@ export class Floorplan3dCard extends LitElement {
     const canGoBack =
       (!!this._roomId && c?.room_panel === false) || (!this.thumbs && this.canSwitch && !this._roomId && !!floorId && (b?.floors.length ?? 0) > 1);
     const shows = (x: CardControl) => c?.controls === true || (Array.isArray(c?.controls) && c.controls.includes(x));
-    const heats = (["temperature", "humidity", "co2"] as const).filter((m) => shows(m));
+    // every switch: the newer heatmaps only where the home has such sensors (#623)
+    const heats = c?.controls === true ? heatModesOffered(this.hass?.states) : HEAT_COLOR_MODES.filter((m) => shows(m));
     const walls = this._walls ?? c?.walls ?? "auto";
     const heat = this._heat ?? c?.heatmap ?? "none";
     const explode = this._explode ?? c?.explode ?? true;
@@ -700,6 +702,9 @@ export class Floorplan3dCard extends LitElement {
               .dimmed=${this._night}
               .autoOrbit=${this._orbit}
               .startView=${cardStartView(c, this._upright)}
+              .viewButtons=${c?.view_buttons ?? false}
+              .viewTools=${c?.view_buttons === true && !this.viewOnly}
+              .startSaved=${c?.start_saved_view?.trim() || null}
               style=${tt ? `--fp3d-bottom-inset: ${bar ? "calc(52px + var(--fp3d-tt-h))" : "var(--fp3d-tt-h)"}` : bar ? "--fp3d-bottom-inset: 52px" : ""}
               @room-tap=${(e: CustomEvent<{ floorId: string; roomId: string | null }>) => {
                 // in the house view (or on another floor) a tap first opens the whole floor; the floor as it is now,

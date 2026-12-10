@@ -93,6 +93,12 @@ export interface PackPart {
    * ("z", a desk fan), about the middle of all the item's turning parts.
    */
   spin?: "y" | "z";
+  /**
+   * A fan's head (#622): the parts that sweep from side to side while the item's fan oscillates (a pedestal fan's head
+   * with its blades, a tower fan's body above its base), about the upright line through the item's middle across and
+   * this share of its depth from its middle (where the stand's pole is, -0.5 to 0.5).
+   */
+  sweep?: number;
   /** An Advent candle's flame: drawn only from the n-th Sunday of Advent (1-4) until 6 January (advent.ts, #598). */
   advent?: number;
   /** A live part (#466): moves or lights with the entity linked to one of the item's slots (live-parts.ts). */
@@ -571,6 +577,41 @@ function energyRoleNow(type: string): EnergyRole | null {
 /** The screen part of a pack item (a TV or monitor), if it has one. */
 export function packScreen(type: string): PackPart | undefined {
   return packItem(type)?.parts.find((p) => p.screen);
+}
+
+/**
+ * A picture frame or canvas from the library (#628): an item of the "frame" group holding one picture, not a gallery
+ * wall, a collage, a set or a triptych. Linked to a calendar, a to-do list or an image entity, its picture shows it.
+ */
+export function isPictureFrame(type: string): boolean {
+  const info = packInfo(type);
+  if (info?.group !== "frame") return false;
+  return !/gallery|collage|triptych|(^|_)set(_|$)/.test(`${type} ${info.family ?? ""}`);
+}
+
+/**
+ * Where a picture frame's picture sits (#628), in fractions of the item: the largest box that is not the whole item
+ * (the mount, the canvas inside its edge), and the front of whatever lies inside it (the printed picture) as its
+ * depth. Null without such a part.
+ */
+export function frameWindow(parts: readonly PackPart[]): { x0: number; x1: number; y0: number; y1: number; z: number } | null {
+  let best: PackPart | null = null;
+  for (const p of parts) {
+    if (p.shape !== "box" && p.shape !== "rbox") continue;
+    if (p.w >= 0.999 && p.h >= 0.999) continue;
+    if (!best || p.w * p.h > best.w * best.h) best = p;
+  }
+  if (!best || best.w * best.h < 0.2) return null;
+  const x0 = best.x - best.w / 2;
+  const x1 = best.x + best.w / 2;
+  const y0 = best.y;
+  const y1 = best.y + best.h;
+  const e = 1e-3;
+  let z = best.z + best.d / 2;
+  for (const p of parts) {
+    if (p.x - p.w / 2 >= x0 - e && p.x + p.w / 2 <= x1 + e && p.y >= y0 - e && p.y + p.h <= y1 + e) z = Math.max(z, p.z + p.d / 2);
+  }
+  return { x0, x1, y0, y1, z };
 }
 
 /**

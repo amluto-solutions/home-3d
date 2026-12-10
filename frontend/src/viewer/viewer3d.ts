@@ -5,6 +5,7 @@
 // flight into it). Each floor is a group with its own materials so its height and opacity can be
 // animated independently.
 
+import type { HealthBadge } from "./health-badge.ts";
 import { rackDrawOf, type RackDraw } from "../rack-elevation.ts";
 import { RACK_STATUS_COLOURS, slotEntities, type RackStatus } from "../rack-links.ts";
 import { rackContents, rackTapSlot, type RackSlot } from "../rack.ts";
@@ -44,8 +45,12 @@ import {
   SRGBColorSpace,
   TextureLoader,
   type Texture,
+  BufferAttribute,
   Float32BufferAttribute,
   Uint32BufferAttribute,
+  DataTexture,
+  LinearFilter,
+  RGBAFormat,
   DynamicDrawUsage,
   BufferGeometry as Geometry,
   Vector2,
@@ -56,6 +61,7 @@ import {
   type Material,
 } from "three";
 import type { Building, Floor, Furniture, Room, StartView, Vec2 } from "../model.ts";
+import type { HeatField } from "../heat-field.ts";
 import { litShade, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitShade } from "./lamp-colors.ts";
 import { clearLabels, pinSize, roomRank, type LabelBox } from "./label-clear.ts";
 import { centroid, GANG_TYPES, groundLevel, labelPoint, outdoorZones, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
@@ -78,9 +84,13 @@ import type { RoleMaterials } from "../role-materials.ts";
 import { MIN_SIZE, packGlowCentre, pushAwning, pushCameraModel, pushPackGlow, pushPackRobot, pushPackLamp, pushPackMotion, screenRect, screenPictureSize, pushFridgeDoors, pushFurniture, pushRackLeds, setLightLook, hasOwnColours, furnitureLook, setShellDetail } from "./furniture.ts";
 import { pushPipeTube, type PipeTube } from "./pipes.ts";
 import { LiveParts } from "./live-view.ts";
+import type { FxExtra, LiveFx } from "./fx-view.ts";
+import { spinEase, type FxSpec } from "../live-fx.ts";
+import type { GlowTint } from "../live-parts.ts";
 
 /** three.js classes lent to the fun packs' bundle (so it carries no copy of three.js). */
-export const funLib = { Group, Mesh, MeshBasicMaterial, CanvasTexture, Color, PlaneGeometry, BufferGeometry: Geometry, Float32BufferAttribute, DoubleSide };
+// run 26 speed: RingGeometry, CircleGeometry and BufferAttribute for the live effects (fx-view.ts, a lazy chunk of the main bundle)
+export const funLib = { Group, Mesh, MeshBasicMaterial, CanvasTexture, Color, PlaneGeometry, BufferGeometry: Geometry, Float32BufferAttribute, BufferAttribute, RingGeometry, CircleGeometry, DoubleSide, AdditiveBlending, RepeatWrapping };
 
 export type { PipeTube };
 import { groundUnder, isCooktopZone, mountBase, packItem, packMotion, packsVersion, setPacks, setPlanRecipes, type FurniturePack, type PlanRecipe } from "../packs.ts";
@@ -248,7 +258,7 @@ export interface DeviceMarker {
   upright?: boolean;
   /** LED strip: rising along its length (degrees; D539). */
   rise?: number;
-  /** Ceiling fan: how fast its blades turn (0–1; D606). */
+  /** Ceiling fan: how fast its blades turn (0–1; D606), negative while it runs in reverse (#622). */
   fanSpeed?: number;
   /** Show the HTML marker (false: the 3D object alone stands for the device). */
   pin?: boolean;
@@ -283,7 +293,13 @@ export interface DeviceMarker {
   reach?: number;
   /** Camera: degrees below the horizon it looks (for the look through it). */
   tilt?: number;
+  /** Device health layer (#619): a badge on the pin; the pin shows on the whole house too. */
+  health?: HealthBadge;
+  /** The badge in words, for the pin's label (screen readers), and its symbol (SVG markup, from the layer's chunk). */
+  healthText?: string;
+  healthSvg?: string;
 }
+
 
 export type FloorStack = "dim" | "stacked" | "single";
 
@@ -596,6 +612,8 @@ interface FloorView {
   solarMesh: Mesh | null;
   solarLive: SolarLive | null;
   lampMesh: Mesh;
+  /** The smooth heatmap lying on the room floors (#623): one mesh and one small texture, only while it is on. */
+  heat?: { mesh: Mesh; texture: DataTexture; geo: BufferGeometry } | null;
   /** Sunlight falling through the windows onto the floor. */
   sunMesh: Mesh;
   sunSig: string;
@@ -764,7 +782,7 @@ export class FloorplanViewer {
   private groundTexture: CanvasTexture | null = null;
   private devices: DeviceMarker[] = [];
   /** Device markers with the last written fields, so unchanged fields are not written again. */
-  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string }>();
+  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; health: string }>();
   private readonly ground: Mesh;
   private floors: FloorView[] = [];
   private building: Building | null = null;
@@ -884,10 +902,17 @@ export class FloorplanViewer {
   private robotLast = 0;
   private robotTimer: ReturnType<typeof setTimeout> | undefined;
   /** Ceiling fans (D606): their blades in a group of their own, turning with the fan's speed. */
-  private fans = new Map<string, { group: Group; mesh: Mesh; r: number; speed: number; floorId: string; y: number }>();
+  private fans = new Map<string, { group: Group; mesh: Mesh; r: number; speed: number; v: number; floorId: string; y: number }>();
   private fanMat: MeshBasicMaterial | null = null;
   /** Live parts of pack items and their fan blades (#466, #1084): models of their own, moved to their entities' values. */
   private live = new LiveParts();
+  /** Small live effects (#622): leak puddles, event bursts, Assist rings, warning locks. */
+  /** The small live effects (#622): lent by the 3D view once a plan has one to show (fx-view.ts is a lazy chunk, run 26 speed). */
+  private fx: LiveFx | null = null;
+  /** The room effects (#627, env-fx.ts, a lazy chunk): stepped on the same frames as the live effects. */
+  private fxExtra: FxExtra | null = null;
+  /** Reduced motion asked for by the system, read without a new query each frame. */
+  private motionQuery: MediaQueryList | null = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   private fanLast = 0;
   private fanTimer: ReturnType<typeof setTimeout> | undefined;
   private floorStack: FloorStack = "dim";
@@ -996,6 +1021,8 @@ export class FloorplanViewer {
   private weatherLast = 0;
   /** Heatmap colour per room id (null: normal floors). */
   private roomTint: Map<string, [number, number, number]> | null = null;
+  /** The smooth heatmap's pictures by floor id (#623), null while it is off. */
+  private heatFields: Map<string, HeatField> | null = null;
   /** Rooms motion lights (#10). */
   private roomGlow: ReadonlySet<string> = new Set();
   /** Camera looks painted red (paintCameraLooks), per walls geometry: which items, and their own colours by offset. */
@@ -1445,7 +1472,7 @@ export class FloorplanViewer {
       seen.add(d.id);
       let pin = this.devicePins.get(d.id);
       if (!pin) {
-        pin = { el: this.makeDevicePin(d.id), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "" };
+        pin = { el: this.makeDevicePin(d.id), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "", health: "" };
         this.devicePins.set(d.id, pin);
         this.labels.append(pin.el);
       }
@@ -1469,7 +1496,7 @@ export class FloorplanViewer {
         pin.watt = watt;
         el.querySelector(".fp3d-dev-watt")!.textContent = watt;
       }
-      const label = `${d.name}: ${d.text}`;
+      const label = `${d.name}: ${d.text}${d.healthText ? ` (${d.healthText})` : ""}`;
       if (pin.label !== label) {
         pin.label = label;
         el.title = d.name;
@@ -1482,6 +1509,23 @@ export class FloorplanViewer {
       if (pin.unavailable !== d.unavailable) {
         pin.unavailable = d.unavailable;
         el.classList.toggle("fp3d-dev-na", d.unavailable);
+      }
+      // the health layer's badge (#619): made the first time a pin needs one
+      const health = d.health ?? "";
+      if (pin.health !== health) {
+        if (pin.health) el.classList.remove(`fp3d-dev-h-${pin.health}`);
+        pin.health = health;
+        let badge = el.querySelector<HTMLElement>(".fp3d-dev-badge");
+        if (health) {
+          el.classList.add(`fp3d-dev-h-${health}`);
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "fp3d-dev-badge";
+            badge.setAttribute("aria-hidden", "true");
+            el.append(badge);
+          }
+          badge.innerHTML = d.healthSvg ?? "";
+        } else badge?.remove();
       }
       const glow = d.glow ? `rgb(${d.glow.color.map((c) => Math.round(c * 255)).join(", ")})` : "";
       if (pin.glow !== glow) {
@@ -2627,6 +2671,75 @@ export class FloorplanViewer {
     }
   }
 
+  /**
+   * The smooth heatmap (#623): a picture of the values per floor, laid on the room floors as one mesh with one small
+   * texture each. Called only when the values change; null takes the meshes away (nothing is left to draw).
+   */
+  setHeatField(fields: readonly HeatField[] | null): void {
+    this.heatFields = fields?.length ? new Map(fields.map((f) => [f.floorId, f])) : null;
+    for (const fv of this.floors) this.buildHeat(fv);
+    this.invalidate();
+  }
+
+  private buildHeat(fv: FloorView): void {
+    const field = this.heatFields?.get(fv.floor.id);
+    const had = fv.heat;
+    if (!field) {
+      if (had) {
+        had.mesh.removeFromParent();
+        had.mesh.geometry.dispose();
+        (had.mesh.material as Material).dispose();
+        had.texture.dispose();
+        fv.heat = null;
+      }
+      return;
+    }
+    // the room floors of this floor's geometry (its slab sides and areas left out), with their place in the picture
+    let mesh = had?.mesh;
+    if (!mesh || had!.geo !== fv.geo.floor) {
+      const src = fv.geo.floor.getAttribute("position");
+      const pos: number[] = [];
+      for (const r of fv.geo.roomTris) for (let v = r.start * 3; v < r.end * 3; v++) pos.push(src.getX(v), 0.004, src.getZ(v));
+      const geo = new Geometry();
+      geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+      geo.setAttribute("uv", new Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+      if (mesh) {
+        mesh.geometry.dispose();
+        mesh.geometry = geo;
+      } else {
+        // drawn over the floor and its pattern, under the room light; never writes depth (items stand on it)
+        const material = new MeshBasicMaterial({ transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        mesh = new Mesh(geo, material);
+        mesh.renderOrder = 2.5;
+        mesh.matrixAutoUpdate = false;
+        mesh.raycast = () => {};
+        fv.group.add(mesh);
+      }
+    }
+    const geo = mesh.geometry;
+    const pos = geo.getAttribute("position");
+    const uv = geo.getAttribute("uv");
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - field.x0) / field.width, (pos.getZ(i) - field.z0) / field.depth);
+    uv.needsUpdate = true;
+    let texture = had?.texture;
+    const data = new Uint8Array(field.pixels.buffer, field.pixels.byteOffset, field.pixels.byteLength);
+    if (!texture || texture.image.width !== field.cols || texture.image.height !== field.rows) {
+      texture?.dispose();
+      texture = new DataTexture(data, field.cols, field.rows, RGBAFormat);
+      texture.colorSpace = SRGBColorSpace;
+      texture.magFilter = LinearFilter;
+      texture.minFilter = LinearFilter;
+      texture.wrapS = ClampToEdgeWrapping;
+      texture.wrapT = ClampToEdgeWrapping;
+    } else texture.image.data = data;
+    texture.needsUpdate = true;
+    const material = mesh.material as MeshBasicMaterial;
+    material.map = texture;
+    material.opacity = 0.82 * fv.o;
+    material.needsUpdate = !had;
+    fv.heat = { mesh, texture, geo: fv.geo.floor };
+  }
+
   /** Rooms motion lights now (#10): their floors brighten with a warm light, without dimming the room lights. */
   setRoomGlow(rooms: ReadonlySet<string>): void {
     if (rooms.size === this.roomGlow.size && [...rooms].every((id) => this.roomGlow.has(id))) return;
@@ -2687,7 +2800,7 @@ export class FloorplanViewer {
         for (const [id, cur] of fv.openings) {
           const to = states.get(id) ?? CLOSED;
           const next = { ...to, open2: to.open2 ?? 0, tilt2: to.tilt2 ?? 0 };
-          if (next.open === cur.open && next.open2 === (cur.open2 ?? 0) && next.tilt === cur.tilt && next.tilt2 === (cur.tilt2 ?? 0) && next.cover === cur.cover && (next.slats ?? null) === (cur.slats ?? null) && !!next.sensed === !!cur.sensed && !!next.unlocked === !!cur.unlocked) continue;
+          if (next.open === cur.open && next.open2 === (cur.open2 ?? 0) && next.tilt === cur.tilt && next.tilt2 === (cur.tilt2 ?? 0) && next.cover === cur.cover && (next.slats ?? null) === (cur.slats ?? null) && !!next.sensed === !!cur.sensed && !!next.unlocked === !!cur.unlocked && (next.lock ?? null) === (cur.lock ?? null)) continue;
           fv.openings.set(id, next);
           changed = true;
         }
@@ -2701,11 +2814,35 @@ export class FloorplanViewer {
   }
 
   /** Which doors of the smart fridges stand open; the doors swing there over a few frames. */
+  /** The small live effects (#622, live-fx.ts): leak puddles, event bursts, Assist satellites' rings, warning locks. */
+  setLiveFx(specs: readonly FxSpec[]): void {
+    if (!this.fx || (!specs.length && !this.fx.size)) return;
+    this.fx.set(specs);
+    this.invalidate();
+  }
+
+  /** Whether the live effects are there (the 3D view loads their chunk the first time a plan has one, run 26 speed). */
+  hasLiveFx(): boolean {
+    return !!this.fx;
+  }
+
+  /** The live effects, made by the 3D view from their lazy chunk with this bundle's three.js (funLib). */
+  attachLiveFx(fx: LiveFx): void {
+    if (this.fx) return;
+    this.fx = fx;
+  }
+
+  /** The room effects (#627, env-fx.ts, lazy): smoke haze, valves, mist, water heaters, water and gas flow. */
+  setFxExtra(x: FxExtra | null): void {
+    this.fxExtra = x;
+    this.invalidate();
+  }
+
   /** The values of the live parts of pack items (#466, live-values.ts): doors, drawers, drums, fan blades, levels, lights. */
-  setLiveValues(values: Map<string, number>): void {
+  setLiveValues(values: Map<string, number>, tints?: Map<string, GlowTint>): void {
     // nothing lives in the plan and nothing is shown: no work
     if (!values.size && !this.live.size) return;
-    this.live.setValues(values);
+    this.live.setValues(values, tints);
     this.usePalette();
     this.syncLive();
     this.invalidate();
@@ -3045,6 +3182,9 @@ export class FloorplanViewer {
     this.fans.clear();
     this.fanMat?.dispose();
     this.live.dispose();
+    this.fxExtra?.dispose();
+    this.fxExtra = null;
+    this.fx?.dispose();
     this.renderer.dispose();
     // frees the GPU context now instead of when the garbage collector gets to it
     this.renderer.forceContextLoss();
@@ -3271,12 +3411,15 @@ export class FloorplanViewer {
     // the neighbourhood is kept over rebuilds (#463): out of the floor group while that is disposed
     this.around?.group.removeFromParent();
     this.live.detach();
+    this.fx?.detach();
+    this.fxExtra?.detach();
     for (const fv of this.floors) {
       if (keep.get(fv.floor.id) === fv) continue;
       for (const pic of fv.screenPics.values()) {
         (pic.mesh.material as Material).dispose();
         pic.texture?.dispose();
       }
+      fv.heat?.texture.dispose();
       const own = new Set<Material>(Object.values(fv.materials));
       fv.group.traverse((o) => {
         const g = (o as Mesh).geometry as BufferGeometry | undefined;
@@ -3951,6 +4094,7 @@ export class FloorplanViewer {
     keepFurnitureOf(ids);
     // a kept floor still has its lamps, lights, doors and cables (the device updates keep them current)
     const built = this.floors.filter((fv) => keep.get(fv.floor.id) !== fv);
+    for (const fv of built) this.buildHeat(fv);
     // live parts follow the plan, whatever the states (a part with no value yet stands as drawn)
     this.syncLive();
     for (const fv of built) {
@@ -4487,6 +4631,7 @@ export class FloorplanViewer {
     fv.group.visible = fv.o > 0.02;
     // a multiply layer cannot fade, so it goes with the first step; the tablet level leaves it out
     fv.shadowMesh.visible = fv.o > 0.98 && !this.lowQuality;
+    if (fv.heat) (fv.heat.mesh.material as MeshBasicMaterial).opacity = 0.82 * fv.o;
     if (Math.abs(fv.appliedO - fv.o) < 1e-3) return;
     fv.appliedO = fv.o;
     const m = fv.materials;
@@ -4563,8 +4708,8 @@ export class FloorplanViewer {
         const target = this.openingTargets.get(id) ?? CLOSED;
         // nothing to do for an opening that rests at its target (the usual case)
         const near = (a: number | null | undefined, b: number | null | undefined) => (a ?? null) === (b ?? null) || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 0.003);
-        if (near(target.open, cur.open) && near(target.open2 ?? 0, cur.open2 ?? 0) && near(target.tilt, cur.tilt) && near(target.tilt2 ?? 0, cur.tilt2 ?? 0) && near(target.cover, cur.cover) && near(target.slats, cur.slats) && !!target.sensed === !!cur.sensed && !!target.unlocked === !!cur.unlocked) continue;
-        const next = { ...cur, open2: cur.open2 ?? 0, tilt2: cur.tilt2 ?? 0, sensed: target.sensed, unlocked: target.unlocked };
+        if (near(target.open, cur.open) && near(target.open2 ?? 0, cur.open2 ?? 0) && near(target.tilt, cur.tilt) && near(target.tilt2 ?? 0, cur.tilt2 ?? 0) && near(target.cover, cur.cover) && near(target.slats, cur.slats) && !!target.sensed === !!cur.sensed && !!target.unlocked === !!cur.unlocked && (target.lock ?? null) === (cur.lock ?? null)) continue;
+        const next = { ...cur, open2: cur.open2 ?? 0, tilt2: cur.tilt2 ?? 0, sensed: target.sensed, unlocked: target.unlocked, lock: target.lock };
         let busy = false;
         for (const key of ["open", "open2", "tilt", "tilt2"] as const) {
           const to = target[key] ?? 0;
@@ -4593,7 +4738,7 @@ export class FloorplanViewer {
           next.slats = slatsFrom + (slatsTo - slatsFrom) * k;
           busy = true;
         }
-        if (next.open !== cur.open || next.open2 !== (cur.open2 ?? 0) || next.tilt !== cur.tilt || next.tilt2 !== (cur.tilt2 ?? 0) || next.cover !== cur.cover || (next.slats ?? null) !== (cur.slats ?? null) || !!next.sensed !== !!cur.sensed || !!next.unlocked !== !!cur.unlocked) {
+        if (next.open !== cur.open || next.open2 !== (cur.open2 ?? 0) || next.tilt !== cur.tilt || next.tilt2 !== (cur.tilt2 ?? 0) || next.cover !== cur.cover || (next.slats ?? null) !== (cur.slats ?? null) || !!next.sensed !== !!cur.sensed || !!next.unlocked !== !!cur.unlocked || (next.lock ?? null) !== (cur.lock ?? null)) {
           fv.openings.set(id, next);
           changed = true;
         }
@@ -6441,7 +6586,8 @@ export class FloorplanViewer {
         const group = new Group();
         group.add(mesh);
         group.rotation.y = -((d.rotation ?? 0) * DEG);
-        fan = { group, mesh, r, speed: 0, floorId: d.floorId, y: 0 };
+        // a new fan turns at its speed at once (a fan that was already on does not spin up when the view opens)
+        fan = { group, mesh, r, speed: 0, v: d.fanSpeed ?? 0, floorId: d.floorId, y: 0 };
         this.fans.set(key, fan);
       }
       fan.floorId = d.floorId;
@@ -6470,10 +6616,14 @@ export class FloorplanViewer {
       if (f.group.parent !== fv.group) fv.group.add(f.group);
       // hanging above cut walls they are left out like the lamps
       f.group.visible = !(this.wallMode === "cut" && f.y > Math.min(fv.floor.cut_height, fv.floor.height));
-      if (f.speed <= 0) continue;
+      // the blades speed up and coast down; put in reverse they run down and up the other way (#622)
+      f.v = spinEase(f.v, f.speed, dt);
+      // a fan just switched on turns from the next frame (this one has no time yet)
+      if (f.speed !== 0) turning = true;
+      if (f.v === 0) continue;
       turning = true;
       // up to about one turn a second at full speed
-      f.group.rotation.y -= f.speed * Math.PI * 2 * dt;
+      f.group.rotation.y -= f.v * Math.PI * 2 * dt;
     }
     if (!turning) this.fanLast = 0;
     return turning;
@@ -6602,6 +6752,21 @@ export class FloorplanViewer {
   }
 
   /**
+   * A saved view's camera (#620): the point it looks at counts from the floor shown (as a floor's start view), its
+   * distance stands back on an upright screen as a start view does; one eased flight from where the camera is, and its
+   * angle applies under the 3D lock (it was saved on purpose).
+   */
+  flySaved(view: StartView, duration = 1600): void {
+    const base = this.floorBase(this.floorId);
+    const cur = this.controls.view.target;
+    const t = view.target ?? { x: cur.x, y: cur.y - base, z: cur.z };
+    const radius = startViewRadius(view.radius, BASE_FOV, this.camera.aspect);
+    this.controls.maxRadius = Math.max(this.controls.maxRadius, radius * 1.5);
+    this.controls.flyTo({ target: new Vector3(t.x, t.y + base, t.z), radius, phi: view.phi, theta: view.theta }, duration, true);
+    this.invalidate();
+  }
+
+  /**
    * "Fly in from space" (#477): the camera waits high above the house, hidden behind a neon globe that turns to the
    * home's place (lat, lon) and dives in. Then the camera comes down onto the house (quickly after a tap that skipped
    * the globe). `done` is called when the globe is gone. False when it is already playing.
@@ -6720,7 +6885,9 @@ export class FloorplanViewer {
     this.usePalette();
     const floorsMoving = this.stepFloors(dt) || this.stepFov(dt);
     this.stepFloorLevels();
-    const live = this.live.step(now, this.floorMap, this.wallMode === "cut", this.hiddenItems);
+    // reduced motion (or a hidden page): fan heads stand, puddles do not ripple, no bursts or pulsing rings (#622)
+    const reduced = document.hidden || !!this.motionQuery?.matches;
+    const live = this.live.step(now, this.floorMap, this.wallMode === "cut", this.hiddenItems, reduced);
     const openingsMoving = this.stepOpenings(dt) || this.stepFridges(dt) || live.moving;
     let flashing = false;
     if (this.flashes.size) {
@@ -6736,7 +6903,10 @@ export class FloorplanViewer {
     }
     const roofMoving = this.placeRoof(dt);
     const robotsMoving = this.stepRobots(now);
-    const fansTurning = this.stepFans(now) || live.turning;
+    // the small live effects ride on the fans' slow frames (and the tablet level's shared ones, #622)
+    const extraMoving = !!this.fxExtra?.step(now, this.floorMap, this.wallMode === "cut", reduced);
+    const fxMoving = !!this.fx?.step(now, this.floorMap, this.wallMode === "cut", reduced) || extraMoving;
+    const fansTurning = this.stepFans(now) || live.turning || fxMoving;
     const weatherMoving = this.stepWeather(now);
     // festive roof (#594): its fade and, but for the tablet level and reduced motion, a slow twinkle
     const still = this.lowQuality || document.hidden || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -7080,7 +7250,7 @@ export class FloorplanViewer {
       // device markers belong to the floor and room views; the house view only shows floor labels –
       // except what a camera detects right now and (household feature) a bin that goes out or post in the box: those
       // are worth a pin on the whole house too
-      const alert = d.id.startsWith("detect:") || (d.id.startsWith("hh:") && d.active);
+      const alert = d.id.startsWith("detect:") || (d.id.startsWith("hh:") && d.active) || !!d.health;
       if (!fv || (house && !alert) || fv.to < 0.99 || fv.o < 0.9 || d.pin === false || this.otherFloor(fv)) {
         this.place(pin, null);
         continue;

@@ -46,6 +46,36 @@
           "description": "Kako dolgo slog ostane, nato se zaslon vrne na svojo nastavitev. Prazno: dokler se ponovno ne izbere slog."
         }
       }
+    },
+    "show": {
+      "name": "Prikaži pogled",
+      "description": "Odpelje odprte zaslone Home 3D na shranjen pogled, nadstropje, prostor ali entiteto. Podajte natanko eno od: pogled, nadstropje, prostor, entiteta.",
+      "fields": {
+        "view": {
+          "name": "Pogled",
+          "description": "Ime pogleda, shranjenega z domom (3D-pogled, vrstica gumbov)."
+        },
+        "floor": {
+          "name": "Nadstropje",
+          "description": "Ime ali ID nadstropja; house prikaže celo hišo."
+        },
+        "room": {
+          "name": "Prostor",
+          "description": "Ime, ID, območje ali vzdevek prostora."
+        },
+        "entity": {
+          "name": "Entiteta",
+          "description": "Pokaže, kje je entiteta: njena naprava, sicer njen prostor."
+        },
+        "screens": {
+          "name": "Zasloni",
+          "description": "Premaknejo se le pogledi s temi imeni zaslonov (v nastavitvah pogleda ali možnosti kartice screen). Prazno: vsak odprt pogled."
+        },
+        "minutes": {
+          "name": "Minute",
+          "description": "Po toliko minutah se zaslon vrne, kjer je bil. Prazno: ostane."
+        }
+      }
     }
   },
   "options": {

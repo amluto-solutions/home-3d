@@ -1,0 +1,27 @@
+{
+  "id": "nest_box_camera",
+  "name": {"en": "Nest box with camera"},
+  "size": [0.17, 0.2, 0.32],
+  "group": "outdoor",
+  "room": ["garden"],
+  "tags": ["nest box", "bird box", "camera", "nest box camera", "wildlife camera", "bird camera", "birds", "wildlife", "blue tit", "wi-fi"],
+  "family": "nest_box_camera",
+  "variant": {"en": "With camera"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 2.0,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.45, "w": 0.8824, "d": 0.1, "y": 0, "h": 1, "color": "#9c7650"},
+    {"shape": "poly", "x": -0.3824, "z": -0.025, "w": 0.1176, "d": 0.75, "y": 0.0625, "h": 0.7969, "color": "#9c7650", "axis": "x", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.3627], [-0.5, 0.5]]},
+    {"shape": "poly", "x": 0.3824, "z": -0.025, "w": 0.1176, "d": 0.75, "y": 0.0625, "h": 0.7969, "color": "#9c7650", "axis": "x", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.3627], [-0.5, 0.5]]},
+    {"shape": "box", "x": 0.0, "z": 0.3, "w": 0.7647, "d": 0.1, "y": 0.0625, "h": 0.6875, "color": "#9c7650"},
+    {"shape": "box", "x": 0.0, "z": -0.05, "w": 0.7647, "d": 0.7, "y": 0.0625, "h": 0.0625, "color": "#9c7650"},
+    {"shape": "cyl", "x": 0.0, "z": 0.355, "w": 0.1882, "d": 0.16, "y": 0.5312, "h": 0.1, "color": "#1b1d20", "axis": "z"},
+    {"shape": "poly", "x": 0.0, "z": 0.02, "w": 1, "d": 0.8685, "y": 0.7324, "h": 0.207, "color": "#6e5238", "axis": "x", "pts": [[-0.4672, 0.5], [0.5, -0.1792], [0.4672, -0.5], [-0.5, 0.1792]]},
+    {"shape": "box", "x": 0.0, "z": -0.275, "w": 0.2941, "d": 0.15, "y": 0.7969, "h": 0.0938, "color": "#1b1d20"},
+    {"shape": "box", "x": 0.0, "z": -0.38, "w": 0.0471, "d": 0.03, "y": 0, "h": 0.8125, "color": "#1b1d20"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

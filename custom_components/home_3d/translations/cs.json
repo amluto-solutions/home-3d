@@ -46,6 +46,36 @@
           "description": "Jak dlouho styl zůstane, pak se obrazovka vrátí na své nastavení. Prázdné: dokud se znovu nezvolí styl."
         }
       }
+    },
+    "show": {
+      "name": "Zobrazit pohled",
+      "description": "Přesune otevřené obrazovky Home 3D na uložený pohled, podlaží, místnost nebo entitu. Zadejte právě jedno z: pohled, podlaží, místnost, entita.",
+      "fields": {
+        "view": {
+          "name": "Pohled",
+          "description": "Název pohledu uloženého s domovem (3D pohled, lišta tlačítek)."
+        },
+        "floor": {
+          "name": "Podlaží",
+          "description": "Název nebo ID podlaží; house ukáže celý dům."
+        },
+        "room": {
+          "name": "Místnost",
+          "description": "Název, ID, oblast nebo alias místnosti."
+        },
+        "entity": {
+          "name": "Entita",
+          "description": "Ukáže, kde entita je: její zařízení, jinak její místnost."
+        },
+        "screens": {
+          "name": "Obrazovky",
+          "description": "Pohnou se jen pohledy s těmito názvy obrazovek (v nastavení pohledu nebo volbě karty screen). Prázdné: každý otevřený pohled."
+        },
+        "minutes": {
+          "name": "Minuty",
+          "description": "Po tolika minutách se obrazovka vrátí, kde byla. Prázdné: zůstane."
+        }
+      }
     }
   },
   "options": {

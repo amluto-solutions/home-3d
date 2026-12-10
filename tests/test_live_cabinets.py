@@ -31,11 +31,15 @@ LIVE_RELEASE = {"amluto.bedroom": 5, "amluto.ikea-uk": 10, "amluto.kitchen-bath"
 
 
 def _live_items() -> list[Path]:
+    """The live cabinets of the groups: items with a door or drawer that opens (a part bound to open or slide). The
+    same groups also hold live devices that are no cabinets (an electric shower's power, a smart scale's sensor)."""
     out = []
     for pack, groups in WHERE.items():
         for group in groups:
             for path in sorted((BUNDLED / pack / group).glob("*.json")):
-                if "slots" in json.loads(path.read_text(encoding="utf-8")):
+                item = json.loads(path.read_text(encoding="utf-8"))
+                moves = any(p.get("bind", {}).get("kind") in ("open", "slide") for p in item["parts"])
+                if "slots" in item and moves:
                     out.append(path)
     return out
 

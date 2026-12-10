@@ -46,6 +46,36 @@
           "description": "Jak długo styl pozostaje, potem ekran wraca do własnego ustawienia. Puste: do ponownego wyboru stylu."
         }
       }
+    },
+    "show": {
+      "name": "Pokaż widok",
+      "description": "Przenosi otwarte ekrany Home 3D do zapisanego widoku, piętra, pomieszczenia lub encji. Podaj dokładnie jedno z: widok, piętro, pomieszczenie, encja.",
+      "fields": {
+        "view": {
+          "name": "Widok",
+          "description": "Nazwa widoku zapisanego z domem (widok 3D, pasek przycisków)."
+        },
+        "floor": {
+          "name": "Piętro",
+          "description": "Nazwa lub id piętra; house pokazuje cały dom."
+        },
+        "room": {
+          "name": "Pomieszczenie",
+          "description": "Nazwa, id, obszar lub alias pomieszczenia."
+        },
+        "entity": {
+          "name": "Encja",
+          "description": "Pokazuje, gdzie jest encja: jej urządzenie, a w przeciwnym razie jej pomieszczenie."
+        },
+        "screens": {
+          "name": "Ekrany",
+          "description": "Ruszają się tylko widoki o tych nazwach ekranu (w ustawieniach widoku lub opcji karty screen). Puste: każdy otwarty widok."
+        },
+        "minutes": {
+          "name": "Minuty",
+          "description": "Po tylu minutach ekran wraca tam, gdzie był. Puste: zostaje."
+        }
+      }
     }
   },
   "options": {

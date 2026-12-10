@@ -1,0 +1,30 @@
+{
+  "id": "printer_inkjet_aio",
+  "name": {"en": "Inkjet printer, all-in-one"},
+  "size": [0.45, 0.37, 0.2],
+  "group": "office",
+  "room": ["office", "study", "bedroom", "kids", "living"],
+  "tags": ["printer", "inkjet", "all in one", "scanner", "copier", "ipp", "ink levels", "epson", "hp", "canon", "brother"],
+  "family": "printer",
+  "variant": {"en": "Inkjet all-in-one"},
+  "mount": "surface",
+  "electric": true,
+  "watts": 15,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Printer status"}, "domains": ["sensor", "binary_sensor", "switch"]}, {"id": "ink_black", "kind": "level", "name": {"en": "Black ink"}, "domains": ["sensor", "number", "input_number"]}, {"id": "ink_cyan", "kind": "level", "name": {"en": "Cyan ink"}, "domains": ["sensor", "number", "input_number"]}, {"id": "ink_magenta", "kind": "level", "name": {"en": "Magenta ink"}, "domains": ["sensor", "number", "input_number"]}, {"id": "ink_yellow", "kind": "level", "name": {"en": "Yellow ink"}, "domains": ["sensor", "number", "input_number"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0405, "w": 1, "d": 0.9189, "y": 0, "h": 0.75, "color": "dark", "round": 0.1},
+    {"shape": "rbox", "x": 0.0, "z": -0.0608, "w": 0.9778, "d": 0.8514, "y": 0.75, "h": 0.2, "color": "#2f3237", "round": 0.15},
+    {"shape": "box", "x": 0.0, "z": -0.0811, "w": 0.8889, "d": 0.7297, "y": 0.95, "h": 0.01, "color": "#3a3e44"},
+    {"shape": "box", "x": 0.0, "z": 0.4595, "w": 0.8444, "d": 0.0811, "y": 0.15, "h": 0.15, "color": "#26282c"},
+    {"shape": "box", "x": 0.0, "z": 0.3851, "w": 0.4667, "d": 0.2027, "y": 0.275, "h": 0.025, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4135, "w": 0.8889, "d": 0.0108, "y": 0.325, "h": 0.05, "color": "#111214"},
+    {"shape": "loft", "x": 0.2889, "z": 0.3784, "w": 0.3556, "d": 0.0811, "y": 0.5, "h": 0.225, "color": "#26282c", "tx": 0.2889, "tz": 0.3649, "tw": 0.3556, "td": 0.0541},
+    {"shape": "box", "x": 0.2556, "z": 0.4108, "w": 0.1556, "d": 0.0108, "y": 0.56, "h": 0.13, "color": "#6fb4ff", "glow": true},
+    {"shape": "sphere", "x": 0.4111, "z": 0.4108, "w": 0.0267, "d": 0.0162, "y": 0.59, "h": 0.06, "color": "#3fd06a", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "box", "x": -0.4067, "z": 0.4189, "w": 0.0311, "d": 0.0054, "y": 0.425, "h": 0.225, "color": "#1a1a1a", "bind": {"slot": "ink_black", "kind": "level"}},
+    {"shape": "box", "x": -0.3578, "z": 0.4189, "w": 0.0311, "d": 0.0054, "y": 0.425, "h": 0.225, "color": "#1fa3d6", "bind": {"slot": "ink_cyan", "kind": "level"}},
+    {"shape": "box", "x": -0.3089, "z": 0.4189, "w": 0.0311, "d": 0.0054, "y": 0.425, "h": 0.225, "color": "#d0287a", "bind": {"slot": "ink_magenta", "kind": "level"}},
+    {"shape": "box", "x": -0.26, "z": 0.4189, "w": 0.0311, "d": 0.0054, "y": 0.425, "h": 0.225, "color": "#f2c81f", "bind": {"slot": "ink_yellow", "kind": "level"}},
+    {"shape": "box", "x": -0.3333, "z": 0.4149, "w": 0.2044, "d": 0.0027, "y": 0.4, "h": 0.275, "color": "#1a1c20"}
+  ]
+}

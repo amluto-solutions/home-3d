@@ -3,10 +3,11 @@
 // Kept out of live-parts.ts, which the 3D bundle imports, so the viewer carries no state reading.
 // Ported from NeonPlan 3D 3.4.0 (MIT, Mastershort).
 
-import { fanSpeed, isActive } from "./devices.ts";
+import { isActive, lightTint } from "./devices.ts";
+import { fanSweeps, fanTurn } from "./live-fx.ts";
 import type { Floor } from "./model.ts";
 import { packItem } from "./packs.ts";
-import { FAN_SLOT, hasLiveParts, liveGroups, slotDomains, slotEntity, type BindKind } from "./live-parts.ts";
+import { FAN_SLOT, hasLiveParts, liveGroups, slotDomains, slotEntity, type BindKind, type GlowTint } from "./live-parts.ts";
 import type { HassEntity } from "./types.ts";
 
 const ON = /^(on|open|opening|true|home|playing|heat|cool|heat_cool|auto|dry|fan_only|cleaning|printing|running|charging|active|ok|online|connected|detected|washing|drying|rinsing|spinning)$/i;
@@ -50,7 +51,9 @@ export function bindValue(kind: BindKind, st: HassEntity | undefined): number {
   if (kind === "level" || kind === "travel") return share(st) ?? (ON.test(state) ? 1 : 0);
   const domain = st.entity_id.split(".")[0];
   const p = domain === "cover" || domain === "fan" || domain === "valve" ? share(st) : null;
-  if (p !== null && state !== "closed" && state !== "off") return Math.max(p, kind === "spin" ? 0.3 : 0);
+  // a fan running in reverse turns its part the other way (#622)
+  const way = kind === "spin" && domain === "fan" && st.attributes?.direction === "reverse" ? -1 : 1;
+  if (p !== null && state !== "closed" && state !== "off") return way * Math.max(p, kind === "spin" ? 0.3 : 0);
   if (BAD.test(state)) return 0;
   if (ON.test(state)) return 1;
   const n = Number(state);
@@ -59,25 +62,40 @@ export function bindValue(kind: BindKind, st: HassEntity | undefined): number {
   return 0;
 }
 
+/** The entity that drives an item's fan: the fan of a lamp with a fan, else the item's own entity. */
+function fanSource(fan: string | null | undefined, own: string | null): string | null {
+  return fan && fan !== "none" ? fan : own && own !== "none" ? own : null;
+}
+
 /**
- * How fast an item's fan blades turn (#1084, 0–1): the fan entity of a lamp with a fan, else the item's own entity – a
- * fan at its speed, anything else that is on at a middle pace; a light alone drives no blades.
+ * How fast an item's fan blades turn (#1084, -1 to 1): the fan entity of a lamp with a fan, else the item's own entity
+ * – a fan at its speed (negative in reverse, #622), anything else that is on at a middle pace; a light alone drives no
+ * blades.
  */
 export function spinValue(fan: string | null | undefined, own: string | null, states: Record<string, HassEntity>): number {
-  const src = fan && fan !== "none" ? fan : own && own !== "none" ? own : null;
+  const src = fanSource(fan, own);
   if (!src) return NaN;
   const st = states[src];
   const domain = src.split(".")[0];
-  if (domain === "fan") return fanSpeed(st);
+  if (domain === "fan") return fanTurn(st);
   if (domain === "light" || !st) return 0;
   return isActive(st) ? 0.6 : bindValue("spin", st) > 0 ? 0.6 : 0;
+}
+
+/** Whether an item's fan head sweeps (#622): 1 while its fan runs and oscillates, 0 when not, NaN with no fan entity. */
+export function sweepValue(fan: string | null | undefined, own: string | null, states: Record<string, HassEntity>): number {
+  const src = fanSource(fan, own);
+  if (!src || !src.startsWith("fan.")) return NaN;
+  return fanSweeps(states[src]) ? 1 : 0;
 }
 
 /**
  * The values of the plan's live parts, by "<furniture id>|<group key>" (live-parts.ts liveKey): 0–1, -1 for a status
  * light's fault, NaN where no entity is linked (the part stands as drawn). Empty when nothing in the plan lives.
+ * `tints` (#616), when given, gets the colour and level of each glowing group whose slot is a light that is on; every
+ * group of the slot follows the same light.
  */
-export function liveValues(floors: readonly Floor[], states: Record<string, HassEntity>, own: (furnitureId: string) => string | null): Map<string, number> {
+export function liveValues(floors: readonly Floor[], states: Record<string, HassEntity>, own: (furnitureId: string) => string | null, tints?: Map<string, GlowTint>): Map<string, number> {
   const out = new Map<string, number>();
   for (const floor of floors) {
     for (const f of floor.furniture) {
@@ -87,12 +105,16 @@ export function liveValues(floors: readonly Floor[], states: Record<string, Hass
       const mine = own(f.id);
       for (const [key, g] of liveGroups(item.parts)) {
         if (g.bind.slot === FAN_SLOT) {
-          out.set(`${f.id}|${key}`, spinValue(f.fan, mine, states));
+          out.set(`${f.id}|${key}`, g.bind.kind === "sweep" ? sweepValue(f.fan, mine, states) : spinValue(f.fan, mine, states));
           continue;
         }
         const slot = item.slots?.find((s) => s.id === g.bind.slot);
         const ent = slotEntity(f.binds, g.bind.slot, item.slots?.length ?? 1, mine, slotDomains(slot));
         out.set(`${f.id}|${key}`, ent ? bindValue(g.bind.kind, states[ent]) : NaN);
+        if (tints && ent && g.bind.kind === "glow") {
+          const tint = lightTint(states[ent]);
+          if (tint) tints.set(`${f.id}|${key}`, tint);
+        }
       }
     }
   }

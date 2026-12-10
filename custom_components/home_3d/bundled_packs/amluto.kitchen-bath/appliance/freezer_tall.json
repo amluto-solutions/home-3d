@@ -1,0 +1,38 @@
+{
+  "id": "freezer_tall",
+  "name": {"en": "Freezer, tall"},
+  "size": [0.6, 0.66, 1.86],
+  "group": "appliance",
+  "room": ["kitchen", "utility", "garage"],
+  "tags": ["tall freezer", "freezer", "upright freezer", "freestanding", "side by side", "frost free", "drawers"],
+  "family": "tall_fridge",
+  "variant": {"en": "Freezer"},
+  "electric": true,
+  "watts": 120,
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door"}}],
+  "parts": [
+    {"shape": "cyl", "x": -0.4167, "z": 0.3485, "w": 0.05, "d": 0.0455, "y": 0, "h": 0.0065, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.4167, "z": 0.3485, "w": 0.05, "d": 0.0455, "y": 0, "h": 0.0065, "color": "dark", "fix": "wdh"},
+    {"shape": "box", "x": 0.0, "z": -0.4773, "w": 1, "d": 0.0455, "y": 0.0376, "h": 0.9624, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.447, "w": 0.9, "d": 0.0152, "y": 0.0618, "h": 0.914, "color": "#eef1f3"},
+    {"shape": "box", "x": -0.4625, "z": -0.0386, "w": 0.075, "d": 0.8318, "y": 0.0376, "h": 0.9624, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": 0.4625, "z": -0.0386, "w": 0.075, "d": 0.8318, "y": 0.0376, "h": 0.9624, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0386, "w": 0.85, "d": 0.8318, "y": 0.9758, "h": 0.0242, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0386, "w": 0.85, "d": 0.8318, "y": 0.0376, "h": 0.0242, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.3242, "w": 0.9, "d": 0.0758, "y": 0.0065, "h": 0.0312, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.0462, "w": 0.8167, "d": 0.7258, "y": 0.0672, "h": 0.1223, "color": "#cfe3ee", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0462, "w": 0.8167, "d": 0.7258, "y": 0.2056, "h": 0.1223, "color": "#cfe3ee", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0462, "w": 0.8167, "d": 0.7258, "y": 0.3441, "h": 0.1223, "color": "#cfe3ee", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0462, "w": 0.8167, "d": 0.7258, "y": 0.4825, "h": 0.1223, "color": "#cfe3ee", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0462, "w": 0.8167, "d": 0.7258, "y": 0.621, "h": 0.1223, "color": "#cfe3ee", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0462, "w": 0.8167, "d": 0.7258, "y": 0.7594, "h": 0.1223, "color": "#cfe3ee", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0614, "w": 0.85, "d": 0.7561, "y": 0.8925, "h": 0.0032, "color": "glass", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.15, "w": 0.2333, "d": 0.1515, "y": 0.9597, "h": 0.0161, "color": "#fff3d6", "bind": {"slot": "door", "kind": "glow"}},
+    {"shape": "rbox", "x": 0.0, "z": 0.425, "w": 0.9933, "d": 0.0833, "y": 0.0398, "h": 0.9581, "color": "white", "round": 0.12, "edges": "faint", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 105}},
+    {"shape": "box", "x": -0.4333, "z": 0.4833, "w": 0.0367, "d": 0.0333, "y": 0.072, "h": 0.2258, "color": "metal", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 105}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1},
+    {"shape": "line", "x1": -0.5, "z1": 0.3773, "x2": 0.5, "z2": 0.3773}
+  ]
+}

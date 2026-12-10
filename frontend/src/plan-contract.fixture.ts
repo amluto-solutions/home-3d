@@ -19,7 +19,7 @@ export type Complete<T> = T extends readonly (infer U)[]
 // the recipe copies are checked by the pack format's own tests (packs.md); here the plan only has the field. A card
 // template's options are the card's (card-config.ts, checked by the card), so its `config` is only there (#495)
 export const PLAN_CONTRACT = {
-  "version": 8,
+  "version": 9,
   "floors": [
     {
       "id": "text",
@@ -532,7 +532,12 @@ export const PLAN_CONTRACT = {
           "locked": true,
           "detect_sensors": [
             "binary_sensor.sample_person"
-          ]
+          ],
+          "radar": {
+            "targets": [{ "x": "sensor.sample_target_1_x", "y": "sensor.sample_target_1_y", "polar": true }],
+            "mirror": true,
+            "zones": [{ "id": "text", "name": "text", "points": [[0.0, 0.0], [1.5, 0.0], [1.5, 1.5]], "occupancy": "binary_sensor.sample_zone_1_occupancy", "device_zone": 1 }]
+          }
         }
       ],
       "background": {
@@ -736,6 +741,31 @@ export const PLAN_CONTRACT = {
         "z": -500.0
       }
     },
+    "views": [
+      {
+        "id": "text",
+        "name": "text",
+        "camera": {
+          "theta": 1.0,
+          "phi": 0.8,
+          "radius": 125.75,
+          "target": {
+            "x": -500.0,
+            "y": -100.0,
+            "z": -500.0
+          }
+        },
+        "floor_id": "text",
+        "room_id": "text",
+        "style": "text",
+        "layers": {
+          "holograms": true,
+          "flows": true,
+          "heat": "none"
+        }
+      }
+    ],
+    "start_saved_view": "text",
     "roof": {
       "type": "none",
       "sections": [
@@ -970,6 +1000,19 @@ export const PLAN_CONTRACT = {
     },
     "easter_eggs": true,
     "season_effect": "long",
+    "alarm": {
+      "panel": "text",
+      "zones": [
+        {
+          "id": "text",
+          "name": "text",
+          "rooms": ["text"],
+          "modes": ["night"],
+          "sensors": "contacts",
+          "panel": "text"
+        }
+      ]
+    },
     "winter": {
       "roof_lights": true,
       "roof_entity": "text",
@@ -1153,6 +1196,8 @@ export const PLAN_CONTRACT = {
     "price_mode": "split",
     "price_peak": "text",
     "price_cheap": "text",
+    "chips": [{ "id": "text", "entity": "text", "label": "text", "icon": "text", "warn": 1, "alert": 2, "direction": "below", "alert_state": "text" }],
+    "hide_energy_chips": true,
     "systems": [
       {
         "id": "text",

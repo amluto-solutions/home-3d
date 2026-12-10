@@ -1,0 +1,36 @@
+{
+  "id": "filing_cabinet_2",
+  "name": {"en": "Filing cabinet, 2 drawers"},
+  "size": [0.47, 0.62, 0.71],
+  "group": "office",
+  "room": ["office", "study", "loft", "utility"],
+  "tags": ["filing cabinet", "file cabinet", "foolscap", "steel cabinet", "paperwork", "office storage", "drawers", "lockable"],
+  "family": "filing_cabinet",
+  "variant": {"en": "2 drawers"},
+  "slots": [{"id": "drawer_1", "kind": "drawer", "name": {"en": "Top drawer"}}, {"id": "drawer_2", "kind": "drawer", "name": {"en": "Bottom drawer"}}],
+  "role_names": {"metal": "carcass"},
+  "parts": [
+    {"shape": "box", "x": -0.4872, "z": -0.0177, "w": 0.0255, "d": 0.9645, "y": 0, "h": 1, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.4872, "z": -0.0177, "w": 0.0255, "d": 0.9645, "y": 0, "h": 1, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0177, "w": 1, "d": 0.9645, "y": 0.9831, "h": 0.0169, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.0177, "w": 0.9489, "d": 0.9645, "y": 0, "h": 0.0704, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.4903, "w": 0.9489, "d": 0.0194, "y": 0.0704, "h": 0.9127, "color": "#5f656b"},
+    {"shape": "box", "x": 0.0, "z": 0.4823, "w": 0.9872, "d": 0.0355, "y": 0.5296, "h": 0.4423, "color": "metal", "bind": {"slot": "drawer_1", "kind": "slide", "amount": 0.7}, "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.4968, "w": 0.383, "d": 0.0065, "y": 0.8563, "h": 0.0338, "color": "#3a3e44", "bind": {"slot": "drawer_1", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.0, "z": 0.4976, "w": 0.2128, "d": 0.0048, "y": 0.9155, "h": 0.0423, "color": "#d8dbde", "bind": {"slot": "drawer_1", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.0, "z": 0.0145, "w": 0.9064, "d": 0.9, "y": 0.5577, "h": 0.0141, "color": "#7c8288", "bind": {"slot": "drawer_1", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": -0.4426, "z": 0.0145, "w": 0.0213, "d": 0.9, "y": 0.5577, "h": 0.3577, "color": "#7c8288", "bind": {"slot": "drawer_1", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.4426, "z": 0.0145, "w": 0.0213, "d": 0.9, "y": 0.5577, "h": 0.3577, "color": "#7c8288", "bind": {"slot": "drawer_1", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.0, "z": 0.4823, "w": 0.9872, "d": 0.0355, "y": 0.0789, "h": 0.4423, "color": "metal", "bind": {"slot": "drawer_2", "kind": "slide", "amount": 0.7}, "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.4968, "w": 0.383, "d": 0.0065, "y": 0.4056, "h": 0.0338, "color": "#3a3e44", "bind": {"slot": "drawer_2", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.0, "z": 0.4976, "w": 0.2128, "d": 0.0048, "y": 0.4648, "h": 0.0423, "color": "#d8dbde", "bind": {"slot": "drawer_2", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.0, "z": 0.0145, "w": 0.9064, "d": 0.9, "y": 0.107, "h": 0.0141, "color": "#7c8288", "bind": {"slot": "drawer_2", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": -0.4426, "z": 0.0145, "w": 0.0213, "d": 0.9, "y": 0.107, "h": 0.3577, "color": "#7c8288", "bind": {"slot": "drawer_2", "kind": "slide", "amount": 0.7}},
+    {"shape": "box", "x": 0.4426, "z": 0.0145, "w": 0.0213, "d": 0.9, "y": 0.107, "h": 0.3577, "color": "#7c8288", "bind": {"slot": "drawer_2", "kind": "slide", "amount": 0.7}},
+    {"shape": "cyl", "x": 0.3617, "z": 0.4871, "w": 0.0468, "d": 0.0258, "y": 0.9211, "h": 0.031, "color": "#c9d0d6", "axis": "z"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "fill": true},
+    {"shape": "rect", "x": 0.0, "z": 0.4823, "w": 1.0, "d": 0.0355}
+  ]
+}

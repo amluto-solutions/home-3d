@@ -1,0 +1,31 @@
+{
+  "id": "garden_storage_box_570",
+  "name": {"en": "Garden storage box, 570 litres"},
+  "size": [1.45, 0.72, 0.78],
+  "group": "outdoor",
+  "room": ["garden", "terrace", "balcony"],
+  "tags": ["cushion box", "deck box", "storage box", "garden storage", "outdoor storage", "570 litres", "wood effect", "lid", "seat box"],
+  "family": "garden_storage_box",
+  "variant": {"en": "570 litres"},
+  "slots": [{"id": "lid", "kind": "contact", "name": {"en": "Lid"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0385, "color": "#6b5d4f"},
+    {"shape": "box", "x": 0.0, "z": 0.4736, "w": 1, "d": 0.0417, "y": 0, "h": 0.8718, "color": "#6b5d4f"},
+    {"shape": "box", "x": 0.0, "z": -0.4792, "w": 1, "d": 0.0417, "y": 0, "h": 0.8718, "color": "#6b5d4f"},
+    {"shape": "box", "x": -0.4897, "z": 0.0, "w": 0.0207, "d": 0.9861, "y": 0, "h": 0.8718, "color": "#6b5d4f"},
+    {"shape": "box", "x": -0.4972, "z": 0.0, "w": 0.0055, "d": 0.2778, "y": 0.641, "h": 0.0641, "color": "#1b1d20"},
+    {"shape": "box", "x": 0.4897, "z": 0.0, "w": 0.0207, "d": 0.9861, "y": 0, "h": 0.8718, "color": "#6b5d4f"},
+    {"shape": "box", "x": 0.4972, "z": 0.0, "w": 0.0055, "d": 0.2778, "y": 0.641, "h": 0.0641, "color": "#1b1d20"},
+    {"shape": "box", "x": 0.0, "z": 0.4972, "w": 0.9586, "d": 0.0056, "y": 0.2179, "h": 0.0077, "color": "#4d4238"},
+    {"shape": "box", "x": 0.0, "z": 0.4972, "w": 0.9586, "d": 0.0056, "y": 0.4359, "h": 0.0077, "color": "#4d4238"},
+    {"shape": "box", "x": 0.0, "z": 0.4972, "w": 0.9586, "d": 0.0056, "y": 0.6538, "h": 0.0077, "color": "#4d4238"},
+    {"shape": "rbox", "x": -0.2069, "z": 0.0, "w": 0.4, "d": 0.8333, "y": 0.0385, "h": 0.1538, "color": "#cfc8ba", "round": 0.35, "finish": "cushion"},
+    {"shape": "rbox", "x": 0.2207, "z": 0.0, "w": 0.4, "d": 0.8333, "y": 0.0385, "h": 0.1538, "color": "#cfc8ba", "round": 0.35, "finish": "cushion"},
+    {"shape": "rbox", "x": 0.069, "z": 0.0, "w": 0.4, "d": 0.8333, "y": 0.1923, "h": 0.1538, "color": "#2f5d6b", "round": 0.35},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8718, "h": 0.1282, "color": "#6b5d4f", "round": 0.25, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 85}},
+    {"shape": "box", "x": 0.0, "z": 0.4722, "w": 0.2069, "d": 0.0278, "y": 0.8974, "h": 0.0513, "color": "#4d4238", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 85}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

@@ -1,6 +1,7 @@
 // Visual editor of the dashboard card: Home Assistant shows it in the card dialog, so nobody has to
 // write YAML. It follows Home Assistant's colours (the dialog is light or dark with the user's theme).
 
+import { HEAT_COLOR_MODES } from "./heat-modes.ts";
 import { defineElement } from "./define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { fetchBuilding, listHomes, type HomeInfo } from "./api.ts";
@@ -43,6 +44,7 @@ const DEFAULTS: Partial<CardConfig> = {
   director: false,
   voice: false,
   scenes: true,
+  view_buttons: false,
   motion_trail: false,
   time_travel: false,
   household_card: true,
@@ -306,7 +308,7 @@ export class Floorplan3dCardEditor extends LitElement {
     </label>`;
   }
 
-  private toggle(key: "explode" | "roof_fade" | "roof" | "camera_wall" | "energy" | "room_panel" | "stats" | "fullscreen_button" | "room_names" | "surroundings" | "alerts" | "alert_jump" | "director" | "voice" | "scenes" | "idle_orbit" | "motion_trail" | "time_travel" | "household_card" | "rack_cards" | "weather" | "phone", label: I18nKey, hint?: I18nKey) {
+  private toggle(key: "explode" | "roof_fade" | "roof" | "camera_wall" | "energy" | "room_panel" | "stats" | "fullscreen_button" | "room_names" | "surroundings" | "alerts" | "alert_jump" | "director" | "voice" | "scenes" | "view_buttons" | "idle_orbit" | "motion_trail" | "time_travel" | "household_card" | "rack_cards" | "weather" | "phone", label: I18nKey, hint?: I18nKey) {
     const on = this.value[key];
     return html`<label class="toggle">
       <input type="checkbox" .checked=${on} @change=${(e: Event) => this.set(key, (e.target as HTMLInputElement).checked)} />
@@ -559,6 +561,7 @@ export class Floorplan3dCardEditor extends LitElement {
       </div>
       <p class="hint">${this.t("screen_name_hint")}</p>
       ${this.toggle("scenes", "card_scenes", "card_scenes_hint")}
+      ${this.toggle("view_buttons", "card_view_buttons", "card_view_buttons_hint")}
       ${this.toggle("motion_trail", "card_motion_trail", "card_motion_trail_hint")} ${this.toggle("camera_wall", "card_camera_wall", "card_camera_wall_hint")}
       ${this.toggle("time_travel", "card_time_travel", "card_time_travel_hint")}
       ${this.toggle("household_card", "card_household", "card_household_hint")}
@@ -680,7 +683,7 @@ export class Floorplan3dCardEditor extends LitElement {
       <div class="grid">
         ${this.select("markers", "markers", [["none", "markers_none"], ["room", "markers_room"], ["important", "markers_important"], ["all", "markers_all"]], v.markers)}
         ${this.select("marker_size", "pin_size", [["small", "pin_size_small"], ["normal", "pin_size_normal"], ["large", "pin_size_large"]], v.marker_size ?? "normal")}
-        ${this.select("heatmap", "heatmap", [["none", "heat_off"], ["temperature", "heat_temperature"], ["humidity", "heat_humidity"], ["co2", "heat_co2"], ["values", "heat_values"]], v.heatmap)}
+        ${this.select("heatmap", "heatmap", [["none", "heat_off"], ...HEAT_COLOR_MODES.map((m) => [m, `heat_${m}`] as [string, I18nKey]), ["values", "heat_values"]], v.heatmap)}
         <label class="field wide"
           >${this.t("flows")}
           <select @change=${(e: Event) => {

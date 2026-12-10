@@ -5,7 +5,7 @@
   "name": "Household & building",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 8,
+  "release": 9,
   "description": "Household items, architecture (stairs, fireplaces and other building features) and pet gear, modelled for Home 3D from simple shapes. Ships with the app and works offline.",
-  "release_note": "Release 8: pets (#603), drying racks (#604), hallway and safes (#606), later living with a stairlift and lift (#607), review fixes (#611)."
+  "release_note": "Release 9: commode, bed lever, bath lift, chair raisers and careline alarm (#629)."
 }

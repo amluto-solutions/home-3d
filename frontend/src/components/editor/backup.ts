@@ -246,6 +246,11 @@ export class BackupPart {
         /></label>
       </div>
       <p class="fp3d-sub">${this.t("backup_hint")}</p>
+      ${this.isEditor
+        ? html`<h4 class="fp3d-lib-head">${this.t("plan_import_backup_head")}</h4>
+            <div class="fp3d-actions"><button class="fp3d-btn" @click=${() => this.openImport()}>${this.t("plan_import")}</button></div>
+            <p class="fp3d-sub">${this.t("plan_import_backup_hint")}</p>`
+        : nothing}
       <h4 class="fp3d-lib-head">${this.t("backup_full")}</h4>
       <div class="fp3d-actions">
         <button class="fp3d-btn" ?disabled=${this._backupBusy} @click=${() => this.exportBackup()}>${this._backupBusy ? "…" : this.t("backup_full_export")}</button>

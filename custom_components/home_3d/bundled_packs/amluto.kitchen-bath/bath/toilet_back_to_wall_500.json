@@ -1,0 +1,29 @@
+{
+  "id": "toilet_back_to_wall_500",
+  "name": {"en": "Toilet, back-to-wall with WC unit 500"},
+  "size": [0.5, 0.72, 0.882],
+  "group": "bath",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["toilet", "wc", "back to wall", "btw", "wc unit", "concealed cistern", "toilet unit", "loo"],
+  "family": "toilet",
+  "variant": {"en": "Back-to-wall 500"},
+  "colors": {"body": "#c9c2b6"},
+  "role_names": {"body": "fronts", "wood": "top", "white": "main"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3819, "w": 0.96, "d": 0.2361, "y": 0, "h": 0.0907, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.3611, "w": 1, "d": 0.2778, "y": 0.0907, "h": 0.873, "color": "body", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.2201, "w": 0.984, "d": 0.0042, "y": 0.1134, "h": 0.8277, "color": "body", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.3472, "w": 1, "d": 0.3056, "y": 0.9637, "h": 0.0283, "color": "wood", "edges": "faint"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3611, "w": 0.12, "d": 0.0833, "y": 0.9921, "h": 0.0079, "color": "#c9d0d6"},
+    {"shape": "loft", "x": 0.0, "z": -0.0278, "w": 0.4, "d": 0.3611, "y": 0, "h": 0.2721, "color": "white", "tx": 0.0, "tz": -0.0417, "tw": 0.32, "td": 0.2778, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1347, "w": 0.72, "d": 0.7139, "y": 0.2268, "h": 0.2268, "color": "white", "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": -0.1389, "w": 0.68, "d": 0.1667, "y": 0.3515, "h": 0.102, "color": "white", "round": 0.3, "edges": "faint"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1521, "w": 0.74, "d": 0.6931, "y": 0.4478, "h": 0.0397, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": -0.14, "z": -0.1597, "w": 0.048, "d": 0.0417, "y": 0.4535, "h": 0.0283, "color": "#c9d0d6"},
+    {"shape": "box", "x": 0.14, "z": -0.1597, "w": 0.048, "d": 0.0417, "y": 0.4535, "h": 0.0283, "color": "#c9d0d6"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": -0.3472, "w": 1, "d": 0.3056},
+    {"shape": "circle", "x": 0, "z": 0.1903, "r": 0.36}
+  ]
+}

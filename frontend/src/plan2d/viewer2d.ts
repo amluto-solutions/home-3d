@@ -10,6 +10,7 @@ import { generateWalls, type Wall } from "../geometry/walls.ts";
 import { labelPoint, type Building, type Floor, type StartView, type Vec2 } from "../model.ts";
 import { setPacks, setPlanRecipes } from "../packs.ts";
 import type { OpeningState } from "../viewer/openings.ts";
+import type { HeatField } from "../heat-field.ts";
 import { pinsShown, readPinZoom } from "../plan-pins.ts";
 import { lowEndDevice } from "../viewer/pace.ts";
 import { clearLabels, roomRank, type LabelBox } from "../viewer/label-clear.ts";
@@ -24,6 +25,7 @@ type View = ReturnType<ViewerSurface["getView"]>;
 type Anchors = Parameters<ViewerSurface["setAnchors"]>[0];
 type AnchorCallback = Parameters<ViewerSurface["setAnchorCallback"]>[0];
 
+let heatClips = 0;
 const pts = (list: readonly Vec2[]) => list.map((p) => `${p[0]},${p[1]}`).join(" ");
 const EMPTY_VIEW: StartView = { theta: -0.6, phi: 0.85, radius: 16, target: null };
 
@@ -34,6 +36,8 @@ export class Plan2dViewer implements ViewerSurface {
   private readonly root: HTMLDivElement;
   private readonly plan: SVGGElement;
   private readonly content: SVGGElement;
+  /** Layers drawn over the floor by others (#624 radar targets): each child carries data-floor and shows on that floor only. */
+  private readonly over: SVGGElement;
   private readonly layer: HTMLDivElement;
   private readonly gestures: Gestures;
   private readonly resizer: ResizeObserver | null;
@@ -46,6 +50,9 @@ export class Plan2dViewer implements ViewerSurface {
   private openingStates = new Map<string, OpeningState>();
   private flows: FlowPiece[] = [];
   private roomTint: Map<string, [number, number, number]> | null = null;
+  /** The smooth heatmap (#623): its picture per floor as an image, made once per change. */
+  private heat = new Map<string, { field: HeatField; url: string }>();
+  private readonly heatClip = `fp3d-heat-clip-${++heatClips}`;
   private roomInfo = new Map<string, string>();
   /** Rooms motion lights, and the temperature colours of radiators and cylinders (#10). */
   private roomGlow: ReadonlySet<string> = new Set();
@@ -80,9 +87,10 @@ export class Plan2dViewer implements ViewerSurface {
     this.low = options.quality === "low" || (options.quality !== "high" && lowEndDevice(navigator.userAgent, nav.deviceMemory, navigator.hardwareConcurrency));
     this.root = document.createElement("div");
     this.root.className = "fp3d-p2d";
-    this.root.innerHTML = `<style>${PLAN2D_CSS}</style><svg class="fp3d-p2d-svg"><g class="fp3d-p2d-plan"><g></g></g></svg><div class="fp3d-p2d-layer"></div><div class="fp3d-p2d-probe" aria-hidden="true"></div>`;
+    this.root.innerHTML = `<style>${PLAN2D_CSS}</style><svg class="fp3d-p2d-svg"><g class="fp3d-p2d-plan"><g></g><g class="fp3d-p2d-over"></g></g></svg><div class="fp3d-p2d-layer"></div><div class="fp3d-p2d-probe" aria-hidden="true"></div>`;
     this.plan = this.root.querySelector(".fp3d-p2d-plan")!;
     this.content = this.plan.firstElementChild as SVGGElement;
+    this.over = this.content.nextElementSibling as SVGGElement;
     this.layer = this.root.querySelector(".fp3d-p2d-layer")!;
     this.probe = this.root.querySelector(".fp3d-p2d-probe")!;
     host.prepend(this.root);
@@ -228,6 +236,22 @@ export class Plan2dViewer implements ViewerSurface {
     this.draw();
   }
 
+  setHeatField(fields: readonly HeatField[] | null): void {
+    this.heat = new Map();
+    for (const field of fields ?? []) {
+      const canvas = document.createElement("canvas");
+      canvas.width = field.cols;
+      canvas.height = field.rows;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      const img = ctx.createImageData(field.cols, field.rows);
+      img.data.set(field.pixels);
+      ctx.putImageData(img, 0, 0);
+      this.heat.set(field.floorId, { field, url: canvas.toDataURL() });
+    }
+    this.draw();
+  }
+
   setRoomGlow(rooms: ReadonlySet<string>): void {
     if (rooms.size === this.roomGlow.size && [...rooms].every((id) => this.roomGlow.has(id))) return;
     this.roomGlow = new Set(rooms);
@@ -296,6 +320,9 @@ export class Plan2dViewer implements ViewerSurface {
     if (typeof v.k === "number" && typeof v.tx === "number" && typeof v.ty === "number") this.moveView({ k: v.k, tx: v.tx, ty: v.ty });
   }
 
+  /** A saved view's camera (#620): the flat plan keeps its own framing (its floor and room still open). */
+  flySaved(): void {}
+
   /** The flat plan has no camera to fly in (#477). */
   flyIn(): boolean {
     return false;
@@ -361,6 +388,12 @@ export class Plan2dViewer implements ViewerSurface {
   setFloorStack(): void {}
   setFridgeDoors(): void {}
   setLiveValues(): void {}
+  setLiveFx(): void {}
+  /** The plan shows no live effects: nothing to load for them. */
+  hasLiveFx(): boolean {
+    return true;
+  }
+  attachLiveFx(): void {}
   /** Rack LEDs are a 3D thing (#119): the 2D plan opens the front view, which shows them. */
   setRackLeds(): void {}
   setFurnishMode(): void {}
@@ -378,6 +411,23 @@ export class Plan2dViewer implements ViewerSurface {
 
   /** The flat plan has no hologram cards to place: nothing to redraw. */
   invalidate(): void {}
+
+  /**
+   * The group over the floor that others draw in (#624: radar targets and zones, by their lazy chunk), in plan metres,
+   * and the floor shown. A child with `data-floor` shows only while that floor does.
+   */
+  overlay(): { g: SVGGElement; floorId: string | null } {
+    return { g: this.over, floorId: this.floor()?.id ?? null };
+  }
+
+  /** Only the overlay layers of the floor shown (#624). */
+  private showOver(floorId: string | null): void {
+    for (const el of Array.from(this.over.children) as SVGElement[]) {
+      const f = el.getAttribute("data-floor");
+      const show = !f || f === floorId;
+      if ((el.style.display !== "none") !== show) el.style.display = show ? "" : "none";
+    }
+  }
 
   busy(): boolean {
     return false;
@@ -499,6 +549,7 @@ export class Plan2dViewer implements ViewerSurface {
   private paint(): void {
     const b = this.building;
     const floor = this.floor();
+    this.showOver(floor?.id ?? null);
     if (!b || !floor) {
       render(nothing, this.content);
       render(nothing, this.layer);
@@ -515,6 +566,7 @@ export class Plan2dViewer implements ViewerSurface {
       this.layer.classList.toggle("fp3d-p2d-far", !pinsShown(this.view.k, cut));
     }
     const now = performance.now();
+    const heat = this.heat.get(floor.id);
     const tint = (id: string) => {
       const c = this.roomTint?.get(id);
       if (c) return `fill:rgba(${c.map((v) => Math.round(v * 255)).join(",")},0.45)`;
@@ -528,6 +580,10 @@ export class Plan2dViewer implements ViewerSurface {
         <g>${floor.rooms.filter((r) => r.points.length >= 3).map(
           (r) => svg`<polygon data-room=${r.id} class=${`fp3d-p2d-room${r.id === this.roomId ? " fp3d-p2d-room-sel" : ""}`} style=${tint(r.id)} points=${pts(r.points)} />`,
         )}</g>
+        ${heat
+          ? svg`<clipPath id=${this.heatClip}>${floor.rooms.filter((r) => r.points.length >= 3 && !r.outdoor).map((r) => svg`<polygon points=${pts(r.points)} />`)}</clipPath>
+            <image class="fp3d-p2d-heat" href=${heat.url} x=${heat.field.x0} y=${heat.field.z0} width=${heat.field.width} height=${heat.field.depth} preserveAspectRatio="none" clip-path=${`url(#${this.heatClip})`} />`
+          : nothing}
         <g class="fp3d-p2d-walls">${walls.map((w) => svg`<polygon class=${w.exterior ? "fp3d-p2d-wall fp3d-p2d-wall-ext" : "fp3d-p2d-wall"} points=${pts(w.footprint)} />`)}</g>
         <g>${items.map(
           (it) => svg`<g data-pick=${it.pick ?? nothing} class=${`fp3d-p2d-item${it.pick ? " fp3d-p2d-tap" : ""}${it.on || it.shade ? " fp3d-p2d-on" : ""}${it.unavailable ? " fp3d-p2d-na" : ""}`}
@@ -558,12 +614,12 @@ export class Plan2dViewer implements ViewerSurface {
           const glow = d.glow ? `--fp3d-glow:rgb(${d.glow.color.map((c) => Math.round(c * 255)).join(",")});` : "";
           const flash = (this.flashing.get(d.id) ?? 0) > now ? " fp3d-p2d-flash" : "";
           return html`<button
-            class=${`fp3d-dev fp3d-p2d-pin${d.active ? " fp3d-dev-on" : ""}${d.unavailable ? " fp3d-dev-na" : ""}${mode}${flash}`}
+            class=${`fp3d-dev fp3d-p2d-pin${d.active ? " fp3d-dev-on" : ""}${d.unavailable ? " fp3d-dev-na" : ""}${d.health ? ` fp3d-dev-h-${d.health}` : ""}${mode}${flash}`}
             data-pick=${d.id}
             title=${d.name}
-            aria-label=${`${d.name}: ${d.text}`}
+            aria-label=${`${d.name}: ${d.text}${d.healthText ? ` (${d.healthText})` : ""}`}
             style=${`${glow}--x:${d.x};--z:${d.z}`}
-          ><span class="fp3d-dev-icon">${unsafeHTML(d.icon)}</span><span class="fp3d-dev-text">${d.text}</span><span class="fp3d-dev-watt">${watt}</span><span class="fp3d-dev-name">${d.caption ?? ""}</span></button>`;
+          ><span class="fp3d-dev-icon">${unsafeHTML(d.icon)}</span><span class="fp3d-dev-text">${d.text}</span><span class="fp3d-dev-watt">${watt}</span><span class="fp3d-dev-name">${d.caption ?? ""}</span>${d.health ? html`<span class="fp3d-dev-badge" aria-hidden="true">${unsafeHTML(d.healthSvg ?? "")}</span>` : nothing}</button>`;
         })}`,
       this.layer,
     );
@@ -779,6 +835,12 @@ export const PLAN2D_CSS = `${SURROUND_PLAN_CSS}
   stroke-width: 1;
   stroke-linejoin: round;
 }
+/* the smooth heatmap (#623): over the room fills, under walls and items; taps go through to the rooms */
+.fp3d-p2d-heat {
+  opacity: 0.6;
+  pointer-events: none;
+  image-rendering: auto;
+}
 .fp3d-p2d-room-sel {
   stroke: var(--fp3d-accent);
   stroke-width: 2.5;
@@ -865,6 +927,6 @@ export const PLAN2D_CSS = `${SURROUND_PLAN_CSS}
   font: 500 11px var(--fp3d-font, sans-serif);
 }
 .fp3d-p2d-pin { pointer-events: auto; }
-.fp3d-p2d-far .fp3d-p2d-pin:not(.fp3d-dev-full):not(.fp3d-p2d-flash) { display: none; }
+.fp3d-p2d-far .fp3d-p2d-pin:not(.fp3d-dev-full):not(.fp3d-p2d-flash):not([class*="fp3d-dev-h-"]) { display: none; }
 .fp3d-p2d-flash { outline: 3px solid var(--fp3d-accent); outline-offset: 3px; }
 `;

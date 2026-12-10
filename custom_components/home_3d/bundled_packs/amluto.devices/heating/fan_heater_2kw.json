@@ -1,0 +1,28 @@
+{
+  "id": "fan_heater_2kw",
+  "name": {"en": "Fan heater 2 kW"},
+  "size": [0.25, 0.15, 0.3],
+  "group": "heating",
+  "room": ["living", "bedroom", "office", "bath", "garage", "hobby"],
+  "tags": ["fan heater", "electric heater", "portable heater", "space heater", "2 kw", "smart plug", "heater"],
+  "family": "portable_heater",
+  "variant": {"en": "Fan heater 2 kW"},
+  "electric": true,
+  "watts": 2000,
+  "slots": [{"id": "heat", "kind": "glow", "name": {"en": "Heater"}, "domains": ["climate", "switch", "sensor", "binary_sensor", "input_boolean"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0667, "h": 0.9, "color": "white", "round": 0.25, "edges": "faint"},
+    {"shape": "box", "x": -0.32, "z": 0.0, "w": 0.24, "d": 0.8, "y": 0, "h": 0.0667, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.32, "z": 0.0, "w": 0.24, "d": 0.8, "y": 0, "h": 0.0667, "color": "#3a3d41"},
+    {"shape": "rbox", "x": 0.0, "z": 0.48, "w": 0.8, "d": 0.04, "y": 0.2, "h": 0.6, "color": "#26282b", "round": 0.2},
+    {"shape": "box", "x": 0.0, "z": 0.4533, "w": 0.68, "d": 0.0267, "y": 0.2667, "h": 0.4667, "color": "#ff6a2a", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.8, "d": 0.0267, "y": 0.25, "h": 0.02, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.8, "d": 0.0267, "y": 0.35, "h": 0.02, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.8, "d": 0.0267, "y": 0.45, "h": 0.02, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.8, "d": 0.0267, "y": 0.55, "h": 0.02, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.8, "d": 0.0267, "y": 0.65, "h": 0.02, "color": "#3a3d41"},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.8, "d": 0.0267, "y": 0.75, "h": 0.02, "color": "#3a3d41"},
+    {"shape": "cyl", "x": -0.24, "z": -0.1333, "w": 0.12, "d": 0.2, "y": 0.9667, "h": 0.0333, "color": "#5b6066"},
+    {"shape": "cyl", "x": 0.24, "z": -0.1333, "w": 0.12, "d": 0.2, "y": 0.9667, "h": 0.0333, "color": "#5b6066"}
+  ]
+}

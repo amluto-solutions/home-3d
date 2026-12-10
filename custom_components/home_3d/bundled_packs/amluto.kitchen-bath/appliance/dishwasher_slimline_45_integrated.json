@@ -1,0 +1,35 @@
+{
+  "id": "dishwasher_slimline_45_integrated",
+  "name": {"en": "Dishwasher, slimline 45 cm, integrated"},
+  "size": [0.45, 0.55, 0.82],
+  "group": "appliance",
+  "room": ["kitchen", "utility"],
+  "tags": ["dishwasher", "slimline", "45 cm", "integrated", "10 place", "dish washer", "time on floor"],
+  "family": "dishwasher",
+  "variant": {"en": "Slimline 45 integrated"},
+  "electric": true,
+  "watts": 1900,
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door"}}, {"id": "running", "kind": "power", "name": {"en": "Running (power or switch)"}}],
+  "role_names": {"body": "fronts"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.0364, "w": 0.9911, "d": 0.8182, "y": 0, "h": 0.122, "color": "dark", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.4818, "w": 1, "d": 0.0364, "y": 0.122, "h": 0.878, "color": "metal"},
+    {"shape": "box", "x": -0.4778, "z": 0.0, "w": 0.0444, "d": 0.9273, "y": 0.122, "h": 0.8537, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.4778, "z": 0.0, "w": 0.0444, "d": 0.9273, "y": 0.122, "h": 0.8537, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0182, "w": 1, "d": 0.9636, "y": 0.9634, "h": 0.0366, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.9273, "y": 0.122, "h": 0.0244, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.4455, "w": 0.9111, "d": 0.0364, "y": 0.1463, "h": 0.8049, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8667, "d": 0.7818, "y": 0.2073, "h": 0.0098, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.3818, "w": 0.8667, "d": 0.0182, "y": 0.2073, "h": 0.1707, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8667, "d": 0.7818, "y": 0.589, "h": 0.0098, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.3818, "w": 0.8667, "d": 0.0182, "y": 0.589, "h": 0.122, "color": "#9aa3ab", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8667, "d": 0.7818, "y": 0.878, "h": 0.0098, "color": "#b9c0c6", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.4818, "w": 0.9911, "d": 0.0364, "y": 0.1256, "h": 0.8695, "color": "body", "edges": "faint", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}},
+    {"shape": "cyl", "x": 0.0, "z": 0.4091, "w": 0.0778, "d": 0.0636, "y": 0, "h": 0.0024, "color": "#ff3b30", "bind": {"slot": "running", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.46, "w": 0.9111, "d": 0.0073, "y": 0.2195, "h": 0.7317, "color": "metal", "bind": {"slot": "door", "kind": "open", "hinge": "bottom", "amount": 88}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1},
+    {"shape": "line", "x1": -0.5, "z1": 0.4636, "x2": 0.5, "z2": 0.4636}
+  ]
+}

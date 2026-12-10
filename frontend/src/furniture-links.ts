@@ -4,9 +4,10 @@
  */
 import { isStatusSensor } from "./devices.ts";
 import { isLamp, type Floor } from "./model.ts";
-import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isRobotMower, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
+import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isPictureFrame, isRobotMower, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
 import { isPrinter } from "./printer.ts";
 import { isMediaFurniture } from "./devices.ts";
+import { boardSource, isBoardItem } from "./board.ts";
 import type { HomeAssistant } from "./types.ts";
 
 export { isCameraItem, isThermostatItem };
@@ -93,9 +94,13 @@ export interface LinkField {
     | "furn_entity_car"
     | "furn_entity_printer"
     | "furn_entity_rack"
-    | "furn_entity_battery";
+    | "furn_entity_battery"
+    | "furn_entity_board";
   domains: string[];
 }
+
+/** What a board (a frame, a TV, a wall tablet) shows, best first (#628). */
+const BOARD_DOMAINS = ["calendar", "todo", "image", "camera"];
 
 /** Which main link field an item shows: from its type, else its pack family and tags (#132). */
 export function linkField(type: string): LinkField {
@@ -112,7 +117,10 @@ export function linkField(type: string): LinkField {
   if (isPrinter(type)) return { label: "furn_entity_printer", domains: ["sensor", "binary_sensor"] };
   if (packInfo(type)?.rack_frame || packInfo(type)?.family === "network_rack") return { label: "furn_entity_rack", domains: ["switch", "sensor", "binary_sensor"] };
   if (type === "home_battery" || packInfo(type)?.family === "home_battery") return { label: "furn_entity_battery", domains: ["sensor"] };
-  if (isTvLike(type)) return { label: "furn_entity_tv", domains: ["media_player", "switch"] };
+  // a TV or a wall tablet also shows a calendar, a to-do list, an image or a camera (#628)
+  if (isTvLike(type)) return { label: "furn_entity_tv", domains: ["media_player", "switch", ...BOARD_DOMAINS] };
+  // a picture frame shows one of those (#628)
+  if (isPictureFrame(type)) return { label: "furn_entity_board", domains: BOARD_DOMAINS };
   if (type === "awning") return { label: "awning_cover", domains: ["cover"] };
   return { label: "furn_entity", domains: ["switch"] };
 }
@@ -121,6 +129,8 @@ export function linkField(type: string): LinkField {
 export function mainLinkAccepts(hass: HomeAssistant, type: string, id: string): boolean {
   // a generic sensor or switch marker stands for any device: any entity (#79)
   if (isEntityMarker(type)) return true;
+  // a frame, a TV or a wall tablet: a calendar, a to-do list, an image or a camera on its screen (#628)
+  if (boardSource(id) && isBoardItem(type)) return true;
   // a lamp can follow a light or a plain switch (e.g. a relay that switches the ceiling light)
   if (isLamp(type) || type === "neon_sign") return /^(light|switch|input_boolean)\./.test(id);
   // a radiator (built-in, a pack's radiator with a TRV, a smart valve, a wall thermostat) and an air conditioner: their

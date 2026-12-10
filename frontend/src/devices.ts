@@ -5,6 +5,7 @@ import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placeme
 import { centroid, inZone, outdoorZones, pointInPolygon } from "./model.ts";
 import { isCameraItem, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
 import { callServiceSafe } from "./failure.ts";
+import { lockLook, type LockLook } from "./live-fx.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
 export type DeviceKind =
@@ -19,7 +20,29 @@ export type DeviceKind =
   | "binary"
   | "camera"
   | "scene"
-  | "script";
+  | "script"
+  // #618: every other domain worth a pin on a home plan
+  | "humidifier"
+  | "valve"
+  | "water_heater"
+  | "vacuum"
+  | "mower"
+  | "alarm"
+  | "siren"
+  | "remote"
+  | "button"
+  | "number"
+  | "select"
+  | "text"
+  | "update"
+  | "event"
+  | "todo"
+  | "timer"
+  | "weather"
+  | "air"
+  | "image"
+  // #622: a voice satellite (Assist), its ring shows when it listens, thinks and answers
+  | "assist";
 
 const DOMAIN_KIND: Record<string, DeviceKind> = {
   light: "light",
@@ -35,6 +58,32 @@ const DOMAIN_KIND: Record<string, DeviceKind> = {
   camera: "camera",
   scene: "scene",
   script: "script",
+  humidifier: "humidifier",
+  valve: "valve",
+  water_heater: "water_heater",
+  vacuum: "vacuum",
+  lawn_mower: "mower",
+  alarm_control_panel: "alarm",
+  siren: "siren",
+  remote: "remote",
+  button: "button",
+  input_button: "button",
+  number: "number",
+  input_number: "number",
+  select: "select",
+  input_select: "select",
+  text: "text",
+  input_text: "text",
+  update: "update",
+  event: "event",
+  todo: "todo",
+  timer: "timer",
+  weather: "weather",
+  air_quality: "air",
+  image: "image",
+  assist_satellite: "assist",
+  // person and device_tracker stay out: people show as presence avatars in their rooms (presence.ts), and a tracker
+  // moves with its owner (and a router reports hundreds of them) – a fixed pin would only repeat or mislead
 };
 
 /** Sensors worth showing: room climate, and power (consumers of the energy flow). */
@@ -74,10 +123,69 @@ const METER_UNITS = new Set(["m³", "m3", "L", "l", "kWh", "Wh", "MWh", "lx", "m
 const BINARY_CLASSES = new Set(["door", "window", "opening", "garage_door", "motion", "occupancy", "presence", "smoke", "moisture", "gas", "carbon_monoxide"]);
 
 /** Order in lists and panels. */
-export const KIND_ORDER: DeviceKind[] = ["light", "cover", "climate", "media", "switch", "fan", "lock", "binary", "sensor", "camera", "scene", "script"];
+export const KIND_ORDER: DeviceKind[] = [
+  "light",
+  "cover",
+  "climate",
+  "media",
+  "switch",
+  "fan",
+  "lock",
+  "binary",
+  "sensor",
+  "camera",
+  "scene",
+  "script",
+  // after the first twelve, so a device's main entity stays what it was (a TV's media player before its remote)
+  "humidifier",
+  "water_heater",
+  "valve",
+  "vacuum",
+  "mower",
+  "alarm",
+  "siren",
+  "remote",
+  "weather",
+  "air",
+  "todo",
+  "timer",
+  "update",
+  "event",
+  "button",
+  "number",
+  "select",
+  "text",
+  "image",
+  "assist",
+];
 
 /** Kinds that can be toggled with a tap in 3D. */
-export const TOGGLE_KINDS = new Set<DeviceKind>(["light", "switch", "fan"]);
+export const TOGGLE_KINDS = new Set<DeviceKind>(["light", "switch", "fan", "humidifier", "valve", "remote"]);
+
+/** Kinds pressed with a tap in 3D (button, input_button); they can ask first, as the toggles can. */
+export const PRESS_KINDS = new Set<DeviceKind>(["button"]);
+
+/**
+ * What a tap on a device pin does (#618): toggle it, press it, or open Home Assistant's details (more-info), where an
+ * alarm panel is armed and disarmed with its code, a siren is sounded on purpose, a value or an option is set.
+ * Covers, cameras and robot vacuums have menus and cards of their own (view3d.ts) before this applies.
+ */
+export type TapAction = "toggle" | "press" | "more_info";
+export function tapAction(entityId: string): TapAction {
+  const kind = kindOf(entityId);
+  if (kind && TOGGLE_KINDS.has(kind)) return "toggle";
+  if (kind && PRESS_KINDS.has(kind)) return "press";
+  return "more_info";
+}
+
+/**
+ * Kinds that "Place all" leaves out (#618): helpers and settings (a value, an option, a button, a text, a timer, a list,
+ * an update, an event, a picture) are placed one by one where wanted, not dropped into every room at once.
+ */
+const QUIET_KINDS = new Set<DeviceKind>(["button", "number", "select", "text", "update", "event", "todo", "timer", "image"]);
+export function autoPlaceable(kind: DeviceKind | null): boolean {
+  return isPlaceable(kind) && !QUIET_KINDS.has(kind!);
+}
 
 export function domainOf(entityId: string): string {
   return entityId.slice(0, entityId.indexOf("."));
@@ -306,6 +414,32 @@ export function isRoomClimateSensor(hass: HomeAssistant, entityId: string): bool
   return !NOT_ROOM_NAME.test(`${entityId} ${hass.states[entityId]?.attributes.friendly_name ?? ""}`);
 }
 
+/** The area registry's primary sensors, read once per connection (the short hass.areas may leave them out). */
+const areaSensorCache = new WeakMap<object, Record<string, { temperature_entity_id?: string | null; humidity_entity_id?: string | null }>>();
+const areaSensorLoading = new WeakSet<object>();
+
+/** Reads the area registry once per connection for the areas' primary sensors; later calls cost nothing. */
+export function loadAreaSensors(hass: HomeAssistant): void {
+  const key = hass.connection;
+  if (!key || areaSensorCache.has(key) || areaSensorLoading.has(key) || typeof hass.callWS !== "function") return;
+  areaSensorLoading.add(key);
+  hass
+    .callWS<{ area_id: string; temperature_entity_id?: string | null; humidity_entity_id?: string | null }[]>({ type: "config/area_registry/list" })
+    .then((list) => areaSensorCache.set(key, Object.fromEntries((Array.isArray(list) ? list : []).map((a) => [a.area_id, a]))))
+    // an old Home Assistant or no right to read it: no primary sensors, today's choice stays
+    .catch(() => areaSensorCache.set(key, {}))
+    .finally(() => areaSensorLoading.delete(key));
+}
+
+/** The area's primary sensor for a climate key, when it reports a value (not unavailable, not unknown). */
+function areaPrimarySensor(hass: HomeAssistant, areaId: string | null | undefined, key: ClimateKey): string | null {
+  const field = key === "temperature" ? "temperature_entity_id" : key === "humidity" ? "humidity_entity_id" : null;
+  if (!areaId || !field) return null;
+  const id = hass.areas?.[areaId]?.[field] ?? (hass.connection ? areaSensorCache.get(hass.connection)?.[areaId]?.[field] : null);
+  if (!id || !Number.isFinite(climateReading(hass, id, key))) return null;
+  return id;
+}
+
 /**
  * Sensors a room's temperature, humidity or CO2 is read from: the chosen one, or automatically the
  * room sensors of its area plus the ones placed in the room (an area sensor placed in another room
@@ -315,6 +449,9 @@ export function roomClimateSensors(hass: HomeAssistant, floor: Floor | null, roo
   const chosen = room.climate?.[key];
   if (chosen === "none") return [];
   if (chosen) return hass.states[chosen] ? [chosen] : [];
+  // the area's own primary sensor (Home Assistant's area settings) comes before the guess below (#617)
+  const primary = areaPrimarySensor(hass, room.area_id, key);
+  if (primary) return [primary];
   const dc = CLIMATE_CLASSES[key];
   const inRoom = inZone(floor, room);
   const placed = floor?.placements.filter((p) => p.entity_id.startsWith("sensor.")) ?? [];
@@ -522,6 +659,25 @@ export function isActive(st: HassEntity | undefined): boolean {
     case "sensor":
       // a status sensor: a 3D printer printing, a machine running
       return isStatusSensor(st) && isWorkingState(String(st.state));
+    case "humidifier":
+    case "siren":
+    case "remote":
+      return st.state === "on";
+    case "valve":
+      return st.state === "open" || st.state === "opening";
+    case "water_heater":
+      return st.state !== "off" && !isUnavailable(st);
+    case "alarm":
+      // armed (any mode), arming, pending or triggered: the panel watches the house
+      return st.state !== "disarmed" && !isUnavailable(st);
+    case "update":
+      // an update waiting to be installed
+      return st.state === "on";
+    case "timer":
+      return st.state === "active";
+    case "assist":
+      // a voice satellite at work: listening, thinking, answering (#622)
+      return st.state === "listening" || st.state === "processing" || st.state === "responding";
     default:
       return false;
   }
@@ -597,16 +753,64 @@ export function lightGlow(st: HassEntity | undefined, colorFrom?: HassEntity | u
   const a = colorFrom && !["unavailable", "unknown"].includes(colorFrom.state) ? colorFrom.attributes : st.attributes;
   // a perceptual curve: a lamp at 10 % still reads as "on" (0.45), full brightness stays 1
   const level = typeof a.brightness === "number" ? 0.2 + 0.8 * Math.sqrt(Math.min(1, Math.max(0, a.brightness / 255))) : 1;
-  const rgb = a.rgb_color as [number, number, number] | undefined;
-  let color: [number, number, number];
-  if (rgb && a.color_mode !== "color_temp" && a.color_mode !== "brightness" && a.color_mode !== "onoff") {
-    color = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
-  } else if (typeof a.color_temp_kelvin === "number") {
-    color = kelvinToRgb(a.color_temp_kelvin);
-  } else {
-    color = [1, 0.71, 0.28]; // warm neon amber (#ffb547)
+  return { color: lightColor(a) ?? [1, 0.71, 0.28], level }; // no colour: warm neon amber (#ffb547)
+}
+
+/**
+ * The colour (0..1 channels) a light's attributes report, or null when it reports none (an on/off or dimmer-only
+ * light): its rgb colour (Home Assistant fills it for hs, xy and rgbw lights too; hs or xy alone are converted), else
+ * its colour temperature in kelvin or mireds (a warm-white bulb, #616).
+ */
+export function lightColor(a: Record<string, unknown>): [number, number, number] | null {
+  const mode = a.color_mode;
+  const nums = (v: unknown, n: number): number[] | null => (Array.isArray(v) && v.length >= n && v.slice(0, n).every((x) => typeof x === "number" && Number.isFinite(x)) ? (v as number[]) : null);
+  if (mode !== "color_temp" && mode !== "brightness" && mode !== "onoff") {
+    const rgb = nums(a.rgb_color, 3);
+    if (rgb) return rgb.slice(0, 3).map((c) => Math.min(1, Math.max(0, c / 255))) as [number, number, number];
+    const hs = nums(a.hs_color, 2);
+    if (hs) return hsToRgb(hs[0], hs[1] / 100);
+    const xy = nums(a.xy_color, 2);
+    if (xy) return xyToRgb(xy[0], xy[1]);
   }
-  return { color, level };
+  if (typeof a.color_temp_kelvin === "number" && a.color_temp_kelvin > 0) return kelvinToRgb(a.color_temp_kelvin);
+  if (typeof a.color_temp === "number" && a.color_temp > 0) return kelvinToRgb(1e6 / a.color_temp);
+  return null;
+}
+
+/** A hue (degrees) and saturation (0..1) at full value as rgb (0..1). */
+export function hsToRgb(h: number, s: number): [number, number, number] {
+  const sat = Math.min(1, Math.max(0, s));
+  const hue = (((h % 360) + 360) % 360) / 60;
+  const f = (n: number): number => {
+    const k = (n + hue) % 6;
+    return 1 - sat * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return [f(5), f(3), f(1)];
+}
+
+/** A CIE xy colour at full brightness as rgb (0..1, sRGB, scaled so its brightest channel is 1). */
+export function xyToRgb(x: number, y: number): [number, number, number] {
+  if (!(y > 0)) return [1, 1, 1];
+  const X = x / y;
+  const Z = (1 - x - y) / y;
+  const lin = [3.2406 * X - 1.5372 - 0.4986 * Z, -0.9689 * X + 1.8758 + 0.0415 * Z, 0.0557 * X - 0.204 + 1.057 * Z].map((c) => Math.max(0, c));
+  const max = Math.max(...lin) || 1;
+  return lin.map((c) => {
+    const v = c / max;
+    return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  }) as [number, number, number];
+}
+
+/**
+ * What a pack item's glowing part shows for a linked light (#616): null for anything that is not a light that is on
+ * (a switch, a sensor, a light that is off: the part keeps its own colour); else the light's level (lightGlow's
+ * brightness curve) and its colour, or a null colour when the light reports none (on/off or dimmer only: the part's
+ * own colour at the light's level).
+ */
+export function lightTint(st: HassEntity | undefined): { color: [number, number, number] | null; level: number } | null {
+  if (!st || !String(st.entity_id ?? "").startsWith("light.")) return null;
+  const g = lightGlow(st);
+  return g ? { color: lightColor(st.attributes ?? {}), level: g.level } : null;
 }
 
 /** Rough black-body colour for 2000–6500 K, tuned to stay warm and readable on the dark floor. */
@@ -638,7 +842,14 @@ export function defaultHeight(kind: DeviceKind, floorHeight: number, mount: Lamp
       return 0.9;
     case "binary":
     case "sensor":
+    case "alarm":
       return 1.4;
+    // a robot on the floor: its pin just above it
+    case "vacuum":
+    case "mower":
+      return 0.35;
+    case "siren":
+      return 2.2;
     default:
       return 1.05;
   }
@@ -896,6 +1107,19 @@ export function openingState(
   hass: HomeAssistant,
   e: OpeningEntities,
   type: Opening["type"] = "window",
+): { open: number; open2: number; tilt: number; tilt2: number; cover: number | null; slats?: number | null; sensed: boolean; unlocked?: boolean; lock?: LockLook } {
+  const s = openingLeaves(hass, e, type);
+  // the door's smart lock as the door shows it (#622): a badge on the leaf, its frame tinted; locked while the door
+  // stands open (its contact says so) is a warning, as is a jammed lock
+  const lockSt = e.lock ? hass.states[e.lock] : undefined;
+  const look = lockSt ? lockLook(lockSt.state, s.sensed && (s.open > 0.05 || s.open2 > 0.05)) : null;
+  return look ? { ...s, lock: look } : s;
+}
+
+function openingLeaves(
+  hass: HomeAssistant,
+  e: OpeningEntities,
+  type: Opening["type"],
 ): { open: number; open2: number; tilt: number; tilt2: number; cover: number | null; slats?: number | null; sensed: boolean; unlocked?: boolean } {
   // a drive that only gives a pulse (a switch, a button) reports nothing about the door: the contact does (#677)
   if (e.cover && isPulseDrive(e.cover)) e = { ...e, cover: null, position: null };

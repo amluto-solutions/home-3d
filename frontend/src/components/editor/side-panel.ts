@@ -42,7 +42,7 @@ export class SidePanelPart {
     else if (topic === "tablet_users") {
       this.askEditors();
       body = this.editorsList ? html`<div class="fp3d-form">${this.renderTabletUsers(this.editorsList.users)}</div>` : html`<p class="fp3d-sub">${this.t("loading")}</p>`;
-    } else if (topic === "backup") body = this.renderBackup();
+    } else if (topic === "backup") body = html`${this.renderBackup()}${this.renderImport()}`;
     else if (topic === "energy_balance") body = this.renderEnergyBalance();
     else if (topic === "hologram") body = this.renderHologramSettings();
     else if (topic === "household_card") body = this.renderHouseholdCardRule();

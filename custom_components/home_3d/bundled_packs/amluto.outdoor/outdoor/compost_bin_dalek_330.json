@@ -1,0 +1,23 @@
+{
+  "id": "compost_bin_dalek_330",
+  "name": {"en": "Compost bin"},
+  "size": [0.8, 0.8, 0.98],
+  "group": "outdoor",
+  "room": ["garden"],
+  "tags": ["compost bin", "dalek", "composter", "330 litres", "garden waste", "kitchen waste", "recycling", "council bin", "black plastic"],
+  "family": "compost_bin",
+  "variant": {"en": "Dalek, 330 litres"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.898, "color": "#24272a", "profile": [[1, 0], [0.97, 0.06], [0.75, 0.97], [0.72, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.925, "d": 0.925, "y": 0.2041, "h": 0.0255, "color": "#303438", "profile": [[1, 0], [1, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.85, "d": 0.85, "y": 0.4286, "h": 0.0255, "color": "#303438", "profile": [[1, 0], [1, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.775, "d": 0.775, "y": 0.6531, "h": 0.0255, "color": "#303438", "profile": [[1, 0], [1, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.75, "d": 0.75, "y": 0.8776, "h": 0.102, "color": "#24272a", "profile": [[1, 0], [1, 0.3], [0.5, 0.9], [0, 1]]},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.15, "d": 0.0375, "y": 0.9592, "h": 0.0408, "color": "#24272a"},
+    {"shape": "box", "x": 0.0, "z": 0.4625, "w": 0.375, "d": 0.05, "y": 0.051, "h": 0.2245, "color": "#303438"},
+    {"shape": "box", "x": 0.0, "z": 0.49, "w": 0.125, "d": 0.015, "y": 0.2041, "h": 0.0306, "color": "#45494d"}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

@@ -46,6 +46,36 @@
           "description": "Por quanto tempo o estilo fica; depois a tela volta à sua própria configuração. Vazio: até que um estilo seja escolhido de novo."
         }
       }
+    },
+    "show": {
+      "name": "Mostrar uma visão",
+      "description": "Leva as telas abertas do Home 3D para uma visão salva, um andar, um cômodo ou uma entidade. Informe exatamente um entre visão, andar, cômodo e entidade.",
+      "fields": {
+        "view": {
+          "name": "Visão",
+          "description": "O nome de uma visão salva com a casa (visão 3D, barra de botões)."
+        },
+        "floor": {
+          "name": "Andar",
+          "description": "Um nome ou id de andar; house mostra a casa toda."
+        },
+        "room": {
+          "name": "Cômodo",
+          "description": "Um nome, id, área ou apelido de cômodo."
+        },
+        "entity": {
+          "name": "Entidade",
+          "description": "Mostra onde a entidade está: seu dispositivo, senão seu cômodo."
+        },
+        "screens": {
+          "name": "Telas",
+          "description": "Só as visões com estes nomes de tela se movem (nas configurações da visão ou na opção screen do cartão). Vazio: todas as visões abertas."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Depois destes minutos a tela volta para onde estava. Vazio: ela fica."
+        }
+      }
     }
   },
   "options": {

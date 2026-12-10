@@ -1,0 +1,37 @@
+{
+  "id": "washer_dryer",
+  "name": {"en": "Washer-dryer"},
+  "size": [0.6, 0.6, 0.85],
+  "group": "appliance",
+  "room": ["utility", "kitchen", "bath", "garage"],
+  "tags": ["washer dryer", "washing machine", "tumble dryer", "laundry", "front loader", "8 kg", "freestanding"],
+  "family": "washer_dryer",
+  "variant": {"en": "Freestanding"},
+  "electric": true,
+  "watts": 2000,
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door"}}, {"id": "running", "kind": "power", "name": {"en": "Running (power or switch)"}}],
+  "parts": [
+    {"shape": "cyl", "x": -0.4167, "z": -0.4167, "w": 0.0583, "d": 0.0583, "y": 0, "h": 0.0176, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": -0.4167, "z": 0.4167, "w": 0.0583, "d": 0.0583, "y": 0, "h": 0.0176, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.4167, "z": -0.4167, "w": 0.0583, "d": 0.0583, "y": 0, "h": 0.0176, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.4167, "z": 0.4167, "w": 0.0583, "d": 0.0583, "y": 0, "h": 0.0176, "color": "dark", "fix": "wdh"},
+    {"shape": "rbox", "x": 0.0, "z": -0.0083, "w": 1, "d": 0.9833, "y": 0.0176, "h": 0.9824, "color": "white", "round": 0.03},
+    {"shape": "box", "x": 0.0, "z": 0.485, "w": 0.9667, "d": 0.01, "y": 0.8706, "h": 0.1176, "color": "white", "edges": "faint"},
+    {"shape": "box", "x": -0.325, "z": 0.495, "w": 0.2833, "d": 0.01, "y": 0.8824, "h": 0.0882, "color": "metal", "edges": "faint"},
+    {"shape": "cyl", "x": 0.2833, "z": 0.495, "w": 0.1, "d": 0.01, "y": 0.8941, "h": 0.0706, "color": "metal", "axis": "z"},
+    {"shape": "box", "x": 0.0, "z": 0.4917, "w": 0.2333, "d": 0.0033, "y": 0.9059, "h": 0.0412, "color": "#1d2226"},
+    {"shape": "sphere", "x": 0.4167, "z": 0.495, "w": 0.0233, "d": 0.01, "y": 0.9212, "h": 0.0165, "color": "#3ddc84", "bind": {"slot": "running", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.0, "z": 0.4758, "w": 0.6, "d": 0.025, "y": 0.2471, "h": 0.4235, "color": "metal", "axis": "z", "edges": "faint"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4792, "w": 0.5333, "d": 0.0217, "y": 0.2706, "h": 0.3765, "color": "dark", "axis": "z", "edges": "faint", "bind": {"slot": "running", "kind": "spin", "axis": "z", "amount": 45}},
+    {"shape": "box", "x": 0.0, "z": 0.4896, "w": 0.4833, "d": 0.0025, "y": 0.4494, "h": 0.0188, "color": "metal", "bind": {"slot": "running", "kind": "spin", "axis": "z", "amount": 45}},
+    {"shape": "box", "x": 0.0, "z": 0.4896, "w": 0.0267, "d": 0.0025, "y": 0.2882, "h": 0.3412, "color": "metal", "bind": {"slot": "running", "kind": "spin", "axis": "z", "amount": 45}},
+    {"shape": "cyl", "x": 0.0, "z": 0.4917, "w": 0.6667, "d": 0.0167, "y": 0.2235, "h": 0.4706, "color": "#c9d0d6", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "cyl", "x": 0.0, "z": 0.4933, "w": 0.5, "d": 0.0133, "y": 0.2824, "h": 0.3529, "color": "glass", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": 0.3083, "z": 0.495, "w": 0.05, "d": 0.01, "y": 0.4118, "h": 0.0941, "color": "metal", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": -0.3667, "z": 0.485, "w": 0.1667, "d": 0.0067, "y": 0.0471, "h": 0.0706, "color": "white", "edges": "faint"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1},
+    {"shape": "circle", "x": 0, "z": 0.2, "r": 0.3}
+  ]
+}

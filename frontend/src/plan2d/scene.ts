@@ -123,7 +123,16 @@ export function planOpenings(floor: Floor, wallOpts: WallOptions, targets: Reado
     const lines: [Vec2, Vec2][] = [];
     const dashed: [Vec2, Vec2][] = [];
     const arcs: { d: string; r: number }[] = [];
-    if (o.type === "garage") {
+    if (o.type === "garage" && style === "roller") {
+      // a roller door: the curtain in the wall, and its box as a rectangle on the side it sits (inside the room or outside)
+      const inside = o.blind_side === "inside";
+      const k = inside ? across[0] : -across[1];
+      const d = inside ? 0.24 : -0.24;
+      const e = 0.07;
+      const m0 = pointOnRoomEdge(room, edge, o.offset - o.width / 2 - e);
+      const m1 = pointOnRoomEdge(room, edge, o.offset + o.width / 2 + e);
+      lines.push([q(p0, inside ? k - 0.04 : k + 0.04), q(p1, inside ? k - 0.04 : k + 0.04)], [q(m0, k), q(m1, k)], [q(m0, k + d), q(m1, k + d)], [q(m0, k), q(m0, k + d)], [q(m1, k), q(m1, k + d)]);
+    } else if (o.type === "garage") {
       // the door panel just inside, its track under the ceiling dashed
       const a0 = q(p0, across[0] - 0.04);
       const a1 = q(p1, across[0] - 0.04);

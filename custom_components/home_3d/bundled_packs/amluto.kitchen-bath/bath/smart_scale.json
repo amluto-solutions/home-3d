@@ -1,0 +1,21 @@
+{
+  "id": "smart_scale",
+  "name": {"en": "Smart bathroom scale"},
+  "size": [0.3, 0.3, 0.028],
+  "group": "bath",
+  "room": ["bath", "ensuite", "bedroom"],
+  "tags": ["bathroom scale", "weighing scale", "smart scale", "body fat", "withings", "xiaomi", "weight", "sensor"],
+  "family": "bathroom_scale",
+  "variant": {"en": "Smart"},
+  "slots": [{"id": "weight", "kind": "status", "name": {"en": "Weight sensor"}, "domains": ["sensor", "binary_sensor"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.7143, "color": "white", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.98, "y": 0.7143, "h": 0.2857, "color": "#1b1d20", "round": 0.3},
+    {"shape": "box", "x": -0.2333, "z": -0.2, "w": 0.2333, "d": 0.3333, "y": 0.9821, "h": 0.0179, "color": "#8a9097"},
+    {"shape": "box", "x": -0.2333, "z": 0.2667, "w": 0.2333, "d": 0.3333, "y": 0.9821, "h": 0.0179, "color": "#8a9097"},
+    {"shape": "box", "x": 0.2333, "z": -0.2, "w": 0.2333, "d": 0.3333, "y": 0.9821, "h": 0.0179, "color": "#8a9097"},
+    {"shape": "box", "x": 0.2333, "z": 0.2667, "w": 0.2333, "d": 0.3333, "y": 0.9821, "h": 0.0179, "color": "#8a9097"},
+    {"shape": "box", "x": 0.0, "z": 0.4, "w": 0.2667, "d": 0.0833, "y": 0.9821, "h": 0.0179, "color": "#cfe6ff", "glow": true},
+    {"shape": "sphere", "x": 0.2, "z": 0.4, "w": 0.0267, "d": 0.0267, "y": 0.9357, "h": 0.0571, "color": "#3fd06a", "bind": {"slot": "weight", "kind": "blink"}}
+  ]
+}

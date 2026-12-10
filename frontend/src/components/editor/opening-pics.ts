@@ -28,6 +28,7 @@ const PICS: Record<string, () => SVGTemplateResult> = {
   terrace_double: () => svg`${floor}${pane(14, 5, 36, 32)}<rect class="w" x="14" y="5" width="36" height="32" /><path class="w" d="M32 5V37" />`,
   glass_wall: () => svg`${floor}${pane(6, 4, 52, 33)}<path class="l" d="M6 4H58M19 4V37M32 4V37M45 4V37" />`,
   garage: () => svg`${floor}<rect class="w" x="10" y="8" width="44" height="29" /><path class="l" d="M10 15H54M10 22H54M10 29H54" />`,
+  roller: () => svg`${floor}<rect class="m" x="8" y="5" width="48" height="6" /><rect class="w" x="10" y="11" width="44" height="26" /><path class="l" d="M10 15H54M10 19H54M10 23H54M10 27H54M10 31H54M12 11V37M52 11V37" />`,
   up_and_over: () => svg`${floor}<rect class="w" x="10" y="8" width="44" height="29" /><path class="l" d="M16 12V33M22 12V33M28 12V33M36 12V33M42 12V33M48 12V33" />`,
 };
 

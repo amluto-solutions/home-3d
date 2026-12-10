@@ -153,6 +153,11 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   holos: ["hologram", "glass", "cards", "info", "plant", "devices", "solar"],
   door_pins: ["door", "window", "contact", "sensor", "pins", "buttons"],
   vacuum_maps: ["vacuum", "robot", "map", "cleaning", "dock", "floor"],
+  health: ["status", "maintenance", "offline", "dead", "flat", "firmware", "upgrade"],
+  health_battery: ["charge", "empty", "flat", "cell", "replace", "level"],
+  health_minutes: ["offline", "lost", "grace", "wait", "timeout", "dropout"],
+  alarm_map: ["siren", "keypad", "perimeter", "panel", "sensor", "contact", "door", "window"],
+  mesh: ["radio", "repeater", "coverage", "rssi", "router", "coordinator", "border"],
   floor_pictures: ["picker", "thumbs", "gallery", "panel", "level", "selector"],
   phone_view: ["handset", "smartphone", "status", "check", "glance", "tabs"],
   // voice

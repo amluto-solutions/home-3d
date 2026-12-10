@@ -46,6 +46,36 @@
           "description": "样式保留多久，之后屏幕恢复为自己的设置。留空：直到重新选择样式。"
         }
       }
+    },
+    "show": {
+      "name": "显示视图",
+      "description": "让打开的 Home 3D 屏幕飞到已保存的视图、楼层、房间或实体。视图、楼层、房间和实体只能填写其中一项。",
+      "fields": {
+        "view": {
+          "name": "视图",
+          "description": "随住宅保存的视图名称（3D 视图、按钮栏）。"
+        },
+        "floor": {
+          "name": "楼层",
+          "description": "楼层名称或 ID；house 显示整栋房子。"
+        },
+        "room": {
+          "name": "房间",
+          "description": "房间名称、ID、区域或别名。"
+        },
+        "entity": {
+          "name": "实体",
+          "description": "显示该实体的位置：它的设备，否则是它的房间。"
+        },
+        "screens": {
+          "name": "屏幕",
+          "description": "只有这些屏幕名称的视图会移动（在视图设置或卡片选项 screen 中设置）。留空：所有打开的视图。"
+        },
+        "minutes": {
+          "name": "分钟",
+          "description": "这么多分钟后屏幕飞回原来的位置。留空：保持不变。"
+        }
+      }
     }
   },
   "options": {
