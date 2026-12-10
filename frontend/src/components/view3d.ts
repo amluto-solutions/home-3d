@@ -173,10 +173,11 @@ import { loadDevicePopup, loadFind, loadFloorTabs, loadQuickMenu, loadViewNav, l
 import { need } from "../lazy-part.ts";
 import { liveValues } from "../live-values.ts";
 import { packSpinAxis } from "../live-parts.ts";
-import { energyRole, getPacks, getPlanRecipes, isPackCooktop, isPackHeater, isPackType, isRobotVacuum, isThermostatItem, mountBase, packAmbilight, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
+import { energyRole, getPacks, getPlanRecipes, isPackCooktop, isPackHeater, isPackType, isRobotMower, isRobotVacuum, isThermostatItem, mountBase, packAmbilight, packInfo, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
 import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
+import { christmasDays, lawnSnow, lightSeason, roofLightsMode, roofSnowLevel, snowLevel, winterOf } from "../winter.ts";
 import { realisticSky, type RealisticSky } from "../realistic.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { projectionOn, released } from "../features.ts";
@@ -218,6 +219,7 @@ import { activateKey } from "../activate-key.ts";
 import { callServiceSafe } from "../failure.ts";
 import { forwardHass, HASS_CHILDREN, HassWatch } from "../hass-watch.ts";
 import type { BinCue, DeviceMarker, FloorplanViewer, FloorStack, RobotInfo, Quality, ScreenState, SoundSource, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
+import { lawnFor, mowerMode } from "../viewer/robot.ts";
 import { wallLayout } from "../camera-wall.ts";
 import type { Grip, WallWindow } from "../float-window.ts";
 import { watchedEntities } from "../watched.ts";
@@ -555,6 +557,8 @@ export class Fp3dView3d extends LitElement {
   /** Seasonal and conditional items (#15): the plan the viewer shows (hidden items left out), what it was made of, and the minute tick. */
   private shownPlan: { from: Building; hidden: string; plan: Building } | null = null;
   private showTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Festive roof (#594): looks again at the date and a melting snow now and then (the lights' season, the thaw). */
+  private winterTimer: ReturnType<typeof setTimeout> | undefined;
   /** Accent colour for the neon look ("#rrggbb"), null for the stock cyan. */
   declare accent: string | null;
   /** Show the energy values at the top (cards can switch them off). */
@@ -1216,6 +1220,7 @@ export class Fp3dView3d extends LitElement {
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     clearTimeout(this.showTimer);
+    clearTimeout(this.winterTimer);
     this.showTimer = undefined;
     this.resizeObs?.disconnect();
     this.resizeObs = null;
@@ -1750,6 +1755,19 @@ export class Fp3dView3d extends LitElement {
    * when a watched entity changed (or the building). Openings are matched with entities again when
    * the building or the entity registry changes.
    */
+  /** Festive roof (#594): in its months or while snow melts, the date and the thaw are looked at every ten minutes. */
+  private watchWinter(on: boolean): void {
+    if (!on) {
+      clearTimeout(this.winterTimer);
+      this.winterTimer = undefined;
+      return;
+    }
+    this.winterTimer ??= setTimeout(() => {
+      this.winterTimer = undefined;
+      this.syncDevices(false, true);
+    }, 600_000);
+  }
+
   private syncDevices(force: boolean, timed = false): void {
     // a sync during an update notes no reads (#177): whether a new hass needs one is `watched` (shouldUpdate checks it),
     // and a full sync reads far more states than it shows (the locating goes through all of them)
@@ -1795,6 +1813,9 @@ export class Fp3dView3d extends LitElement {
       // the helper that picks the style: its change alone redraws the house (#484)
       const styleHelper = this.styleEntity || b.settings.style_entity;
       if (styleHelper && !this.watched.includes(styleHelper)) this.watched = [...this.watched, styleHelper];
+      // festive roof (#594): the fairy lights' own light or switch, and the sun that makes them bright
+      const festive = [winterOf(b).roof_entity, "sun.sun"].filter((id): id is string => !!id && !this.watched.includes(id));
+      if (festive.length) this.watched = [...this.watched, ...festive];
       // the entities the icon and card rules ask (#536, #537): a change of one judges them again
       const asked = [...icons.list, ...cardRules.list].flatMap((r) => ruleEntities(r.rule, this.ruleSelf(r))).concat(settingsRules.flatMap(([, r, self]) => ruleEntities(r, self)));
       if (asked.length) this.watched = [...new Set([...this.watched, ...asked])];
@@ -2376,7 +2397,17 @@ export class Fp3dView3d extends LitElement {
     const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line");
     v.setFlows(this.dimmed ? energyFlows : [...energyFlows, ...pool.flows, ...lineFlows(lines)]);
     v.setPipes(pool.tubes);
-    v.setPatches(this.scene.filter((p): p is Extract<ScenePiece, { kind: "patch" }> => p.kind === "patch").map((p) => ({ floorId: p.floorId, points: p.points, y: p.y, color: p.color, opacity: this.dimmed ? p.opacity * 0.4 : p.opacity, ...(p.glow ? { glow: true } : {}) })));
+    // festive roof (#594): fairy lights along the eaves, snow on the roof (and the lawns while it snows)
+    const nowDate = new Date(this.now());
+    const winter = !this.replay;
+    v.setRoofLights(winter ? roofLightsMode(hass, b, nowDate) : "off", winterOf(b).roof_outline === true);
+    const weatherSnow = winter && this.weather ? snowLevel(hass, b, weatherEntity(hass, this.weatherEntityId ?? b.settings.weather_entity), b.settings.weather_effects) : 0;
+    v.setRoofSnow(winter ? roofSnowLevel(b, weatherSnow, nowDate) : 0);
+    this.watchWinter(winter && (lightSeason(nowDate) || christmasDays(nowDate) || nowDate.getMonth() === 10 || weatherSnow > 0));
+    v.setPatches([
+      ...this.scene.filter((p): p is Extract<ScenePiece, { kind: "patch" }> => p.kind === "patch").map((p) => ({ floorId: p.floorId, points: p.points, y: p.y, color: p.color, opacity: this.dimmed ? p.opacity * 0.4 : p.opacity, ...(p.glow ? { glow: true } : {}) })),
+      ...lawnSnow(b, this.dimmed ? 0 : weatherSnow),
+    ]);
     const roomSensors = SHOW_PRESENCE ? personsInRooms(hass, b) : [];
     const persons = released("locate") && personsShown(b) ? [...roomSensors, ...locatedPersons(hass, b, new Set(roomSensors.map((p) => p.id)))] : roomSensors;
     v.setPersonLook(personLook(b) === "pin" ? "pin" : "figure");
@@ -4943,6 +4974,10 @@ export class Fp3dView3d extends LitElement {
     const out: RobotInfo[] = [];
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
+        if (isRobotMower(f.type)) {
+          out.push(this.mowerInfo(hass, floor, f));
+          continue;
+        }
         if (!isRobotVacuum(f.type)) continue;
         const entity = this.furnitureLinks.get(f.id)?.entity ?? null;
         const state = entity ? hass.states[entity]?.state : undefined;
@@ -4968,6 +5003,32 @@ export class Fp3dView3d extends LitElement {
       }
     }
     return out;
+  }
+
+  /**
+   * A robot mower's dock (#605): its `lawn_mower` entity's state; while it mows it drives lanes over the lawn by its
+   * dock (a lawn area of the plan, else a lawn item from the library) around the furniture, beds and ponds on it.
+   */
+  private mowerInfo(hass: HomeAssistant, floor: Floor, f: Furniture): RobotInfo {
+    const entity = this.furnitureLinks.get(f.id)?.entity ?? null;
+    const mode = mowerMode(entity ? hass.states[entity]?.state : undefined);
+    const a = (f.rotation * Math.PI) / 180;
+    const off = f.d * packRobotCentre(packItem(f.type));
+    const rest: [number, number] = [f.x - Math.sin(a) * off, f.z + Math.cos(a) * off];
+    const areas = (floor.outdoor ?? []).filter((o) => o.type === "lawn" && o.points.length >= 3);
+    const items = floor.furniture.filter((m) => /^lawn|^grass|meadow/.test(packInfo(m.type)?.family ?? ""));
+    const lawns: { id: string; points: Vec2[] }[] = [...areas.map((o) => ({ id: o.id, points: o.points })), ...items.map((m) => ({ id: m.id, points: furnitureFootprint(m) }))];
+    const points = lawnFor(rest, lawns.map((l) => l.points));
+    const lawn = points ? lawns.find((l) => l.points === points)! : null;
+    const obstacles = mode === "cleaning" && lawn
+      ? [
+          // what stands on it (flat lawn items are no obstacle: robotObstacles leaves out items under 4 cm)
+          ...this.robotObstacles(floor, lawn.points),
+          // beds, ponds, paths and terraces lying in the lawn
+          ...(floor.outdoor ?? []).filter((o) => o.type !== "lawn" && o.points.length >= 3 && pointInPolygon(centroid(o.points) as Vec2, lawn.points)).map((o) => o.points),
+        ]
+      : [];
+    return { id: f.id, floorId: floor.id, rest, restHeading: -a, mode, room: lawn?.points ?? null, roomId: lawn?.id ?? null, obstacles, model: { type: f.type, w: f.w, d: f.d, h: f.h } };
   }
 
   /** Home battery: "64 % · ▲ 1,5 kW" (▲ charging, ▼ discharging; its power sensor counts discharging positive). */
@@ -5843,6 +5904,7 @@ export class Fp3dView3d extends LitElement {
         text: (key, vars) => translate(this.hass, key as I18nKey, vars),
         low: () => this._low,
         effect: () => this.building?.settings.season_effect,
+        avoid: () => [...stage.querySelectorAll<HTMLElement>(":scope > .fp3d-energy, :scope > .fp3d-walk-btn, :scope > .fp3d-walk-exit")],
       });
     } catch (err) {
       console.error("Home 3D: the seasonal theme failed to load", err);

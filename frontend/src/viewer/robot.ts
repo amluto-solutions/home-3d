@@ -1,6 +1,7 @@
 // Robot vacuums in 3D. Home Assistant tells the state (cleaning, returning, docked …) but usually
 // not where the robot is, so while it cleans it drives lanes through the room its dock stands in,
-// returns to the dock when it goes home and waits in front of the dock otherwise.
+// returns to the dock when it goes home and waits in front of the dock otherwise. A robot mower
+// (#605) does the same on the lawn by its dock, from a lawn_mower entity (mowerMode, lawnFor).
 
 import { pointInPolygon, type Vec2 } from "../model.ts";
 
@@ -78,13 +79,20 @@ export function cleaningPath(room: Vec2[], lane = 0.32, inset = 0.22, obstacles:
       return [alongZ ? [a, s] : [s, a], alongZ ? [a, e] : [e, a]];
     };
     let run = ends(forward);
-    const last = out[out.length - 1];
-    if (last && obstacles.length && !clear(last, run[0])) {
-      // the other way round, or leave the lane out when furniture is in the way either way
+    if (out.length && obstacles.length && !clear(out[out.length - 1], run[0])) {
+      // the other way round; else back along the way already driven to a point the lane is free from (#611: one
+      // lane ending at a garden table cut off every lane behind it, so the mower kept to a strip by its dock).
+      // The lane is left out only when no point of the way so far reaches it.
       const back = ends(!forward);
-      if (!clear(last, back[0])) continue;
-      run = back;
-      forward = !forward;
+      let k = out.length;
+      while (k-- && !clear(out[k], run[0]))
+        if (clear(out[k], back[0])) {
+          run = back;
+          forward = !forward;
+          break;
+        }
+      if (k < 0) continue;
+      out.push(...out.slice(k, -1).reverse());
     }
     out.push(run[0], run[1]);
     forward = !forward;
@@ -115,6 +123,49 @@ export function circlePath(center: Vec2, radius = 0.7, n = 12): Vec2[] {
     const a = (i / n) * Math.PI * 2;
     return [center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius] as Vec2;
   });
+}
+
+/**
+ * What a robot mower does, from its `lawn_mower` entity's state (#605): mowing drives lanes over the lawn, returning
+ * drives back to the dock, docked (or no state) waits on it, paused stops where it is, error stops with a red light.
+ */
+export function mowerMode(state: string | undefined): RobotMode {
+  if (!state || state === "docked") return "docked";
+  if (state === "mowing") return "cleaning";
+  if (state === "returning" || state === "error") return state;
+  return "idle";
+}
+
+/** Shortest distance from p to the outline of a polygon. */
+function edgeDistance(poly: readonly Vec2[], p: Vec2): number {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = dx * dx + dz * dz;
+    const t = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len)) : 0;
+    best = Math.min(best, Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz)));
+  }
+  return best;
+}
+
+/**
+ * The lawn a robot mower mows (#605): the lawn its resting place lies on, else the nearest one within `reach` metres
+ * (a dock at the lawn's edge, on a path or the patio). Null: no lawn near, it circles in front of its dock.
+ */
+export function lawnFor(rest: Vec2, lawns: readonly Vec2[][], reach = 3): Vec2[] | null {
+  const ok = lawns.filter((l) => l.length >= 3);
+  const on = ok.filter((l) => pointInPolygon(rest, l));
+  if (on.length) return on.reduce((a, b) => (edgeDistance(a, rest) >= edgeDistance(b, rest) ? a : b)) as Vec2[];
+  let best: Vec2[] | null = null;
+  let dist = reach;
+  for (const l of ok) {
+    const d = edgeDistance(l, rest);
+    if (d <= dist) [best, dist] = [l as Vec2[], d];
+  }
+  return best;
 }
 
 /** Moving state of one robot. */

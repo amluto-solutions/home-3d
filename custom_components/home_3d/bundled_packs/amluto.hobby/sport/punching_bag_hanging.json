@@ -1,0 +1,19 @@
+{
+  "id": "punching_bag_hanging",
+  "name": {"en": "Hanging punching bag"},
+  "size": [0.36, 0.36, 1.45],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility"],
+  "tags": ["punching bag", "boxing", "heavy bag", "hanging", "mma", "gym", "ceiling", "fitness"],
+  "family": "punching_bag",
+  "variant": {"en": "Hanging"},
+  "mount": "ceiling",
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.1111, "d": 0.1111, "y": 0.8276, "h": 0.1724, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.4444, "d": 0.4444, "y": 0.9655, "h": 0.0345, "color": "#2c2f33"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9444, "d": 0.9444, "y": 0.0345, "h": 0.7931, "color": "#c1272d"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.8333, "d": 0.8333, "y": 0.0, "h": 0.0345, "color": "#871b1f"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.8889, "d": 0.8889, "y": 0.8069, "h": 0.0276, "color": "#2c2f33"},
+    {"shape": "box", "x": 0.0, "z": 0.475, "w": 0.3889, "d": 0.0111, "y": 0.4483, "h": 0.2069, "color": "white"}
+  ]
+}

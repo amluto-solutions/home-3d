@@ -1,0 +1,15 @@
+{
+  "id": "raised_toilet_seat",
+  "name": {"en": "Raised toilet seat"},
+  "size": [0.4, 0.44, 0.15],
+  "group": "bath",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["toilet raiser", "raised seat", "toilet aid", "access", "mobility", "later living"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0227, "w": 0.95, "d": 0.9545, "y": 0.1333, "h": 0.8667, "color": "white", "profile": [[0.55, 0], [0.92, 0], [1, 0.75], [0.96, 1], [0.66, 1], [0.58, 0.8], [0.55, 0.1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0227, "w": 0.75, "d": 0.75, "y": 0, "h": 0.2, "color": "white", "profile": [[0.7, 0], [1, 0], [1, 1], [0.7, 1]]},
+    {"shape": "box", "x": -0.425, "z": -0.3977, "w": 0.075, "d": 0.1136, "y": 0.2, "h": 0.4, "color": "#9aa1a8"},
+    {"shape": "box", "x": 0.425, "z": -0.3977, "w": 0.075, "d": 0.1136, "y": 0.2, "h": 0.4, "color": "#9aa1a8"}
+  ]
+}

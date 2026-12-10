@@ -1,0 +1,23 @@
+{
+  "id": "baby_monitor_camera",
+  "name": {"en": "Baby monitor camera on a stand"},
+  "size": [0.1, 0.1, 0.22],
+  "group": "kids",
+  "room": ["kids", "bedroom", "nursery"],
+  "tags": ["baby monitor", "baby camera", "nursery camera", "camera", "video monitor", "baby", "nursery", "stand"],
+  "family": "baby_monitor_camera",
+  "variant": {"en": "On a stand"},
+  "electric": true,
+  "watts": 3,
+  "mount": "surface",
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0682, "color": "#e9ebee"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.28, "d": 0.28, "y": 0.0682, "h": 0.4545, "color": "#e9ebee"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.8, "d": 0.65, "y": 0.5227, "h": 0.3409, "color": "#f3f1ec", "round": 0.4},
+    {"shape": "cyl", "x": 0.0, "z": 0.35, "w": 0.42, "d": 0.12, "y": 0.5909, "h": 0.1909, "color": "#1a1d22", "axis": "z"},
+    {"shape": "sphere", "x": 0.3, "z": 0.34, "w": 0.08, "d": 0.08, "y": 0.7818, "h": 0.0364, "color": "#ff5a4a", "glow": true}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

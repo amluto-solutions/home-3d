@@ -1,0 +1,19 @@
+{
+  "id": "easel_tabletop",
+  "name": {"en": "Tabletop easel"},
+  "size": [0.42, 0.4, 0.55],
+  "group": "deco",
+  "room": ["hobby", "kids", "study", "office", "living"],
+  "tags": ["easel", "tabletop easel", "art", "painting", "canvas", "drawing", "desk"],
+  "family": "easel",
+  "variant": {"en": "Tabletop"},
+  "mount": "surface",
+  "parts": [
+    {"shape": "loft", "x": -0.4048, "z": 0.375, "w": 0.0595, "d": 0.0625, "y": 0.0, "h": 0.9091, "color": "wood", "tx": -0.4048, "tz": -0.0, "tw": 0.0595, "td": 0.0625},
+    {"shape": "loft", "x": 0.4048, "z": 0.375, "w": 0.0595, "d": 0.0625, "y": 0.0, "h": 0.9091, "color": "wood", "tx": 0.4048, "tz": -0.0, "tw": 0.0595, "td": 0.0625},
+    {"shape": "loft", "x": 0.0, "z": -0.425, "w": 0.0595, "d": 0.0625, "y": 0.0, "h": 0.9091, "color": "wood", "tx": 0.0, "tz": -0.05, "tw": 0.0595, "td": 0.0625},
+    {"shape": "box", "x": 0.0, "z": 0.15, "w": 0.8571, "d": 0.05, "y": 0.1091, "h": 0.0364, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.1625, "w": 0.7143, "d": 0.045, "y": 0.2182, "h": 0.6545, "color": "white"},
+    {"shape": "box", "x": 0.0714, "z": 0.19, "w": 0.2381, "d": 0.01, "y": 0.5455, "h": 0.1818, "color": "#d6572c"}
+  ]
+}

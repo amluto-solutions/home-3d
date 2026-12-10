@@ -25,7 +25,7 @@ const STORE_FILTERS = "home3d.lib.filters";
 /** Blocks above and below the sections: open by default, each folds away on its own header (#211). */
 const SPECIAL = new Set(["fav", "other-rooms"]);
 /** The sections open until the person has opened or closed one. */
-const DEFAULT_OPEN = ["sofa", "lamp"];
+const DEFAULT_OPEN = ["mine", "sofa", "lamp"];
 
 /** What a card picture is kept under: the item and its pack's release, so an updated pack gets its picture drawn again (#192). */
 export const pictureKey = (e: Pick<LibraryEntry, "type" | "packRelease">): string => `${e.type}|${e.packRelease}`;
@@ -65,6 +65,7 @@ export class FurnitureLibrary extends LitElement {
     t: { attribute: false },
     thumb: { attribute: false },
     updates: { attribute: false },
+    kits: { attribute: false },
     _query: { state: true },
     _room: { state: true },
     _electric: { state: true },
@@ -98,6 +99,8 @@ export class FurnitureLibrary extends LitElement {
   declare thumb: ((entry: LibraryEntry) => Promise<string | null>) | null;
   /** The furniture types of placed items with an update (#48): their cards offer it to editors. */
   declare updates: ReadonlySet<string>;
+  /** The kits an editor can build with (#595): "My furniture" offers them, as "library-kit" {kit} (and {kit, item} on a kit item's card). */
+  declare kits: readonly { id: string; icon: string }[] | null;
   private declare _query: string;
   private declare _room: Room | null;
   private declare _electric: boolean;
@@ -149,6 +152,7 @@ export class FurnitureLibrary extends LitElement {
     this.t = (k) => k;
     this.thumb = null;
     this.updates = new Set();
+    this.kits = null;
     this._query = "";
     this._room = null;
     this._electric = false;
@@ -406,7 +410,9 @@ export class FurnitureLibrary extends LitElement {
     const recent = this._recent.map((k) => byKey.get(k)).filter((e): e is LibraryEntry => !!e && hitKeys.has(e.key));
     const favs = this._fav.map((k) => byKey.get(k)).filter((e): e is LibraryEntry => !!e && hitKeys.has(e.key));
     // while searching, the room chip ranks instead of hiding (#77): its items by kind, then the rest in one block
-    const sections = KINDS.map((kind) => ({ kind, cards: cardsOf(found.inRoom, kind) })).filter((s) => s.cards.length);
+    // "My furniture" is there for editors with kits even while it is empty (#595): it offers the kits
+    const kitRow = !!this.kits?.length && this.admin && !searching;
+    const sections = KINDS.map((kind) => ({ kind, cards: cardsOf(found.inRoom, kind) })).filter((s) => s.cards.length || (s.kind === "mine" && kitRow));
     const others = found.otherRooms.length ? KINDS.flatMap((kind) => cardsOf(found.otherRooms, kind)) : [];
     // until the person opens or closes one, the usual sections open by themselves, else the first one
     const usual = sections.filter((s) => DEFAULT_OPEN.includes(s.kind)).map((s) => s.kind);
@@ -502,6 +508,7 @@ export class FurnitureLibrary extends LitElement {
     return html`<button class="fp3d-lib-head fp3d-lib-toggle ${recent ? "fp3d-lib-recent" : ""}" aria-expanded=${open} @click=${() => this.toggleOpen(key, searching)}>
         <span class="fp3d-lib-caret">${open ? "▾" : "▸"}</span>${title} <span class="fp3d-lib-count">${count}</span>
       </button>
+      ${open && key === "mine" ? this.kitRow(searching) : nothing}
       ${open
         ? html`<div class="fp3d-lib-grid ${recent ? "fp3d-lib-recent-grid" : ""}">${repeat(shown, (c) => c.key, (c) => this.card(c))}</div>
             ${cards.length > limit
@@ -512,6 +519,20 @@ export class FurnitureLibrary extends LitElement {
                 }}>${this.t("lib_more", { n: cards.length - limit })}</button>`
               : nothing}`
         : nothing}`;
+  }
+
+  /** The kits to build with (#595), at the head of "My furniture". */
+  private kitRow(searching: boolean) {
+    if (!this.kits?.length || !this.admin || searching) return nothing;
+    return html`<div class="fp3d-lib-kits">
+      <span class="fp3d-lib-hint">${this.t("lib_kits_hint")}</span>
+      ${this.kits.map((k) => html`<button class="fp3d-lib-kit" @click=${() => this.openKit(k.id, null)}><span aria-hidden="true">${k.icon}</span> ${this.t("kit_new", { kit: this.t(`kit_${k.id}`) })}</button>`)}
+    </div>`;
+  }
+
+  private openKit(kit: string, type: string | null): void {
+    const item = type ? type.split(":").slice(2).join(":") : undefined;
+    this.dispatchEvent(new CustomEvent("library-kit", { detail: { kit, ...(item ? { item } : {}) }, bubbles: true, composed: true }));
   }
 
   private card(c: LibraryCard) {
@@ -564,6 +585,9 @@ export class FurnitureLibrary extends LitElement {
           >
             ⟳ ${t("upd_update")}
           </button>`
+        : nothing}
+      ${first.kit && this.admin
+        ? html`<button class="fp3d-lc-kit" title=${t("lib_kit_edit")} aria-label="${t("lib_kit_edit")}: ${first.label}" @click=${() => this.openKit(first.kit!, first.type)}>✎</button>`
         : nothing}
       <button class="fp3d-lc-fav ${fav ? "on" : ""}" title=${fav ? t("lib_fav_remove") : t("lib_fav_add")} aria-label=${fav ? t("lib_fav_remove") : t("lib_fav_add")} @click=${() => this.toggleFav(first.key)}>${fav ? "★" : "☆"}</button>
     </div>`;
@@ -925,6 +949,50 @@ export class FurnitureLibrary extends LitElement {
         border: 0;
         border-radius: 999px;
         cursor: pointer;
+      }
+      .fp3d-lc-kit {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        font: inherit;
+        font-size: 13px;
+        color: var(--fp3d-text);
+        background: rgba(4, 16, 24, 0.55);
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      .fp3d-lc-kit:hover,
+      .fp3d-lc-kit:focus-visible {
+        color: var(--fp3d-accent);
+      }
+      .fp3d-lib-kits {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 0 8px;
+      }
+      .fp3d-lib-kits .fp3d-lib-hint {
+        flex-basis: 100%;
+        margin: 0;
+      }
+      .fp3d-lib-kit {
+        font: inherit;
+        font-size: 13px;
+        color: var(--fp3d-text);
+        background: none;
+        border: 1px dashed var(--fp3d-accent);
+        border-radius: 10px;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      .fp3d-lib-kit:hover,
+      .fp3d-lib-kit:focus-visible {
+        background: color-mix(in srgb, var(--fp3d-accent) 14%, transparent);
       }
       .fp3d-lib-more {
         display: block;

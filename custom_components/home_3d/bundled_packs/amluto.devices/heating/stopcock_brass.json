@@ -1,0 +1,18 @@
+{
+  "id": "stopcock_brass",
+  "name": {"en": "Stopcock"},
+  "size": [0.14, 0.06, 0.12],
+  "group": "heating",
+  "room": ["utility", "kitchen", "bath", "cellar", "hall"],
+  "tags": ["stopcock", "stop tap", "mains water", "isolation valve", "water supply", "22mm"],
+  "family": "stopcock",
+  "variant": {"en": "Brass, 22 mm"},
+  "mount": "wall",
+  "wall_y": 0.3,
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 0.3667, "y": 0.1583, "h": 0.1833, "color": "#b6b9bb", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.5, "d": 0.6, "y": 0.1, "h": 0.3, "color": "#b8893c", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2143, "d": 0.5, "y": 0.25, "h": 0.375, "color": "#b8893c"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.4286, "d": 0.2667, "y": 0.625, "h": 0.3, "color": "#c0392b", "round": 0.3}
+  ]
+}

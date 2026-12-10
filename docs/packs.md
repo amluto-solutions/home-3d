@@ -158,7 +158,7 @@ draw from the plan's recipe copies. The editor and the extensions page load the 
   words: "Wardrobe", "Hob", "Worktop", "Bedside table", "Cooker" (not a product name: that goes in `ikea`).
 - `size`: the default size in metres as `[width, depth, height]` (0.01 to 10 each). In the plan every item can be
   resized freely; all parts grow with it, except the measures a part keeps with `fix`.
-- `parts`: 1 to 60 parts (see below).
+- `parts`: 1 to 60 parts (see below); an item built with a kit may have up to 400 parts and 160 symbol shapes.
 
 ### Parts
 
@@ -216,6 +216,9 @@ All measures of a part are **fractions of the item's size**:
 - `side` (`shell` only, required there), `plan` and `taper` (`shell` only, optional): see [Curved shells](#curved-shells).
 - `bind` (optional): the part is a **live part**: it moves or lights with the entity linked to one of the item's
   `slots` (a door opens, a drawer slides out). See [Live parts](#live-parts).
+- `advent` (optional, 1.11.0): 1 to 4. The part (an Advent candle's flame) is drawn only from the n-th Sunday of Advent until 6
+  January: one more flame on each Sunday, none for the rest of the year (`amluto.festive/deco/advent_wreath`; the date logic
+  is `frontend/src/advent.ts`, ported from NeonPlan 3D 4.1.2, MIT, Mastershort).
 - `spin` (optional): fan blades, `"y"` (about the upright axis, a ceiling fan) or `"z"` (about the front axis, a desk
   fan). They turn while the item's fan runs. See [Live parts](#live-parts).
 
@@ -394,12 +397,17 @@ published index until 1.10.0 is out.
 - `slots`: the slots the item's live parts are bound to, 1 to 8. See [Live parts](#live-parts).
 - `hole`: stairs. When they reach the floor above, they cut the stairwell opening into that floor, like the built-in
   stairs; the steps rise from the front edge (+z) to the back.
+- `opening`: with `hole`, the opening it cuts, as up to 24 outlines of 3 to 32 `[x, z]` points (fractions of the
+  item's width and depth, -0.5 to 0.5), each one convex. Without it the opening is the item's whole footprint.
+- `kit`: the kit the item was built with and its form values (`{"id": "stairs", "params": {...}}`); see
+  [kits.md](kits.md). Home 3D draws the item from its parts; the kit is only needed to change it.
 - `rack_frame`: the item is an empty rack (19 or 10 inch, its height in U); see [Racks](#racks).
 - `light`: the item is a lamp and is linked to a light (or a switch). The value says how the light spreads in the
   room: `ceiling`, `downlight`, `spot`, `panel`, `pendant`, `floor`, `uplight`, `table`, `wall`, `strip`,
   `bollard` or `garden`.
 - Library fields:
-  - `group`: what the item is, which is its section in the library: `sofa`, `seating`, `table`, `storage`, `bed`,
+  - `group`: what the item is, which is its section in the library: `mine` (My furniture, the household's own
+    items: kit items and custom items without a section go there by themselves), `sofa`, `seating`, `table`, `storage`, `bed`,
     `kitchen`, `appliance`, `bath`, `lamp`, `media`, `office`, `tech`, `network`, `heating`, `energy`,
     `household`, `deco`, `tray`, `frame`, `vase`, `cushion`, `throw`, `candle`, `plant`, `outdoor`, `kids`,
     `sport`, `pets`, `vehicle`, `stairs` or `architecture`.
@@ -420,6 +428,7 @@ published index until 1.10.0 is out.
 
   | Group | Section | Group | Section |
   | --- | --- | --- | --- |
+  | `mine` | My furniture (first) | | |
   | `sofa` | Sofas | `household` | Household |
   | `seating` | Seating (chairs, stools, benches) | `deco` | Decoration (rugs, mirrors, anything else) |
   | `table` | Tables | `tray` | Trays |
@@ -505,6 +514,17 @@ offers (the entities of these families are listed by their kind):
 | `video_doorbell` (any item tagged `doorbell` or `camera`) | `camera` entities, and the device's switches |
 | `sensor`, `water_meter`, `smoke_alarm` | `sensor` and `binary_sensor` entities |
 | ids ending `gas_boiler`, `combi_boiler`, `heat_pump_indoor` … | `water_heater` and `climate` entities |
+
+### Robot vacuums and robot mowers
+
+An item whose id ends in `robot_vacuum` (`amluto.kitchen-bath/robot_vacuum`) is a dock with its robot and takes a
+`vacuum` entity; one whose id ends in `robot_mower` (`amluto.outdoor/robot_mower`, 1.11.0) takes a `lawn_mower`
+entity. Draw the dock at the back and the robot in front of it: parts whose centre lies more than 5 % of the depth in
+front of the middle are the robot, and its largest cylinder (a robot vacuum's body, a mower's blade disc) is the
+middle it turns about. In 3D the dock stays where it is placed and the robot drives: a vacuum lanes through its room
+while it cleans, a mower over the lawn by its dock (a lawn area of the plan it stands on or within 3 m of, else a lawn
+item from the library) while it mows, around the furniture on it and the beds, ponds and paths in it. Both go back to
+the dock when they return and wait in front of it when docked; a paused mower stops where it is.
 
 ### Roof window blinds
 
@@ -606,8 +626,10 @@ drawer slides out by 45 % of the unit's depth and the light turns red while the 
 | `slide` | slides out to the front, or sideways | a share of the item's depth (of its width with `to`), 0 to 1 (default 0.45) | `to`: `left` or `right` (a sliding door) |
 | `spin` | turns about the middle of its parts while its entity is on or running | turns a minute at full speed, 0 to 180 (default 60) | `axis`: `y` (default, upright), `x` or `z` |
 | `level` | fills from its bottom up to the entity's share (a percent, or 0 to 1) | | |
-| `blink` | is a status light: green while on or fine, grey while off, red and pulsing for a fault, a problem or unavailable | | |
-| `glow` | glows in its own colour while on, dim while off | | |
+| `blink` | is a status light: green while on or fine, grey while off, red and pulsing for a fault, a problem or unavailable. An `alarm_control_panel` shows disarmed green, armed away steady red, armed home, night or vacation (and arming or pending) amber and triggered pulsing red; a `lock` shows locked green, unlocked amber and jammed pulsing red; a `siren` that is on pulses red | | |
+| `glow` | glows in its own colour while on, dim while off | | `flicker` (1.11.0): `true` makes it waver like a flame while on (a bonfire, a candle, a torch) |
+| `tilt` | tilts about its own middle as its entity's share rises (a louvre that opens with a cover) | degrees at full, 0 to 180 (default 90) | `axis`: `x` (default, about its length from side to side) or `z` (front to back); `piece` |
+| `travel` (1.11.0) | travels by its entity's share: along a straight line (`run`) or a path (`path`, #613): at 0 % where it is drawn, at 100 % at the end; it speeds up and slows down smoothly, at about 0.6 m a second and never in under four seconds end to end | | `run`: `[x, y, z]`, how far it goes as shares of the item's width, height and depth (−4 to 4; x turns round for a mirrored item); or `path`: 2 to 64 points `[x, y, z, heading]`, placed as a part is (shares of the item's width, height and depth, x and z from its middle, y from its floor, −4 to 4) with the heading in degrees about the upright (counter-clockwise seen from above, −1080 to 1080). One of `run` and `path` is required. The first point is a point of the part as it is drawn; the part goes along the points by distance with that point on the path, and turns about it by the change in heading from the first point (eased over about 0.4 m, so a corner never turns it at once; write 270, not −90, to keep turning the same way). A mirrored item turns the other way. `fold` (optional): degrees it is folded up while parked at either end, unfolding over the first and last 8 % of the way; `hinge` (with `fold`): the edge it folds about, at the top of that edge, `back` (default), `left` or `right` |
 
 `slot` is the id of one of the item's slots. Left, right and the front are seen from the front of the item (+z), as
 everywhere in a recipe; a mirrored item hinges on the other side by itself. Typical uses:
@@ -623,9 +645,21 @@ everywhere in a recipe; a mirrored item hinges on the other side by itself. Typi
 - Two doors that open together: the same `bind` on both would turn them about one edge, so give each door its own
   `bind` with its own hinge on the same slot (`{ "slot": "doors", "kind": "open", "hinge": "left" }` and
   `"hinge": "right"`). To open them apart, give each its own slot (`door_left`, `door_right`).
+- A louvred roof: give each blade `{ "slot": "roof", "kind": "tilt", "piece": 1 }`, `"piece": 2` and so on. Parts with
+  the same `bind` move as one model about the middle of them all; a different `piece` (1 to 99) makes each blade a model
+  of its own that tilts about its own middle. A cover's position (0 % shut, 100 % upright) drives it; a cover that only
+  tilts gives its tilt position.
 - A washing machine's drum: `{ "slot": "running", "kind": "spin", "axis": "z" }`, with a slot of kind `power` (it turns
   while the power reading is above 5 W or the switch is on).
 - A water tank's level: `{ "slot": "fill", "kind": "level" }`, with a slot of kind `level`.
+- A stairlift (`amluto.household/stairs/stairlift_straight`): the carriage `{ "slot": "position", "kind": "travel", "run": [0.86, 0.83, 0] }`
+  climbs its rail; the seat `{ ..., "fold": 85, "hinge": "back" }` also folds up in front of its backrest while parked at
+  the bottom or the top. The slot takes a position % (sensor, number, cover) or on/off (on: at the top). A through-floor
+  lift's car `{ "slot": "floor", "kind": "travel", "run": [0, 1, 0] }` rises one item height, through the aperture the
+  item (`hole` with an `opening`) cuts into the floor above.
+- A stairlift round the turn of an L or U stair (the stair kit, #613): the carriage `{ "slot": "position", "kind": "travel",
+  "path": [[-0.37, 0.06, 0.39, 0], [-0.37, 0.39, 0.25, 0], ..., [0.12, 0.78, -0.42, 90]] }` follows the rail's points with
+  their headings: its seat stays level and turns with the rail round the landing or the winders.
 
 What counts as open or on: `on`, `open`, `opening`, `home`, `playing`, `running`, `cleaning`, `printing`, `charging` and
 the like; a cover or a valve by its position; a number above 5 (watts) or as a percent.
@@ -688,6 +722,9 @@ It reads each item from a list, not by guessing, and a second run changes nothin
 
 #### Older Home 3D versions
 
+A part of kind `travel` (and its `run`, `path` and `fold`) came in 1.11.0: older versions ask for an update, and
+`tools/publish_packs.py` holds back a pack that uses it until 1.11.0 is out.
+
 `bind`, `spin` and `slots` came in Home 3D 1.6.0. Older versions refuse an item that uses them (an unknown field), so
 `tools/publish_packs.py` holds such packs back from the packs repository until older versions read them, like
 `role_names`. From 1.6.0 on, a part or slot field that a later version adds asks for an update (`needs_update`) instead
@@ -695,7 +732,9 @@ of breaking the pack.
 
 The role `front` and a part's `finish` came in 1.7.0 and ask older versions for an update the same way, so
 `tools/publish_packs.py` holds back a pack whose items use either (a part drawn in `front`, a `front` colour or name in
-an item's `colors` or `role_names`, a part with `finish`) until 1.7.0 is out. None of our own packs uses them yet.
+an item's `colors` or `role_names`, a part with `finish`) until 1.7.0 is out. Bedroom & kids (`front` drawer fronts) and Outdoor (`finish`) use them.
+
+A glowing part's `flicker` (1.11.0, `amluto.celebrations`) asks older versions for an update the same way.
 
 ### Racks
 
@@ -982,7 +1021,7 @@ The settings, pins, previous releases, last check results and a rate-limit wait 
 ## Packs that ship with Home 3D
 
 Our own library comes with the integration in `custom_components/home_3d/bundled_packs/`, one folder per pack
-(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111). Home Assistant reads these folders from its own disk when the integration starts, so
+(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers`, `amluto.workshop`, `amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111). Home Assistant reads these folders from its own disk when the integration starts, so
 they are there on a fresh install without network access and nothing has to be imported. They are checked like an
 imported pack; a bundled pack that does not check is logged and left out.
 
@@ -1071,9 +1110,14 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, loaded from disk, offl
 | `amluto.outdoor` | Garden & outdoor | outdoor, sport, vehicle |
 | `amluto.outdoor-plants` | Garden plants & ground | plant (50 plants in sizes and colours), outdoor (grass, soils and mulch, raised beds); made by `tools/gen_plants.py` |
 | `amluto.outdoor-hardscape` | Garden hardscape & street | outdoor (fences, walls, gates, kerbs, roads and pavements, driveways), lamp (street lights); made by `tools/gen_hardscape.py` |
-| `amluto.household` | Household & building | household, architecture, pets |
+| `amluto.household` | Household & building | household, architecture, pets; later living and access (stairlift, through-floor lift, grab rails, bathroom aids, riser recliner, profiling bed, wheelchairs, walkers, hoist, ramps; made by `tools/gen_access.py`) |
 | `amluto.makers` | Makers | 3D printers (FDM and resin), wash and cure stations, maker and workshop kit |
+| `amluto.workshop` | Garage & workshop | appliance (table saw, mitre saw, bandsaw, grinder, welder, compressor, vacuum, pressure washer, drinks fridge), storage (cabinet, lockers, shelving, tyre rack), household (bike stand and holder, two-post car lift, wheel stops, parking traffic light), energy (e-bike charging station), lamp (hexagon grid, work light, batten), outdoor (snow blower); made by `tools/gen_workshop.py` |
+| `amluto.hobby` | Hobby & fitness | Fitness kit, saunas, music, crafts, games, aquariums and telescopes |
 | `amluto.devices` | Smart-home devices | sensors, switches, thermostats, doorbells, boilers, meters, alarms, smart speakers, radiators and other device models |
+| `amluto.festive` | Festive & Christmas | deco, outdoor, plant: Christmas trees, wreaths, an Advent wreath, stockings, garlands, string, icicle and net lights, garden figures, inflatables, presents, poinsettias, a nativity and a lit village; made by `tools/gen_festive.py` |
+| `amluto.halloween` | Halloween | deco: jack-o'-lanterns with carved faces that glow from inside, pumpkins, gourds and a hay bale, spooky string lights, a bat garland, a cobweb corner, a hanging ghost, gravestones, skeletons, a glowing cauldron, a broom, inflatables, a wreath, a doormat, a lantern, a candelabra, lit window silhouettes, a sweet bowl and a witch's hat; made by `tools/gen_halloween.py` |
+| `amluto.celebrations` | Celebrations & home bar | deco, outdoor, table, seating, storage, appliance, vase, candle: Easter (egg tree, basket, bunnies, wreath, bunting), Bonfire Night (a bonfire with flickering flames, a Guy, a sparkler bucket, a firework rack, fire lanterns), birthdays (balloon bunches and arches, number balloons 0-9, a banner, a cake with candles, party and gift tables), Valentine's Day, New Year (champagne, a lit sign, confetti cannons) and a home bar (bar cart, counter, stools, back shelves, kegerator, wine fridge); made by `tools/gen_celebrations.py` |
 
 Printers in the makers pack work like any other printer item: an item whose id contains `3d_printer` and is
 `electric` shows the progress ring, chamber light (a part with `glow`) and camera of the Home Assistant device it is

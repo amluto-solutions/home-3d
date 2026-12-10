@@ -1,0 +1,19 @@
+{
+  "id": "workshop_batten_150",
+  "name": {"en": "Workshop batten light 150 cm"},
+  "size": [1.5, 0.075, 0.06],
+  "group": "lamp",
+  "room": ["garage", "workshop", "utility", "shed", "cellar", "loft"],
+  "tags": ["batten", "led batten", "strip light", "tube light", "garage light", "fluorescent"],
+  "family": "workshop_batten",
+  "variant": {"en": "150 cm"},
+  "electric": true,
+  "mount": "ceiling",
+  "light": "strip",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.5, "h": 0.5, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9733, "d": 0.8, "y": 0, "h": 0.5833, "color": "white", "glow": true},
+    {"shape": "box", "x": -0.4933, "z": 0.0, "w": 0.0133, "d": 1, "y": 0, "h": 1, "color": "#5b646d"},
+    {"shape": "box", "x": 0.4933, "z": 0.0, "w": 0.0133, "d": 1, "y": 0, "h": 1, "color": "#5b646d"}
+  ]
+}

@@ -1063,6 +1063,13 @@ export interface BuildingSettings {
   season_rules?: Record<string, SeasonRule[]> | null;
   /** How long the holiday effect plays when the view opens (#385): "none", "brief" (missing = this), "long", "always". */
   season_effect?: "none" | "brief" | "long" | "always" | null;
+  /**
+   * Festive roof (#594, ported from NeonPlan 3D): fairy lights along the eaves (1 December to 6 January, or while
+   * `roof_entity` is on), colourful with `roof_color`, up the gables and the ridge too with `roof_outline`; snow on the
+   * roof and the lawns while it snows (`snow`, on unless false) and on the roof from Christmas Eve to Boxing Day
+   * (`christmas_snow`, on unless false). See winter.ts.
+   */
+  winter?: { roof_lights?: boolean; roof_entity?: string | null; roof_color?: boolean; roof_outline?: boolean; snow?: boolean; christmas_snow?: boolean } | null;
   /** Easter eggs (#139): one house-wide switch for every surprise (the Halloween ghost and later ones), on unless false. */
   easter_eggs?: boolean;
   /** Plan lock: rooms, walls, doors, windows and outdoor areas cannot be moved by accident. */

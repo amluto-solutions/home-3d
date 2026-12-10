@@ -1,0 +1,23 @@
+{
+  "id": "window_silhouette_trees",
+  "name": {"en": "Light-up window silhouette, pine forest"},
+  "size": [0.45, 0.036, 0.35],
+  "group": "deco",
+  "room": ["living", "hall", "kids", "bedroom"],
+  "tags": ["christmas", "xmas", "festive", "window silhouette", "light up window", "window decoration", "led scene", "seasonal 1 Dec - 6 Jan"],
+  "family": "window_silhouette",
+  "variant": {"en": "Pine forest"},
+  "mount": "wall",
+  "wall_y": 1.0,
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.5556, "y": 0.0, "h": 1, "color": "#ffe9b0", "round": 0.1, "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "poly", "x": -0.3333, "z": 0.3333, "w": 0.2444, "d": 0.3333, "y": 0.0571, "h": 0.5714, "color": "#26282b", "axis": "z", "pts": [[-0.5, -0.5], [0.0, 0.5], [0.5, -0.5]]},
+    {"shape": "poly", "x": -0.0444, "z": 0.3333, "w": 0.2889, "d": 0.3333, "y": 0.0571, "h": 0.7714, "color": "#26282b", "axis": "z", "pts": [[-0.5, -0.5], [0.0, 0.5], [0.5, -0.5]]},
+    {"shape": "poly", "x": 0.3111, "z": 0.3333, "w": 0.2667, "d": 0.3333, "y": 0.0571, "h": 0.6286, "color": "#26282b", "axis": "z", "pts": [[-0.5, -0.5], [0.0, 0.5], [0.5, -0.5]]},
+    {"shape": "poly", "x": 0.1556, "z": 0.3333, "w": 0.1778, "d": 0.3333, "y": 0.0571, "h": 0.4286, "color": "#26282b", "axis": "z", "pts": [[-0.5, -0.5], [0.0, 0.5], [0.5, -0.5]]},
+    {"shape": "sphere", "x": 0.3556, "z": 0.3333, "w": 0.1333, "d": 0.3333, "y": 0.7429, "h": 0.1714, "color": "#fff3cf", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.3333, "w": 0.9333, "d": 0.3333, "y": 0.0, "h": 0.0714, "color": "#26282b"}
+  ]
+}

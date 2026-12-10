@@ -1,0 +1,36 @@
+{
+  "id": "through_floor_lift",
+  "name": {"en": "Through-floor lift"},
+  "size": [1.05, 1.0, 2.6],
+  "group": "architecture",
+  "room": ["hall", "living", "landing", "bedroom"],
+  "tags": ["home lift", "lift", "elevator", "through floor", "access", "mobility", "later living", "wheelchair"],
+  "hole": true,
+  "opening": [[[-0.421, -0.432], [0.421, -0.432], [0.421, 0.472], [-0.421, 0.472]]],
+  "slots": [{"id": "floor", "name": {"en": "Lift position"}, "domains": ["sensor", "number", "input_number", "cover", "binary_sensor", "input_boolean", "switch"]}],
+  "role_names": {"white": "case", "glass": "windows", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": -0.4476, "z": -0.47, "w": 0.0667, "d": 0.06, "y": 0, "h": 1, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.4476, "z": -0.47, "w": 0.0667, "d": 0.06, "y": 0, "h": 1, "color": "metal", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.015, "w": 0.8381, "d": 0.91, "y": 0, "h": 0.0046, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.02, "w": 0.819, "d": 0.88, "y": 0.0046, "h": 0.0262, "color": "dark", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.0, "z": 0.02, "w": 0.819, "d": 0.88, "y": 0.7462, "h": 0.0231, "color": "white", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}, "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.405, "w": 0.819, "d": 0.03, "y": 0.0308, "h": 0.7154, "color": "white", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": -0.3905, "z": 0.015, "w": 0.0114, "d": 0.81, "y": 0.0308, "h": 0.7154, "color": "glass", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": -0.3905, "z": 0.44, "w": 0.0381, "d": 0.04, "y": 0.0308, "h": 0.7154, "color": "white", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": -0.3905, "z": -0.4, "w": 0.0381, "d": 0.04, "y": 0.0308, "h": 0.7154, "color": "white", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.3905, "z": 0.015, "w": 0.0114, "d": 0.81, "y": 0.0308, "h": 0.7154, "color": "glass", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.3905, "z": 0.44, "w": 0.0381, "d": 0.04, "y": 0.0308, "h": 0.7154, "color": "white", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.3905, "z": -0.4, "w": 0.0381, "d": 0.04, "y": 0.0308, "h": 0.7154, "color": "white", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.0, "z": 0.4425, "w": 0.7429, "d": 0.015, "y": 0.0308, "h": 0.7154, "color": "glass", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.3095, "z": 0.456, "w": 0.0286, "d": 0.008, "y": 0.3654, "h": 0.0654, "color": "dark", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": -0.3881, "z": 0.01, "w": 0.0143, "d": 0.66, "y": 0.3462, "h": 0.0115, "color": "metal", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "box", "x": 0.3881, "z": -0.21, "w": 0.0143, "d": 0.12, "y": 0.3654, "h": 0.0962, "color": "dark", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}},
+    {"shape": "sphere", "x": 0.3762, "z": -0.21, "w": 0.0143, "d": 0.03, "y": 0.4231, "h": 0.0115, "color": "#2fa05a", "bind": {"slot": "floor", "kind": "travel", "run": [0, 1, 0]}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0.02, "w": 0.819, "d": 0.88},
+    {"shape": "line", "x1": -0.4095, "z1": -0.42, "x2": 0.4095, "z2": 0.46},
+    {"shape": "line", "x1": 0.4095, "z1": -0.42, "x2": -0.4095, "z2": 0.46}
+  ]
+}

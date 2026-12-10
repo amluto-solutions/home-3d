@@ -1,0 +1,22 @@
+{
+  "id": "smart_meter_electricity",
+  "name": {"en": "Smart electricity meter"},
+  "size": [0.17, 0.11, 0.26],
+  "group": "energy",
+  "room": ["hall", "utility", "garage", "cellar", "kitchen"],
+  "tags": ["smart meter", "electricity meter", "electric meter", "meter", "energy meter", "smets2", "import export", "pulse"],
+  "family": "meter",
+  "variant": {"en": "Smart electricity"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 1.2,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0455, "w": 1, "d": 0.9091, "y": 0.2692, "h": 0.7308, "color": "#f1f2ee", "round": 0.1},
+    {"shape": "box", "x": 0.0, "z": -0.0455, "w": 1, "d": 0.9091, "y": 0, "h": 0.3077, "color": "#d3d6d9"},
+    {"shape": "box", "x": 0.0, "z": 0.4318, "w": 0.6471, "d": 0.0364, "y": 0.6538, "h": 0.1923, "color": "#16251c"},
+    {"shape": "cyl", "x": -0.2941, "z": 0.4409, "w": 0.0706, "d": 0.0364, "y": 0.4769, "h": 0.0462, "color": "#bbbfc4", "axis": "z"},
+    {"shape": "cyl", "x": 0.2941, "z": 0.4409, "w": 0.0706, "d": 0.0364, "y": 0.4769, "h": 0.0462, "color": "#bbbfc4", "axis": "z"},
+    {"shape": "sphere", "x": 0.2941, "z": 0.4318, "w": 0.0706, "d": 0.0364, "y": 0.9038, "h": 0.0462, "color": "#c0392b", "glow": true},
+    {"shape": "box", "x": 0.0, "z": 0.4318, "w": 0.8235, "d": 0.0364, "y": 0.1346, "h": 0.0923, "color": "#c9cdd1"}
+  ]
+}

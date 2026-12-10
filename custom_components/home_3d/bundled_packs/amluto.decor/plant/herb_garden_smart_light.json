@@ -1,0 +1,28 @@
+{
+  "id": "herb_garden_smart_light",
+  "name": {"en": "Indoor herb garden with light"},
+  "size": [0.42, 0.17, 0.46],
+  "group": "plant",
+  "room": ["kitchen", "dining", "living", "conservatory", "office"],
+  "tags": ["herb garden", "smart garden", "indoor garden", "hydroponic", "grow light", "basil", "herbs", "kitchen herbs", "countertop garden"],
+  "electric": true,
+  "mount": "surface",
+  "slots": [{"id": "light", "kind": "glow", "name": {"en": "Grow light"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9412, "y": 0, "h": 0.2609, "color": "#f3f1ec", "round": 0.45},
+    {"shape": "box", "x": -0.2857, "z": 0.4706, "w": 0.1429, "d": 0.0235, "y": 0.0652, "h": 0.1304, "color": "#9cc7e0"},
+    {"shape": "cyl", "x": -0.2857, "z": 0.0588, "w": 0.1429, "d": 0.3529, "y": 0.2609, "h": 0.0261, "color": "#7c8288"},
+    {"shape": "sphere", "x": -0.2857, "z": 0.0588, "w": 0.2619, "d": 0.5882, "y": 0.2717, "h": 0.3261, "color": "#3f8f3a"},
+    {"shape": "sphere", "x": -0.2381, "z": 0.1471, "w": 0.1429, "d": 0.3529, "y": 0.4783, "h": 0.1467, "color": "#3f8f3a"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0588, "w": 0.1429, "d": 0.3529, "y": 0.2609, "h": 0.0261, "color": "#7c8288"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0588, "w": 0.2619, "d": 0.5882, "y": 0.2717, "h": 0.2609, "color": "#5aa046"},
+    {"shape": "sphere", "x": 0.0476, "z": 0.1471, "w": 0.1429, "d": 0.3529, "y": 0.4391, "h": 0.1174, "color": "#5aa046"},
+    {"shape": "cyl", "x": 0.2857, "z": 0.0588, "w": 0.1429, "d": 0.3529, "y": 0.2609, "h": 0.0261, "color": "#7c8288"},
+    {"shape": "sphere", "x": 0.2857, "z": 0.0588, "w": 0.2619, "d": 0.5882, "y": 0.2717, "h": 0.3696, "color": "#2f7a3c"},
+    {"shape": "sphere", "x": 0.3333, "z": 0.1471, "w": 0.1429, "d": 0.3529, "y": 0.5043, "h": 0.1663, "color": "#2f7a3c"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3824, "w": 0.0524, "d": 0.1294, "y": 0.2609, "h": 0.6739, "color": "#d9d9d4"},
+    {"shape": "rbox", "x": 0.0, "z": -0.0588, "w": 0.9524, "d": 0.5294, "y": 0.9239, "h": 0.0652, "color": "#f3f1ec", "round": 0.4},
+    {"shape": "box", "x": 0.0, "z": -0.0294, "w": 0.8095, "d": 0.2941, "y": 0.913, "h": 0.0152, "color": "#f4e6ff", "bind": {"slot": "light", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.4048, "z": 0.1176, "w": 0.0286, "d": 0.0706, "y": 0.2565, "h": 0.013, "color": "#4a4d52"}
+  ]
+}

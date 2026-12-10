@@ -5,7 +5,7 @@
  * the Name box no longer sits where the library's search box was (a search typed there renamed the item).
  */
 
-import { furnitureSize } from "./packs.ts";
+import { furnitureSize, isKitType } from "./packs.ts";
 
 export type FurnitureField = "x" | "z" | "w" | "d" | "h" | "rotation" | "mirror" | "strip" | "mount" | "name" | "show_name" | "aliases" | "type" | "floor";
 
@@ -79,6 +79,11 @@ function hasTypeSize(f: { type: string; w: number; d: number; h: number }): bool
  * resized by hand (its size is no longer its old type's), so a sofa turned into a bed is bed-sized.
  */
 export function retypePatch(f: { type: string; w: number; d: number; h: number }, type: string): { type: string; w?: number; d?: number; h?: number } {
+  // a kit item (#595) is built to measure: it always comes in its own size
+  if (type !== f.type && isKitType(type)) {
+    const [w, d, h] = furnitureSize(type);
+    return { type, w, d, h };
+  }
   if (type === f.type || !hasTypeSize(f)) return { type };
   const [w, d, h] = furnitureSize(type);
   return { type, w, d, h };

@@ -4,7 +4,7 @@
  */
 import { isStatusSensor } from "./devices.ts";
 import { isLamp, type Floor } from "./model.ts";
-import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
+import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isRobotMower, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
 import { isPrinter } from "./printer.ts";
 import { isMediaFurniture } from "./devices.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -87,6 +87,7 @@ export interface LinkField {
     | "furn_entity_climate"
     | "furn_entity_heater"
     | "furn_entity_vacuum"
+    | "furn_entity_mower"
     | "furn_entity_camera"
     | "furn_entity_sensor"
     | "furn_entity_car"
@@ -103,6 +104,7 @@ export function linkField(type: string): LinkField {
   if (type === "ac_unit" || isThermostatItem(type)) return { label: "furn_entity_climate", domains: ["climate"] };
   if (isHeaterItem(type)) return { label: "furn_entity_heater", domains: ["climate", "water_heater", "switch"] };
   if (isRobotVacuum(type)) return { label: "furn_entity_vacuum", domains: ["vacuum"] };
+  if (isRobotMower(type)) return { label: "furn_entity_mower", domains: ["lawn_mower"] };
   if (isCameraItem(type)) return { label: "furn_entity_camera", domains: ["camera"] };
   if (isSensorItem(type)) return { label: "furn_entity_sensor", domains: ["sensor", "binary_sensor"] };
   if (isVehicleItem(type)) return { label: "furn_entity_car", domains: ["device_tracker", "binary_sensor", "sensor"] };
@@ -131,6 +133,7 @@ export function mainLinkAccepts(hass: HomeAssistant, type: string, id: string): 
   const motion = packMotion(type);
   if (motion === "curtain" || motion === "blind") return /^(cover|switch|input_boolean)\./.test(id);
   if (isRobotVacuum(type)) return id.startsWith("vacuum.");
+  if (isRobotMower(type)) return id.startsWith("lawn_mower.");
   return (
     // a camera (a doorbell camera too): its camera entity, besides the switches and sensors of its device (#81)
     (isCameraItem(type) && id.startsWith("camera.")) ||

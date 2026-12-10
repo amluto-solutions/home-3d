@@ -970,6 +970,14 @@ export const PLAN_CONTRACT = {
     },
     "easter_eggs": true,
     "season_effect": "long",
+    "winter": {
+      "roof_lights": true,
+      "roof_entity": "text",
+      "roof_color": true,
+      "roof_outline": true,
+      "snow": true,
+      "christmas_snow": true
+    },
     "halloween": {
       "ghost": true
     },

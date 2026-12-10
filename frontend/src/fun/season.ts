@@ -17,6 +17,29 @@ export interface SeasonContext {
   low: () => boolean;
   /** How long the effect plays (#385); missing = "brief". */
   effect?: () => SeasonEffectMode | null | undefined;
+  /** Controls the greeting must not cover (the energy values, the Walk button): it moves below them when they meet. */
+  avoid?: () => HTMLElement[];
+}
+
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * The top of the greeting (all in the host's coordinates): the usual place when nothing stands there, else just below the
+ * lowest control it would cover, so on a narrow stage it takes its own line under the energy chips instead of sitting on them.
+ */
+export function pillTop(pill: { left: number; right: number; height: number }, obstacles: Box[], base = 12, gap = 8): number {
+  let top = base;
+  for (let i = 0; i <= obstacles.length; i++) {
+    const hit = obstacles.filter((o) => o.right > pill.left && o.left < pill.right && o.bottom > top && o.top < top + pill.height);
+    if (!hit.length) break;
+    top = Math.max(...hit.map((o) => o.bottom)) + gap;
+  }
+  return top;
 }
 
 export interface SeasonController {
@@ -160,8 +183,25 @@ export function startSeason(ctx: SeasonContext): SeasonController {
     g?.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   size();
-  const resizeObs = typeof ResizeObserver === "function" ? new ResizeObserver(size) : null;
+  /** The greeting keeps clear of the controls at the top (the energy chips wrap on a narrow stage). */
+  const place = () => {
+    if (!ctx.avoid) return;
+    const at = host.getBoundingClientRect();
+    const boxes = (ctx.avoid?.() ?? []).filter((e) => e.isConnected && !e.hidden).map((e) => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left - at.left, right: r.right - at.left, top: r.top - at.top, bottom: r.bottom - at.top };
+    });
+    for (const e of ctx.avoid?.() ?? []) obstacleObs?.observe(e);
+    const pw = pill.offsetWidth;
+    const mid = at.width / 2;
+    pill.style.top = `${pillTop({ left: mid - pw / 2, right: mid + pw / 2, height: pill.offsetHeight }, boxes)}px`;
+  };
+  const resizeObs = typeof ResizeObserver === "function" ? new ResizeObserver(() => (size(), place())) : null;
+  const obstacleObs = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
   resizeObs?.observe(host);
+  // the controls come after the greeting (the energy values arrive with the data): look again when the stage gets one
+  const childObs = typeof MutationObserver === "function" ? new MutationObserver(place) : null;
+  childObs?.observe(host, { childList: true });
 
   const spawn = (look: Look, anywhere: boolean): Bit => {
     const glyph = look.glyphs[Math.floor(Math.random() * look.glyphs.length)];
@@ -180,6 +220,7 @@ export function startSeason(ctx: SeasonContext): SeasonController {
   };
 
   const showPill = (ms: number) => {
+    place();
     pill.style.opacity = "1";
     clearTimeout(pillTimer);
     pillTimer = setTimeout(() => (pill.style.opacity = "0"), ms);
@@ -340,6 +381,8 @@ export function startSeason(ctx: SeasonContext): SeasonController {
       clearTimeout(pillTimer);
       cancelAnimationFrame(raf);
       resizeObs?.disconnect();
+      obstacleObs?.disconnect();
+      childObs?.disconnect();
       root.remove();
     },
   };

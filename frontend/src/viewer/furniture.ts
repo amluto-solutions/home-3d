@@ -6,14 +6,15 @@
 import { Color } from "three";
 import type { Furniture, Vec2 } from "../model.ts";
 import { builtinBase, gangsOf, stairPlan, stairsULayout, STAIR_WINDERS, POOL_VALVE_Y } from "../model.ts";
-import { isRobotVacuum, isPackType, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
+import { isDockedRobot, isPackType, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
 import { fitParts } from "../pack-scale.ts";
-import { isLivePart, liveKey, partBind, type PartBind } from "../live-parts.ts";
+import { adventCandles } from "../advent.ts";
+import { isLivePart, liveKey, partBind, pathTrack, type PartBind, type PathTrack } from "../live-parts.ts";
 import { rackLayout, rackMarks, readRackFrame, type RackLayout } from "../rack-frame.ts";
 import { rackContents, rackLedSpot } from "../rack.ts";
-import { COLOUR_ROLES, drawnColours, roleColour, type RoleColours } from "../colour-roles.ts";
+import { COLOUR_ROLES, drawnColours, roleColour, type ColourRole, type RoleColours } from "../colour-roles.ts";
 import { ROLE_NATURAL, ROLE_NEON } from "../look-surface.ts";
-import { naturalPalette, palette, paletteKey } from "./palette.ts";
+import { naturalPalette, palette, paletteKey, trueColouring, WALL_TINT } from "./palette.ts";
 import { materialId, roleMaterial, type RoleMaterials } from "../role-materials.ts";
 import { binColors, binShape, householdCountry, mailboxShape, type BinShape, type MailboxShape } from "../household.ts";
 import type { Floor } from "../model.ts";
@@ -31,6 +32,12 @@ let C: Palette = THEME;
 
 /** The role colours of the item being drawn (its own over its pack item's, #478): what it follows and what it overrides. */
 let OWN: RoleColours | null = null;
+
+/**
+ * The colours of a built-in item's own roles while it is drawn in Realistic or a natural style (#602): the Builder marks
+ * what it draws all in them, so the shader shows them as they are (pack items are marked part by part in packModel).
+ */
+let OWN_MARK: Set<number> | null = null;
 
 /**
  * The smallest width or depth a model is drawn at. It used to be 5 cm, so a socket (1.4 cm deep), a switch (1.2 cm)
@@ -79,11 +86,18 @@ class Builder {
     return new Builder(this.buf, this.lines, (x, z) => tf(x + dx, z + dz));
   }
 
+  /** Draws with `draw`; all in a built-in item's own colours (OWN_MARK), what it drew gets their mark (#602). */
+  private own(side: number, top: number, draw: () => void): void {
+    const c0 = this.buf.c.length;
+    draw();
+    if (OWN_MARK?.has(side) && OWN_MARK.has(top)) markOwn(this.buf.c, c0);
+  }
+
   /** Axis-aligned box in local coordinates; `edges` draws its outline. */
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, side: number, top = side, edges: Color | null = null): void {
     if (x1 - x0 < 1e-4 || z1 - z0 < 1e-4 || y1 - y0 < 1e-4) return;
     const poly = [this.tf(x0, z0), this.tf(x0, z1), this.tf(x1, z1), this.tf(x1, z0)];
-    pushPrism(this.buf, ccw(poly), y0, y1, side, top, { aoFrom: 0, bottom: y0 + this.buf.lift > 0.05 });
+    this.own(side, top, () => pushPrism(this.buf, ccw(poly), y0, y1, side, top, { aoFrom: 0, bottom: y0 + this.buf.lift > 0.05 }));
     if (edges) this.outline(poly, y0, y1, edges);
   }
 
@@ -91,7 +105,7 @@ class Builder {
   prism(pts: [number, number][], y0: number, y1: number, side: number, top = side, edges: Color | null = null): void {
     if (pts.length < 3 || y1 - y0 < 1e-4) return;
     const poly = pts.map(([x, z]) => this.tf(x, z));
-    pushPrism(this.buf, ccw(poly), y0, y1, side, top, { aoFrom: 0, bottom: y0 + this.buf.lift > 0.05 });
+    this.own(side, top, () => pushPrism(this.buf, ccw(poly), y0, y1, side, top, { aoFrom: 0, bottom: y0 + this.buf.lift > 0.05 }));
     if (edges) for (let i = 0; i < poly.length; i++) this.line(poly[i], poly[(i + 1) % poly.length], y1, y1, edges);
   }
 
@@ -104,7 +118,7 @@ class Builder {
       lo.reverse();
       hi.reverse();
     }
-    pushLoft(this.buf, lo, hi, y0, y1, side, top);
+    this.own(side, top, () => pushLoft(this.buf, lo, hi, y0, y1, side, top));
     if (edges) {
       for (let i = 0; i < 4; i++) {
         this.line(hi[i], hi[(i + 1) % 4], y1, y1, edges);
@@ -122,7 +136,7 @@ class Builder {
       const p = this.tf(x, z);
       return [p[0], y, p[1]];
     });
-    pushSlab(this.buf, f, d, side, top);
+    this.own(side, top, () => pushSlab(this.buf, f, d, side, top));
     if (!edges) return;
     const up = Math.abs(d[0]) + Math.abs(d[2]) < 1e-6;
     const far = (a: number[]) => [a[0] + d[0], a[1] + d[1], a[2] + d[2]];
@@ -152,7 +166,7 @@ class Builder {
     const across = axis === "x" ? cz : cx;
     const at = (a: number, c: number): Vec2 => (axis === "x" ? this.tf(a, c) : this.tf(c, a));
     // the faces are turned outwards in world space already (also when the builder mirrors)
-    pushLyingCyl(this.buf, at, along - len / 2, along + len / 2, across, cy, r, side, cap, n);
+    this.own(side, cap, () => pushLyingCyl(this.buf, at, along - len / 2, along + len / 2, across, cy, r, side, cap, n));
     if (edges) {
       for (const a of [along - len / 2, along + len / 2]) {
         for (let i = 0; i < n; i++) {
@@ -171,7 +185,7 @@ class Builder {
       const pts = r.pts.map(([x, z]) => this.tf(x, z));
       return { pts: this.mirrored ? pts.reverse() : pts, y: r.y };
     });
-    pushRings(this.buf, world, side, top);
+    this.own(side, top, () => pushRings(this.buf, world, side, top));
     if (edges) {
       const reach = (r: Ring) => Math.max(...r.pts.map(([x, z]) => Math.hypot(x - r.pts[0][0], z - r.pts[0][1])));
       const widest = world.reduce((m, r) => (reach(r) > reach(m) + 1e-9 ? r : m), world[0]);
@@ -190,7 +204,9 @@ class Builder {
       return [x, q[1], z];
     };
     // a mirroring transform turns every face inside out: the last two corners swap back
-    for (const [a, b, c] of tris) (this.mirrored ? tri(at(a), at(c), at(b)) : tri(at(a), at(b), at(c)));
+    this.own(side, top, () => {
+      for (const [a, b, c] of tris) (this.mirrored ? tri(at(a), at(c), at(b)) : tri(at(a), at(b), at(c)));
+    });
     if (edges) {
       const tops = new Map<number, V3>();
       for (const t of tris) for (const q of t) if ((tops.get(q[2])?.[1] ?? -Infinity) < q[1]) tops.set(q[2], q);
@@ -206,7 +222,7 @@ class Builder {
       const a = (i / n) * Math.PI * 2;
       poly.push(this.tf(cx + Math.cos(a) * r, cz + Math.sin(a) * r));
     }
-    pushPrism(this.buf, ccw(poly), y0, y1, side, top, { aoFrom: 0, bottom: y0 + this.buf.lift > 0.05 });
+    this.own(side, top, () => pushPrism(this.buf, ccw(poly), y0, y1, side, top, { aoFrom: 0, bottom: y0 + this.buf.lift > 0.05 }));
     if (edges) for (let i = 0; i < n; i++) this.line(poly[i], poly[(i + 1) % n], y1, y1, edges);
   }
 
@@ -510,7 +526,7 @@ export function setLightLook(on: boolean): void {
  * only reused under the same). `other`: the one of the other looks (neon against the light ones).
  */
 export function furnitureLook(other = false): string {
-  return `${lightLook !== other ? "light" : "dark"}|${householdCountry()}${paletteKey()}`;
+  return `${lightLook !== other ? "light" : "dark"}${!other && trueColouring() ? "t" : ""}|${householdCountry()}${paletteKey()}`;
 }
 
 /**
@@ -523,9 +539,11 @@ function paletteWith(colors: RoleColours | null | undefined): Palette {
     const hex = roleColour(colors, role);
     if (!hex) continue;
     out ??= { ...THEME };
-    out[role] = lightLook ? full(hex) : tone(hex, 0.55);
+    // Realistic and the natural styles show it as it is (#602: marked in packModel), the other light looks in full
+    const own = trueColouring() ? parseInt(hex.slice(1), 16) : null;
+    out[role] = own ?? (lightLook ? full(hex) : tone(hex, 0.55));
     const top = `${role}Top`;
-    if (top in out) out[top as keyof Palette] = lightLook ? full(hex) : tone(hex, 0.75);
+    if (top in out) out[top as keyof Palette] = own ?? (lightLook ? full(hex) : tone(hex, 0.75));
   }
   return out ?? THEME;
 }
@@ -576,17 +594,26 @@ function withColours<T>(buf: GeoBuffer, f: { type?: string; colors?: RoleColours
   // only pack items have front parts: a built-in item has no "front" role to colour its white parts
   OWN = item || (f.type && isPackType(f.type)) ? frontsAndCarcass(own) : own;
   C = paletteWith(OWN);
+  const prevMark = OWN_MARK;
+  OWN_MARK = !item && !(f.type && isPackType(f.type)) && lightLook && trueColouring() ? ownMark(OWN) : null;
   const was = buf.useMaterials(materialsOf(C, f.materials));
   const c0 = buf.c.length;
   try {
     return draw();
   } finally {
+    OWN_MARK = prevMark;
     // a pack item's parts are guarded one by one (packModel: a lit part keeps the light's colour)
     if (!item && lightLook && OWN && naturalPalette()) keepBlue(buf.c, c0);
     C = prev;
     OWN = prevOwn;
     buf.useMaterials(was);
   }
+}
+
+/** The colours an item's own roles are drawn in now (paletteWith in Realistic and the natural styles), null for none. */
+function ownMark(colors: RoleColours | null): Set<number> | null {
+  const hexes = COLOUR_ROLES.map((r) => roleColour(colors, r)).filter((h): h is string => !!h);
+  return hexes.length ? new Set(hexes.map((h) => parseInt(h.slice(1), 16))) : null;
 }
 
 /** Colour → material for a palette: each role's colour (and its top shade) takes the role's material. */
@@ -2155,9 +2182,9 @@ function buildFurniture(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f:
       const item = packItem(f.type);
       if (item) {
         // a motorised curtain's fabric or a roll-down screen's cloth is drawn with its cover's state (pushPackMotion);
-        // a pack's robot vacuum drives around as the viewer's robot (pushPackRobot), only its dock stays here (#645)
+        // a pack's robot vacuum or mower drives around as the viewer's robot (pushPackRobot), only its dock stays here (#645, #605)
         const motion = packMotion(f.type);
-        const own = motion ? (p: PackPart) => packMovingPart(motion, p) : isRobotVacuum(f.type) && !still ? packRobotPart : null;
+        const own = motion ? (p: PackPart) => packMovingPart(motion, p) : isDockedRobot(f.type) && !still ? packRobotPart : null;
         // live parts and fan blades (#466, #1084) are models of their own the viewer moves (pushPackLive); a picture keeps them
         const skip = !still && item.parts.some(isLivePart) ? (p: PackPart) => isLivePart(p) || !!own?.(p) : own;
         packModel(b, item, w, d, h, base, null, null, skip);
@@ -2312,6 +2339,24 @@ function packColor(value: string | undefined, top: boolean): number | null {
   return (top ? palette[`${value}Top`] : undefined) ?? palette[value] ?? null;
 }
 
+/**
+ * A part drawn all in colours of its own (#602): a "#rrggbb" or a role the item has a colour for, its top as well (no
+ * top: its colour's top shade); a part that follows a role with a colour takes that one.
+ */
+function ownPart(p: PackPart, follow: string | null): boolean {
+  const own = (v: string | undefined) => !!v && (v.startsWith("#") || ((COLOUR_ROLES as readonly string[]).includes(v) && !!roleColour(OWN, v as ColourRole)));
+  return (!!follow || own(p.color)) && (!p.top || own(p.top));
+}
+
+/**
+ * Vertex colours from `from` on with the wall colours' mark (#437, palette.ts WALL_TINT): the look's shader takes it off
+ * and shows the colour as it is (Realistic turned an own dark green or navy into a pale cream, and kept a bright one
+ * only above its signal threshold: bright on top, cream towards the floor).
+ */
+export function markOwn(c: number[], from: number): void {
+  for (let i = from; i < c.length; i++) c[i] += WALL_TINT;
+}
+
 /** Model of a pack item: its parts scaled to the item's size; glowing parts take `glow` (a lit lamp). */
 function packModel(
   b: Builder,
@@ -2325,8 +2370,11 @@ function packModel(
   skip: ((p: PackItem["parts"][number]) => boolean) | null = null,
 ): void {
   const onlyGlow = !!only;
+  // an Advent candle's flame burns only from its Sunday on (#598)
+  const advent = item.parts.some((p) => p.advent) ? adventCandles() : 4;
   for (const q of fitParts(item, w, d, h)) {
     if (skip?.(q)) continue;
+    if (q.advent && q.advent > advent) continue;
     // only some parts (the glowing ones of a speaker, a car's windows), a hair larger so they cover the item's own
     if (only && !only(q)) continue;
     const p = onlyGlow ? { ...q, glow: true, w: q.w + 0.006 / w, d: q.d + 0.006 / d, y: Math.max(0, q.y - 0.002 / h), h: q.h + 0.004 / h } : q;
@@ -2373,9 +2421,12 @@ function packModel(
     // a part in a colour of its own keeps it in the light looks down to the ground, like a waste bin (#609): the
     // shading towards the floor would push its lower half under the looks' signal-colour threshold (palette roles
     // follow the look and stay as they are)
-    if (lightLook && !lit && !onlyGlow && !follow && (p.color?.startsWith("#") || p.top?.startsWith("#"))) keepBright(b.colors, c0);
+    // (in Realistic and the natural styles a part all in colours of its own shows them as they are instead, #602)
+    const ownLook = lightLook && !lit && !onlyGlow;
+    if (ownLook && trueColouring() && ownPart(p, follow)) markOwn(b.colors, c0);
+    else if (ownLook && !follow && (p.color?.startsWith("#") || p.top?.startsWith("#"))) keepBright(b.colors, c0);
     // a blue colour of the placed item stays blue on the darker faces in the homely styles (#478)
-    if (lightLook && !lit && !onlyGlow && OWN && naturalPalette()) keepBlue(b.colors, c0);
+    else if (ownLook && OWN && naturalPalette()) keepBlue(b.colors, c0);
   }
 }
 
@@ -2543,6 +2594,12 @@ export interface LiveModel {
   depth: number;
   /** The item's width (m): a door that slides to a side moves a share of it. */
   width: number;
+  /** The item's height (m): a travelling part rises a share of it. */
+  height: number;
+  /** A part travelling a path (#613): the path in metres in the item's own coordinates, mirrored like the item. */
+  track?: PathTrack;
+  /** A travelling part: the length of its way (m), which sets its pace; 0 for other kinds. */
+  travel: number;
   /** Status lights and glowing parts: drawn white for the viewer to tint; the colour they show with nothing linked. */
   lit: boolean;
   rest: number;
@@ -2580,6 +2637,11 @@ export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, 
     const [cx, cy] = pivot;
     // a lid (hinge "back") turns about its back edge, at its underside
     pivot = hinge === "left" ? [x0, cy, z1] : hinge === "right" ? [x1, cy, z1] : hinge === "top" ? [cx, y1, z1] : hinge === "back" ? [cx, y0, z0] : [cx, y0, z1];
+  } else if (bind.kind === "travel" && bind.fold) {
+    // a part that folds up while parked (a stairlift's seat) turns about the top of the edge it folds on, so a seat
+    // folds up in front of its backrest, not into it
+    const [cx, , cz] = pivot;
+    pivot = bind.hinge === "left" ? [x0, y1, cz] : bind.hinge === "right" ? [x1, y1, cz] : [cx, y1, z0];
   } else if (bind.kind === "level") pivot = [pivot[0], y0, pivot[2]];
   else if (bind.slot === "~fan") {
     // fan blades turn about the middle of the blades (their hub), at their height
@@ -2603,5 +2665,8 @@ export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, 
   }
   // its own colour: what a status light or a glowing part shows while no entity is linked
   const rest = withColours(new GeoBuffer(), f, () => packColor(parts[0].color, false) ?? 0xffffff, item);
-  return { pivot: [mx * px, py, pz], bind, depth: D, width: W, lit, rest, mirrored: mx < 0 };
+  const track = bind.kind === "travel" && bind.path?.length ? pathTrack(bind.path, W, H, D, mx < 0) : undefined;
+  const run = bind.run ?? [0, 0, 0];
+  const travel = bind.kind !== "travel" ? 0 : track ? track.length : Math.hypot(run[0] * W, run[1] * H, run[2] * D);
+  return { pivot: [mx * px, py, pz], bind, depth: D, width: W, height: H, lit, rest, mirrored: mx < 0, travel, ...(track ? { track } : {}) };
 }

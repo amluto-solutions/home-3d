@@ -1177,6 +1177,14 @@ export function packStairHole(f: Furniture, item: PackItem): Vec2[][] {
   const tf = (lx: number, lz: number): Vec2 => [f.x + mx * lx * c - lz * s, f.z + mx * lx * s + lz * c];
   const grow = 0.01;
   const out: Vec2[][] = [];
+  // a kit stair (#596) knows its opening: the treads that need the headroom, each outline convex
+  if (item.opening?.length) {
+    for (const ring of item.opening) {
+      const pts = ring.map(([x, z]) => tf(x * f.w, z * f.d));
+      out.push(f.mirror ? pts.reverse() : pts);
+    }
+    return out;
+  }
   for (const p of fitParts(item, f.w, f.d, f.h)) {
     // a loft's footprint takes in its top rectangle as well
     const tx = p.tx ?? p.x;

@@ -6,6 +6,7 @@
 
 import { FURNITURE_GROUPS, LAMP_TYPES } from "./model.ts";
 import { fuzzyEquals } from "./fuzzy.ts";
+import { CUSTOM_PACK_ID } from "./custom-items.ts";
 import { isElectric, packItemName, packName, packType, type FurniturePack, type PackItemInfo } from "./packs.ts";
 import { isLiveItem } from "./live-parts.ts";
 import { isVocabularyWord, KIND_WORDS, KINDS, ROOMS, synonymWords, type Kind, type Room } from "./vocabulary.ts";
@@ -43,6 +44,8 @@ export interface LibraryEntry {
   variant: string | null;
   /** The IKEA product name of a pack item ("KALLAX"), searchable beside the readable name; null for the rest. */
   ikea: string | null;
+  /** A kit item (#595): the kit it was built with, so its card opens it in the Kits page. */
+  kit?: string;
 }
 
 /** One card of the library: an item, or a family with its variants (the first is the card's picture). */
@@ -161,8 +164,10 @@ const PACK_ROOMS: Record<string, Room[]> = {
   garage: ["garage"],
   garden: ["garden"],
   utility: ["utility"],
+  workshop: ["garage", "workshop"],
   cinema: ["living", "hobby"],
   fitness: ["hobby"],
+  hobby: ["hobby", "gym", "games"],
   conservatory: ["conservatory"],
   loft: ["loft"],
   stairs: ["hall"],
@@ -237,6 +242,10 @@ function headOf(item: PackItemInfo): string {
 
 /** Where an item belongs: the pack's own fields, else its words, else its pack. */
 export function classify(packId: string, item: PackItemInfo): { kind: Kind; rooms: Room[] } {
+  // the household's own (#595): a kit item, or an own item without a section, is "My furniture"
+  if (packId === CUSTOM_PACK_ID && (item.kit || !item.group || !(KINDS as readonly string[]).includes(item.group))) {
+    return { kind: "mine", rooms: (item.room?.filter((r) => (ROOMS as readonly string[]).includes(r)) as Room[] | undefined) ?? [] };
+  }
   const own = (item.group && (KINDS as readonly string[]).includes(item.group) ? item.group : null) as Kind | null;
   const ownRooms = item.room?.filter((r) => (ROOMS as readonly string[]).includes(r)) as Room[] | undefined;
   // the pack's own name after its publisher's prefix ("home3d.living" -> "living")
@@ -362,6 +371,14 @@ export interface IndexSource {
 
 const OUTDOOR_ROOMS = new Set<Room>(["garden", "balcony", "terrace", "carport"]);
 
+/** A number that changes with an item's content (its size, parts and kit), for its card picture (#595). */
+export function contentKey(item: PackItemInfo): number {
+  const text = JSON.stringify([item.size, item.parts?.length ?? 0, item.kit ?? null, item.colors ?? null, (item.parts ?? []).slice(0, 4)]);
+  let h = 7;
+  for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
 export function buildIndex(src: IndexSource): LibraryEntry[] {
   const out: LibraryEntry[] = [];
   for (const type of src.basics) {
@@ -414,9 +431,11 @@ export function buildIndex(src: IndexSource): LibraryEntry[] {
         size: it.size,
         pack: pack.id,
         packLabel,
-        packRelease: pack.release ?? 1,
+        // the household's own items change without a new release (#595): their picture follows their content
+        packRelease: pack.custom ? contentKey(it) : (pack.release ?? 1),
         family: familyOf(it),
         ikea: it.ikea ?? null,
+        ...(it.kit ? { kit: it.kit.id } : {}),
         variant: it.variant ? (it.variant[src.language.split("-")[0]] ?? it.variant.en ?? Object.values(it.variant)[0] ?? null) : variantLabel(label),
       });
     }

@@ -93,6 +93,8 @@ export interface PackPart {
    * ("z", a desk fan), about the middle of all the item's turning parts.
    */
   spin?: "y" | "z";
+  /** An Advent candle's flame: drawn only from the n-th Sunday of Advent (1-4) until 6 January (advent.ts, #598). */
+  advent?: number;
   /** A live part (#466): moves or lights with the entity linked to one of the item's slots (live-parts.ts). */
   bind?: PartBind;
 }
@@ -144,6 +146,19 @@ export interface PackItem {
   watts?: number;
   /** The slots its live parts are tied to (#466): the item panel links an entity to each. */
   slots?: PackSlot[];
+  /**
+   * Stairs (#596): the opening they cut into the floor above, convex outlines of [x, z] points in fractions of the
+   * item's width and depth. Without it the parts seen from above are cut.
+   */
+  opening?: [number, number][][];
+  /** A kit item (#595): the kit it was built with and its parameters, so the Kits page opens it again (kits/). */
+  kit?: KitRef;
+}
+
+/** The kit a kit item was built with (#595) and the kit's parameters (plain JSON, the kit's own fields). */
+export interface KitRef {
+  id: string;
+  params: Record<string, unknown>;
 }
 
 /**
@@ -419,6 +434,11 @@ export function withPackItem<T>(type: string, item: PackItem, fn: () => T): T {
   }
 }
 
+/** A kit item (#595): built to measure, so a placed copy has the kit's size and no size of its own. */
+export function isKitType(type: string): boolean {
+  return !!packInfo(type)?.kit;
+}
+
 export function packType(packId: string, itemId: string): string {
   return `pack:${packId}:${itemId}`;
 }
@@ -477,8 +497,18 @@ export function isRobotVacuum(type: string): boolean {
   return type === "robot_vacuum" || (isPackType(type) && type.endsWith(":robot_vacuum"));
 }
 
+/** A pack's robot mower with its charging dock (`amluto.outdoor/robot_mower`, #605): it follows a `lawn_mower` entity. */
+export function isRobotMower(type: string): boolean {
+  return isPackType(type) && type.endsWith(":robot_mower");
+}
+
+/** A dock whose robot drives around in 3D: a robot vacuum or a robot mower (#605). */
+export function isDockedRobot(type: string): boolean {
+  return isRobotVacuum(type) || isRobotMower(type);
+}
+
 /**
- * A pack's robot vacuum model shows the dock at the back and the robot in front of it (+z). The robot's own parts
+ * A pack's robot vacuum (or robot mower) model shows the dock at the back and the robot in front of it (+z). The robot's own parts
  * are left out of the static model and drive around as the viewer's robot instead (#645).
  */
 export function packRobotPart(p: Pick<PackPart, "z">): boolean {

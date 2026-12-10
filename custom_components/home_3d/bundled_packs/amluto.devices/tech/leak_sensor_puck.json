@@ -1,0 +1,19 @@
+{
+  "id": "leak_sensor_puck",
+  "name": {"en": "Water leak sensor"},
+  "size": [0.07, 0.07, 0.022],
+  "group": "tech",
+  "room": ["utility", "kitchen", "bath", "cellar", "laundry"],
+  "tags": ["leak sensor", "water leak", "flood sensor", "flood detector", "puck", "zigbee", "aqara", "moisture", "water sensor"],
+  "family": "sensor",
+  "variant": {"en": "Puck"},
+  "electric": true,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Leak alert"}}],
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.1818, "h": 0.8182, "color": "#f1f2ee", "profile": [[0, 0], [1, 0], [1, 0.4], [0.9, 0.8], [0.6, 1], [0, 1]]},
+    {"shape": "cyl", "x": -0.2857, "z": 0.0, "w": 0.1, "d": 0.1, "y": 0, "h": 0.2273, "color": "#aeb6bd"},
+    {"shape": "cyl", "x": 0.2857, "z": 0.0, "w": 0.1, "d": 0.1, "y": 0, "h": 0.2273, "color": "#aeb6bd"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.1143, "d": 0.1143, "y": 0.6364, "h": 0.3636, "color": "#3a8dde", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.4857, "d": 0.4857, "y": 0.8409, "h": 0.1591, "color": "#c9cdd1"}
+  ]
+}

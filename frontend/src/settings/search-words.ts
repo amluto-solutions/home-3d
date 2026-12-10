@@ -46,6 +46,12 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   // fun
   easter_eggs: ["hidden", "secret", "extras", "treats", "novelty", "surprises"],
   season_effect: ["snow", "animation", "glow", "calm", "distracting", "motion"],
+  "winter.roof_lights": ["fairy", "lights", "christmas", "eaves", "decorations", "twinkle"],
+  "winter.roof_color": ["colour", "color", "warm", "multicolour", "rainbow", "bulbs"],
+  "winter.roof_entity": ["plug", "switch", "outdoor", "follow", "real", "socket"],
+  "winter.roof_outline": ["gable", "ridge", "outline", "edges", "whole", "verge"],
+  "winter.christmas_snow": ["white", "christmas", "snowy", "frost", "december", "festive"],
+  "winter.snow": ["snowfall", "weather", "lawn", "thaw", "frost", "winter"],
   "halloween.ghost": ["spirit", "phantom", "spook", "floating", "boo", "spectre"],
   "seasons.nye": ["party", "midnight", "celebration", "fireworks", "countdown", "eve"],
   "seasons.new_year": ["party", "fireworks", "resolutions", "celebration", "january", "midnight"],

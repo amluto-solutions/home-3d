@@ -1,0 +1,16 @@
+{
+  "id": "light_up_tree_outline",
+  "name": {"en": "Light-up Christmas tree outline"},
+  "size": [0.8, 0.12, 1.2],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace"],
+  "tags": ["christmas", "xmas", "festive", "light up tree", "tree outline", "garden light", "acrylic tree", "outdoor lights", "seasonal 1 Dec - 6 Jan"],
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 1, "d": 0.25, "y": 0.1417, "h": 0.7917, "color": "#ffd98a", "axis": "z", "pts": [[-0.5, -0.4684], [-0.25, -0.4684], [-0.375, -0.1316], [-0.2, -0.1316], [-0.3125, 0.1632], [-0.125, 0.1632], [0.0, 0.5], [0.125, 0.1632], [0.3125, 0.1632], [0.2, -0.1316], [0.375, -0.1316], [0.25, -0.4684], [0.5, -0.4684], [0.5, -0.5], [-0.5, -0.5]], "bind": {"slot": "lights", "kind": "glow"}, "edges": "glow"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.875, "d": 1, "y": 0.0, "h": 0.0333, "color": "#2b2f33"},
+    {"shape": "box", "x": -0.25, "z": 0.0, "w": 0.0625, "d": 0.8333, "y": 0.0333, "h": 0.1167, "color": "#2b2f33"},
+    {"shape": "box", "x": 0.25, "z": 0.0, "w": 0.0625, "d": 0.8333, "y": 0.0333, "h": 0.1167, "color": "#2b2f33"}
+  ]
+}

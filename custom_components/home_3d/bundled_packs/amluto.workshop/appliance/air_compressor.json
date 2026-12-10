@@ -1,0 +1,25 @@
+{
+  "id": "air_compressor",
+  "name": {"en": "Air compressor"},
+  "size": [0.8, 0.34, 0.66],
+  "group": "appliance",
+  "room": ["workshop", "garage", "shed"],
+  "tags": ["compressor", "air compressor", "air tool", "tank", "pneumatic", "50 litre"],
+  "family": "air_compressor",
+  "electric": true,
+  "slots": [{"id": "running", "kind": "power", "name": {"en": "Running"}}],
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.775, "d": 0.8824, "y": 0.1061, "h": 0.4545, "color": "#c0392b", "axis": "x"},
+    {"shape": "sphere", "x": -0.3875, "z": 0.0, "w": 0.225, "d": 0.8824, "y": 0.1061, "h": 0.4545, "color": "#c0392b"},
+    {"shape": "sphere", "x": 0.3875, "z": 0.0, "w": 0.225, "d": 0.8824, "y": 0.1061, "h": 0.4545, "color": "#c0392b"},
+    {"shape": "box", "x": 0.375, "z": 0.0, "w": 0.125, "d": 0.7647, "y": 0, "h": 0.1061, "color": "#34383d"},
+    {"shape": "cyl", "x": -0.375, "z": 0.0, "w": 0.075, "d": 0.4706, "y": 0, "h": 0.2424, "color": "#1d1f22", "axis": "x"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.625, "d": 0.5882, "y": 0.5606, "h": 0.0758, "color": "#34383d"},
+    {"shape": "cyl", "x": 0.1, "z": 0.0, "w": 0.375, "d": 0.4118, "y": 0.6364, "h": 0.2121, "color": "#5b646d", "axis": "x"},
+    {"shape": "box", "x": -0.2125, "z": 0.0, "w": 0.225, "d": 0.5294, "y": 0.6364, "h": 0.2121, "color": "#8d969e"},
+    {"shape": "cyl", "x": -0.3875, "z": 0.0, "w": 0.0375, "d": 0.3529, "y": 0.6515, "h": 0.1818, "color": "#5b646d", "axis": "x", "bind": {"slot": "running", "kind": "spin", "axis": "x", "amount": 180}},
+    {"shape": "cyl", "x": 0.275, "z": 0.3529, "w": 0.1, "d": 0.0882, "y": 0.7879, "h": 0.1212, "color": "#f4f4f2", "axis": "z"},
+    {"shape": "cyl", "x": 0.15, "z": 0.3529, "w": 0.1, "d": 0.0882, "y": 0.7879, "h": 0.1212, "color": "#f4f4f2", "axis": "z"},
+    {"shape": "box", "x": 0.2125, "z": 0.2353, "w": 0.0625, "d": 0.1471, "y": 0.6364, "h": 0.1364, "color": "#c0392b"}
+  ]
+}

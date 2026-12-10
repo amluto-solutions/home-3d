@@ -1,0 +1,19 @@
+{
+  "id": "music_stand",
+  "name": {"en": "Music stand"},
+  "size": [0.55, 0.5, 1.4],
+  "group": "media",
+  "room": ["hobby", "living", "bedroom", "kids", "office"],
+  "tags": ["music stand", "sheet music", "orchestra", "practice", "instrument", "conductor"],
+  "family": "music_stand",
+  "variant": {"en": "Folding, 140 cm"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9091, "d": 0.06, "y": 0.0, "h": 0.0214, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.0545, "d": 0.8, "y": 0.0, "h": 0.0214, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0545, "d": 0.06, "y": 0.0214, "h": 0.7857, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0727, "d": 0.08, "y": 0.5, "h": 0.0429, "color": "#b9bdc2"},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.9091, "d": 0.02, "y": 0.7857, "h": 0.2143, "color": "#1b1c1f", "tx": 0.0, "tz": -0.2, "tw": 0.9091, "td": 0.02},
+    {"shape": "box", "x": 0.0, "z": 0.1, "w": 0.9091, "d": 0.12, "y": 0.7643, "h": 0.0214, "color": "#1b1c1f"},
+    {"shape": "loft", "x": 0.0, "z": 0.008, "w": 0.7636, "d": 0.008, "y": 0.8143, "h": 0.1571, "color": "white", "tx": 0.0, "tz": -0.2, "tw": 0.7636, "td": 0.008}
+  ]
+}

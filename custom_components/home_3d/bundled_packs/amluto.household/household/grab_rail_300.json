@@ -1,0 +1,21 @@
+{
+  "id": "grab_rail_300",
+  "name": {"en": "Grab rail 300 mm"},
+  "size": [0.34, 0.085, 0.08],
+  "group": "household",
+  "room": ["bath", "ensuite", "cloakroom", "hall"],
+  "tags": ["grab bar", "support rail", "bathroom", "access", "mobility", "later living", "assisted"],
+  "mount": "wall",
+  "wall_y": 0.9,
+  "family": "grab_rail",
+  "variant": {"en": "300 mm"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.1176, "w": 0.7941, "d": 0.4118, "y": 0.2812, "h": 0.4375, "color": "white", "axis": "x"},
+    {"shape": "cyl", "x": -0.3824, "z": -0.4059, "w": 0.2206, "d": 0.1882, "y": 0.0313, "h": 0.9375, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": -0.3824, "z": -0.1765, "w": 0.0882, "d": 0.5882, "y": 0.3125, "h": 0.375, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": -0.4191, "z": 0.1176, "w": 0.0735, "d": 0.4118, "y": 0.2812, "h": 0.4375, "color": "white", "axis": "x"},
+    {"shape": "cyl", "x": 0.3824, "z": -0.4059, "w": 0.2206, "d": 0.1882, "y": 0.0313, "h": 0.9375, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.3824, "z": -0.1765, "w": 0.0882, "d": 0.5882, "y": 0.3125, "h": 0.375, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.4191, "z": 0.1176, "w": 0.0735, "d": 0.4118, "y": 0.2812, "h": 0.4375, "color": "white", "axis": "x"}
+  ]
+}

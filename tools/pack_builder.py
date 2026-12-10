@@ -24,7 +24,15 @@ def _clamp(v: float, lo: float, hi: float) -> float:
 
 
 class Item:
-    """One pack item under construction."""
+    """One pack item under construction.
+
+    With `fit = True` (a subclass sets it) no part is ever clamped into the item's box (#611): a part that reaches
+    past the box makes the box grow to hold it (width and depth both ways from the centre, height upwards), and every
+    part keeps its place and size in metres. Without it a part past the box was moved and shrunk into it without a word:
+    flames sank into candles, pool balls into the cloth, handles into the case.
+    """
+
+    fit = False
 
     def __init__(self, item_id: str, name: str, size: tuple[float, float, float], group: str) -> None:
         self.id = item_id
@@ -34,6 +42,7 @@ class Item:
         self.parts: list[dict] = []
         self.symbol: list[dict] = []
         self.meta: dict = {}
+        self._raw: list[tuple] = []
 
     def p(
         self,
@@ -70,6 +79,37 @@ class Item:
             part["td"] = _f(_clamp((d if td is None else td) / D, 0.001, 1))
         part.update(kw)
         self.parts.append(part)
+        self._raw.append((part, shape, cx, cz, w, d, y, h, tx, tz, tw, td))
+
+    def _refit(self) -> None:
+        """Grow the box to hold every part (see `fit`) and write every part's fractions again from its metres."""
+        if not self._raw:
+            return
+        low = min(r[6] for r in self._raw)
+        if low < -1e-6:
+            # a wall item's part below its bottom: the item starts lower on the wall; a floor item cannot
+            if self.meta.get("mount") != "wall":
+                raise SystemExit(f"{self.id}: a part reaches below the floor")
+            self.meta["wall_y"] = round(self.meta.get("wall_y", 1) + low, 4)
+            self._raw = [(r[0], r[1], r[2], r[3], r[4], r[5], r[6] - low, *r[7:]) for r in self._raw]
+        half_w = max(abs(r[2]) + r[4] / 2 for r in self._raw)
+        half_d = max(abs(r[3]) + r[5] / 2 for r in self._raw)
+        for part, shape, cx, cz, w, d, y, h, tx, tz, tw, td in self._raw:
+            if shape == "loft":
+                half_w = max(half_w, abs(cx if tx is None else tx) + (w if tw is None else tw) / 2)
+                half_d = max(half_d, abs(cz if tz is None else tz) + (d if td is None else td) / 2)
+        top = max(r[6] + r[7] for r in self._raw)
+        self.W = round(max(self.W, 2 * half_w), 3)
+        self.D = round(max(self.D, 2 * half_d), 3)
+        self.H = round(max(self.H, top), 3)
+        W, D, H = self.W, self.D, self.H
+        for part, shape, cx, cz, w, d, y, h, tx, tz, tw, td in self._raw:
+            part.update(x=_f(cx / W), z=_f(cz / D), w=_f(_clamp(w / W, 0.001, 1)), d=_f(_clamp(d / D, 0.001, 1)), y=_f(y / H), h=_f(_clamp(h / H, 0.001, 1)))
+            if shape == "loft":
+                part.update(
+                    tx=_f((cx if tx is None else tx) / W), tz=_f((cz if tz is None else tz) / D),
+                    tw=_f(_clamp((w if tw is None else tw) / W, 0.001, 1)), td=_f(_clamp((d if td is None else td) / D, 0.001, 1)),
+                )
 
     def box(self, *a, **k) -> None:
         self.p("box", *a, **k)
@@ -87,6 +127,8 @@ class Item:
         self.symbol = [{"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": fill}]
 
     def data(self) -> dict:
+        if self.fit:
+            self._refit()
         out: dict = {
             "id": self.id,
             "name": {"en": self.name},
@@ -120,7 +162,7 @@ def dump_item(data: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_pack(pack_id: str, name: str, description: str, items: list[Item]) -> None:
+def write_pack(pack_id: str, name: str, description: str, items: list[Item], release: int = 1, release_note: str | None = None) -> None:
     """Write the whole pack folder again (the old copy is removed first)."""
     folder = BUNDLED / pack_id
     if folder.exists():
@@ -133,10 +175,12 @@ def write_pack(pack_id: str, name: str, description: str, items: list[Item]) -> 
         "name": name,
         "publisher": "Amluto Solutions",
         "licence": "MIT",
-        "release": 1,
+        "release": release,
         "description": description,
     }
-    (folder / "pack.json").write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if release_note:
+        pack["release_note"] = release_note
+    (folder / "pack.json").write_bytes((json.dumps(pack, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     shutil.copyfile(LICENCE_SOURCE, folder / "LICENSE")
     seen: set[str] = set()
     for it in items:

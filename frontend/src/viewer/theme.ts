@@ -5,7 +5,7 @@
 
 import { AdditiveBlending, Color, NormalBlending, Vector2, Vector3, type Material } from "three";
 import { THEMES, type Theme } from "../themes.ts";
-import { BLUEPRINT_FILL, DAY, NEON_LIFT, PALETTE_SPREAD, blueprintSurface, daySurface, neonSurface, realisticSurface, themedSurface } from "../look-surface.ts";
+import { BLUEPRINT_FILL, DAY, NEON_LIFT, OWN_LIFT, PALETTE_SPREAD, blueprintSurface, daySurface, neonSurface, realisticSurface, themedSurface } from "../look-surface.ts";
 import type { StyleDef } from "../looks.ts";
 import { FLOOR_LOOK, FLOOR_REAL } from "./build.ts";
 import { outdoorLook } from "./outdoor.ts";
@@ -417,8 +417,9 @@ const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
     // bright signal colours glow. The neon's navy cast is taken out of the hue, so its navy surfaces turn neutral
     // while a green lawn or a brown floor keeps some of its colour.
     if (line) return vec3(0.08, 0.09, 0.11);
-    // the walls' own shading and the lights darken it: a notch up, like the floors' colours
-    if (tint) return min(c * 1.3, vec3(1.0));
+    // the walls' own shading and the lights darken it: a notch up, like the floors' colours, the whole colour alike and
+    // no further than its brightest channel allows, so it keeps its hue (#614, look-surface.ts realisticOwn)
+    if (tint) return c * min(${OWN_LIFT.toFixed(2)}, 1.0 / max(mx, 0.001));
     vec3 floorTint = fp3dFloor(c);
     if (floorTint.r >= 0.0) return floorTint;
     if (mx > 0.45 && sat > 0.45) {

@@ -1,0 +1,28 @@
+{
+  "id": "garden_spike_spots_3",
+  "name": {"en": "Garden spike spotlights, kit of 3"},
+  "size": [1.6, 0.16, 0.32],
+  "group": "outdoor",
+  "room": ["garden"],
+  "tags": ["spike light", "spotlight", "garden spot", "uplighter", "ground spot", "outdoor lighting", "smart light", "lighting"],
+  "family": "garden_spike",
+  "variant": {"en": "Kit of 3 on one cable"},
+  "electric": true,
+  "light": "garden",
+  "parts": [
+    {"shape": "loft", "x": -0.4375, "z": 0.0, "w": 0.0187, "d": 0.1875, "y": 0, "h": 0.4375, "color": "#2b2d30", "tx": -0.4375, "tz": 0.0, "tw": 0.0075, "td": 0.075},
+    {"shape": "cyl", "x": -0.4375, "z": 0.0, "w": 0.0156, "d": 0.1562, "y": 0.4375, "h": 0.25, "color": "#2b2d30"},
+    {"shape": "cyl", "x": -0.4375, "z": 0.1875, "w": 0.0438, "d": 0.5625, "y": 0.625, "h": 0.2188, "color": "#2b2d30", "axis": "z"},
+    {"shape": "cyl", "x": -0.4375, "z": 0.4688, "w": 0.0375, "d": 0.0625, "y": 0.6406, "h": 0.1875, "color": "#f5f2e8", "axis": "z", "glow": true},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.0187, "d": 0.1875, "y": 0, "h": 0.4375, "color": "#2b2d30", "tx": 0.0, "tz": 0.0, "tw": 0.0075, "td": 0.075},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0156, "d": 0.1562, "y": 0.4375, "h": 0.25, "color": "#2b2d30"},
+    {"shape": "cyl", "x": 0.0, "z": 0.1875, "w": 0.0438, "d": 0.5625, "y": 0.625, "h": 0.2188, "color": "#2b2d30", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4688, "w": 0.0375, "d": 0.0625, "y": 0.6406, "h": 0.1875, "color": "#f5f2e8", "axis": "z", "glow": true},
+    {"shape": "loft", "x": 0.4375, "z": 0.0, "w": 0.0187, "d": 0.1875, "y": 0, "h": 0.4375, "color": "#2b2d30", "tx": 0.4375, "tz": 0.0, "tw": 0.0075, "td": 0.075},
+    {"shape": "cyl", "x": 0.4375, "z": 0.0, "w": 0.0156, "d": 0.1562, "y": 0.4375, "h": 0.25, "color": "#2b2d30"},
+    {"shape": "cyl", "x": 0.4375, "z": 0.1875, "w": 0.0438, "d": 0.5625, "y": 0.625, "h": 0.2188, "color": "#2b2d30", "axis": "z"},
+    {"shape": "cyl", "x": 0.4375, "z": 0.4688, "w": 0.0375, "d": 0.0625, "y": 0.6406, "h": 0.1875, "color": "#f5f2e8", "axis": "z", "glow": true},
+    {"shape": "box", "x": 0.0, "z": -0.125, "w": 0.875, "d": 0.0625, "y": 0, "h": 0.0312, "color": "#1e1f21"},
+    {"shape": "box", "x": -0.4875, "z": -0.125, "w": 0.025, "d": 0.25, "y": 0, "h": 0.1562, "color": "#1e1f21"}
+  ]
+}

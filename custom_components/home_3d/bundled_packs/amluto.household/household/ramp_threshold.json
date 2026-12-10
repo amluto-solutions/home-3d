@@ -1,0 +1,16 @@
+{
+  "id": "ramp_threshold",
+  "name": {"en": "Threshold ramp"},
+  "size": [0.9, 0.3, 0.05],
+  "group": "household",
+  "room": ["hall", "porch", "garden"],
+  "tags": ["door ramp", "rubber ramp", "wedge", "step", "wheelchair", "access", "mobility"],
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 1, "color": "#2a2d31", "axis": "x", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, -0.42], [-0.4333, 0.5], [-0.5, 0.5]]},
+    {"shape": "box", "x": 0.0, "z": -0.2833, "w": 0.9778, "d": 0.0267, "y": 0.7721, "h": 0.12, "color": "#4a4f55"},
+    {"shape": "box", "x": 0.0, "z": -0.1333, "w": 0.9778, "d": 0.0267, "y": 0.6243, "h": 0.12, "color": "#4a4f55"},
+    {"shape": "box", "x": 0.0, "z": 0.0167, "w": 0.9778, "d": 0.0267, "y": 0.4764, "h": 0.12, "color": "#4a4f55"},
+    {"shape": "box", "x": 0.0, "z": 0.1667, "w": 0.9778, "d": 0.0267, "y": 0.3286, "h": 0.12, "color": "#4a4f55"},
+    {"shape": "box", "x": 0.0, "z": 0.3167, "w": 0.9778, "d": 0.0267, "y": 0.1807, "h": 0.12, "color": "#4a4f55"}
+  ]
+}

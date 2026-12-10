@@ -1,0 +1,27 @@
+{
+  "id": "drying_rack_ceiling_pulley_180",
+  "name": {"en": "Pulley clothes airer"},
+  "size": [1.8, 0.4, 0.55],
+  "group": "household",
+  "room": ["laundry", "utility", "kitchen", "bath"],
+  "tags": ["pulley airer", "kitchen maid", "sheila maid", "ceiling airer", "drying rack", "clothes airer", "victorian", "laundry"],
+  "family": "drying_rack",
+  "variant": {"en": "Ceiling pulley, 180 cm"},
+  "mount": "ceiling",
+  "parts": [
+    {"shape": "box", "x": -0.4722, "z": 0.0, "w": 0.0222, "d": 1, "y": 0.0727, "h": 0.0545, "color": "#3b3f44"},
+    {"shape": "box", "x": -0.4722, "z": -0.425, "w": 0.0033, "d": 0.015, "y": 0.1273, "h": 0.8727, "color": "#d8cdb0"},
+    {"shape": "box", "x": -0.4722, "z": 0.425, "w": 0.0033, "d": 0.015, "y": 0.1273, "h": 0.8727, "color": "#d8cdb0"},
+    {"shape": "box", "x": -0.4722, "z": 0.0, "w": 0.0444, "d": 0.1, "y": 0.9455, "h": 0.0545, "color": "#3b3f44"},
+    {"shape": "box", "x": 0.4722, "z": 0.0, "w": 0.0222, "d": 1, "y": 0.0727, "h": 0.0545, "color": "#3b3f44"},
+    {"shape": "box", "x": 0.4722, "z": -0.425, "w": 0.0033, "d": 0.015, "y": 0.1273, "h": 0.8727, "color": "#d8cdb0"},
+    {"shape": "box", "x": 0.4722, "z": 0.425, "w": 0.0033, "d": 0.015, "y": 0.1273, "h": 0.8727, "color": "#d8cdb0"},
+    {"shape": "box", "x": 0.4722, "z": 0.0, "w": 0.0444, "d": 0.1, "y": 0.9455, "h": 0.0545, "color": "#3b3f44"},
+    {"shape": "cyl", "x": 0.0, "z": -0.4375, "w": 0.9889, "d": 0.08, "y": 0.0709, "h": 0.0582, "color": "#a9753f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": -0.2625, "w": 0.9889, "d": 0.08, "y": 0.0709, "h": 0.0582, "color": "#a9753f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": -0.0875, "w": 0.9889, "d": 0.08, "y": 0.0709, "h": 0.0582, "color": "#a9753f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0875, "w": 0.9889, "d": 0.08, "y": 0.0709, "h": 0.0582, "color": "#a9753f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.2625, "w": 0.9889, "d": 0.08, "y": 0.0709, "h": 0.0582, "color": "#a9753f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4375, "w": 0.9889, "d": 0.08, "y": 0.0709, "h": 0.0582, "color": "#a9753f", "axis": "x"}
+  ]
+}

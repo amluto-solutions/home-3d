@@ -19,8 +19,9 @@ import { familyPresets, partFamily, partFinishes, partName, partOrder } from "..
 import { ownMaterial, setRoleMaterial, usualMaterial, type Material } from "../../role-materials.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { itemTempSource, shadeKind } from "../../room-effects.ts";
-import { energyRole, isElectric, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType } from "../../packs.ts";
+import { energyRole, isElectric, isKitType, isRobotMower, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType } from "../../packs.ts";
 import { packSpinAxis } from "../../live-parts.ts";
+import { kitHeightOff } from "../../kits/kit-follow.ts";
 import { isCameraLinkable, isThermostatItem, linkField, linkFilter } from "../../furniture-links.ts";
 import { MAX_MOUNT_Y, round, isEnergyDevice, volumeMeter, numberish, binaryish } from "./helpers.ts";
 import { colourReset } from "../../colour-reset.ts";
@@ -109,6 +110,21 @@ export class ItemFormPart {
     return this.t("aliases_placeholder_of", { name: words.length === 1 && !own ? last.toLocaleLowerCase(this.hass?.language) : last });
   }
 
+  /** A kit item's size (#595): what its kit built, and the way to change it there. */
+  kitSizeNote(this: Fp3dEditor, f: Furniture) {
+    const kit = packInfo(f.type)?.kit;
+    // built for another floor height than this floor's (#613): said here, with the one-tap rebuild
+    const off = kitHeightOff(this._doc, this.floor?.id, kit);
+    return html`<div class="fp3d-field fp3d-wide fp3d-kit-size">
+      <span>${this.t("kit_size_note" as I18nKey, { w: f.w.toFixed(2), d: f.d.toFixed(2), h: f.h.toFixed(2) })}</span>
+      ${this.isEditor && kit ? html`<button class="fp3d-btn fp3d-field-btn" @click=${() => void this.openKits(kit.id, f.type.split(":").slice(2).join(":"))}>${this.t("kit_open_item" as I18nKey)}</button>` : nothing}
+      ${off
+        ? html`<span class="fp3d-warn" role="status">${this.t("kit_height_off" as I18nKey, { built: Math.round(off.built * 1000), floor: Math.round(off.floor * 1000) })}</span>
+            ${this.isEditor ? html`<button class="fp3d-btn fp3d-primary fp3d-field-btn" @click=${() => void this.rebuildKitForFloor(f)}>${this.t("kit_rebuild_height" as I18nKey)}</button>` : nothing}`
+        : nothing}
+    </div>`;
+  }
+
   /** One field (or a few that belong together) of the item panel, in the order of furnitureFields (#70). */
   furnitureField(this: Fp3dEditor, f: Furniture, field: FurnitureField) {
     const admin = this.isEditor;
@@ -120,10 +136,14 @@ export class ItemFormPart {
       case "rotation":
         return this.num(this.t("rotation"), f.rotation, (v) => this.updateFurniture({ rotation: ((v % 360) + 360) % 360 }), 1);
       case "w":
+        // a kit item (#595) has the size its kit built it to: changed in the Kits page, for every placed copy
+        if (isKitType(f.type)) return this.kitSizeNote(f);
         return this.len(this.t("width"), f.w, (v) => this.updateFurniture({ w: Math.max(0.01, v) }), 0.01, 0.01);
       case "d":
+        if (isKitType(f.type)) return nothing;
         return this.len(this.t("depth"), f.d, (v) => this.updateFurniture({ d: Math.max(0.01, v) }), 0.01, 0.01);
       case "h":
+        if (isKitType(f.type)) return nothing;
         return this.len(this.t("height_m"), f.h, (v) => this.updateFurniture({ h: Math.max(0.005, v) }), 0.01, 0);
       case "mount":
         return html`${this.len(this.t("mount_height"), f.mount_y ?? mountBase(this.floor!, f), (v) => this.updateFurniture({ mount_y: Math.min(MAX_MOUNT_Y, Math.max(0, v)) }), 0.01, 0)}
@@ -756,7 +776,7 @@ export class ItemFormPart {
     const entities = this.entityOptions(linkFilter(hass, f.type), f.type);
     const power = this.entityOptions((id) => this.isPowerSensor(id));
     const doorSensors = f.type === "fridge_smart" ? this.entityOptions((id) => id.startsWith("binary_sensor.")) : [];
-    const hint: I18nKey = lamp ? (f.type === "lamp_pendant" ? "lamp_hint_pendant" : "lamp_hint") : media ? "furn_links_hint_tv" : isRobotVacuum(f.type) ? "robot_hint" : "furn_links_hint";
+    const hint: I18nKey = lamp ? (f.type === "lamp_pendant" ? "lamp_hint_pendant" : "lamp_hint") : media ? "furn_links_hint_tv" : isRobotVacuum(f.type) ? "robot_hint" : isRobotMower(f.type) ? "robot_mower_hint" : "furn_links_hint";
     const autoPick = this.autoFurnitureLink(f, "entity");
     return html`<div class="fp3d-form fp3d-links">
         ${f.type === "grid_point"

@@ -7,9 +7,13 @@
 // The pack format is in docs/packs.md ("Live parts"); custom_components/home_3d/packs.py checks the same lists.
 // Ported from NeonPlan 3D 3.4.0 (MIT, Mastershort); slot kinds and the spin group are Home 3D's own.
 
-/** What a live part does: turn open about an edge, slide out, turn, fill, show a status light, glow. */
-export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow";
-export const BIND_KINDS: readonly BindKind[] = ["open", "slide", "spin", "level", "blink", "glow"];
+/**
+ * What a live part does: turn open about an edge, slide out, turn, fill, show a status light, glow, tilt (#609, a
+ * louvre), or travel along a straight line or a path by its entity's share (1.11.0, #607: a stairlift's carriage on
+ * its rail, a through-floor lift's car; #613: round the turn of an L or U stair).
+ */
+export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel";
+export const BIND_KINDS: readonly BindKind[] = ["open", "slide", "spin", "level", "blink", "glow", "tilt", "travel"];
 
 /**
  * What a slot is, so a pack item need not list names and domains: the item panel names the picker after it and offers
@@ -34,14 +38,154 @@ export const SLOT_DOMAINS: Record<SlotKind, readonly string[]> = {
 export interface PartBind {
   slot: string;
   kind: BindKind;
-  /** "open": the edge it turns about (default left, seen from the front); "back": a lid hinged along its back edge. */
+  /**
+   * "open": the edge it turns about (default left, seen from the front); "back": a lid hinged along its back edge.
+   * "travel" with `fold`: the side it folds up about (at the top of that edge), "back" (default), "left" or "right".
+   */
   hinge?: "left" | "right" | "top" | "bottom" | "back";
   /** "slide": the way it slides, "left" or "right" seen from the front (a sliding door); without it, out to the front. */
   to?: "left" | "right";
-  /** "spin": the axis it turns about (default upright, y). */
+  /** "spin": the axis it turns about (default upright, y); "tilt": the axis it tilts about, "x" (default) or "z". */
   axis?: "x" | "y" | "z";
-  /** "open": degrees (default 95); "slide": a share of the item's depth, or of its width when it slides `to` a side (default 0.45); "spin": turns a minute at full (default 60). */
+  /**
+   * "open": degrees (default 95); "slide": a share of the item's depth, or of its width when it slides `to` a side
+   * (default 0.45); "spin": turns a minute at full (default 60); "tilt": degrees at full (default 90).
+   */
   amount?: number;
+  /**
+   * Parts with the same bind and the same piece move as one model; another piece is a model of its own (#609): each
+   * louvre of a louvred roof tilts about its own middle.
+   */
+  piece?: number;
+  /** "glow" (#608): flickers like a flame while on (a bonfire, a candle, a torch); the dim "off" stays steady. */
+  flicker?: boolean;
+  /** "travel": where the part is at 100 %, as shares of the item's width, height and depth from where it is drawn (at 0 %). */
+  run?: [number, number, number];
+  /**
+   * "travel" along a path instead of a straight `run` (#613: a stairlift round the turn of an L or U stair): points
+   * `[x, y, z, heading]`, x, y and z placed as a part is (shares of the item's width, height and depth, x and z from
+   * its middle, y from its floor), the heading in degrees about the upright (counter-clockwise seen from above). The
+   * first point is a point of the part as it is drawn (at 0 %); the part goes along the points by distance, that point
+   * on the path, and turns about it by the change in heading, eased over about 0.4 m so it never jumps.
+   */
+  path?: PathPoint[];
+  /** "travel": degrees it is folded up about its `hinge` edge while parked at either end (a stairlift's seat); it unfolds as it sets off. */
+  fold?: number;
+}
+
+/** A point of a travelling part's path: x, y, z (shares of the item, as a part is placed) and its heading in degrees. */
+export type PathPoint = [number, number, number, number];
+
+/** "travel": the most points a path may have (packs.py checks the same). */
+export const MAX_PATH_POINTS = 64;
+
+/** "travel" along a path: the half length (m) over which a change of heading is eased. */
+export const PATH_EASE = 0.2;
+
+/** A path in metres, in the item's own coordinates (x already turned round for a mirrored item), headings in radians. */
+export interface PathTrack {
+  pts: [number, number, number, number][];
+  /** The distance along the path to each point (m), from 0 to `length`. */
+  at: number[];
+  length: number;
+}
+
+/** A path of shares made a track in metres for an item of width W, height H and depth D (mirrored: x and headings turn round). */
+export function pathTrack(path: readonly (readonly number[])[], W: number, H: number, D: number, mirrored = false): PathTrack {
+  const mx = mirrored ? -1 : 1;
+  const pts = path.map((q) => [mx * q[0] * W, q[1] * H, q[2] * D, mx * (q[3] ?? 0) * (Math.PI / 180)] as [number, number, number, number]);
+  const at = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    at.push(at[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  }
+  return { pts, at, length: at[at.length - 1] ?? 0 };
+}
+
+/** The point of a track at a distance `s` along it (m) and its heading there as written, not eased. */
+function trackPoint(tr: PathTrack, s: number): [number, number, number, number] {
+  const { pts, at } = tr;
+  if (pts.length === 0) return [0, 0, 0, 0];
+  if (s <= 0 || pts.length === 1) return pts[0];
+  if (s >= tr.length) return pts[pts.length - 1];
+  let lo = 0;
+  let hi = at.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (at[mid] <= s) lo = mid;
+    else hi = mid;
+  }
+  const span = at[hi] - at[lo];
+  const k = span > 1e-9 ? (s - at[lo]) / span : 0;
+  const [a, b] = [pts[lo], pts[hi]];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+}
+
+/**
+ * Where a part travelling a path is at a share `t` (0 to 1) of its length: the point and the heading (radians). The
+ * heading is the mean of the written headings over the `PATH_EASE` either side (less near the ends, so it is exactly
+ * the first point's at 0 and the last one's at 1): a corner of the path turns the part over a stretch, not at once,
+ * and at most by its turn over twice `PATH_EASE` a metre.
+ */
+export function pathAt(tr: PathTrack, t: number): [number, number, number, number] {
+  const s = Math.max(0, Math.min(1, t)) * tr.length;
+  const p = trackPoint(tr, s);
+  const w = Math.min(PATH_EASE, s, tr.length - s);
+  if (w > 1e-6) p[3] = headingArea(tr, s - w, s + w) / (2 * w);
+  return p;
+}
+
+/** The written heading summed over the distance from `a` to `b` along a track (exact: it is straight between points). */
+function headingArea(tr: PathTrack, a: number, b: number): number {
+  const { pts, at } = tr;
+  let sum = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [s0, s1] = [at[i - 1], at[i]];
+    const lo = Math.max(a, s0);
+    const hi = Math.min(b, s1);
+    if (hi - lo <= 1e-12) continue;
+    const h = (s: number) => pts[i - 1][3] + ((pts[i][3] - pts[i - 1][3]) * (s - s0)) / (s1 - s0);
+    sum += ((h(lo) + h(hi)) / 2) * (hi - lo);
+  }
+  return sum;
+}
+
+/** "travel": about this fast at most (m a second, a stairlift shown a little quicker than life) … */
+export const TRAVEL_MPS = 0.6;
+/** … and never quicker than this from one end to the other (seconds). */
+export const TRAVEL_MIN_TIME = 4;
+/** "travel": the time it takes to get up to speed and to slow down to a stop (seconds). */
+export const TRAVEL_EASE = 0.8;
+
+/** "travel": its top speed in shares of the way a second, for a way `length` metres long. */
+export function travelTop(length: number): number {
+  return Math.min(1 / TRAVEL_MIN_TIME, TRAVEL_MPS / Math.max(1e-3, length));
+}
+
+/**
+ * "travel": one step of `dt` seconds from `value` (moving at `speed`, shares a second, signed) towards `target`, up to
+ * `top` a second: it speeds up and slows down evenly over `TRAVEL_EASE`, stops at its target and turns back smoothly.
+ */
+export function travelStep(value: number, speed: number, target: number, dt: number, top: number): [number, number] {
+  const d = target - value;
+  if (Math.abs(d) < 1e-5 && Math.abs(speed) < 1e-3) return [target, 0];
+  const acc = top / TRAVEL_EASE;
+  // the speed it may have to stop at its target braking evenly, step by step (at most the top speed)
+  const h = (acc * dt) / 2;
+  const want = Math.sign(d) * Math.min(top, Math.sqrt(h * h + 2 * acc * Math.abs(d)) - h);
+  const v = speed + Math.max(-acc * dt, Math.min(acc * dt, want - speed));
+  const next = value + v * dt;
+  if ((target - next) * d <= 0 && Math.sign(v) === Math.sign(d)) return [target, 0];
+  return [next, v];
+}
+
+/** "travel": how far from either end (a share of the run) a part with `fold` is unfolded. */
+export const FOLD_SPAN = 0.08;
+
+/** "travel": how far a part with `fold` is folded at a value (1 at either end, 0 once it is under way). */
+export function foldShare(v: number): number {
+  const off = Math.min(Math.max(0, v), Math.max(0, 1 - v));
+  return Math.max(0, Math.min(1, 1 - off / FOLD_SPAN));
 }
 
 /** A slot of a pack item: what the item panel asks an entity for. */
@@ -84,7 +228,18 @@ export function liveGroups<P extends { bind?: PartBind; spin?: "y" | "z" }>(part
 }
 
 export function liveKey(b: PartBind): string {
-  return `${b.slot}|${b.kind}|${b.hinge ?? ""}|${b.axis ?? ""}|${b.amount ?? ""}|${b.to ?? ""}`;
+  const key = `${b.slot}|${b.kind}|${b.hinge ?? ""}|${b.axis ?? ""}|${b.amount ?? ""}|${b.to ?? ""}${b.flicker ? "|f" : ""}${b.piece ? `|${b.piece}` : ""}`;
+  // a travelling part's run and fold only when it has them, so the keys of the other kinds stay as they were; a path
+  // by its points, so two carriages on different paths are two models
+  const travel = b.run || b.fold !== undefined ? `${key}|${b.run?.join(",") ?? ""}|${b.fold ?? ""}` : key;
+  return b.path ? `${travel}|p${pathSig(b.path)}` : travel;
+}
+
+/** A short, stable signature of a path (its length in points and a hash of its numbers). */
+function pathSig(path: readonly (readonly number[])[]): string {
+  let h = 2166136261;
+  for (const c of path.map((q) => q.join(",")).join(";")) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return `${path.length}.${(h >>> 0).toString(36)}`;
 }
 
 /** An item with parts that move or light with Home Assistant (bound parts or fan blades). */

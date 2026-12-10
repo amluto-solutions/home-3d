@@ -404,7 +404,7 @@ export function withSettings(b: Building, patch: Partial<BuildingSettings>): Bui
 }
 
 /** A copy of the plan with one part of the settings (director, household …) merged. */
-function withPart<K extends "director" | "household" | "halloween" | "terrain" | "backdrop">(b: Building, key: K, patch: Partial<NonNullable<BuildingSettings[K]>>): Building {
+function withPart<K extends "director" | "household" | "halloween" | "terrain" | "backdrop" | "winter">(b: Building, key: K, patch: Partial<NonNullable<BuildingSettings[K]>>): Building {
   const next = structuredClone(b);
   next.settings[key] = { ...((next.settings[key] ?? {}) as object), ...patch } as BuildingSettings[K];
   return next;
@@ -810,6 +810,71 @@ const SEASON_SETTINGS: Setting<boolean>[] = SEASON_IDS.map((id) => ({
   },
 }));
 
+/** Festive roof (#594): the fairy lights along the eaves and the snow on the roof, beside the holidays on their card. */
+const seasonsShown = (env: SettingsEnv) => released("fun_seasons") && easterEggsOn(env.building?.settings);
+const winterPart = (env: SettingsEnv): NonNullable<BuildingSettings["winter"]> => env.building?.settings.winter ?? {};
+const lightsShown = (env: SettingsEnv) => seasonsShown(env) && winterPart(env).roof_lights !== false;
+
+function winterSwitch(key: "roof_lights" | "roof_outline" | "christmas_snow" | "snow", label: TextKey, hint: TextKey | undefined, def: boolean, keywords: string[], visible: (env: SettingsEnv) => boolean): Setting<boolean> {
+  return {
+    id: `winter.${key}`,
+    section: "fun",
+    card: "seasons",
+    scope: "house",
+    permission: "editor",
+    label,
+    ...(hint ? { hint } : {}),
+    keywords,
+    control: { kind: "switch" },
+    default: def,
+    visible,
+    read: (env) => (def ? winterPart(env)[key] !== false : winterPart(env)[key] === true),
+    write: (env, v) => withPart(env.building!, "winter", { [key]: v }),
+  };
+}
+
+const WINTER_SETTINGS: Setting[] = [
+  winterSwitch("roof_lights", "winter_roof_lights", "winter_roof_lights_hint", true, ["fairy lights", "christmas lights", "roof", "eaves", "festive", "december"], seasonsShown) as Setting,
+  {
+    id: "winter.roof_color",
+    section: "fun",
+    card: "seasons",
+    scope: "house",
+    permission: "editor",
+    label: "winter_roof_color",
+    keywords: ["fairy lights", "colour", "color", "warm white", "multicolour"],
+    control: {
+      kind: "segment",
+      options: [
+        { value: "warm", label: "winter_color_warm" },
+        { value: "multi", label: "winter_color_multi" },
+      ],
+    },
+    default: "warm",
+    visible: lightsShown,
+    read: (env) => (winterPart(env).roof_color ? "multi" : "warm"),
+    write: (env, v) => withPart(env.building!, "winter", { roof_color: v === "multi" }),
+  } as Setting<string>,
+  {
+    id: "winter.roof_entity",
+    section: "fun",
+    card: "seasons",
+    scope: "house",
+    permission: "editor",
+    label: "winter_roof_entity",
+    hint: "winter_roof_entity_hint",
+    keywords: ["fairy lights", "christmas lights", "light", "switch", "plug", "follow"],
+    control: { kind: "entity", filter: (id) => id.startsWith("light.") || id.startsWith("switch.") },
+    default: null,
+    visible: lightsShown,
+    read: (env) => winterPart(env).roof_entity ?? null,
+    write: (env, v) => withPart(env.building!, "winter", { roof_entity: v }),
+  } as Setting<string | null>,
+  winterSwitch("roof_outline", "winter_roof_outline", undefined, false, ["fairy lights", "gable", "ridge", "outline", "whole roof"], lightsShown) as Setting,
+  winterSwitch("christmas_snow", "winter_christmas_snow", "winter_christmas_snow_hint", true, ["snow", "white christmas", "roof", "christmas", "festive"], seasonsShown) as Setting,
+  winterSwitch("snow", "winter_snow", "winter_snow_hint", true, ["snow", "roof", "lawn", "weather", "winter"], seasonsShown) as Setting,
+];
+
 const FUN: Setting[] = [
   houseSwitch("easter_eggs", "fun", "eggs", "easter_eggs", true, "st_easter_eggs", "st_easter_eggs_hint", ["surprise", "halloween", "ghost", "fun", "egg"]),
   {
@@ -843,6 +908,7 @@ const FUN: Setting[] = [
     write: (env, v) => withSettings(env.building!, { season_effect: v === "brief" ? null : (v as SeasonEffectMode) }),
   } as Setting<string>,
   ...(SEASON_SETTINGS as Setting[]),
+  ...(WINTER_SETTINGS as Setting[]),
   {
     id: "pets.on",
     section: "fun",

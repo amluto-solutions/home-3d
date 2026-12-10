@@ -1,0 +1,25 @@
+{
+  "id": "shoe_bench_baskets_90",
+  "name": {"en": "Shoe bench with baskets, 90 cm"},
+  "size": [0.9, 0.34, 0.48],
+  "group": "seating",
+  "room": ["hall", "porch", "bootroom", "cloakroom"],
+  "tags": ["shoe bench", "hall bench", "bench with baskets", "storage bench", "basket bench", "shoe storage", "seat"],
+  "family": "shoe_bench",
+  "variant": {"en": "With baskets"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9375, "h": 0.0625, "color": "#b9894f"},
+    {"shape": "box", "x": -0.4806, "z": 0.0, "w": 0.0389, "d": 1, "y": 0, "h": 0.9375, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.4806, "z": 0.0, "w": 0.0389, "d": 1, "y": 0, "h": 0.9375, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9222, "d": 1, "y": 0, "h": 0.0625, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.0167, "d": 1, "y": 0.0625, "h": 0.875, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.0, "z": -0.4706, "w": 0.9222, "d": 0.0441, "y": 0.0625, "h": 0.875, "color": "#6a4a2c"},
+    {"shape": "rbox", "x": -0.2222, "z": 0.0588, "w": 0.4111, "d": 0.8529, "y": 0.0625, "h": 0.3958, "color": "#b58b52", "round": 0.25},
+    {"shape": "rbox", "x": -0.2222, "z": 0.0588, "w": 0.4111, "d": 0.8529, "y": 0.5208, "h": 0.3542, "color": "#b58b52", "round": 0.25},
+    {"shape": "box", "x": -0.2222, "z": 0.4941, "w": 0.1111, "d": 0.0176, "y": 0.3542, "h": 0.0417, "color": "#5a3e2b"},
+    {"shape": "rbox", "x": 0.2222, "z": 0.0588, "w": 0.4111, "d": 0.8529, "y": 0.0625, "h": 0.3958, "color": "#b58b52", "round": 0.25},
+    {"shape": "rbox", "x": 0.2222, "z": 0.0588, "w": 0.4111, "d": 0.8529, "y": 0.5208, "h": 0.3542, "color": "#b58b52", "round": 0.25},
+    {"shape": "box", "x": 0.2222, "z": 0.4941, "w": 0.1111, "d": 0.0176, "y": 0.3542, "h": 0.0417, "color": "#5a3e2b"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9222, "d": 0.9412, "y": 0.4896, "h": 0.0312, "color": "#8a5f33"}
+  ]
+}

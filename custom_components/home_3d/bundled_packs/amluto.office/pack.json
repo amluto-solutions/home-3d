@@ -5,7 +5,7 @@
   "name": "Office & tech",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 6,
+  "release": 7,
   "description": "Desks, office furniture, computers, cameras and other tech, modelled for Home 3D from simple shapes. Ships with the app and works offline.",
-  "release_note": "Release 6: desk drawer units slide out with Home Assistant (run16 misc)."
+  "release_note": "Release 7: paper shredder (#610)."
 }

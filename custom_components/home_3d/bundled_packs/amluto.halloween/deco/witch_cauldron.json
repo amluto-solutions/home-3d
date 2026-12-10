@@ -1,0 +1,39 @@
+{
+  "id": "witch_cauldron",
+  "name": {"en": "Witch's cauldron with glowing potion"},
+  "size": [0.66, 0.62, 0.66],
+  "group": "deco",
+  "room": ["porch", "garden", "hall", "living", "kids", "dining"],
+  "tags": ["halloween", "spooky", "cauldron", "witch", "potion", "bubbling", "fire", "glowing cauldron", "prop", "seasonal 31 Oct"],
+  "family": "halloween_cauldron",
+  "variant": {"en": "Glowing potion and fire"},
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.7576, "d": 0.1129, "y": 0, "h": 0.0909, "color": "#3d2b1d", "rot": 0},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.7576, "d": 0.1129, "y": 0, "h": 0.0909, "color": "#4a3524", "rot": 60},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.7576, "d": 0.1129, "y": 0, "h": 0.0909, "color": "#3d2b1d", "rot": 120},
+    {"shape": "poly", "x": -0.2121, "z": 0.1613, "w": 0.1364, "d": 0.0194, "y": 0.0909, "h": 0.303, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, 0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": 20, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "poly", "x": 0.2121, "z": 0.129, "w": 0.1212, "d": 0.0194, "y": 0.0909, "h": 0.2727, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, 0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": -30, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "poly", "x": 0.0, "z": 0.2581, "w": 0.1515, "d": 0.0194, "y": 0.0909, "h": 0.3485, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, -0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": 5, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "poly", "x": -0.1515, "z": -0.1935, "w": 0.1212, "d": 0.0194, "y": 0.0909, "h": 0.2576, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, 0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": 70, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "poly", "x": 0.1818, "z": -0.1935, "w": 0.1212, "d": 0.0194, "y": 0.0909, "h": 0.2879, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, 0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": 120, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "poly", "x": 0.303, "z": -0.0323, "w": 0.1061, "d": 0.0194, "y": 0.0909, "h": 0.2273, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, 0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": 90, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "poly", "x": -0.303, "z": 0.0, "w": 0.1061, "d": 0.0194, "y": 0.0909, "h": 0.2424, "color": "#ff9a2e", "axis": "z", "pts": [[-0.5, -0.5], [-0.3, 0.0], [-0.05, 0.5], [0.1, 0.1], [0.5, -0.5]], "rot": 90, "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "cyl", "x": 0.2925, "z": 0.1701, "w": 0.0606, "d": 0.0645, "y": 0.0909, "h": 0.2727, "color": "#26242a"},
+    {"shape": "cyl", "x": -0.2847, "z": 0.1846, "w": 0.0606, "d": 0.0645, "y": 0.0909, "h": 0.2727, "color": "#26242a"},
+    {"shape": "cyl", "x": -0.0079, "z": -0.3547, "w": 0.0606, "d": 0.0645, "y": 0.0909, "h": 0.2727, "color": "#26242a"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.8485, "d": 0.9032, "y": 0.303, "h": 0.5152, "color": "#26242a", "profile": [[0.5, 0], [0.82, 0.1], [1.0, 0.4], [0.96, 0.78], [0.9, 0.96], [0.97, 1.0], [0.84, 1.0], [0.84, 0.8]]},
+    {"shape": "cyl", "x": -0.4394, "z": 0.0, "w": 0.0758, "d": 0.0806, "y": 0.6667, "h": 0.0455, "color": "#26242a"},
+    {"shape": "cyl", "x": 0.4394, "z": 0.0, "w": 0.0758, "d": 0.0806, "y": 0.6667, "h": 0.0455, "color": "#26242a"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.7121, "d": 0.7581, "y": 0.7576, "h": 0.0182, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": -0.1061, "z": 0.0645, "w": 0.1061, "d": 0.1129, "y": 0.7576, "h": 0.0955, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": 0.1364, "z": -0.0806, "w": 0.1364, "d": 0.1452, "y": 0.7576, "h": 0.1227, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": 0.0303, "z": 0.1613, "w": 0.0758, "d": 0.0806, "y": 0.7879, "h": 0.0682, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": -0.1515, "z": -0.129, "w": 0.0606, "d": 0.0645, "y": 0.8333, "h": 0.0545, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": 0.1818, "z": 0.0968, "w": 0.053, "d": 0.0565, "y": 0.8636, "h": 0.0477, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "vanity_mirror_hollywood",
+  "name": {"en": "Illuminated vanity mirror"},
+  "size": [0.5, 0.2, 0.44],
+  "group": "deco",
+  "room": ["bedroom", "dressing", "bath", "ensuite"],
+  "tags": ["vanity mirror", "hollywood mirror", "make up mirror", "makeup mirror", "illuminated mirror", "led mirror", "dressing table", "bulbs", "light up mirror"],
+  "mount": "surface",
+  "light": "table",
+  "electric": true,
+  "watts": 12,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.1, "w": 1, "d": 0.175, "y": 0.0455, "h": 0.9545, "color": "#f3f1ec", "round": 0.08},
+    {"shape": "box", "x": 0.0, "z": 0.195, "w": 0.8, "d": 0.02, "y": 0.1818, "h": 0.6818, "color": "#c3d0d6"},
+    {"shape": "sphere", "x": -0.42, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.0523, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": -0.42, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.8705, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": -0.14, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.0523, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": -0.14, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.8705, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": 0.14, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.0523, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": 0.14, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.8705, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": 0.42, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.0523, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": 0.42, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.8705, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": -0.45, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.325, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": -0.45, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.5977, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": 0.45, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.325, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "sphere", "x": 0.45, "z": 0.23, "w": 0.068, "d": 0.15, "y": 0.5977, "h": 0.0773, "color": "white", "glow": true},
+    {"shape": "box", "x": 0.0, "z": -0.3, "w": 0.28, "d": 0.4, "y": 0, "h": 0.0455, "color": "#f3f1ec"},
+    {"shape": "loft", "x": 0.0, "z": -0.375, "w": 0.08, "d": 0.2, "y": 0.0455, "h": 0.6364, "color": "#f3f1ec", "tx": 0.0, "tz": 0.0, "tw": 0.08, "td": 0.2},
+    {"shape": "box", "x": 0.0, "z": 0.1975, "w": 0.06, "d": 0.02, "y": 0.0568, "h": 0.0273, "color": "#9aa3a8"}
+  ]
+}

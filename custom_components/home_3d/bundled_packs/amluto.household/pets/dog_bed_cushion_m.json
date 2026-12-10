@@ -1,0 +1,17 @@
+{
+  "id": "dog_bed_cushion_m",
+  "name": {"en": "Dog bed, cushion, medium"},
+  "size": [0.8, 0.6, 0.15],
+  "group": "pets",
+  "room": ["kitchen", "utility", "hall", "living", "conservatory", "bedroom"],
+  "tags": ["dog bed", "dog", "pet bed", "cushion bed", "basket", "puppy"],
+  "family": "dog_bed",
+  "variant": {"en": "M, cushion"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 1, "color": "#6d7a86", "round": 0.45},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9, "d": 0.8667, "y": 0.7, "h": 0.3, "color": "#8fa0ad", "round": 0.4, "top": "#9fb0bd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "walking_pad",
+  "name": {"en": "Walking pad"},
+  "size": [0.58, 1.4, 0.14],
+  "group": "sport",
+  "room": ["office", "living", "bedroom", "gym", "hobby"],
+  "tags": ["walking pad", "under desk treadmill", "walking machine", "treadmill", "cardio", "fitness", "folding", "home office"],
+  "family": "walking_pad",
+  "variant": {"en": "Under desk, 58 × 140 cm"},
+  "electric": true,
+  "watts": 400,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.1429, "h": 0.7857, "color": "#2c2f33", "round": 0.2},
+    {"shape": "box", "x": 0.0, "z": -0.0429, "w": 0.7759, "d": 0.75, "y": 0.9286, "h": 0.0571, "color": "#17171a"},
+    {"shape": "box", "x": -0.4397, "z": -0.0429, "w": 0.0862, "d": 0.75, "y": 0.8929, "h": 0.0857, "color": "#4a4d52"},
+    {"shape": "box", "x": 0.4397, "z": -0.0429, "w": 0.0862, "d": 0.75, "y": 0.8929, "h": 0.0857, "color": "#4a4d52"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4143, "w": 0.8621, "d": 0.1429, "y": 0.1429, "h": 0.7857, "color": "#4a4d52", "round": 0.3},
+    {"shape": "box", "x": 0.0, "z": 0.4857, "w": 0.5172, "d": 0.0029, "y": 0.6429, "h": 0.1786, "color": "#8fd0ff", "glow": false},
+    {"shape": "cyl", "x": 0.0, "z": 0.25, "w": 0.8621, "d": 0.0143, "y": 0.0, "h": 0.1429, "color": "#25262a", "axis": "x"}
+  ]
+}

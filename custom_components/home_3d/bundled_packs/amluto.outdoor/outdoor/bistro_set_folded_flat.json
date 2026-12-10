@@ -1,0 +1,18 @@
+{
+  "id": "bistro_set_folded_flat",
+  "name": {"en": "Folding bistro set, folded"},
+  "size": [0.62, 0.14, 0.95],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden"],
+  "tags": ["bistro set", "folded", "stored flat", "balcony furniture", "folding chairs", "small space", "stacked"],
+  "family": "bistro_set_folding",
+  "variant": {"en": "Folded flat"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2857, "w": 0.9677, "d": 0.25, "y": 0, "h": 0.7579, "color": "#3a4a58"},
+    {"shape": "box", "x": 0.0, "z": -0.1071, "w": 0.871, "d": 0.1143, "y": 0.0211, "h": 0.7158, "color": "#262c33"},
+    {"shape": "box", "x": -0.2742, "z": 0.1429, "w": 0.4516, "d": 0.2143, "y": 0, "h": 0.9684, "color": "#262c33"},
+    {"shape": "box", "x": -0.2742, "z": 0.3571, "w": 0.3871, "d": 0.1786, "y": 0, "h": 0.4842, "color": "#3a4a58"},
+    {"shape": "box", "x": 0.2742, "z": 0.1429, "w": 0.4516, "d": 0.2143, "y": 0, "h": 0.9684, "color": "#262c33"},
+    {"shape": "box", "x": 0.2742, "z": 0.3571, "w": 0.3871, "d": 0.1786, "y": 0, "h": 0.4842, "color": "#3a4a58"}
+  ]
+}

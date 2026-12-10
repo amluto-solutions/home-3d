@@ -395,6 +395,8 @@ export class Plan2dViewer implements ViewerSurface {
   setSolarLevels(): void {}
   setSound(): void {}
   setStats(): void {}
+  setRoofLights(): void {}
+  setRoofSnow(): void {}
   setSun(): void {}
   setSunHeight(): void {}
   setSunPath(): void {}

@@ -1,0 +1,28 @@
+{
+  "id": "cue_rack_wall",
+  "name": {"en": "Wall cue rack"},
+  "size": [0.4, 0.12, 1.6],
+  "group": "storage",
+  "room": ["games", "hobby", "living", "cellar"],
+  "tags": ["cue rack", "pool cues", "snooker cues", "wall rack", "billiards", "games room", "storage"],
+  "family": "cue_rack",
+  "variant": {"en": "Four cues"},
+  "mount": "wall",
+  "wall_y": 0.0,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4167, "w": 1, "d": 0.1667, "y": 0.0, "h": 1, "color": "wood", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.85, "d": 0.5, "y": 0.25, "h": 0.025, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.85, "d": 0.5, "y": 0.75, "h": 0.025, "color": "wood"},
+    {"shape": "cyl", "x": -0.3, "z": 0.0833, "w": 0.035, "d": 0.1167, "y": 0.0, "h": 0.9062, "color": "#d8b678"},
+    {"shape": "cyl", "x": -0.3, "z": 0.0833, "w": 0.06, "d": 0.2, "y": 0.0, "h": 0.1875, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": -0.1, "z": 0.0833, "w": 0.035, "d": 0.1167, "y": 0.0, "h": 0.9062, "color": "#b07a42"},
+    {"shape": "cyl", "x": -0.1, "z": 0.0833, "w": 0.06, "d": 0.2, "y": 0.0, "h": 0.1875, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.1, "z": 0.0833, "w": 0.035, "d": 0.1167, "y": 0.0, "h": 0.9062, "color": "#d8b678"},
+    {"shape": "cyl", "x": 0.1, "z": 0.0833, "w": 0.06, "d": 0.2, "y": 0.0, "h": 0.1875, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.3, "z": 0.0833, "w": 0.035, "d": 0.1167, "y": 0.0, "h": 0.9062, "color": "#8a5a2e"},
+    {"shape": "cyl", "x": 0.3, "z": 0.0833, "w": 0.06, "d": 0.2, "y": 0.0, "h": 0.1875, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.25, "z": 0.25, "w": 0.143, "d": 0.4767, "y": 0.275, "h": 0.0357, "color": "white"},
+    {"shape": "sphere", "x": 0.0, "z": 0.25, "w": 0.143, "d": 0.4767, "y": 0.275, "h": 0.0357, "color": "#c1272d"},
+    {"shape": "sphere", "x": 0.25, "z": 0.25, "w": 0.143, "d": 0.4767, "y": 0.275, "h": 0.0357, "color": "#d8c020"}
+  ]
+}

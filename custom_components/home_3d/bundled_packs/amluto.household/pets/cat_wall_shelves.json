@@ -1,0 +1,25 @@
+{
+  "id": "cat_wall_shelves",
+  "name": {"en": "Cat wall shelves"},
+  "size": [1.05, 0.28, 0.9],
+  "group": "pets",
+  "room": ["living", "kids", "bedroom", "hall", "playroom"],
+  "tags": ["cat shelf", "cat wall shelves", "cat steps", "cat climbing wall", "wall steps", "cat furniture", "sisal", "cat"],
+  "mount": "wall",
+  "wall_y": 0.6,
+  "parts": [
+    {"shape": "rbox", "x": -0.3238, "z": 0.0, "w": 0.3238, "d": 1, "y": 0, "h": 0.0389, "color": "#b98a55", "round": 0.1, "top": "#b8a07a"},
+    {"shape": "box", "x": -0.3238, "z": -0.4643, "w": 0.1905, "d": 0.0714, "y": 0.0389, "h": 0.0667, "color": "#2b2d31"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.3238, "d": 1, "y": 0.3333, "h": 0.0389, "color": "#b98a55", "round": 0.1, "top": "#b8a07a"},
+    {"shape": "box", "x": 0.0, "z": -0.4643, "w": 0.1905, "d": 0.0714, "y": 0.3722, "h": 0.0667, "color": "#2b2d31"},
+    {"shape": "rbox", "x": 0.3238, "z": 0.0, "w": 0.3238, "d": 1, "y": 0.6667, "h": 0.0389, "color": "#b98a55", "round": 0.1, "top": "#b8a07a"},
+    {"shape": "box", "x": 0.3238, "z": -0.4643, "w": 0.1905, "d": 0.0714, "y": 0.7056, "h": 0.0667, "color": "#2b2d31"},
+    {"shape": "cyl", "x": 0.1619, "z": 0.0, "w": 0.0714, "d": 0.2679, "y": 0.3722, "h": 0.2944, "color": "#c8b47a"},
+    {"shape": "cyl", "x": -0.1619, "z": 0.0, "w": 0.0714, "d": 0.2679, "y": 0.0389, "h": 0.2944, "color": "#c8b47a"},
+    {"shape": "rbox", "x": 0.3238, "z": 0.0, "w": 0.2857, "d": 0.8571, "y": 0.7056, "h": 0.0667, "color": "#8a97a3", "round": 0.5},
+    {"shape": "rbox", "x": 0.3238, "z": -0.3571, "w": 0.2857, "d": 0.2143, "y": 0.7056, "h": 0.1778, "color": "#7d8a96", "round": 0.5}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

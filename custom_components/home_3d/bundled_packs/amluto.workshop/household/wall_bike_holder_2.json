@@ -1,0 +1,24 @@
+{
+  "id": "wall_bike_holder_2",
+  "name": {"en": "Wall bike holder, 2 bikes"},
+  "size": [0.9, 0.34, 0.24],
+  "group": "household",
+  "room": ["workshop", "garage", "shed", "bootroom", "hall"],
+  "tags": ["bike hook", "bike rack", "cycle storage", "hanger", "bicycle holder"],
+  "family": "wall_bike_holder",
+  "variant": {"en": "2 bikes"},
+  "mount": "wall",
+  "wall_y": 1.7,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4706, "w": 1, "d": 0.0588, "y": 0, "h": 1, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.4265, "w": 0.9778, "d": 0.0353, "y": 0.3333, "h": 0.3333, "color": "#5b646d"},
+    {"shape": "box", "x": -0.2222, "z": -0.1176, "w": 0.0556, "d": 0.7059, "y": 0.4167, "h": 0.1875, "color": "#5b646d"},
+    {"shape": "box", "x": -0.2222, "z": 0.1912, "w": 0.0556, "d": 0.1324, "y": 0.4167, "h": 0.5, "color": "#5b646d"},
+    {"shape": "box", "x": -0.2222, "z": 0.2353, "w": 0.0611, "d": 0.0882, "y": 0.4167, "h": 0.4167, "color": "#1d1f22"},
+    {"shape": "cyl", "x": -0.2222, "z": -0.3529, "w": 0.0556, "d": 0.1471, "y": 0.4167, "h": 0.05, "color": "#8d969e"},
+    {"shape": "box", "x": 0.2222, "z": -0.1176, "w": 0.0556, "d": 0.7059, "y": 0.4167, "h": 0.1875, "color": "#5b646d"},
+    {"shape": "box", "x": 0.2222, "z": 0.1912, "w": 0.0556, "d": 0.1324, "y": 0.4167, "h": 0.5, "color": "#5b646d"},
+    {"shape": "box", "x": 0.2222, "z": 0.2353, "w": 0.0611, "d": 0.0882, "y": 0.4167, "h": 0.4167, "color": "#1d1f22"},
+    {"shape": "cyl", "x": 0.2222, "z": -0.3529, "w": 0.0556, "d": 0.1471, "y": 0.4167, "h": 0.05, "color": "#8d969e"}
+  ]
+}

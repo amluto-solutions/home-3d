@@ -1,0 +1,32 @@
+{
+  "id": "alarm_keypad_wall",
+  "name": {"en": "Alarm keypad"},
+  "size": [0.115, 0.04, 0.17],
+  "group": "tech",
+  "room": ["hall", "porch", "landing", "utility"],
+  "tags": ["alarm keypad", "alarm panel", "keypad", "arm disarm", "intruder alarm", "burglar alarm", "home security", "alarm_control_panel"],
+  "family": "alarm_keypad",
+  "variant": {"en": "Wall"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 1.3,
+  "slots": [{"id": "alarm", "kind": "status", "name": {"en": "Alarm panel"}, "domains": ["alarm_control_panel", "binary_sensor", "input_boolean", "switch"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.05, "w": 1, "d": 0.9, "y": 0, "h": 1, "color": "#f1f0ea", "round": 0.15},
+    {"shape": "rbox", "x": 0.0, "z": 0.3875, "w": 0.8261, "d": 0.1, "y": 0.5882, "h": 0.3235, "color": "#14161a", "round": 0.2},
+    {"shape": "rbox", "x": -0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.4176, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.4176, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": 0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.4176, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": -0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.2941, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.2941, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": 0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.2941, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": -0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.1706, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.1706, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": 0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.1706, "h": 0.0941, "color": "#c9ccd1", "round": 0.3},
+    {"shape": "rbox", "x": -0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.0471, "h": 0.0941, "color": "#9aa0a8", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.0471, "h": 0.0941, "color": "#9aa0a8", "round": 0.3},
+    {"shape": "rbox", "x": 0.2261, "z": 0.4625, "w": 0.1739, "d": 0.075, "y": 0.0471, "h": 0.0941, "color": "#9aa0a8", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.4375, "w": 0.7391, "d": 0.125, "y": 0.9294, "h": 0.0412, "color": "#3dff8a", "round": 0.5, "bind": {"slot": "alarm", "kind": "blink"}},
+    {"shape": "sphere", "x": 0.3304, "z": 0.4375, "w": 0.1043, "d": 0.1, "y": 0.6588, "h": 0.0706, "color": "#3dff8a", "bind": {"slot": "alarm", "kind": "blink"}}
+  ]
+}

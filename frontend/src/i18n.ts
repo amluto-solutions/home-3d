@@ -714,6 +714,7 @@ const en = {
   furn_radiator: "Radiator",
   furn_robot_vacuum: "Robot vacuum",
   furn_entity_vacuum: "Robot vacuum",
+  furn_entity_mower: "Robot mower",
   furn_robot_room: "Current room (sensor)",
   furn_lamp_pendant: "Pendant light",
   furn_lamp_floor: "Floor lamp",

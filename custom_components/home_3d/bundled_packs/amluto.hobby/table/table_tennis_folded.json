@@ -1,0 +1,25 @@
+{
+  "id": "table_tennis_folded",
+  "name": {"en": "Table tennis table, folded"},
+  "size": [1.525, 0.6, 1.7],
+  "group": "table",
+  "room": ["games", "hobby", "garage", "playroom", "cellar"],
+  "tags": ["table tennis", "ping pong", "folded", "storage", "games room", "castors", "sport"],
+  "family": "table_tennis",
+  "variant": {"en": "Folded on castors"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.0833, "w": 1, "d": 0.0667, "y": 0.1176, "h": 0.8059, "color": "#1c3f8f", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.0833, "w": 0.9869, "d": 0.0717, "y": 0.1176, "h": 0.0118, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0833, "w": 1, "d": 0.0667, "y": 0.1176, "h": 0.8059, "color": "#1c3f8f", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0833, "w": 0.9869, "d": 0.0717, "y": 0.1176, "h": 0.0118, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9344, "d": 0.2, "y": 0.1, "h": 0.0353, "color": "#3a3d42"},
+    {"shape": "box", "x": -0.459, "z": 0.0, "w": 0.0328, "d": 0.8333, "y": 0.0588, "h": 0.5294, "color": "#3a3d42"},
+    {"shape": "box", "x": -0.459, "z": 0.0, "w": 0.0328, "d": 0.8333, "y": 0.0, "h": 0.0353, "color": "#3a3d42"},
+    {"shape": "cyl", "x": -0.459, "z": 0.3333, "w": 0.0262, "d": 0.1667, "y": 0.0, "h": 0.0588, "color": "#25262a", "axis": "x"},
+    {"shape": "cyl", "x": -0.459, "z": -0.3333, "w": 0.0262, "d": 0.1667, "y": 0.0, "h": 0.0588, "color": "#25262a", "axis": "x"},
+    {"shape": "box", "x": 0.459, "z": 0.0, "w": 0.0328, "d": 0.8333, "y": 0.0588, "h": 0.5294, "color": "#3a3d42"},
+    {"shape": "box", "x": 0.459, "z": 0.0, "w": 0.0328, "d": 0.8333, "y": 0.0, "h": 0.0353, "color": "#3a3d42"},
+    {"shape": "cyl", "x": 0.459, "z": 0.3333, "w": 0.0262, "d": 0.1667, "y": 0.0, "h": 0.0588, "color": "#25262a", "axis": "x"},
+    {"shape": "cyl", "x": 0.459, "z": -0.3333, "w": 0.0262, "d": 0.1667, "y": 0.0, "h": 0.0588, "color": "#25262a", "axis": "x"}
+  ]
+}

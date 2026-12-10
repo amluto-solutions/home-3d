@@ -199,8 +199,8 @@ export class ItemEditor extends LitElement {
     this._items = [...(this.options?.items ?? [])];
     const open = this.options?.open;
     if (open === "new") this.startNew();
-    else if (open) this.pick(this._items.find((i) => i.id === open) ?? null);
-    else if (this._items.length) this.pick(this._items[0]);
+    else if (open) this.pick(this._items.find((i) => i.id === open && !i.kit) ?? null);
+    else if (this._items.some((i) => !i.kit)) this.pick(this._items.find((i) => !i.kit)!);
   }
 
   private get hass(): HomeAssistant {
@@ -457,9 +457,9 @@ export class ItemEditor extends LitElement {
         : nothing}
       <button class="fp3d-btn ie-brief" title=${this.t("ie_brief_hint")} @click=${() => this.showBrief()}>${this.t("ie_brief")}</button>
       ${this._note ? html`<p class="ie-msg ${this._note.ok ? "ok" : "bad"}" role="status">${this._note.text}</p>` : nothing}
-      ${this._items.length ? nothing : html`<p class="ie-sub">${this.t("ie_none")}</p>`}
+      ${this._items.some((i) => !i.kit) ? nothing : html`<p class="ie-sub">${this.t("ie_none")}</p>`}
       <ul>
-        ${this._items.map(
+        ${/* kit items (#595) change in Kits only: their ids stay taken here */ this._items.filter((i) => !i.kit).map(
           (item) => html`<li>
             <button class="ie-pick ${item.id === this._savedId ? "on" : ""}" @click=${async () => item.id !== this._savedId && (await this.leave()) && this.pick(item)}>
               ${this.itemName(item)}

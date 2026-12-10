@@ -1,0 +1,19 @@
+{
+  "id": "smart_fitness_mirror",
+  "name": {"en": "Smart fitness mirror"},
+  "size": [0.55, 0.066, 1.65],
+  "group": "sport",
+  "room": ["gym", "hobby", "bedroom", "living"],
+  "tags": ["fitness mirror", "smart mirror", "workout mirror", "connected", "screen", "yoga", "classes", "gym"],
+  "family": "smart_fitness_mirror",
+  "variant": {"en": "Wall mounted, screen"},
+  "electric": true,
+  "watts": 60,
+  "mount": "wall",
+  "wall_y": 0.15,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.7576, "y": 0.0, "h": 1, "color": "#1b1c1f", "round": 0.08},
+    {"shape": "box", "x": 0.0, "z": 0.3939, "w": 0.9091, "d": 0.0909, "y": 0.0303, "h": 0.9394, "color": "glass", "screen": true, "edges": "glow"},
+    {"shape": "box", "x": 0.0, "z": 0.4545, "w": 0.1091, "d": 0.0909, "y": 0.9697, "h": 0.0073, "color": "#555a60"}
+  ]
+}

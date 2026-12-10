@@ -1,0 +1,20 @@
+{
+  "id": "balcony_storage_box_90",
+  "name": {"en": "Balcony storage box"},
+  "size": [0.9, 0.462, 0.55],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden"],
+  "tags": ["storage box", "deck box", "balcony storage", "cushion box", "rattan", "outdoor storage", "seat box", "lid", "small space"],
+  "family": "balcony_storage_box",
+  "variant": {"en": "90 cm"},
+  "slots": [{"id": "lid", "kind": "contact", "name": {"en": "Lid"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.974, "y": 0, "h": 0.8727, "color": "#4a4642", "round": 0.08},
+    {"shape": "box", "x": 0.0, "z": 0.4848, "w": 0.9111, "d": 0.013, "y": 0.1273, "h": 0.0364, "color": "#3b3835"},
+    {"shape": "box", "x": 0.0, "z": 0.4848, "w": 0.9111, "d": 0.013, "y": 0.3091, "h": 0.0364, "color": "#3b3835"},
+    {"shape": "box", "x": 0.0, "z": 0.4848, "w": 0.9111, "d": 0.013, "y": 0.4909, "h": 0.0364, "color": "#3b3835"},
+    {"shape": "box", "x": 0.0, "z": 0.4848, "w": 0.9111, "d": 0.013, "y": 0.6727, "h": 0.0364, "color": "#3b3835"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.974, "y": 0.8727, "h": 0.1273, "color": "#59544f", "round": 0.2, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 75}},
+    {"shape": "box", "x": 0.0, "z": 0.487, "w": 0.1333, "d": 0.0173, "y": 0.9182, "h": 0.0327, "color": "#aeb6bd", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 75}}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "telescope_dobsonian",
+  "name": {"en": "Dobsonian telescope"},
+  "size": [0.6, 0.717, 1.15],
+  "group": "deco",
+  "room": ["hobby", "garden", "loft", "living", "study"],
+  "tags": ["telescope", "dobsonian", "reflector", "astronomy", "stargazing", "space", "stars"],
+  "family": "telescope",
+  "variant": {"en": "Dobsonian, rocker box"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9167, "d": 0.7671, "y": 0.0, "h": 0.0435, "color": "#2a2a2e"},
+    {"shape": "box", "x": -0.4, "z": 0.0, "w": 0.0667, "d": 0.6974, "y": 0.0435, "h": 0.4348, "color": "#2a2a2e"},
+    {"shape": "box", "x": 0.4, "z": 0.0, "w": 0.0667, "d": 0.6974, "y": 0.0435, "h": 0.4348, "color": "#2a2a2e"},
+    {"shape": "box", "x": 0.0, "z": -0.3208, "w": 0.8333, "d": 0.0558, "y": 0.0435, "h": 0.2609, "color": "#2a2a2e"},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.4167, "d": 0.9993, "y": 0.0474, "h": 0.8618, "color": "#e8e8ea", "pts": [[-0.1978, -0.5], [0.5, 0.3739], [0.1978, 0.5], [-0.5, -0.3739]], "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.8, "d": 0.1255, "y": 0.4391, "h": 0.0783, "color": "#b9bdc2", "axis": "x"},
+    {"shape": "poly", "x": 0.0, "z": 0.2929, "w": 0.45, "d": 0.3819, "y": 0.7057, "h": 0.1776, "color": "#2a2a2e", "pts": [[0.3539, -0.5], [0.5, -0.1609], [-0.3539, 0.5], [-0.5, 0.1609]], "axis": "x"},
+    {"shape": "box", "x": 0.25, "z": 0.251, "w": 0.1, "d": 0.0697, "y": 0.7233, "h": 0.0522, "color": "#2a2a2e"}
+  ]
+}

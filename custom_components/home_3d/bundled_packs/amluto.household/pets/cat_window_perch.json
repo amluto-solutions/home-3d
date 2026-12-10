@@ -1,0 +1,20 @@
+{
+  "id": "cat_window_perch",
+  "name": {"en": "Cat window perch"},
+  "size": [0.55, 0.28, 0.22],
+  "group": "pets",
+  "room": ["living", "kids", "bedroom", "hall", "conservatory"],
+  "tags": ["window perch", "cat perch", "cat window seat", "cat bed", "window seat", "sill", "cat hammock", "cat"],
+  "mount": "wall",
+  "wall_y": 0.8,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.4545, "h": 0.1364, "color": "#6a4a2e", "round": 0.2},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9273, "d": 0.8571, "y": 0.5909, "h": 0.2273, "color": "#9aa7b2", "round": 0.4, "top": "#aab6c0"},
+    {"shape": "poly", "x": -0.4091, "z": 0.0, "w": 0.0364, "d": 0.9286, "y": 0, "h": 0.4545, "color": "#2b2d31", "axis": "x", "pts": [[-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5]]},
+    {"shape": "poly", "x": 0.4091, "z": 0.0, "w": 0.0364, "d": 0.9286, "y": 0, "h": 0.4545, "color": "#2b2d31", "axis": "x", "pts": [[-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5]]},
+    {"shape": "box", "x": 0.0, "z": -0.4643, "w": 0.1818, "d": 0.0714, "y": 0, "h": 0.4545, "color": "#2b2d31"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

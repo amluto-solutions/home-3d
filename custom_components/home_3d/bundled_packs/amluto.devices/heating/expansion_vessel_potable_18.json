@@ -1,0 +1,18 @@
+{
+  "id": "expansion_vessel_potable_18",
+  "name": {"en": "Expansion vessel"},
+  "size": [0.27, 0.27, 0.4],
+  "group": "heating",
+  "room": ["utility", "loft", "garage", "plantroom", "cellar"],
+  "tags": ["expansion vessel", "expansion tank", "potable", "unvented", "pressure vessel", "boiler", "cylinder"],
+  "family": "expansion_vessel",
+  "variant": {"en": "Drinking water, 18 litres"},
+  "mount": "wall",
+  "wall_y": 0.5,
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.15, "h": 0.85, "color": "#e9eef2", "profile": [[0, 0], [0.62, 0], [0.95, 0.06], [1, 0.2], [1, 0.8], [0.95, 0.94], [0.62, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.1481, "d": 0.1481, "y": 0, "h": 0.175, "color": "#b8893c"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.5, "d": 0.5, "y": 0.15, "h": 0.075, "color": "#2b6cb0"},
+    {"shape": "box", "x": 0.0, "z": -0.4556, "w": 0.6667, "d": 0.0889, "y": 0.3, "h": 0.55, "color": "#6b747c"}
+  ]
+}

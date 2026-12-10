@@ -1,0 +1,16 @@
+{
+  "id": "number_balloon_7",
+  "name": {"en": "Number balloon 7, gold foil"},
+  "size": [0.62, 0.2, 1.95],
+  "group": "deco",
+  "room": ["living", "dining", "kitchen", "kids", "garden", "hall"],
+  "tags": ["birthday", "number balloon", "foil balloon", "age", "party", "anniversary", "celebration"],
+  "family": "number_balloon",
+  "variant": {"en": "7"},
+  "parts": [
+    {"shape": "rbox", "x": -0.1452, "z": 0.0, "w": 0.121, "d": 0.375, "y": 0, "h": 0.0436, "color": "#d8ac3c", "round": 0.35},
+    {"shape": "lathe", "x": -0.1452, "z": 0.0, "w": 0.0484, "d": 0.15, "y": 0.0436, "h": 0.0128, "color": "#d8ac3c", "profile": [[1, 0], [0.4, 0.5], [0.8, 1], [0, 1]]},
+    {"shape": "loft", "x": -0.1452, "z": 0.0, "w": 0.0065, "d": 0.02, "y": 0.0513, "h": 0.5077, "color": "#d8ac3c", "tx": -0.1452, "tz": 0.0, "tw": 0.0065, "td": 0.02},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.9032, "d": 0.5, "y": 0.5487, "h": 0.441, "color": "#d8ac3c", "axis": "z", "pts": [[-0.5, 0.5], [0.5, 0.5], [0.5, 0.3721], [-0.0179, -0.5], [-0.3036, -0.5], [0.1786, 0.3372], [-0.5, 0.3372]]}
+  ]
+}

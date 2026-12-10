@@ -1,0 +1,19 @@
+{
+  "id": "door_window_contact_sensor",
+  "name": {"en": "Door and window contact sensor"},
+  "size": [0.075, 0.016, 0.04],
+  "group": "tech",
+  "room": ["hall", "porch", "bedroom", "kitchen", "living", "office"],
+  "tags": ["contact sensor", "door sensor", "window sensor", "magnetic contact", "zigbee", "z-wave", "aqara", "binary sensor", "door contact"],
+  "family": "contact_sensor",
+  "variant": {"en": "Door and window"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 2.0,
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door or window"}}],
+  "parts": [
+    {"shape": "rbox", "x": -0.1667, "z": 0.0, "w": 0.6, "d": 1, "y": 0.1, "h": 0.8, "color": "#f1f0ea", "round": 0.2},
+    {"shape": "sphere", "x": -0.38, "z": 0.4688, "w": 0.0667, "d": 0.1875, "y": 0.4, "h": 0.125, "color": "#ff4a3a", "glow": true},
+    {"shape": "rbox", "x": 0.3933, "z": 0.0, "w": 0.2133, "d": 0.875, "y": 0.2, "h": 0.6, "color": "#f1f0ea", "round": 0.2, "bind": {"slot": "door", "kind": "slide", "to": "right", "amount": 0.5}}
+  ]
+}

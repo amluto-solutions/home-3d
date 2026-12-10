@@ -1,0 +1,14 @@
+{
+  "id": "exercise_ball_75",
+  "name": {"en": "Exercise ball 75 cm"},
+  "size": [0.75, 0.75, 0.75],
+  "group": "sport",
+  "room": ["gym", "hobby", "bedroom", "office", "playroom"],
+  "tags": ["exercise ball", "swiss ball", "gym ball", "yoga ball", "pilates", "balance", "fitness", "birthing ball"],
+  "family": "exercise_ball",
+  "variant": {"en": "75 cm"},
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "#4a7fc4"},
+    {"shape": "box", "x": 0.0, "z": 0.2, "w": 0.12, "d": 0.004, "y": 0.45, "h": 0.1, "color": "white"}
+  ]
+}

@@ -8,7 +8,7 @@
 import { Group, LineSegments, Mesh, MeshBasicMaterial, type Material } from "three";
 import type { Floor } from "../model.ts";
 import { mountBase, packItem, packsVersion } from "../packs.ts";
-import { hasLiveParts, liveGroups } from "../live-parts.ts";
+import { foldShare, hasLiveParts, liveGroups, pathAt, travelStep, travelTop } from "../live-parts.ts";
 import { pushPackLive, type LiveModel } from "./furniture.ts";
 import { DEG, GeoBuffer, LineBuffer } from "./geo.ts";
 
@@ -34,6 +34,8 @@ interface LivePart {
   /** Where it goes and where it is: 0–1, -1 (a fault), NaN (no entity: as drawn). */
   target: number;
   value: number;
+  /** A travelling part's speed (shares of its way a second, signed): it speeds up and slows down (#613). */
+  speed: number;
 }
 
 /** About a second from closed to open. */
@@ -99,7 +101,7 @@ export class LiveParts {
             group.rotation.y = -(f.rotation * DEG);
             const target = this.values.get(id) ?? NaN;
             // a new part shows where its entity is at once, it does not swing there
-            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, sig, target, value: target };
+            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, sig, target, value: target, speed: 0 };
             this.parts.set(id, part);
             pose(part, 0);
           }
@@ -152,12 +154,19 @@ export class LiveParts {
         p.value = Number.isNaN(p.target) ? NaN : b.kind === "level" ? 1 : 0;
         moving = true;
       }
-      if (!Number.isNaN(p.target) && p.value !== p.target) {
+      if (b.kind === "travel" && !Number.isNaN(p.target) && (p.value !== p.target || p.speed !== 0)) {
+        // a stairlift or a lift's car speeds up, goes at about 0.6 m a second (at least four seconds end to end) and
+        // slows down to a stop: never a jump, never a sudden halt (#613)
+        [p.value, p.speed] = travelStep(p.value, p.speed, p.target, dt, travelTop(p.model.travel));
+        moving = true;
+      } else if (!Number.isNaN(p.target) && p.value !== p.target) {
         const step = dt * SPEED;
         p.value = Math.abs(p.target - p.value) <= step || b.kind === "blink" ? p.target : p.value + Math.sign(p.target - p.value) * step;
         moving = true;
       }
       if (b.kind === "blink" && p.value < -0.5) turning = true;
+      // a burning flame keeps the frames coming, like a pulsing fault
+      if (b.kind === "glow" && b.flicker && p.value > 0) turning = true;
       pose(p, now);
     }
     if (!moving && !turning) this.last = 0;
@@ -182,15 +191,30 @@ export class LiveParts {
   }
 }
 
+/** The colour of a status light at its value (live-values.ts bindValue): green, grey, red (steady or, for a fault, pulsing) or amber. */
+export function blinkColour(v: number): number {
+  return v > 2.5 ? 0xffb02e : v > 1.5 ? 0xff3b4f : v > 0.5 ? 0x3dff8a : v < -0.5 ? 0xff3b4f : 0x39414f;
+}
+
+/**
+ * How far a flame dips at `now` (0 to 1): three waves at odd rates, so it never repeats visibly; `at` (the part's pivot)
+ * sets each flame's phase, so the flames of one item do not waver in step.
+ */
+export function flicker(now: number, at: readonly number[]): number {
+  const s = (at[0] ?? 0) * 7.3 + (at[1] ?? 0) * 3.1 + (at[2] ?? 0) * 5.7;
+  const w = 0.5 * Math.sin(now / 83 + s) + 0.3 * Math.sin(now / 37 + 2.1 * s) + 0.2 * Math.sin(now / 151 + 3.7 * s);
+  return 0.5 + 0.5 * w;
+}
+
 /** A live part at its value: turned open, slid out, filled, tinted. */
-function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value">, now: number): void {
+export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value">, now: number): void {
   const { bind: b, rest } = p.model;
   const m = p.mesh;
   // no entity linked: the part as the item was drawn (closed, full, in its own colour)
   if (Number.isNaN(p.value)) {
     if (b.kind !== "spin") m.rotation.set(0, 0, 0);
-    m.position.z = 0;
-    m.position.x = 0;
+    m.position.set(0, 0, 0);
+    if (p.model.track) travelAlong(m, p.model, 0);
     m.scale.y = 1;
     p.mat?.color.setHex(rest);
     return;
@@ -215,20 +239,65 @@ function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value">, now: number
       else m.position.z = run * p.model.depth;
       break;
     }
+    case "travel": {
+      // along its run (the item's x the other way round when mirrored), or along its path turning as the path does;
+      // folded up about the top of its hinge edge at either end
+      const t = Math.max(0, Math.min(1, v));
+      if (p.model.track) travelAlong(m, p.model, t);
+      else {
+        const run = b.run ?? [0, 0, 0];
+        m.position.set(run[0] * t * p.model.width * side, run[1] * t * p.model.height, run[2] * t * p.model.depth);
+      }
+      const a = (b.fold ?? 0) * DEG * foldShare(t);
+      if (b.hinge === "left") m.rotation.set(0, 0, a * side);
+      else if (b.hinge === "right") m.rotation.set(0, 0, -a * side);
+      else m.rotation.set(-a, 0, 0);
+      break;
+    }
     case "level":
       m.scale.y = Math.max(0.02, Math.min(1, v));
       break;
     case "blink": {
-      // fine: green; off: a dim grey; a fault: red, pulsing
-      p.mat?.color.setHex(v > 0.5 ? 0x3dff8a : v < -0.5 ? 0xff3b4f : 0x39414f);
+      // fine: green; off: a dim grey; a fault: red, pulsing; armed away: steady red; armed at home or unlocked: amber (#606)
+      p.mat?.color.setHex(blinkColour(v));
       if (v < -0.5) p.mat?.color.multiplyScalar(0.55 + 0.45 * Math.abs(Math.sin(now / 350)));
       break;
     }
-    case "glow":
-      // its own colour, dim while off and full while on
-      p.mat?.color.setHex(rest).multiplyScalar(0.22 + 0.78 * Math.max(0, Math.min(1, v)));
+    case "glow": {
+      // its own colour, dim while off and full while on; a flame (`flicker`, #608) wavers while it burns
+      const on = Math.max(0, Math.min(1, v));
+      p.mat?.color.setHex(rest).multiplyScalar((0.22 + 0.78 * on) * (b.flicker && on > 0 ? 1 - 0.3 * on * flicker(now, p.model.pivot) : 1));
       break;
+    }
+    case "tilt": {
+      // a louvre (#609) turns about its own middle, about its length (x) or across it (z), as its cover opens
+      const a = (b.amount ?? 90) * DEG * Math.max(0, Math.min(1, v));
+      if (b.axis === "z") m.rotation.set(0, 0, -a * side);
+      else m.rotation.set(-a, 0, 0);
+      break;
+    }
     case "spin":
       break;
   }
+}
+
+/**
+ * A part travelling a path (#613) at `t`: the model's pivot group (the mesh's parent) is carried so that the path's
+ * first point of the part is at the path's point for `t`, turned about the upright through it by the change in heading
+ * (eased, pathAt). The mesh itself only folds, about its own pivot, so a folded seat turns with its carriage.
+ */
+function travelAlong(m: Mesh, model: LiveModel, t: number): void {
+  const inner = m.parent;
+  const tr = model.track;
+  if (!inner || !tr || !tr.pts.length) return;
+  const [x0, y0, z0, h0] = tr.pts[0];
+  const [x, y, z, h] = pathAt(tr, t);
+  const a = h - h0;
+  const [cx, cy, cz] = model.pivot;
+  const vx = cx - x0;
+  const vz = cz - z0;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  inner.position.set(x + vx * c + vz * s, cy + y - y0, z - vx * s + vz * c);
+  inner.rotation.set(0, a, 0);
 }

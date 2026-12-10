@@ -1,0 +1,22 @@
+{
+  "id": "hot_water_cylinder_unvented_210",
+  "name": {"en": "Hot-water cylinder"},
+  "size": [0.55, 0.55, 1.45],
+  "group": "heating",
+  "room": ["utility", "loft", "garage", "plantroom", "hall"],
+  "tags": ["hot water tank", "unvented", "megaflo", "pressurised cylinder", "mains pressure", "immersion", "tundish", "210 litre", "airing cupboard"],
+  "family": "hot_water_cylinder",
+  "variant": {"en": "Unvented 210 L"},
+  "electric": true,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Heating"}}],
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.88, "d": 0.88, "y": 0, "h": 0.0138, "color": "#2d3136"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0138, "h": 0.9862, "color": "#e6e9ec", "profile": [[0, 0], [0.97, 0], [1, 0.012], [1, 0.968], [0.92, 0.988], [0.5, 1], [0, 1]]},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.3636, "d": 0.2909, "y": 0.9586, "h": 0.0414, "color": "#b8893c"},
+    {"shape": "cyl", "x": -0.2, "z": -0.1, "w": 0.0545, "d": 0.0545, "y": 0.9034, "h": 0.0552, "color": "#b8893c"},
+    {"shape": "cyl", "x": 0.2, "z": 0.0, "w": 0.0509, "d": 0.0509, "y": 0.8759, "h": 0.0828, "color": "#b8893c"},
+    {"shape": "box", "x": 0.0, "z": 0.4909, "w": 0.2545, "d": 0.0182, "y": 0.72, "h": 0.1103, "color": "#2d3136"},
+    {"shape": "sphere", "x": 0.0727, "z": 0.4818, "w": 0.0255, "d": 0.0255, "y": 0.8028, "h": 0.0097, "color": "#ff9d3a", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "cyl", "x": 0.35, "z": 0.28, "w": 0.04, "d": 0.04, "y": 0.0414, "h": 0.3, "color": "#c9ced2"}
+  ]
+}

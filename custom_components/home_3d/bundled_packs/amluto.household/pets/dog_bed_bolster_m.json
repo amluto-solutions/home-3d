@@ -1,0 +1,20 @@
+{
+  "id": "dog_bed_bolster_m",
+  "name": {"en": "Dog bed, bolster, medium"},
+  "size": [0.75, 0.55, 0.2],
+  "group": "pets",
+  "room": ["kitchen", "utility", "hall", "living", "conservatory", "bedroom"],
+  "tags": ["dog bed", "dog", "pet bed", "bolster bed", "basket", "puppy"],
+  "family": "dog_bed",
+  "variant": {"en": "M, bolster"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.35, "color": "#5c6670", "round": 0.35},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.7333, "d": 0.6364, "y": 0.21, "h": 0.5, "color": "#8fa0ad", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": -0.3364, "w": 1, "d": 0.3273, "y": 0, "h": 1, "color": "#6b7782", "round": 0.5},
+    {"shape": "rbox", "x": -0.38, "z": 0.1091, "w": 0.24, "d": 0.7818, "y": 0, "h": 0.92, "color": "#6b7782", "round": 0.5},
+    {"shape": "rbox", "x": 0.38, "z": 0.1091, "w": 0.24, "d": 0.7818, "y": 0, "h": 0.92, "color": "#6b7782", "round": 0.5}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

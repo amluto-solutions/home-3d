@@ -677,6 +677,23 @@ def test_live_parts_and_their_slots_are_accepted() -> None:
     assert packs.item_index(item)["slots"] == item["slots"]
 
 
+def test_a_travelling_part_is_accepted() -> None:
+    """A part may travel along a straight line by its entity's share and fold while parked (#607: a stairlift)."""
+    item = _live_cabinet()
+    item["parts"][1]["bind"] = {"slot": "door", "kind": "travel", "run": [0.86, 0.83, 0], "fold": 85, "hinge": "back"}
+    pack = packs.verify_folder(_folder(**{"live_cabinet.json": item}))
+    assert pack["items"][0]["parts"][1]["bind"]["run"] == [0.86, 0.83, 0]
+
+
+def test_a_part_travelling_a_path_is_accepted() -> None:
+    """A part may travel a path of points with headings (#613: a stairlift round the turn of an L or U stair)."""
+    item = _live_cabinet()
+    path = [[0, 0, 0, 0], [0, 0.4, -0.3, 0], [-0.2, 0.5, -0.4, 90], [-0.45, 0.9, -0.4, 90]]
+    item["parts"][1]["bind"] = {"slot": "door", "kind": "travel", "path": path, "fold": 85, "hinge": "left"}
+    pack = packs.verify_folder(_folder(**{"live_cabinet.json": item}))
+    assert pack["items"][0]["parts"][1]["bind"]["path"] == path
+
+
 def _bound(bind: dict, slots: list | None = None) -> dict:
     item = _live_cabinet()
     item["parts"][1]["bind"] = bind
@@ -694,6 +711,30 @@ def _bound(bind: dict, slots: list | None = None) -> dict:
         (_bound({"slot": "door", "kind": "open", "axis": "x"}), "only a turning part has an axis"),
         (_bound({"slot": "door", "kind": "slide", "amount": 1.5}), "a drawer slides at most the depth"),
         (_bound({"slot": "door", "kind": "open", "amount": 200}), "a door opens at most 180 degrees"),
+        (_bound({"slot": "door", "kind": "travel"}), "a travelling part says where it goes"),
+        (_bound({"slot": "door", "kind": "travel", "run": [0, 1]}), "a run has three shares"),
+        (_bound({"slot": "door", "kind": "travel", "run": [0, 5, 0]}), "a run goes at most four item sizes"),
+        (_bound({"slot": "door", "kind": "travel", "run": [0, 1, 0], "amount": 1}), "a travelling part has no amount"),
+        (
+            _bound({"slot": "door", "kind": "travel", "run": [0, 1, 0], "hinge": "top", "fold": 80}),
+            "it folds about back, left or right",
+        ),
+        (_bound({"slot": "door", "kind": "travel", "run": [0, 1, 0], "hinge": "back"}), "a hinge goes with a fold"),
+        (_bound({"slot": "door", "kind": "slide", "run": [0, 1, 0]}), "only a travelling part has a run"),
+        (_bound({"slot": "door", "kind": "open", "fold": 80}), "only a travelling part folds"),
+        (
+            _bound({"slot": "door", "kind": "travel", "run": [0, 1, 0], "path": [[0, 0, 0, 0], [0, 1, 0, 0]]}),
+            "a run or a path",
+        ),
+        (_bound({"slot": "door", "kind": "travel", "path": [[0, 0, 0, 0]]}), "a path has two points or more"),
+        (_bound({"slot": "door", "kind": "travel", "path": [[0, 0, 0], [0, 1, 0]]}), "a path point has a heading"),
+        (_bound({"slot": "door", "kind": "travel", "path": [[0, 0, 0, 0], [0, 5, 0, 0]]}), "within four item sizes"),
+        (_bound({"slot": "door", "kind": "travel", "path": [[0, 0, 0, 0], [0, 1, 0, 2000]]}), "a heading of +-1080"),
+        (_bound({"slot": "door", "kind": "travel", "path": [[0, 0, 0, 0]] * 65}), "at most 64 path points"),
+        (
+            _bound({"slot": "door", "kind": "slide", "path": [[0, 0, 0, 0], [0, 1, 0, 0]]}),
+            "only a travelling part has a path",
+        ),
         (_bound({"slot": "Door", "kind": "open"}), "slot ids are lower case"),
         (_bound({"kind": "open"}), "a bind names its slot"),
         (
@@ -723,6 +764,34 @@ def _bound(bind: dict, slots: list | None = None) -> dict:
 def test_bad_live_parts_are_refused(item: dict, why: str) -> None:
     with pytest.raises(packs.PackError) as err:
         packs.verify_folder(_folder(**{"live_cabinet.json": item}))
+    assert err.value.code == "invalid_content", why
+
+
+@pytest.mark.parametrize(
+    "bind",
+    [
+        {"slot": "door", "kind": "tilt", "amount": 90, "piece": 3},
+        {"slot": "door", "kind": "tilt", "axis": "z"},
+    ],
+)
+def test_tilting_louvres_are_accepted(bind: dict) -> None:
+    """A louvre tilts about its own middle; each louvre is a piece of its own (#609)."""
+    pack = packs.verify_folder(_folder(**{"live_cabinet.json": _bound(bind)}))
+    assert pack["items"][0]["parts"][1]["bind"] == bind
+
+
+@pytest.mark.parametrize(
+    ("bind", "why"),
+    [
+        ({"slot": "door", "kind": "tilt", "axis": "y"}, "a louvre tilts about x or z"),
+        ({"slot": "door", "kind": "tilt", "hinge": "left"}, "only a door has a hinge"),
+        ({"slot": "door", "kind": "tilt", "piece": 0}, "pieces count from 1"),
+        ({"slot": "door", "kind": "tilt", "amount": 200}, "at most 180 degrees"),
+    ],
+)
+def test_bad_tilts_are_refused(bind: dict, why: str) -> None:
+    with pytest.raises(packs.PackError) as err:
+        packs.verify_folder(_folder(**{"live_cabinet.json": _bound(bind)}))
     assert err.value.code == "invalid_content", why
 
 

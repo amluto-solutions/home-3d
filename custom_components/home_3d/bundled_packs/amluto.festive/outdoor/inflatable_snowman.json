@@ -1,0 +1,32 @@
+{
+  "id": "inflatable_snowman",
+  "name": {"en": "Inflatable snowman"},
+  "size": [1.303, 0.88, 1.8],
+  "group": "outdoor",
+  "room": ["garden", "porch"],
+  "tags": ["christmas", "xmas", "festive", "inflatable", "snowman", "inflatable snowman", "garden", "outdoor lights", "seasonal 1 Dec - 6 Jan"],
+  "family": "inflatable",
+  "variant": {"en": "Snowman"},
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.6754, "d": 0.8636, "y": 0.0, "h": 0.4444, "color": "#f6f8fa", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.4758, "d": 0.6364, "y": 0.3889, "h": 0.3444, "color": "#f8fafc", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.3377, "d": 0.4773, "y": 0.6889, "h": 0.2333, "color": "#fafcfd", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.3837, "d": 0.5682, "y": 0.8889, "h": 0.0111, "color": "#2d2f33", "profile": [[1, 0], [1, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2302, "d": 0.3409, "y": 0.9, "h": 0.1, "color": "#2d2f33"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2379, "d": 0.3523, "y": 0.9111, "h": 0.0194, "color": "#ff3b30", "bind": {"slot": "lights", "kind": "glow", "amount": 10}},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.4298, "d": 0.6364, "y": 0.6556, "h": 0.05, "color": "#d12a2a", "profile": [[1, 0], [1, 1], [0.7, 1], [0.7, 0]], "bind": {"slot": "lights", "kind": "glow", "amount": 10}},
+    {"shape": "poly", "x": 0.0, "z": 0.3636, "w": 0.046, "d": 0.2727, "y": 0.7611, "h": 0.05, "color": "#ee7a1b", "axis": "x", "pts": [[-0.5, 0.5], [0.5, -0.0556], [-0.5, -0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 60}},
+    {"shape": "sphere", "x": -0.0537, "z": 0.2159, "w": 0.0345, "d": 0.0341, "y": 0.8111, "h": 0.025, "color": "#1f1f1f"},
+    {"shape": "sphere", "x": 0.0537, "z": 0.2159, "w": 0.0345, "d": 0.0341, "y": 0.8111, "h": 0.025, "color": "#1f1f1f"},
+    {"shape": "sphere", "x": 0.0, "z": 0.3295, "w": 0.046, "d": 0.0568, "y": 0.5278, "h": 0.0333, "color": "#1f1f1f"},
+    {"shape": "sphere", "x": 0.0, "z": 0.3295, "w": 0.046, "d": 0.0568, "y": 0.4556, "h": 0.0333, "color": "#1f1f1f"},
+    {"shape": "sphere", "x": 0.0, "z": 0.3295, "w": 0.046, "d": 0.0568, "y": 0.3833, "h": 0.0333, "color": "#1f1f1f"},
+    {"shape": "poly", "x": -0.3684, "z": 0.0, "w": 0.2636, "d": 0.1364, "y": 0.5063, "h": 0.1707, "color": "#f6f8fa", "axis": "z", "pts": [[0.3152, -0.5], [-0.5, 0.2485], [-0.3152, 0.5], [0.5, -0.2485]], "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "poly", "x": 0.3684, "z": 0.0, "w": 0.2636, "d": 0.1364, "y": 0.5063, "h": 0.1707, "color": "#f6f8fa", "axis": "z", "pts": [[-0.5, -0.2485], [0.3152, 0.5], [0.5, 0.2485], [-0.3152, -0.5]], "bind": {"slot": "lights", "kind": "glow"}}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

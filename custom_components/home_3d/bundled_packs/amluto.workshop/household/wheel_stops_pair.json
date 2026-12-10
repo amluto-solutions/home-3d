@@ -1,0 +1,20 @@
+{
+  "id": "wheel_stops_pair",
+  "name": {"en": "Wheel stops, pair"},
+  "size": [2.0, 0.17, 0.12],
+  "group": "household",
+  "room": ["garage", "carport", "garden"],
+  "tags": ["wheel stop", "parking stop", "kerb", "car park", "parking block", "bay"],
+  "family": "wheel_stops",
+  "variant": {"en": "pair"},
+  "parts": [
+    {"shape": "loft", "x": -0.35, "z": 0.0, "w": 0.3, "d": 1, "y": 0, "h": 0.9167, "color": "#1d1f22", "tx": -0.35, "tz": -0.1471, "tw": 0.3, "td": 0.5882},
+    {"shape": "loft", "x": -0.35, "z": 0.0, "w": 0.06, "d": 1, "y": 0, "h": 0.9208, "color": "#f2c200", "tx": -0.35, "tz": -0.1471, "tw": 0.06, "td": 0.5912},
+    {"shape": "cyl", "x": -0.45, "z": -0.1471, "w": 0.015, "d": 0.1765, "y": 0.9167, "h": 0.0667, "color": "#8d969e"},
+    {"shape": "cyl", "x": -0.25, "z": -0.1471, "w": 0.015, "d": 0.1765, "y": 0.9167, "h": 0.0667, "color": "#8d969e"},
+    {"shape": "loft", "x": 0.35, "z": 0.0, "w": 0.3, "d": 1, "y": 0, "h": 0.9167, "color": "#1d1f22", "tx": 0.35, "tz": -0.1471, "tw": 0.3, "td": 0.5882},
+    {"shape": "loft", "x": 0.35, "z": 0.0, "w": 0.06, "d": 1, "y": 0, "h": 0.9208, "color": "#f2c200", "tx": 0.35, "tz": -0.1471, "tw": 0.06, "td": 0.5912},
+    {"shape": "cyl", "x": 0.25, "z": -0.1471, "w": 0.015, "d": 0.1765, "y": 0.9167, "h": 0.0667, "color": "#8d969e"},
+    {"shape": "cyl", "x": 0.45, "z": -0.1471, "w": 0.015, "d": 0.1765, "y": 0.9167, "h": 0.0667, "color": "#8d969e"}
+  ]
+}

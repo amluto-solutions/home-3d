@@ -1,0 +1,15 @@
+{
+  "id": "yoga_mat_block",
+  "name": {"en": "Yoga mat with block"},
+  "size": [0.62, 1.83, 0.1],
+  "group": "sport",
+  "room": ["gym", "hobby", "bedroom", "living", "playroom"],
+  "tags": ["yoga mat", "yoga block", "yoga", "pilates", "stretching", "exercise mat", "fitness"],
+  "family": "yoga_mat_block",
+  "variant": {"en": "Mat with two blocks"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9839, "d": 1, "y": 0.0, "h": 0.12, "color": "#4a9a9a", "round": 0.5},
+    {"shape": "box", "x": -0.2097, "z": -0.3552, "w": 0.371, "d": 0.082, "y": 0.12, "h": 0.75, "color": "#c9a05a", "edges": "faint"},
+    {"shape": "box", "x": 0.2097, "z": -0.3552, "w": 0.371, "d": 0.082, "y": 0.12, "h": 0.75, "color": "#c9a05a", "edges": "faint"}
+  ]
+}

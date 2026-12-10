@@ -10,17 +10,21 @@ import { translate, type I18nKey } from "../../i18n.ts";
 import { retypePatch, typeOptionLabels } from "../../item-panel.ts";
 import { moveToFloor } from "../../item-floor.ts";
 import { bounds, centroid, FURNITURE_GROUPS, FURNITURE_TYPES, isLamp, LAMP_MODEL, uid, type Floor, type Furniture, type Placement, type Vec2, STAIR_TYPES, stairLimits, stairOptionPatch } from "../../model.ts";
-import { fetchPackUpdates, updatePlacedItems } from "../../api.ts";
+import { fetchPackUpdates, saveCustomItem, updatePlacedItems } from "../../api.ts";
 import { libraryUpdates, sameSet } from "../../pack-updates.ts";
 import { dropAdminActions } from "../../item-actions.ts";
 import { load3d } from "../../load3d.ts";
 import { ensureRecipes } from "../../pack-recipes.ts";
+import { placeKitPieces } from "../../kits/kit-place.ts";
 import { basicTypes, buildIndex, roomKindOf, type LibraryEntry } from "../../library-index.ts";
 import { packsVersion as libPacksVersion } from "../../packs.ts";
 import { setCameraLook } from "../../camera-models.ts";
 import { linkCameraModel } from "../../furniture-links.ts";
 import { furnitureName } from "../../furniture-names.ts";
-import { furnitureSize, isElectric, isRobotVacuum, packItem, packItemName, packName, packType, type FurniturePack } from "../../packs.ts";
+import { furnitureSize, isElectric, isKitType, isRobotMower, isRobotVacuum, packItem, packItemName, packName, packType, type FurniturePack } from "../../packs.ts";
+import { CUSTOM_PACK_ID, customItems, type CustomItem } from "../../custom-items.ts";
+import { KIT_LIST } from "../../kits/kit-list.ts";
+import { loadKits } from "../../load-kits.ts";
 import { MAX_MOUNT_Y, round, isEnergyDevice, EN_HASS, type PlaceTarget } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { need, loadItemPicker, loadLibrary, loadPackBrowser } from "./lazy.ts";
@@ -36,6 +40,7 @@ export function furnitureFits(entityId: string): (type: string) => boolean {
     if (kind === "light") return isLamp(t);
     if (kind === "climate") return t === "radiator" || t === "ac_unit";
     if (entityId.startsWith("vacuum.")) return isRobotVacuum(t);
+    if (entityId.startsWith("lawn_mower.")) return isRobotMower(t);
     if (kind === "media") return hasScreen(t) || (isElectric(t) && SPEAKERISH.test(t));
     return isElectric(t) && !isLamp(t);
   };
@@ -288,7 +293,8 @@ export class FurniturePart {
     // stairs reach up to the next floor, a pack's stairs too (the ones that open the floor above): they came at their
     // own fixed height whatever the storey (#557, NeonPlan 3D 4.0.3)
     const above = this._doc.floors.filter((f) => f.elevation > floor.elevation).sort((p, q) => p.elevation - q.elevation)[0];
-    const stairs = STAIR_TYPES.has(type) || !!packItem(type)?.hole;
+    // a kit's stair (#596) is built to measure already: it keeps its own size
+    const stairs = STAIR_TYPES.has(type) || (!!packItem(type)?.hole && !isKitType(type));
     const h = stairs ? round(above ? above.elevation - floor.elevation : floor.height + 0.25) : h0;
     const room = this.room;
     const [x, z] = at ?? (room ? centroid(room.points) : this.toWorld(this._size.w / 2, this._size.h / 2));
@@ -488,7 +494,7 @@ export class FurniturePart {
         </g>
         <text class=${named.has(`f:${f.id}`) ? "" : "fp3d-lbl-off"} x=${cx} y=${this.itemLabelY(f, cy)}>${furnitureName(this.hass, f.type)}</text>
       </g>
-      ${sel && this.isEditor && !f.locked
+      ${sel && this.isEditor && !f.locked && !isKitType(f.type)
         ? ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => {
             const [x, y] = this.toScreen([f.x + (sx * f.w * Math.cos(a)) / 2 - (sz * f.d * Math.sin(a)) / 2, f.z + (sx * f.w * Math.sin(a)) / 2 + (sz * f.d * Math.cos(a)) / 2]);
             return svg`<g class="fp3d-resize" data-resize=${`${f.id}:${sx}:${sz}`}>
@@ -603,6 +609,8 @@ export class FurniturePart {
         .t=${(k: string, v?: Record<string, string | number>) => this.t(k as I18nKey, v)}
         .thumb=${this.libraryThumb}
         .updates=${this._libUpdates}
+        .kits=${this.isEditor ? KIT_LIST : null}
+        @library-kit=${(e: CustomEvent<{ kit: string; item?: string }>) => void this.openKits(e.detail.kit, e.detail.item)}
         @library-update=${(e: CustomEvent<{ types: string[] }>) => void this.updateFromLibrary(e.detail.types)}
         @library-add=${(e: CustomEvent<{ type: string; mirror?: boolean }>) => this.addFurniture(e.detail.type, !!e.detail.mirror)}
         @library-preview=${(e: CustomEvent<{ type: string | null; element: HTMLElement | null }>) => {
@@ -616,6 +624,75 @@ export class FurniturePart {
       <span class="fp3d-sub">${this.t("ext_teaser_text")}</span>
       <button class="fp3d-btn fp3d-primary" @click=${() => this.dispatchEvent(new CustomEvent("open-extensions", { bubbles: true, composed: true }))}>${this.t("ext_open")}</button>
     </div>`;
+  }
+
+  /**
+   * The Kits page (#595) over the editor: a new piece of `kit`, or the kit item `item` to change. What it saves is a
+   * custom item; the packs load again and placed copies follow.
+   */
+  async openKits(this: Fp3dEditor, kit: string | null, item?: string): Promise<void> {
+    const hass = this.hass;
+    if (!hass || !this.isEditor) return;
+    try {
+      const bundle = await loadKits();
+      bundle.openKitEditor({
+        hass,
+        hassSource: () => this.hass,
+        t: (key, vars) => this.t(key as I18nKey, vars),
+        items: customItems(this.packs ?? []),
+        building: this._doc,
+        floorId: this.floor?.id ?? null,
+        roomId: this._roomId,
+        changed: () => this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true })),
+        ...(item ? { open: item } : kit ? { kit } : {}),
+        from: this,
+        // a kit of several pieces (#597: a kitchen's runs) placed along its walls; a copy that is there moves
+        place: (pieces, floorId) => {
+          const hass = this.hass;
+          if (!hass) return;
+          void ensureRecipes(
+            hass,
+            pieces.map((p) => p.type),
+          ).then(() =>
+            this.change((doc, floor) => placeKitPieces(doc.floors.find((f) => f.id === floorId) ?? floor, pieces)),
+          );
+        },
+      });
+    } catch (err) {
+      this._notice = String((err as Error)?.message ?? err);
+    }
+  }
+
+  /**
+   * Rebuilds the kit item of the placed copy `f` for its floor's height (#613, kits/kit-follow.ts): the kit makes it
+   * again (in place when every copy stands on a floor of that height, else as a copy for those copies), saves it, and
+   * the copies keep their foot where it was and take the new size and type. One undo step puts the plan back.
+   */
+  async rebuildKitForFloor(this: Fp3dEditor, f: Furniture): Promise<void> {
+    const hass = this.hass;
+    const floor = this.floor;
+    const item = customItems(this.packs ?? []).find((i) => packType(CUSTOM_PACK_ID, i.id) === f.type);
+    if (!hass || !floor || !item || !this.isEditor) return;
+    try {
+      const bundle = await loadKits();
+      const items = customItems(this.packs ?? []);
+      const lang = (hass.language ?? "en").split("-")[0];
+      const nameOf = (i: CustomItem) => i.name[lang] ?? i.name.en ?? Object.values(i.name)[0] ?? i.id;
+      const done = bundle.rebuildForFloor(item, this._doc, floor.id, items.map((i) => i.id), items.map(nameOf), nameOf(item));
+      if (!done) return;
+      await saveCustomItem(hass, done.item);
+      this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
+      this.change((doc) => {
+        for (const m of done.moves) {
+          const x = doc.floors.find((fl) => fl.id === m.floorId)?.furniture.find((q) => q.id === m.furnitureId);
+          if (x) Object.assign(x, { type: m.type, x: m.x, z: m.z, w: m.w, d: m.d, h: m.h });
+        }
+      });
+      const mm = (v: number) => Math.round(v * 1000);
+      this._notice = done.inPlace ? this.t("kit_rebuilt" as I18nKey, { floor: mm(done.floor) }) : this.t("kit_rebuilt_copy" as I18nKey, { name: nameOf(done.item), floor: mm(done.floor), built: mm(done.built) });
+    } catch (err) {
+      this._notice = String((err as Error)?.message ?? err);
+    }
   }
 
   /** The Library's Browse tab (#336), a chunk of its own: the packs the curated index lists, to install or update. */

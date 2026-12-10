@@ -1,0 +1,19 @@
+{
+  "id": "knitting_basket",
+  "name": {"en": "Knitting basket"},
+  "size": [0.42, 0.42, 0.45],
+  "group": "deco",
+  "room": ["living", "bedroom", "hobby"],
+  "tags": ["knitting", "wool", "yarn", "basket", "crochet", "craft", "needles", "sewing"],
+  "family": "knitting_basket",
+  "variant": {"en": "Wool and needles"},
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.5778, "color": "#b08a55", "profile": [[0, 0], [0.7, 0], [1, 1], [0.92, 1], [0.64, 0.12], [0, 0.12]], "edges": "faint"},
+    {"shape": "sphere", "x": -0.1667, "z": 0.0714, "w": 0.3095, "d": 0.3095, "y": 0.3778, "h": 0.2889, "color": "#c1272d"},
+    {"shape": "sphere", "x": 0.1905, "z": -0.0952, "w": 0.3095, "d": 0.3095, "y": 0.3778, "h": 0.2889, "color": "#4a7fc4"},
+    {"shape": "sphere", "x": 0.0, "z": 0.2381, "w": 0.3095, "d": 0.3095, "y": 0.3778, "h": 0.2889, "color": "#e8d84a"},
+    {"shape": "loft", "x": -0.0952, "z": 0.0, "w": 0.0286, "d": 0.0286, "y": 0.4, "h": 0.6, "color": "#b9bdc2", "tx": -0.2143, "tz": 0.0, "tw": 0.0286, "td": 0.0286},
+    {"shape": "loft", "x": 0.0952, "z": 0.0, "w": 0.0286, "d": 0.0286, "y": 0.4, "h": 0.6, "color": "#b9bdc2", "tx": 0.2143, "tz": 0.0, "tw": 0.0286, "td": 0.0286}
+  ]
+}

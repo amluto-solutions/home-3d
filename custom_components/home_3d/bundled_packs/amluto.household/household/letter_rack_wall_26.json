@@ -1,0 +1,27 @@
+{
+  "id": "letter_rack_wall_26",
+  "name": {"en": "Letter rack, wall mounted"},
+  "size": [0.26, 0.07, 0.24],
+  "group": "household",
+  "room": ["hall", "porch", "bootroom", "cloakroom"],
+  "tags": ["letter rack", "mail organiser", "post rack", "letter holder", "mail holder", "organiser", "key hooks"],
+  "family": "letter_rack",
+  "variant": {"en": "Wall"},
+  "mount": "wall",
+  "wall_y": 1.2,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3929, "w": 1, "d": 0.2143, "y": 0, "h": 1, "color": "#f1f0ea"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.1714, "y": 0, "h": 0.2917, "color": "#f1f0ea"},
+    {"shape": "box", "x": -0.4769, "z": 0.0, "w": 0.0462, "d": 1, "y": 0, "h": 0.5, "color": "#f1f0ea"},
+    {"shape": "box", "x": 0.4769, "z": 0.0, "w": 0.0462, "d": 1, "y": 0, "h": 0.5, "color": "#f1f0ea"},
+    {"shape": "box", "x": -0.1538, "z": 0.0, "w": 0.0385, "d": 1, "y": 0, "h": 0.5, "color": "#f1f0ea"},
+    {"shape": "box", "x": 0.1538, "z": 0.0, "w": 0.0385, "d": 1, "y": 0, "h": 0.5, "color": "#f1f0ea"},
+    {"shape": "box", "x": 0.0, "z": 0.3929, "w": 1, "d": 0.2143, "y": 0, "h": 0.2917, "color": "#f1f0ea"},
+    {"shape": "box", "x": -0.3154, "z": 0.0, "w": 0.1923, "d": 0.0571, "y": 0.05, "h": 0.4167, "color": "#e3d4bb"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.1923, "d": 0.0571, "y": 0.05, "h": 0.375, "color": "#f7f2e6"},
+    {"shape": "box", "x": 0.3154, "z": 0.0, "w": 0.1923, "d": 0.0571, "y": 0.05, "h": 0.4375, "color": "#e3d4bb"},
+    {"shape": "cyl", "x": -0.2692, "z": 0.0, "w": 0.0308, "d": 0.5714, "y": 0.8167, "h": 0.0333, "color": "#c9a227", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0308, "d": 0.5714, "y": 0.8167, "h": 0.0333, "color": "#c9a227", "axis": "z"},
+    {"shape": "cyl", "x": 0.2692, "z": 0.0, "w": 0.0308, "d": 0.5714, "y": 0.8167, "h": 0.0333, "color": "#c9a227", "axis": "z"}
+  ]
+}

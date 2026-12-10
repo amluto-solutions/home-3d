@@ -39,6 +39,8 @@ export const EXTENSION_ENTRIES: readonly ExtensionEntry[] = [
   { label: ["ext_module_settings"], anchor: "modules", words: ["extension", "extensions", "module", "addon", "options", "configure"] },
   // your own items
   { label: ["own_items_title"], anchor: "items", words: ["custom", "furniture", "build", "shapes", "editor", "create", "library"] },
+  // kits: furniture built to measure (#595)
+  { label: ["kit_title"], anchor: "kits", words: ["kit", "stairs", "staircase", "measure", "spiral", "winders", "bespoke", "made"] },
   // pack updates
   { label: ["upd_title"], anchor: "updates", words: ["update", "updates", "release", "version", "upgrade", "outdated"] },
   { label: ["upd_title", "upd_frequency"], anchor: "updates", words: ["update", "how", "often", "daily", "weekly", "schedule", "interval"] },

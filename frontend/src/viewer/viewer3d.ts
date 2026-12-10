@@ -71,6 +71,7 @@ import { compileInSlices } from "./warm.ts";
 import { rackDetailWanted } from "./rack-lod.ts";
 import { BASE_FOV, lookFov, OrbitControls, type OrbitView } from "./controls.ts";
 import { makeFoldable, type FoldMasks } from "./fold.ts";
+import { NeonGlassLayers, neonGlass, neonGlassMaterial } from "./neon-glass.ts";
 import { CameraProjections, PROJECTION_LAYER, type ProjectionSurface, type ProjectorPose } from "./projection.ts";
 import type { RoleColours } from "../colour-roles.ts";
 import type { RoleMaterials } from "../role-materials.ts";
@@ -102,12 +103,15 @@ import { hiddenBuildings, placedSurroundings, surroundFloorId, surroundKey, type
 import { DEEPEST, surroundingsGeometry } from "./surroundings.ts";
 import { sunArcStretch, type SunHeight, type SunPath } from "../sun-path.ts";
 import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces } from "../solar.ts";
+import { FestiveRoof } from "./festive-roof.ts";
+import { snowHoles } from "./snow.ts";
+import type { RoofLightsMode } from "../winter.ts";
 import { buildSolarLive, solarLiveMaterial, writeSolarLevels, type SolarLive } from "./solar-live.ts";
 import { buildPools, disposePools, type PoolPiece } from "./pool-water.ts";
 import { accentOnUniform, accentUniform, applyStyleUniforms, floorLevelUniform, makeStyleUniforms, makeZoomUniforms, parseAccent, lineBlending, STYLE_LOOK, themed, themeIndex, ZOOM_ATTRIBUTE, zoomKey, zoomPattern, type Theme, type ThemeUniform } from "./theme.ts";
 import { applyZoomStyle, ensureZoomColors, pairColors, pairRoomColors, writeZoomLevel, writeZoomMask, zoomGlide, zoomTarget, zoomUsable, type ZoomScope } from "./zoom-style.ts";
 import { styleById, type StyleDef } from "../looks.ts";
-import { hasWallColours, paletteKey, setNaturalPalette, setWallTints } from "./palette.ts";
+import { hasWallColours, paletteKey, setNaturalPalette, setTrueColours, setWallTints } from "./palette.ts";
 
 export type { Theme } from "./theme.ts";
 import { ALWAYS, DEG, GeoBuffer, LineBuffer, pushPrism, triangulate } from "./geo.ts";
@@ -537,6 +541,8 @@ interface FloorMaterials {
   /** Energy: the living overlay of the solar fields on this floor (garden, walls). */
   solarLive: MeshBasicMaterial;
   lamps: MeshBasicMaterial;
+  /** The items' glass in the neon look, one per floor (#612, neon-glass.ts). */
+  itemGlass: MeshBasicMaterial;
   halos: PointsMaterial;
   cones: MeshBasicMaterial;
   screens: MeshBasicMaterial;
@@ -560,6 +566,8 @@ interface RackView {
 }
 
 interface FloorView {
+  /** The glass child meshes of the item meshes in the neon look (#612). */
+  glassLayers: NeonGlassLayers;
   floor: Floor;
   /** What the floor was drawn from (floor-keys.ts, #131): a new plan with the same key keeps this view. */
   key: string;
@@ -965,12 +973,12 @@ export class FloorplanViewer {
   /** "Only the room": the room the blend is limited to ("floor/room"). */
   private zoomRoomKey: string | null = null;
   /** The zoom style's palette while it builds the house in other colours than this view's (mode 2), else null. */
-  private zoomPalette: { natural: boolean; cutTop: number | null; tints: boolean } | null = null;
+  private zoomPalette: { natural: boolean; cutTop: number | null; tints: boolean; own: boolean } | null = null;
   /** The style shown (#436): a classic look, a palette or natural materials, and its key, to skip repeats. */
   private style: StyleDef = styleById("neon")!;
   private styleKey = "neon";
   /** This view's palette (natural materials, dark cut tops): set before it models anything, as views share palette.ts. */
-  private palette = { natural: false, cutTop: null as number | null, tints: false };
+  private palette = { natural: false, cutTop: null as number | null, tints: false, own: false };
   /** The realistic look (#39): lit surfaces, the sun's light and shadows, a lawn; phones get no shadows. */
   private readonly realism = new Realism();
   private readonly tier = deviceTier(navigator.userAgent, Math.min(screen.width || 0, screen.height || 0), navigator.maxTouchPoints || 0);
@@ -982,6 +990,9 @@ export class FloorplanViewer {
   private skyDisc = new Mesh(new CircleGeometry(1, 28), new MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
   private weatherBox = { x0: -10, x1: 10, z0: -10, z1: 10, y0: 0, y1: 8 };
   private weatherTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Festive roof (#594): snow on the roof and fairy lights along its eaves, on the roof's parts. */
+  private festive = new FestiveRoof();
+  private festiveTimer: ReturnType<typeof setTimeout> | undefined;
   private weatherLast = 0;
   /** Heatmap colour per room id (null: normal floors). */
   private roomTint: Map<string, [number, number, number]> | null = null;
@@ -1874,7 +1885,10 @@ export class FloorplanViewer {
     // wall colours are built in only where they show: the Homely styles and Realistic (#437)
     const tints = this.wallTintsOn(natural);
     const repaint = natural !== this.palette.natural || cutTop !== this.palette.cutTop || tints !== this.palette.tints;
-    this.palette = { natural, cutTop, tints };
+    // items' own role colours as they are: in the Homely styles and Realistic (#602)
+    const own = natural || style.base === "realistic";
+    const ownChanged = own !== this.palette.own;
+    this.palette = { natural, cutTop, tints, own };
     this.themeUniform.value = style.palette || natural ? STYLE_LOOK : themeIndex(style.base);
     applyStyleUniforms(style, this.themeUniform.style);
     // waste bins, pack items and items in colours of their own (#12) keep them in the light looks and on natural
@@ -1882,7 +1896,7 @@ export class FloorplanViewer {
     const light = style.base !== "neon" || natural;
     // only between neon and the light looks (day, blueprint, realistic all draw own colours in full), and only the
     // floors with such items (#131); natural materials build every floor in their colours
-    const redraw = repaint || (light !== this.lightLook && !!this.building?.floors.some((f) => f.furniture.some(hasOwnColours)));
+    const redraw = repaint || ((light !== this.lightLook || ownChanged) && !!this.building?.floors.some((f) => f.furniture.some(hasOwnColours)));
     this.lightLook = light;
     this.usePalette();
     if (redraw) this.rebuilds.request(true);
@@ -1941,7 +1955,7 @@ export class FloorplanViewer {
     // the house is built a second time only where the zoom style's palette differs from this view's (natural materials)
     const pal = near ? this.paletteOf(near) : null;
     const own = this.palette;
-    const twin = pal && (pal.natural !== own.natural || pal.cutTop !== own.cutTop || pal.tints !== own.tints) ? pal : null;
+    const twin = pal && (pal.natural !== own.natural || pal.cutTop !== own.cutTop || pal.tints !== own.tints || pal.own !== own.own) ? pal : null;
     const rebuild = JSON.stringify(twin) !== JSON.stringify(this.zoomPalette);
     this.zoomPalette = twin;
     const mode = !near ? 0 : twin ? 2 : 1;
@@ -1976,9 +1990,9 @@ export class FloorplanViewer {
   }
 
   /** The palette a style builds the house in (natural materials, dark cut tops, wall colours). */
-  private paletteOf(s: StyleDef): { natural: boolean; cutTop: number | null; tints: boolean } {
+  private paletteOf(s: StyleDef): { natural: boolean; cutTop: number | null; tints: boolean; own: boolean } {
     const natural = !!s.natural;
-    return { natural, cutTop: natural && s.cutDark ? 0x34373d : null, tints: (natural || s.base === "realistic") && hasWallColours(this.building) };
+    return { natural, cutTop: natural && s.cutDark ? 0x34373d : null, tints: (natural || s.base === "realistic") && hasWallColours(this.building), own: natural || s.base === "realistic" };
   }
 
   /**
@@ -2006,6 +2020,7 @@ export class FloorplanViewer {
     if (!p) return;
     setNaturalPalette(p.natural, p.cutTop);
     setWallTints(p.tints, this.building?.settings.facade_color);
+    setTrueColours(p.own);
     setLightLook(p.natural || this.zoomStyle?.base !== "neon");
   }
 
@@ -2126,6 +2141,7 @@ export class FloorplanViewer {
     // a home that got its first wall colour (or lost its last) builds them in without a style change
     this.palette.tints = this.wallTintsOn(this.palette.natural);
     setWallTints(this.palette.tints, this.building?.settings.facade_color);
+    setTrueColours(this.palette.own);
     setLightLook(this.lightLook);
   }
 
@@ -2273,6 +2289,18 @@ export class FloorplanViewer {
     this.placeRealSky();
     this.buildSunFx();
     this.updateRealism();
+    this.invalidate();
+  }
+
+  /** Festive roof (#594): how much snow lies on the roof (0 … 1); it fades in and out, the roof is not built again. */
+  setRoofSnow(level: number): void {
+    this.festive.setSnow(level);
+    this.invalidate();
+  }
+
+  /** Festive roof (#594): the fairy lights along the eaves (off, warm white, colourful), the whole outline or not. */
+  setRoofLights(mode: RoofLightsMode, outline = false): void {
+    this.festive.setLights(mode, outline);
     this.invalidate();
   }
 
@@ -2977,6 +3005,7 @@ export class FloorplanViewer {
     clearTimeout(this.fanTimer);
     clearTimeout(this.orbitTimer);
     clearTimeout(this.weatherTimer);
+    clearTimeout(this.festiveTimer);
     for (const o of [this.rain, this.snow, this.skyDisc]) {
       o.geometry.dispose();
       (o.material as Material).dispose();
@@ -2997,6 +3026,7 @@ export class FloorplanViewer {
     this.disposeRetired();
     this.building = null;
     this.buildRoofMesh();
+    this.festive.dispose();
     this.ground.geometry.dispose();
     (this.ground.material as Material).dispose();
     this.patternTexture.dispose();
@@ -3559,7 +3589,8 @@ export class FloorplanViewer {
       pattern: patternMaterial(this.patternTexture, this.themeUniform),
       // the walls sit a hair behind their glowing edges in depth: lines lying on a wall's top or face no longer
       // flicker in and out at corners and joints as the view turns (#417)
-      wall: Object.assign(themed(makeFoldable(new MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), mask, "solid"), this.themeUniform, false, 1), { defines: { FP3D_WALL: "" } }),
+      // items stand in the walls' mesh: their glass is drawn see-through by the glass layers in the neon look (#612)
+      wall: neonGlass(Object.assign(themed(makeFoldable(new MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), mask, "solid"), this.themeUniform, false, 1), { defines: { FP3D_WALL: "" } })),
       glassWall: makeFoldable(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), mask, "glass"),
       // result = floor colour * vertex colour (white leaves the floor untouched)
       shadow: new MeshBasicMaterial({
@@ -3604,7 +3635,9 @@ export class FloorplanViewer {
       patch: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       patchGlow: new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       solarLive: solarLiveMaterial(this.flowTime),
-      lamps: themed(new MeshBasicMaterial({ vertexColors: true }), this.themeUniform),
+      // lamps, and the moving parts of items (fridge doors, pack motions): their glass as well (#612)
+      lamps: neonGlass(themed(new MeshBasicMaterial({ vertexColors: true }), this.themeUniform)),
+      itemGlass: neonGlassMaterial(mask),
       halos: new PointsMaterial({
         map: this.haloTexture,
         size: HALO_SIZE,
@@ -3838,6 +3871,7 @@ export class FloorplanViewer {
         }
       }
       this.floors.push({
+        glassLayers: new NeonGlassLayers(new Set([materials.wall, materials.lamps]), materials.itemGlass),
         floor,
         key: keys.get(floor.id) ?? "",
         rank: ordered.indexOf(floor),
@@ -4210,6 +4244,7 @@ export class FloorplanViewer {
   }
 
   private buildRoofMesh(): void {
+    this.festive.detach();
     if (this.roof) {
       this.roof.group.traverse((o) => ((o as Mesh).geometry as BufferGeometry | undefined)?.dispose());
       this.roof.wins.traverse((o) => ((o as Mesh).geometry as BufferGeometry | undefined)?.dispose());
@@ -4306,6 +4341,10 @@ export class FloorplanViewer {
     this.scene.add(group);
     this.scene.add(wins);
     this.roof = { group, parts, below, solid, lines, glass, live, lives, wins, winSolid, winLines, winGlass, roofWinGlass };
+    // festive roof (#594): the snow and the fairy lights of each part's faces, riding and fading with it
+    const all = [...faces.values()];
+    const festiveParts = geos.map((geo, i) => ({ group: parts[i].group, faces: all.filter((face) => (face.section ? !!geo.sections?.includes(face.section) : geo === geos[0])), dy: geo.floor.elevation + geo.base }));
+    this.festive.attach(festiveParts, all, snowHoles(all, fields, this.building!.settings.roof?.windows ?? []));
     this.placeRoof();
   }
 
@@ -4466,6 +4505,7 @@ export class FloorplanViewer {
     // natural materials: the glass is a light tint over what lies behind (styleFloors, #436)
     m.glass.opacity = fv.o * (this.palette.natural ? 0.28 : 1);
     m.glassWall.opacity = fv.o;
+    m.itemGlass.opacity = fv.o;
     m.flow.opacity = fv.o;
     m.solarLive.opacity = fv.o;
     m.lamps.opacity = fv.o;
@@ -6698,7 +6738,10 @@ export class FloorplanViewer {
     const robotsMoving = this.stepRobots(now);
     const fansTurning = this.stepFans(now) || live.turning;
     const weatherMoving = this.stepWeather(now);
-    const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving || zoomMoving;
+    // festive roof (#594): its fade and, but for the tablet level and reduced motion, a slow twinkle
+    const still = this.lowQuality || document.hidden || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const festive = this.festive.active ? this.festive.step(dt, now, this.nightFactor(), this.roofO / ROOF_OPACITY, !still, this.lowQuality, this.renderer.getPixelRatio()) : { moving: false, twinkling: false };
+    const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving || zoomMoving || festive.moving;
     const busy: string[] = [];
     // a finger or the mouse turning the view draws frames too, though no inertia runs yet
     if (cameraMoving || this.controls.busy) busy.push("camera");
@@ -6714,6 +6757,7 @@ export class FloorplanViewer {
     if (robotsMoving) busy.push("robot");
     if (fansTurning) busy.push("fan");
     if (orbiting) busy.push("orbit");
+    if (festive.moving || festive.twinkling) busy.push("festive");
     if (this.tintTick) busy.push("tint");
     this.effectTick = this.tintTick = false;
     this.lastFrame = moving ? now : 0;
@@ -6726,6 +6770,9 @@ export class FloorplanViewer {
     this.sunFx.showShadow(shadowWanted(this.floorId, this.building?.floors.length ?? 0, this.shadowSig));
     // the realistic look: lit twins for new surfaces; the tablet level redraws its shadows only when more than the camera moved
     if (this.realism.active) this.realism.realize(this.scene, !!this.realPlan(), this.renderer, floorsMoving || openingsMoving || roofMoving || robotsMoving || fansTurning);
+    // the items' glass in the neon look (#612): split anew only where a geometry changed
+    const neon = this.themeUniform.value === 0;
+    for (const fv of this.floors) fv.glassLayers.sync(fv.group, neon && fv.group.visible);
     // lamp glows keep a visible size when zoomed out (#89): one number per floor material, no rebuild
     const halo = haloSize(this.controls.view.radius, this.size.h);
     for (const fv of this.floors) fv.materials.halos.size = halo;
@@ -6776,6 +6823,13 @@ export class FloorplanViewer {
         this.weatherTimer = undefined;
         this.invalidate();
       }, 33);
+    }
+    if (!moving && festive.twinkling && !this.festiveTimer) {
+      // twinkling fairy lights: about 8 frames per second are enough for a slow swell
+      this.festiveTimer = setTimeout(() => {
+        this.festiveTimer = undefined;
+        this.invalidate();
+      }, 125);
     }
     const flowing = this.flowActive || this.solarActive || this.soundActive || this.poolActive;
     if (this.lowQuality) {

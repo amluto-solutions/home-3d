@@ -1,0 +1,39 @@
+{
+  "id": "table_tree_45",
+  "name": {"en": "Table-top Christmas tree 45 cm"},
+  "size": [0.32, 0.32, 0.45],
+  "group": "deco",
+  "room": ["living", "dining", "hall", "kitchen", "office"],
+  "tags": ["christmas", "xmas", "festive", "table top tree", "mini tree", "window sill", "christmas tree", "seasonal 1 Dec - 6 Jan"],
+  "family": "table_tree",
+  "variant": {"en": "45 cm"},
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "mount": "surface",
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0938, "d": 0.0938, "y": 0.0, "h": 0.3783, "color": "#4a3524"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.62, "d": 0.62, "y": 0.0, "h": 0.1167, "color": "#b3262f", "profile": [[0.78, 0], [1, 0.1], [1, 1], [0.9, 1], [0.9, 0.2], [0.78, 0.1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.9, "d": 0.9, "y": 0.1083, "h": 0.0333, "color": "#f3f1ec", "profile": [[1, 0], [0.8, 0.5], [0.3, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.98, "y": 0.1833, "h": 0.26, "color": "#1f5a32", "profile": [[1, 0], [0.92, 0.1], [0.5, 0.55], [0.0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.784, "d": 0.784, "y": 0.3133, "h": 0.26, "color": "#256b3a", "profile": [[1, 0], [0.92, 0.1], [0.5, 0.55], [0.0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.588, "d": 0.588, "y": 0.4433, "h": 0.26, "color": "#1a4d2b", "profile": [[1, 0], [0.92, 0.1], [0.5, 0.55], [0.0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.392, "d": 0.392, "y": 0.5733, "h": 0.26, "color": "#1f5a32", "profile": [[1, 0], [0.92, 0.1], [0.5, 0.55], [0.0, 1]]},
+    {"shape": "sphere", "x": 0.4301, "z": 0.0, "w": 0.0938, "d": 0.0938, "y": 0.202, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.215, "z": 0.3724, "w": 0.0938, "d": 0.0938, "y": 0.202, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.215, "z": -0.3724, "w": 0.0938, "d": 0.0938, "y": 0.202, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.0934, "z": 0.3363, "w": 0.0938, "d": 0.0938, "y": 0.332, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.0934, "z": -0.3363, "w": 0.0938, "d": 0.0938, "y": 0.332, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.2297, "z": 0.1382, "w": 0.0938, "d": 0.0938, "y": 0.462, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.2297, "z": -0.1382, "w": 0.0938, "d": 0.0938, "y": 0.462, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.1358, "z": -0.1286, "w": 0.0938, "d": 0.0938, "y": 0.592, "h": 0.0667, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.4109, "z": 0.2811, "w": 0.1719, "d": 0.1719, "y": 0.1534, "h": 0.1222, "color": "#c1121f"},
+    {"shape": "sphere", "x": -0.4109, "z": -0.2811, "w": 0.1719, "d": 0.1719, "y": 0.1534, "h": 0.1222, "color": "#d4a72c"},
+    {"shape": "sphere", "x": -0.3372, "z": 0.1594, "w": 0.1719, "d": 0.1719, "y": 0.3094, "h": 0.1222, "color": "#d4a72c"},
+    {"shape": "sphere", "x": 0.0281, "z": -0.32, "w": 0.1719, "d": 0.1719, "y": 0.4134, "h": 0.1222, "color": "#c0c6cf"},
+    {"shape": "sphere", "x": 0.1751, "z": 0.1241, "w": 0.1719, "d": 0.1719, "y": 0.5694, "h": 0.1222, "color": "#1d4e89"},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.1895, "d": 0.0352, "y": 0.836, "h": 0.1281, "color": "#ffc94d", "axis": "z", "pts": [[0.0, 0.5], [-0.1309, 0.1366], [-0.5, 0.118], [-0.2118, -0.1251], [-0.309, -0.5], [-0.0, -0.2869], [0.309, -0.5], [0.2118, -0.1251], [0.5, 0.118], [0.1309, 0.1366]], "bind": {"slot": "lights", "kind": "glow"}}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

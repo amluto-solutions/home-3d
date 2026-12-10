@@ -1,0 +1,15 @@
+{
+  "id": "bird_bath",
+  "name": {"en": "Stone bird bath"},
+  "size": [0.5, 0.5, 0.78],
+  "group": "outdoor",
+  "room": ["garden"],
+  "tags": ["bird bath", "birdbath", "wildlife", "stone", "garden ornament", "birds"],
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.64, "d": 0.64, "y": 0, "h": 0.1026, "color": "#b9b2a4", "profile": [[1, 0], [1, 0.4], [0.6, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.36, "d": 0.36, "y": 0.1026, "h": 0.6667, "color": "#c3bcae", "profile": [[0.7, 0], [0.45, 0.3], [0.5, 0.7], [0.8, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.7692, "h": 0.1538, "color": "#c9c2b4", "profile": [[0.3, 0], [0.8, 0.4], [1, 0.85], [0.96, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.84, "d": 0.84, "y": 0.8974, "h": 0.0103, "color": "#6fa6c0"},
+    {"shape": "sphere", "x": 0.24, "z": 0.1, "w": 0.12, "d": 0.18, "y": 0.9103, "h": 0.0769, "color": "#6b5844"}
+  ]
+}

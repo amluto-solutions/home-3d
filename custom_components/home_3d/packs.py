@@ -98,9 +98,21 @@ LIGHTS = [
     "garden",
 ]
 MAX_PARTS = 60
+# a kit item (#595: built to measure on the Kits page, `kit` names its kit and parameters) is generated, not drawn by
+# hand: a stair has a tread, a riser and two spindles per step. It may have more parts, plan symbols and an opening
+MAX_KIT_PARTS = 400
+MAX_SYMBOLS = 40
+MAX_KIT_SYMBOLS = 160
+# the kit's parameters as stored (JSON text, compact): plenty for a form of fields
+MAX_KIT_PARAMS = 4000
+# the opening a stair cuts into the floor above (#596): convex outlines in fractions of the item's width and depth
+MAX_OPENINGS = 24
+MAX_OPENING_POINTS = 32
+# a travelling part's path (#613, frontend/src/live-parts.ts MAX_PATH_POINTS): at most this many points
+MAX_PATH_POINTS = 64
 # live parts (#466, frontend/src/live-parts.ts reads the same lists, a test compares them): what a bound part does,
 # the edge a door turns about, what a slot is, and how many slots an item may have
-BIND_KINDS = ["open", "slide", "spin", "level", "blink", "glow"]
+BIND_KINDS = ["open", "slide", "spin", "level", "blink", "glow", "tilt", "travel"]
 BIND_HINGES = ["left", "right", "top", "bottom", "back"]
 BIND_SIDES = ["left", "right"]
 SLOT_KINDS = ["contact", "drawer", "fan", "level", "progress", "status", "power", "glow"]
@@ -207,6 +219,13 @@ def _shape_fields(part: dict[str, Any]) -> dict[str, Any]:
 # Parts in fractions of the item's size: x/z centre (-0.5..0.5, front at +z), w/d extent, y/h bottom
 # and height of the item height. A cylinder's diameter is the smaller of w and d; a sphere, a lathe and a rounded
 # box fill their part box (squashed when w, d and h differ).
+def _path_point(point: list[float]) -> list[float]:
+    """A point of a travelling part's path (#613): x, y and z within four item sizes, the heading in degrees."""
+    if any(abs(v) > 4 for v in point[:3]):
+        raise vol.Invalid("a path point lies within four item sizes (x, y, z from -4 to 4)")
+    return point
+
+
 _PART_FIELDS = vol.Schema(
     {
         vol.Required("shape"): vol.In(PART_SHAPES),
@@ -252,11 +271,19 @@ _PART_FIELDS = vol.Schema(
         vol.Optional("taper"): _range(TAPER_RANGE),
         # fan blades (#1084): turn while the item's fan runs, about the upright ("y") or the front axis ("z")
         vol.Optional("spin"): vol.In(["y", "z"]),
+        # an Advent candle's flame (#598): drawn only from the n-th Sunday of Advent (1 to 4) until 6 January
+        vol.Optional("advent"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
         # a live part (#466): moves or lights with the entity linked to one of the item's slots - a door opens
         # ("open", about `hinge` by `amount` degrees; a lid hinges at the "back"), a drawer slides out ("slide",
         # `amount` of the depth; `to` a side: a sliding door, `amount` of the width), a drum turns ("spin", about
         # `axis`, `amount` turns a minute), a tank fills ("level"), a status light shows ok, off or a fault
-        # ("blink"), a part glows while on ("glow")
+        # ("blink"), a part glows while on ("glow"), a louvre tilts about its own middle with a cover's position
+        # ("tilt", about `axis` x or z by `amount` degrees, #609); parts with another `piece` move as a model of their
+        # own; a part travels along a straight line by its entity's share ("travel", 1.11.0: `run` is where it is at
+        # 100 % as shares of the item's width, height and depth; or #613 `path`, points [x, y, z, heading] placed as a
+        # part is with the heading in degrees, travelled by distance and turning with the heading, a stairlift round an
+        # L or U stair; `fold` degrees it is folded up about the top of its `hinge` edge while parked at either end, a
+        # stairlift's seat)
         vol.Optional("bind"): vol.Schema(
             {
                 vol.Required("slot"): vol.All(str, vol.Match(SLOT_ID)),
@@ -266,6 +293,23 @@ _PART_FIELDS = vol.Schema(
                 # a part that slides sideways (a sliding door): the way it goes, seen from the front
                 vol.Optional("to"): vol.In(BIND_SIDES),
                 vol.Optional("amount"): vol.All(vol.Coerce(float), vol.Range(min=0, max=180)),
+                vol.Optional("piece"): vol.All(vol.Coerce(int), vol.Range(min=1, max=99)),
+                # a glowing part that flickers like a flame while on (#608: a bonfire, a candle, a torch)
+                vol.Optional("flicker"): bool,
+                vol.Optional("run"): vol.All(
+                    [vol.All(vol.Coerce(float), vol.Range(min=-4, max=4))], vol.Length(min=3, max=3)
+                ),
+                vol.Optional("path"): vol.All(
+                    [
+                        vol.All(
+                            [vol.All(vol.Coerce(float), vol.Range(min=-1080, max=1080))],
+                            vol.Length(min=4, max=4),
+                            _path_point,
+                        )
+                    ],
+                    vol.Length(min=2, max=MAX_PATH_POINTS),
+                ),
+                vol.Optional("fold"): vol.All(vol.Coerce(float), vol.Range(min=0, max=180)),
             }
         ),
     }
@@ -280,13 +324,33 @@ def _bind_fields(part: dict[str, Any]) -> dict[str, Any]:
         return part
     if "spin" in part:
         raise vol.Invalid("a part either turns with the item's fan (spin) or is bound to a slot (bind)", path=["bind"])
-    if "hinge" in bind and bind["kind"] != "open":
+    kind = bind["kind"]
+    if kind == "travel":
+        if ("run" in bind) == ("path" in bind):
+            raise vol.Invalid(
+                'a travelling part ("travel") says where it goes: a straight run or a path, one of them',
+                path=["bind", "run"],
+            )
+        if "hinge" in bind and ("fold" not in bind or bind["hinge"] not in ("back", "left", "right")):
+            raise vol.Invalid(
+                'a travelling part folds about its "back", "left" or "right" edge, with a fold',
+                path=["bind", "hinge"],
+            )
+        if "amount" in bind:
+            raise vol.Invalid("a travelling part goes as far as its run says (no amount)", path=["bind", "amount"])
+    elif "run" in bind or "fold" in bind or "path" in bind:
+        raise vol.Invalid('only a travelling part ("travel") has a run, a path and a fold', path=["bind"])
+    elif "hinge" in bind and kind != "open":
         raise vol.Invalid('only a part that opens ("open") has a hinge', path=["bind", "hinge"])
-    if "axis" in bind and bind["kind"] != "spin":
-        raise vol.Invalid('only a part that turns ("spin") has an axis', path=["bind", "axis"])
-    if "to" in bind and bind["kind"] != "slide":
+    if "axis" in bind and kind not in ("spin", "tilt"):
+        raise vol.Invalid('only a part that turns ("spin") or tilts ("tilt") has an axis', path=["bind", "axis"])
+    if kind == "tilt" and bind.get("axis", "x") not in ("x", "z"):
+        raise vol.Invalid('a part tilts about "x" or "z"', path=["bind", "axis"])
+    if "to" in bind and kind != "slide":
         raise vol.Invalid('only a part that slides ("slide") goes to a side', path=["bind", "to"])
-    if bind["kind"] == "slide" and bind.get("amount", 0) > 1:
+    if "flicker" in bind and kind != "glow":
+        raise vol.Invalid('only a part that glows ("glow") flickers', path=["bind", "flicker"])
+    if kind == "slide" and bind.get("amount", 0) > 1:
         raise vol.Invalid(
             "a drawer slides out at most the item's depth, a sliding door at most its width (amount up to 1)",
             path=["bind", "amount"],
@@ -422,6 +486,28 @@ def _rack_fits(item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
+def _kit_params(params: dict[str, Any]) -> dict[str, Any]:
+    """A kit's parameters: plain JSON (names to numbers, text, true / false or lists of them), small."""
+    try:
+        text = json.dumps(params, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as err:
+        raise vol.Invalid(f"a kit's parameters are plain JSON: {err}") from err
+    if len(text) > MAX_KIT_PARAMS:
+        raise vol.Invalid(f"a kit's parameters take at most {MAX_KIT_PARAMS} characters")
+    return params
+
+
+def _kit_fits(item: dict[str, Any]) -> dict[str, Any]:
+    """An item drawn by hand has at most MAX_PARTS parts and MAX_SYMBOLS plan symbols; a kit item (#595) more."""
+    if "kit" in item:
+        return item
+    if len(item["parts"]) > MAX_PARTS:
+        raise vol.Invalid(f"at most {MAX_PARTS} parts (a kit item: {MAX_KIT_PARTS})", path=["parts"])
+    if len(item.get("symbol", [])) > MAX_SYMBOLS:
+        raise vol.Invalid(f"at most {MAX_SYMBOLS} plan symbols", path=["symbol"])
+    return item
+
+
 _ITEM_FIELDS = vol.Schema(
     {
         vol.Required("id"): _ID,
@@ -446,8 +532,23 @@ _ITEM_FIELDS = vol.Schema(
         vol.Optional("hole", default=False): bool,
         # a lamp: how its light spreads (like the built-in lamp of that kind)
         vol.Optional("light"): vol.In(LIGHTS),
-        vol.Required("parts"): vol.All([PART_SCHEMA], vol.Length(min=1, max=MAX_PARTS)),
-        vol.Optional("symbol"): vol.All([SYMBOL_SCHEMA], vol.Length(max=40)),
+        # (a kit item may have more of both: _kit_fits)
+        vol.Required("parts"): vol.All([PART_SCHEMA], vol.Length(min=1, max=MAX_KIT_PARTS)),
+        vol.Optional("symbol"): vol.All([SYMBOL_SCHEMA], vol.Length(max=MAX_KIT_SYMBOLS)),
+        # stairs: the opening they cut into the floor above (#596), convex outlines in fractions of width and depth
+        # (x, z); without it the parts seen from above are cut
+        vol.Optional("opening"): vol.All(
+            [vol.All([vol.All([_FRACTION], vol.Length(min=2, max=2))], vol.Length(min=3, max=MAX_OPENING_POINTS))],
+            vol.Length(min=1, max=MAX_OPENINGS),
+        ),
+        # a kit item (#595): the kit it was built with and that kit's parameters, so the Kits page opens it again;
+        # the parts are what the kit made of them, so the plan draws it without the kit
+        vol.Optional("kit"): vol.Schema(
+            {
+                vol.Required("id"): _ID,
+                vol.Required("params"): vol.All(dict, _kit_params),
+            }
+        ),
         # the library (since 1.23): what the item is, the rooms it is made for, words that find it, and
         # variants of one thing (a table in three lengths) as a family with the variant's name by language
         vol.Optional("group"): _ID,
@@ -503,7 +604,7 @@ def _slots_fit(item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
-ITEM_SCHEMA = vol.All(_ITEM_FIELDS, _rack_fits, _slots_fit)
+ITEM_SCHEMA = vol.All(_ITEM_FIELDS, _rack_fits, _slots_fit, _kit_fits)
 
 
 class PackError(Exception):

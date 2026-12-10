@@ -1,0 +1,21 @@
+{
+  "id": "shower_seat_fold",
+  "name": {"en": "Shower seat, wall fold-down"},
+  "size": [0.42, 0.4, 0.33],
+  "group": "bath",
+  "room": ["bath", "ensuite"],
+  "tags": ["shower chair", "fold down seat", "wall seat", "access", "mobility", "later living"],
+  "mount": "wall",
+  "wall_y": 0.2,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.475, "w": 0.9524, "d": 0.05, "y": 0.0606, "h": 0.9394, "color": "white", "round": 0.2},
+    {"shape": "rbox", "x": 0.0, "z": -0.3475, "w": 0.9524, "d": 0.155, "y": 0.8485, "h": 0.0909, "color": "white", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": -0.1625, "w": 0.9524, "d": 0.155, "y": 0.8485, "h": 0.0909, "color": "white", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": 0.0225, "w": 0.9524, "d": 0.155, "y": 0.8485, "h": 0.0909, "color": "white", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": 0.2075, "w": 0.9524, "d": 0.155, "y": 0.8485, "h": 0.0909, "color": "white", "round": 0.4},
+    {"shape": "rbox", "x": 0.0, "z": 0.3925, "w": 0.9524, "d": 0.155, "y": 0.8485, "h": 0.0909, "color": "white", "round": 0.4},
+    {"shape": "box", "x": 0.0, "z": 0.0125, "w": 0.9048, "d": 0.925, "y": 0.803, "h": 0.0455, "color": "#9aa1a8"},
+    {"shape": "loft", "x": -0.4048, "z": -0.425, "w": 0.0476, "d": 0.05, "y": 0.0606, "h": 0.7424, "color": "#9aa1a8", "tx": -0.4048, "tz": 0.375, "tw": 0.0476, "td": 0.05},
+    {"shape": "loft", "x": 0.4048, "z": -0.425, "w": 0.0476, "d": 0.05, "y": 0.0606, "h": 0.7424, "color": "#9aa1a8", "tx": 0.4048, "tz": 0.375, "tw": 0.0476, "td": 0.05}
+  ]
+}

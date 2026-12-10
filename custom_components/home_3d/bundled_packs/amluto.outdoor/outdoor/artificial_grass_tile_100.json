@@ -1,0 +1,17 @@
+{
+  "id": "artificial_grass_tile_100",
+  "name": {"en": "Artificial grass tile"},
+  "size": [1.0, 1.0, 0.03],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden", "terrace"],
+  "tags": ["artificial grass", "fake grass", "grass tile", "turf", "interlocking tile", "balcony flooring", "decking tile", "astroturf", "small space"],
+  "family": "artificial_grass_tile",
+  "variant": {"en": "100 x 100 cm"},
+  "mount": "floor",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.2667, "color": "#3a3a38"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.996, "d": 0.996, "y": 0.2667, "h": 0.7333, "color": "#4f9a3c", "top": "#62b04a"},
+    {"shape": "box", "x": -0.496, "z": 0.0, "w": 0.008, "d": 0.996, "y": 0, "h": 1, "color": "#2e2e2c"},
+    {"shape": "box", "x": 0.496, "z": 0.0, "w": 0.008, "d": 0.996, "y": 0, "h": 1, "color": "#2e2e2c"}
+  ]
+}

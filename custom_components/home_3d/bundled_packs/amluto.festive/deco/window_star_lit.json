@@ -1,0 +1,16 @@
+{
+  "id": "window_star_lit",
+  "name": {"en": "Window star light"},
+  "size": [0.45, 0.064, 0.45],
+  "group": "deco",
+  "room": ["living", "hall", "bedroom", "kids", "dining"],
+  "tags": ["christmas", "xmas", "festive", "window star", "star light", "moravian star", "window light", "seasonal 1 Dec - 6 Jan"],
+  "mount": "wall",
+  "wall_y": 1.1,
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": -0.0781, "w": 0.9511, "d": 0.4688, "y": 0.0955, "h": 0.9045, "color": "#ffd98a", "axis": "z", "pts": [[-0.0, 0.5], [-0.1305, 0.136], [-0.5, 0.118], [-0.2111, -0.1249], [-0.309, -0.5], [-0.0, -0.2862], [0.309, -0.5], [0.2111, -0.1249], [0.5, 0.118], [0.1305, 0.136]], "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.0, "z": -0.2656, "w": 0.0667, "d": 0.4688, "y": 0.4444, "h": 0.1111, "color": "#e9e4d8", "axis": "z"}
+  ]
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Group, MeshBasicMaterial } from "three";
-import { BIND_KINDS, FAN_SLOT, hasLiveParts, isLiveItem, itemSlots, liveGroups, liveKey, packSpinAxis, SLOT_DOMAINS, SLOT_KINDS, slotDomains, slotEntity } from "./live-parts.ts";
+import { BIND_KINDS, FAN_SLOT, MAX_PATH_POINTS, hasLiveParts, isLiveItem, itemSlots, liveGroups, liveKey, packSpinAxis, SLOT_DOMAINS, SLOT_KINDS, slotDomains, slotEntity } from "./live-parts.ts";
 import { bindValue, liveValues, spinValue } from "./live-values.ts";
 import { buildIndex, filterEntries } from "./library-index.ts";
 import { newFloor, type Floor, type Furniture } from "./model.ts";
@@ -43,6 +43,7 @@ test("the lists are the ones the backend checks (#466)", () => {
   assert.deepEqual(BIND_KINDS, list("BIND_KINDS"));
   assert.deepEqual(SLOT_KINDS, list("SLOT_KINDS"));
   assert.deepEqual(Object.keys(SLOT_DOMAINS), [...SLOT_KINDS]);
+  assert.equal(MAX_PATH_POINTS, Number(py.match(/^MAX_PATH_POINTS = (\d+)$/m)![1]), "a path's most points (#613)");
 });
 
 test("the worked example groups its parts by slot: one model each", () => {

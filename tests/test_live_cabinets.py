@@ -26,6 +26,8 @@ WHERE = {
     "amluto.ikea-uk": ("storage", "bed", "bath", "media", "kids"),
     "amluto.kitchen-bath": ("bath",),
 }
+# each pack's release once its cabinets were live (#468, run 16 last)
+LIVE_RELEASE = {"amluto.bedroom": 5, "amluto.ikea-uk": 10, "amluto.kitchen-bath": 7}
 
 
 def _live_items() -> list[Path]:
@@ -147,8 +149,9 @@ def test_a_live_cabinet_checks_and_keeps_its_name_size_and_a_top_view(path: Path
 @pytest.mark.parametrize("pack", sorted(WHERE))
 def test_the_packs_release_was_bumped_with_a_note(pack: str) -> None:
     meta = json.loads((BUNDLED / pack / "pack.json").read_text(encoding="utf-8"))
-    # the note names the cabinets ticket (#468) or a later run that made more items live (run 16: misc, ikea, last)
+    # the release went up when the cabinets became live (#468, run 16) and never goes back; later releases bring notes
+    # of their own, so the note is checked for its form, not for the run-16 wording
+    assert meta["release"] >= LIVE_RELEASE[pack]
     note = meta["release_note"]
-    tags = ("(#468)", "(run16 misc)", "(run16 ikea)", "(run16 last)")
-    assert any(tag in note for tag in tags) and note.startswith(f"Release {meta['release']}:")
+    assert note.startswith(f"Release {meta['release']}:") and note.split(":", 1)[1].strip()
     assert len(note) < 200

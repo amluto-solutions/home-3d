@@ -135,6 +135,19 @@ export function realisticSurface(c: [number, number, number]): [number, number, 
   return base.map((b, i) => b * 0.5 + b * (hue[i] / hm) * 0.5) as [number, number, number];
 }
 
+/**
+ * A marked own colour (a wall colour, an item's own role colour: palette.ts WALL_TINT) in the Realistic look, before its
+ * lights: a notch up, the whole colour alike and no further than its brightest channel allows, so it keeps its hue
+ * (#614: a channel-wise clip turned a pale blue or a light grey with a tint white or off-hue). The shader's mapping, for
+ * tests.
+ */
+export const OWN_LIFT = 1.3;
+
+export function realisticOwn(c: [number, number, number]): [number, number, number] {
+  const k = Math.min(OWN_LIFT, 1 / Math.max(...c, 0.001));
+  return c.map((v) => v * k) as [number, number, number];
+}
+
 /** Where a surface colour ends up in a look (0–1 in and out), floors and lines aside: what the contrast tests hold to the standard. */
 export function themedSurface(theme: Theme, c: [number, number, number]): [number, number, number] {
   if (theme === "day") return isSignal(c) ? c : daySurface(c);

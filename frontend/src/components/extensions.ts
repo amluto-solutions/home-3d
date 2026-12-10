@@ -23,6 +23,10 @@ import { COLOUR_ROLES } from "../colour-roles.ts";
 import { customItems } from "../custom-items.ts";
 import { KINDS, ROOMS } from "../library-index.ts";
 import { loadItems } from "../load-items.ts";
+import { loadKits } from "../load-kits.ts";
+import { KIT_LIST } from "../kits/kit-list.ts";
+import { kitFloorId, placeKitPieces } from "../kits/kit-place.ts";
+import { ensureRecipes } from "../pack-recipes.ts";
 import { FUN, released } from "../features.ts";
 import { DOG_BREEDS, PET_EYES, PET_FURS_OF, PET_POSES, type Building, type Pet } from "../model.ts";
 import { firstSpot, isStaticPet, petFloor, petSpots, setPetStatic } from "../pet-place.ts";
@@ -57,6 +61,7 @@ export class Extensions extends LitElement {
     building: { attribute: false },
     _packMsg: { state: true },
     _itemsError: { state: true },
+    _kitsError: { state: true },
     _open: { state: true },
     _undo: { state: true },
     _packUrl: { state: true },
@@ -78,6 +83,7 @@ export class Extensions extends LitElement {
   private declare _packMsg: { ok: boolean; text: string } | null;
   /** The item editor's bundle did not load. */
   private declare _itemsError: string | null;
+  private declare _kitsError: string | null;
   /** The GitHub URL typed into the install field, and whether Home Assistant is fetching it (#25). */
   private declare _packUrl: string;
   private declare _installing: boolean;
@@ -99,6 +105,7 @@ export class Extensions extends LitElement {
     super();
     this._packMsg = null;
     this._itemsError = null;
+    this._kitsError = null;
     this._packUrl = "";
     this._installing = false;
     this._preview = null;
@@ -344,7 +351,7 @@ export class Extensions extends LitElement {
           <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
         </div>
       </header>
-      ${this.renderFun()} ${this.renderModules()} ${this.renderItems()} ${this.renderUpdates()} ${this.renderPacks()} ${this.renderLanguages()}
+      ${this.renderFun()} ${this.renderModules()} ${this.renderItems()} ${this.renderKits()} ${this.renderUpdates()} ${this.renderPacks()} ${this.renderLanguages()}
     </div>`;
   }
 
@@ -537,6 +544,56 @@ export class Extensions extends LitElement {
       <button class="fp3d-btn fp3d-primary fp3d-pack-import" @click=${() => this.openItemEditor()}>${this.t("own_items_open")}</button>
       ${this._itemsError ? html`<p class="fp3d-sub fp3d-pack-error">${this._itemsError}</p>` : nothing}
     </section>`;
+  }
+
+  /** Kits (#595): furniture built to measure with a form and a live picture, editors only. */
+  private renderKits() {
+    if (!this.isEditor) return nothing;
+    const n = customItems(this.packs).filter((i) => i.kit).length;
+    return html`<section class="fp3d-ext-card" data-ext="kits" id="ext-kits">
+      <h3>${this.t("kit_title")}</h3>
+      <p class="fp3d-sub">${this.t("kit_ext_hint", { n })}</p>
+      <div class="fp3d-ext-kits">
+        ${KIT_LIST.map((k) => html`<button class="fp3d-btn fp3d-primary" @click=${() => this.openKits(k.id)}><span aria-hidden="true">${k.icon}</span> ${this.t("kit_new", { kit: this.t(`kit_${k.id}` as I18nKey) })}</button>`)}
+        ${n ? html`<button class="fp3d-btn" @click=${() => this.openKits(null)}>${this.t("kit_open_list")}</button>` : nothing}
+      </div>
+      ${this._kitsError ? html`<p class="fp3d-sub fp3d-pack-error">${this._kitsError}</p>` : nothing}
+    </section>`;
+  }
+
+  private async openKits(kit: string | null): Promise<void> {
+    const hass = this.hass;
+    if (!hass) return;
+    try {
+      const bundle = await loadKits();
+      bundle.openKitEditor({
+        hass,
+        hassSource: () => this.hass,
+        t: (key, vars) => translate(this.hass, key as I18nKey, vars),
+        items: customItems(this.packs),
+        building: this.building ?? null,
+        // a kitchen goes on the floor with the kitchen, a wardrobe on the one with a bedroom, a bathroom on the one with a
+        // bathroom (the form can pick another floor, the kit's own area another room)
+        floorId: kitFloorId(this.building?.floors ?? [], kit),
+        changed: () => this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true })),
+        ...(kit ? { kit } : {}),
+        from: this,
+        // a kit of several pieces (#597: a kitchen's runs) placed along its walls on the floor it was measured for
+        place: (pieces, floorId) => {
+          void ensureRecipes(
+            hass,
+            pieces.map((p) => p.type),
+          );
+          this.editBuilding((b) => {
+            const floor = b.floors.find((f) => f.id === floorId) ?? b.floors[0];
+            if (floor) placeKitPieces(floor, pieces);
+          });
+        },
+      });
+      this._kitsError = null;
+    } catch (err) {
+      this._kitsError = String((err as Error)?.message ?? err);
+    }
   }
 
   private async openItemEditor(): Promise<void> {

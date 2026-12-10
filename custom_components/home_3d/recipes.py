@@ -149,4 +149,34 @@ def with_recipes(
                 installed = installed_copies(packs)
             if type_ in installed:
                 recipes[type_] = recipe_copy(*installed[type_])
-    return {**building, "recipes": recipes}
+    return kit_sizes({**building, "recipes": recipes})
+
+
+def kit_sizes(building: dict[str, Any]) -> dict[str, Any]:
+    """Placed copies of a kit item (#595) have the kit's size: it is built to measure, so a copy has no size of its own
+    and follows the item when its kit changes it. The building itself when every copy has it already."""
+    sizes = {
+        type_: [round(float(v), 4) for v in copy["recipe"]["size"]]
+        for type_, copy in (building.get("recipes") or {}).items()
+        if isinstance(copy, dict) and isinstance(copy.get("recipe"), dict) and "kit" in copy["recipe"]
+    }
+    if not sizes:
+        return building
+
+    def sized(item: dict[str, Any]) -> dict[str, Any]:
+        size = sizes.get(item.get("type"))  # type: ignore[arg-type]
+        if size is None or all(
+            abs(float(item.get(k, 0)) - v) < 1e-4 for k, v in zip(("w", "d", "h"), size, strict=True)
+        ):
+            return item
+        return {**item, "w": size[0], "d": size[1], "h": size[2]}
+
+    floors = building.get("floors") or []
+    changed = [[sized(item) for item in floor.get("furniture", [])] for floor in floors]
+    if all(
+        new is old
+        for floor, items in zip(floors, changed, strict=True)
+        for new, old in zip(items, floor.get("furniture", []), strict=True)
+    ):
+        return building
+    return {**building, "floors": [{**floor, "furniture": items} for floor, items in zip(floors, changed, strict=True)]}

@@ -1,0 +1,21 @@
+{
+  "id": "balcony_solar_mini_rail_200",
+  "name": {"en": "Mini balcony solar module"},
+  "size": [1.0, 0.36, 0.72],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden"],
+  "tags": ["balcony solar", "plug in solar", "mini solar", "railing mount", "solar panel", "micro inverter", "200w", "small space", "pv"],
+  "family": "solar_panel",
+  "variant": {"en": "Mini balcony module, rail mount"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 0.3,
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": 0.3889, "w": 1, "d": 0.1111, "y": 0.0278, "h": 0.9167, "color": "#aab2b8", "tx": 0.0, "tz": -0.3889, "tw": 1, "td": 0.1111},
+    {"shape": "loft", "x": 0.0, "z": 0.4222, "w": 0.94, "d": 0.0833, "y": 0.0694, "h": 0.8333, "color": "#1d2b4f", "tx": 0.0, "tz": -0.3472, "tw": 0.94, "td": 0.0833, "edges": "faint"},
+    {"shape": "box", "x": -0.4, "z": -0.4306, "w": 0.03, "d": 0.0833, "y": 0.8611, "h": 0.0694, "color": "#262c33"},
+    {"shape": "box", "x": 0.4, "z": -0.4306, "w": 0.03, "d": 0.0833, "y": 0.8611, "h": 0.0694, "color": "#262c33"},
+    {"shape": "box", "x": 0.2, "z": -0.4444, "w": 0.16, "d": 0.0833, "y": 0.3333, "h": 0.1389, "color": "#e6e8e8"},
+    {"shape": "cyl", "x": 0.42, "z": 0.0, "w": 0.008, "d": 0.8333, "y": 0.0222, "h": 0.0111, "color": "#2d3136", "axis": "z"}
+  ]
+}

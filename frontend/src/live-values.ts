@@ -16,7 +16,8 @@ const ALARM_CLASSES = new Set(["problem", "moisture", "smoke", "gas", "carbon_mo
 
 /** A number of a state: its share (0–1) when it reads like a percent, else as it is (clamped to 0–1). */
 function share(st: HassEntity): number | null {
-  const pos = st.attributes?.current_position ?? st.attributes?.percentage ?? st.attributes?.progress;
+  // a cover that only tilts (a louvred roof, #609) has a tilt position and no position
+  const pos = st.attributes?.current_position ?? st.attributes?.current_tilt_position ?? st.attributes?.percentage ?? st.attributes?.progress;
   if (typeof pos === "number" && Number.isFinite(pos)) return Math.max(0, Math.min(1, pos / 100));
   const n = Number(st.state);
   if (!Number.isFinite(n) || st.state === "") return null;
@@ -26,20 +27,27 @@ function share(st: HassEntity): number | null {
 
 /**
  * The value a part shows for its entity's state: 0–1 for moving, turning, filling and glowing parts; for a status
- * light 1 (fine, on), 0 (off) or -1 (a fault, unavailable). Without a state: rest (0).
+ * light 1 (fine, on), 0 (off), -1 (a fault, unavailable), 2 (armed away: red, steady) or 3 (armed at home, unlocked: amber). Without a state: rest (0).
  */
 export function bindValue(kind: BindKind, st: HassEntity | undefined): number {
   if (!st) return 0;
   const state = String(st.state ?? "");
   if (kind === "blink") {
     if (BAD.test(state)) return -1;
+    // an alarm panel (#606): disarmed 1 (green), armed away 2 (red), armed home, night, vacation, arming or pending 3 (amber);
+    // triggered is a fault (above). A lock: locked 1 (green), unlocked or open 3 (amber); jammed is a fault. A siren that is on sounds: a fault.
+    const domain = String(st.entity_id ?? "").split(".")[0];
+    if (domain === "alarm_control_panel") return state === "disarmed" ? 1 : state === "armed_away" ? 2 : state.startsWith("armed_") || state === "arming" || state === "pending" ? 3 : 0;
+    if (domain === "lock") return state === "locked" ? 1 : /^(unlocked|unlocking|open|opening|locking)$/.test(state) ? 3 : 0;
+    if (domain === "siren" && state === "on") return -1;
     // a problem, leak or smoke sensor: a fault while it reports one, fine while it does not
     if (ALARM_CLASSES.has(String(st.attributes?.device_class ?? "")) && (state === "on" || state === "off")) return state === "on" ? -1 : 1;
     if (ON.test(state)) return 1;
     const n = Number(state);
     return Number.isFinite(n) && state !== "" ? (n > 0 ? 1 : 0) : 0;
   }
-  if (kind === "level") return share(st) ?? (ON.test(state) ? 1 : 0);
+  // a level fills, a travelling part (a stairlift) goes to its share: a position %, a cover's position, or on (at the top) and off
+  if (kind === "level" || kind === "travel") return share(st) ?? (ON.test(state) ? 1 : 0);
   const domain = st.entity_id.split(".")[0];
   const p = domain === "cover" || domain === "fan" || domain === "valve" ? share(st) : null;
   if (p !== null && state !== "closed" && state !== "off") return Math.max(p, kind === "spin" ? 0.3 : 0);

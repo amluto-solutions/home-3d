@@ -1,0 +1,27 @@
+{
+  "id": "massage_chair",
+  "name": {"en": "Massage chair"},
+  "size": [0.85, 1.6, 1.2],
+  "group": "sport",
+  "room": ["living", "bedroom", "hobby", "gym", "office"],
+  "tags": ["massage chair", "recliner", "zero gravity", "relax", "wellness", "armchair", "shiatsu", "spa"],
+  "family": "massage_chair",
+  "variant": {"en": "Reclining, with leg rest"},
+  "electric": true,
+  "watts": 150,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.8235, "d": 0.5625, "y": 0.0417, "h": 0.2083, "color": "#2a2a2e", "round": 0.2},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.5882, "d": 0.3438, "y": 0.2083, "h": 0.1667, "color": "fabric", "round": 0.3},
+    {"shape": "rbox", "x": -0.3882, "z": 0.0625, "w": 0.2118, "d": 0.4375, "y": 0.25, "h": 0.25, "color": "#2a2a2e", "round": 0.3},
+    {"shape": "rbox", "x": -0.3882, "z": 0.0625, "w": 0.1647, "d": 0.3125, "y": 0.4333, "h": 0.0333, "color": "fabric", "round": 0.4},
+    {"shape": "rbox", "x": 0.3882, "z": 0.0625, "w": 0.2118, "d": 0.4375, "y": 0.25, "h": 0.25, "color": "#2a2a2e", "round": 0.3},
+    {"shape": "rbox", "x": 0.3882, "z": 0.0625, "w": 0.1647, "d": 0.3125, "y": 0.4333, "h": 0.0333, "color": "fabric", "round": 0.4},
+    {"shape": "loft", "x": 0.0, "z": -0.1875, "w": 0.5882, "d": 0.125, "y": 0.2917, "h": 0.6667, "color": "#2a2a2e", "tx": 0.0, "tz": -0.3125, "tw": 0.5882, "td": 0.125},
+    {"shape": "loft", "x": 0.0, "z": -0.1688, "w": 0.4706, "d": 0.0375, "y": 0.3333, "h": 0.5833, "color": "fabric", "tx": 0.0, "tz": -0.2812, "tw": 0.4706, "td": 0.0375},
+    {"shape": "rbox", "x": 0.0, "z": -0.325, "w": 0.4, "d": 0.1, "y": 0.875, "h": 0.1167, "color": "fabric", "round": 0.4},
+    {"shape": "loft", "x": 0.0, "z": 0.25, "w": 0.4471, "d": 0.125, "y": 0.1, "h": 0.2667, "color": "#2a2a2e", "tx": 0.0, "tz": 0.375, "tw": 0.4471, "td": 0.125},
+    {"shape": "rbox", "x": 0.0, "z": 0.375, "w": 0.4706, "d": 0.25, "y": 0.0833, "h": 0.05, "color": "#2a2a2e", "round": 0.3},
+    {"shape": "rbox", "x": 0.0, "z": 0.3875, "w": 0.4, "d": 0.125, "y": 0.1417, "h": 0.0417, "color": "fabric", "round": 0.4},
+    {"shape": "box", "x": 0.3882, "z": 0.2187, "w": 0.0824, "d": 0.0438, "y": 0.4667, "h": 0.0083, "color": "#8fd0ff"}
+  ]
+}

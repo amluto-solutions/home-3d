@@ -1,0 +1,22 @@
+{
+  "id": "riser_recliner",
+  "name": {"en": "Riser recliner chair"},
+  "size": [0.8, 0.92, 1.06],
+  "group": "seating",
+  "room": ["living", "bedroom"],
+  "tags": ["rise and recline", "riser chair", "lift chair", "recliner", "electric chair", "armchair", "later living", "mobility"],
+  "slots": [{"id": "recline", "name": {"en": "Recline motor"}, "domains": ["cover", "switch", "input_boolean", "binary_sensor", "number", "input_number"]}],
+  "role_names": {"fabric": "fabric", "cushion": "cushion", "dark": "base"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0217, "w": 0.825, "d": 0.7826, "y": 0, "h": 0.0943, "color": "dark"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0272, "w": 0.75, "d": 0.7935, "y": 0.0943, "h": 0.2547, "color": "fabric", "round": 0.15},
+    {"shape": "rbox", "x": 0.0, "z": 0.0924, "w": 0.725, "d": 0.75, "y": 0.3491, "h": 0.1226, "color": "cushion", "round": 0.35},
+    {"shape": "rbox", "x": -0.425, "z": 0.0435, "w": 0.15, "d": 0.8261, "y": 0.0566, "h": 0.566, "color": "fabric", "round": 0.3},
+    {"shape": "rbox", "x": 0.425, "z": 0.0435, "w": 0.15, "d": 0.8261, "y": 0.0566, "h": 0.566, "color": "fabric", "round": 0.3},
+    {"shape": "box", "x": 0.4975, "z": 0.1848, "w": 0.005, "d": 0.1522, "y": 0.4245, "h": 0.1226, "color": "dark"},
+    {"shape": "box", "x": 0.49, "z": 0.1848, "w": 0.01, "d": 0.0435, "y": 0.5, "h": 0.0189, "color": "#2fa05a"},
+    {"shape": "rbox", "x": 0.0, "z": -0.3804, "w": 0.75, "d": 0.1957, "y": 0.3962, "h": 0.6038, "color": "fabric", "round": 0.25, "bind": {"slot": "recline", "kind": "open", "hinge": "back", "amount": 32}},
+    {"shape": "rbox", "x": 0.0, "z": -0.2446, "w": 0.675, "d": 0.1413, "y": 0.5472, "h": 0.3774, "color": "cushion", "round": 0.4, "bind": {"slot": "recline", "kind": "open", "hinge": "back", "amount": 32}},
+    {"shape": "rbox", "x": 0.0, "z": 0.4592, "w": 0.675, "d": 0.0815, "y": 0.1132, "h": 0.3019, "color": "fabric", "round": 0.3, "bind": {"slot": "recline", "kind": "open", "hinge": "top", "amount": 82}}
+  ]
+}

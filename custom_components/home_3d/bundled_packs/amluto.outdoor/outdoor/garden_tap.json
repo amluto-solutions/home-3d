@@ -1,0 +1,17 @@
+{
+  "id": "garden_tap",
+  "name": {"en": "Outside garden tap"},
+  "size": [0.08, 0.13, 0.14],
+  "group": "outdoor",
+  "room": ["garden", "terrace", "garage"],
+  "tags": ["outside tap", "garden tap", "bib tap", "hose tap", "water", "wall tap"],
+  "mount": "wall",
+  "wall_y": 0.45,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4231, "w": 1, "d": 0.1538, "y": 0, "h": 0.7143, "color": "#8c8f93"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1538, "w": 0.325, "d": 0.3846, "y": 0.2143, "h": 0.1857, "color": "#c8a04a", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.1154, "w": 0.375, "d": 0.2308, "y": 0, "h": 0.5, "color": "#c8a04a"},
+    {"shape": "loft", "x": 0.0, "z": 0.1154, "w": 0.375, "d": 0.5385, "y": 0.6071, "h": 0.1429, "color": "#a3171e", "tx": 0.0, "tz": 0.1154, "tw": 0.875, "td": 0.1538},
+    {"shape": "cyl", "x": 0.0, "z": 0.3077, "w": 0.225, "d": 0.2308, "y": 0.1071, "h": 0.1286, "color": "#c8a04a", "axis": "z"}
+  ]
+}

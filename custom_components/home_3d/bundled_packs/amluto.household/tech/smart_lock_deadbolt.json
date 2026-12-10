@@ -1,0 +1,29 @@
+{
+  "id": "smart_lock_deadbolt",
+  "name": {"en": "Smart lock with keypad"},
+  "size": [0.065, 0.08, 0.17],
+  "group": "tech",
+  "room": ["hall", "porch", "garage", "utility"],
+  "tags": ["smart lock", "door lock", "deadbolt", "keypad lock", "yale", "nuki", "lock entity", "electronic lock"],
+  "family": "smart_lock",
+  "variant": {"en": "Keypad deadbolt"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 0.95,
+  "slots": [{"id": "lock", "kind": "status", "name": {"en": "Lock"}, "domains": ["lock", "binary_sensor", "input_boolean"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0625, "w": 1, "d": 0.875, "y": 0, "h": 1, "color": "#2b2e33", "round": 0.18},
+    {"shape": "rbox", "x": 0.0, "z": 0.3937, "w": 0.6923, "d": 0.05, "y": 0.6176, "h": 0.3235, "color": "#14161a", "round": 0.2},
+    {"shape": "box", "x": -0.2154, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.6353, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": 0.0, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.6353, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": 0.2154, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.6353, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": -0.2154, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.7324, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": 0.0, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.7324, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": 0.2154, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.7324, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": -0.2154, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.8294, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": 0.0, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.8294, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "box", "x": 0.2154, "z": 0.4313, "w": 0.1385, "d": 0.0375, "y": 0.8294, "h": 0.0647, "color": "#8e949c"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4188, "w": 0.4615, "d": 0.15, "y": 0.2, "h": 0.1765, "color": "#6b737c", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4188, "w": 0.7077, "d": 0.1625, "y": 0.1529, "h": 0.2706, "color": "#3dff8a", "axis": "z", "bind": {"slot": "lock", "kind": "blink"}}
+  ]
+}

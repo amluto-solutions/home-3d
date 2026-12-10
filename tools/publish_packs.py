@@ -47,6 +47,15 @@ HELD_ROLE = "front"
 # Home 3D 1.10.0 (#585): a poly part (shape "poly" with its outline `pts`) is refused by 1.9.x, so a pack that uses one
 # is held back until 1.10.0 is out.
 HELD_PART_FIELDS += ("pts",)
+# Home 3D 1.11.0 (#598): an Advent candle flame (`advent`, drawn from the n-th Sunday of Advent) is unknown before 1.11.0.
+HELD_PART_FIELDS += ("advent",)
+# Home 3D 1.11.0: a part that travels along a line (bind kind "travel" with its `run`, a stairlift, #607), a louvre that
+# tilts (bind kind "tilt", #609), parts that move as pieces of their own (`piece`, #609) and a glow that flickers like a
+# flame (`flicker`, #608) are unknown before 1.11.0.
+HELD_BIND_KINDS = ("travel", "tilt")
+HELD_BIND_FIELDS = ("piece", "flicker")
+# Home 3D 1.11.0 (#613): a travelling part that follows a path (`path`, a stairlift round an L or U stair).
+HELD_BIND_FIELDS += ("path",)
 
 IKEA_PACK = "amluto.ikea-uk"
 IKEA_NOTICE = (
@@ -225,6 +234,20 @@ def held_back(pack: dict) -> list[str]:
     items = pack.get("items", [])
     fields = {field for item in items for field in HELD_FIELDS if field in item}
     fields |= {field for item in items for part in item.get("parts", []) for field in HELD_PART_FIELDS if field in part}
+    fields |= {
+        f"bind {part['bind'].get('kind')}"
+        for item in items
+        for part in item.get("parts", [])
+        if isinstance(part.get("bind"), dict) and part["bind"].get("kind") in HELD_BIND_KINDS
+    }
+    fields |= {
+        f"bind {field}"
+        for item in items
+        for part in item.get("parts", [])
+        if isinstance(part.get("bind"), dict)
+        for field in HELD_BIND_FIELDS
+        if field in part["bind"]
+    }
     if any(_uses_role(item, HELD_ROLE) for item in items):
         fields.add(f"role {HELD_ROLE}")
     return sorted(fields)

@@ -1,0 +1,20 @@
+{
+  "id": "light_up_reindeer",
+  "name": {"en": "Light-up reindeer"},
+  "size": [0.28, 1.0, 1.1],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace"],
+  "tags": ["christmas", "xmas", "festive", "reindeer", "light up reindeer", "garden", "outdoor lights", "rudolph", "seasonal 1 Dec - 6 Jan"],
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.03, "w": 0.3571, "d": 0.88, "y": 0.4182, "h": 0.4818, "color": "#ffd98a", "axis": "x", "pts": [[-0.4886, -0.4245], [-0.5, -0.0472], [-0.4091, 0.0849], [0.1023, 0.0849], [0.2159, 0.2925], [0.2614, 0.4623], [0.375, 0.5], [0.5, 0.3679], [0.4886, 0.2736], [0.3864, 0.2925], [0.3409, 0.1038], [0.3068, -0.3302], [0.2159, -0.5], [-0.375, -0.5]], "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": -0.33, "w": 0.1607, "d": 0.05, "y": 0.0, "h": 0.4545, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": -0.22, "w": 0.1607, "d": 0.05, "y": 0.0, "h": 0.4545, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.14, "w": 0.1607, "d": 0.05, "y": 0.0, "h": 0.4545, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.25, "w": 0.1607, "d": 0.05, "y": 0.0, "h": 0.4545, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "poly", "x": 0.0, "z": 0.28, "w": 0.1071, "d": 0.16, "y": 0.8818, "h": 0.1182, "color": "#ffd98a", "axis": "x", "pts": [[-0.125, -0.5], [-0.5, 0.3462], [-0.3125, 0.4231], [0.0625, -0.2692], [0.3125, 0.5], [0.5, 0.5], [0.3125, -0.3462]], "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.0, "z": 0.47, "w": 0.1786, "d": 0.05, "y": 0.8, "h": 0.0455, "color": "#ff3b30", "bind": {"slot": "lights", "kind": "glow", "amount": 10}},
+    {"shape": "poly", "x": 0.0, "z": -0.445, "w": 0.1429, "d": 0.07, "y": 0.5636, "h": 0.1, "color": "#ffd98a", "axis": "x", "pts": [[0.5, 0.0455], [-0.5, 0.5], [0.0714, -0.5]], "bind": {"slot": "lights", "kind": "glow"}}
+  ]
+}

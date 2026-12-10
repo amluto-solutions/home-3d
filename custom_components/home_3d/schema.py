@@ -1473,6 +1473,22 @@ SETTINGS_SCHEMA = vol.Schema(
         # how long the holiday effect plays when the view opens (#385): "none", "brief" (None), "long", "always". Kept
         # open (any short text, an unknown one plays as "brief") so a new choice needs no plan version (#379)
         vol.Optional("season_effect"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+        # festive roof (#594): fairy lights along the eaves (their own light or switch, colours, the whole outline) and
+        # snow on the roof (while it snows, and at Christmas); every key optional, missing = the default
+        vol.Optional("winter"): vol.Any(
+            None,
+            vol.Schema(
+                {
+                    vol.Optional("roof_lights"): bool,
+                    vol.Optional("roof_entity"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+                    vol.Optional("roof_color"): bool,
+                    vol.Optional("roof_outline"): bool,
+                    vol.Optional("snow"): bool,
+                    vol.Optional("christmas_snow"): bool,
+                },
+                extra=vol.ALLOW_EXTRA,
+            ),
+        ),
         # the ground around the house: its height and the earth around cellars
         vol.Optional("terrain", default=None): vol.Any(
             None,

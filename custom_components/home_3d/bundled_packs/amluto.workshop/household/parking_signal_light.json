@@ -1,0 +1,17 @@
+{
+  "id": "parking_signal_light",
+  "name": {"en": "Parking signal light, red/green"},
+  "size": [0.22, 0.12, 0.22],
+  "group": "household",
+  "room": ["garage", "carport", "workshop"],
+  "tags": ["parking sensor", "park assist", "distance light", "traffic light", "red green", "stop light"],
+  "family": "parking_signal_light",
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 1.2,
+  "slots": [{"id": "signal", "kind": "status", "name": {"en": "Signal (green = free, red = stop)"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.1667, "w": 1, "d": 0.6667, "y": 0, "h": 1, "color": "#34383d"},
+    {"shape": "cyl", "x": 0.0, "z": 0.25, "w": 0.7273, "d": 0.1667, "y": 0.1364, "h": 0.7273, "color": "#2f8f4e", "axis": "z", "bind": {"slot": "signal", "kind": "blink"}}
+  ]
+}

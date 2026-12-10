@@ -1,0 +1,18 @@
+{
+  "id": "grab_rail_fold_down",
+  "name": {"en": "Fold-down support rail"},
+  "size": [0.1, 0.76, 0.26],
+  "group": "household",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["drop down rail", "hinged rail", "toilet", "support arm", "doc m", "access", "later living"],
+  "mount": "wall",
+  "wall_y": 0.68,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.4868, "w": 0.9, "d": 0.0263, "y": 0, "h": 1, "color": "white", "round": 0.2},
+    {"shape": "rbox", "x": 0.0, "z": -0.4211, "w": 0.7, "d": 0.1053, "y": 0.2692, "h": 0.6538, "color": "white", "round": 0.3},
+    {"shape": "cyl", "x": 0.0, "z": 0.0428, "w": 0.32, "d": 0.8224, "y": 0.8038, "h": 0.1231, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0428, "w": 0.32, "d": 0.8224, "y": 0.2654, "h": 0.1231, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4539, "w": 0.32, "d": 0.0921, "y": 0.2654, "h": 0.6615, "color": "white"},
+    {"shape": "cyl", "x": 0.0, "z": 0.1711, "w": 0.36, "d": 0.1842, "y": 0.7962, "h": 0.1385, "color": "#8a9097", "axis": "z"}
+  ]
+}

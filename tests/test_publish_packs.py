@@ -198,8 +198,15 @@ def test_the_real_bundled_packs_publish(tmp_path: Path) -> None:
     publish_packs.publish(tmp_path, BUNDLED)
 
     published = {p.name for p in tmp_path.iterdir() if (p / "pack.json").exists()}
-    assert {"amluto.decor", "amluto.household"} <= published
+    # exactly the packs that use nothing older versions refuse go out
+    assert published == {
+        pack["id"] for _folder, pack in publish_packs._checked(BUNDLED) if not publish_packs.held_back(pack)
+    }
+    assert {"amluto.it", "amluto.unifi", "amluto.outdoor-plants", "amluto.outdoor-hardscape"} <= published
     assert "amluto.core" not in published
+    # Decor and Household went live in run 25 (grow lights, safes, a stairlift: slots and bind, #607, #610), so they
+    # are held back like the other packs with live parts
+    assert not {"amluto.decor", "amluto.household"} & published
     # the packs whose items name their parts (`role_names`, #411) are held back until older versions read it (#424)
     assert not {"amluto.living", "amluto.office", "amluto.devices"} & published
     # so are the packs with live parts (slots, bind, #466): the cabinets of Bedroom & kids, the IKEA UK range and
@@ -207,7 +214,8 @@ def test_the_real_bundled_packs_publish(tmp_path: Path) -> None:
     # printer cabinet of Makers (run 16); they go out once older versions read the fields
     assert not {"amluto.bedroom", "amluto.ikea-uk", "amluto.kitchen-bath", "amluto.office", "amluto.makers"} & published
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")
-    assert "tree/main/amluto.decor" in readme
+    assert "tree/main/amluto.unifi" in readme
+    assert "tree/main/amluto.decor" not in readme
     assert "tree/main/amluto.makers" not in readme
     assert "tree/main/amluto.living" not in readme
     assert "tree/main/amluto.bedroom" not in readme
@@ -243,6 +251,22 @@ def test_a_pack_with_live_parts_is_held_back() -> None:
     assert publish_packs.held_back(live) == ["bind", "slots"]
 
 
+def test_a_pack_with_a_1_11_bind_is_held_back() -> None:
+    """Travel (#607) and tilt (#609) parts, pieces (#609), a flickering glow (#608) and a path (#613) came in 1.11.0."""
+    part = CHAIR["parts"][0]
+    for bind, held in (
+        ({"slot": "lift", "kind": "travel", "run": [0, 1, 0]}, ["bind", "bind travel", "slots"]),
+        ({"slot": "lift", "kind": "tilt", "piece": 2}, ["bind", "bind piece", "bind tilt", "slots"]),
+        ({"slot": "lift", "kind": "glow", "flicker": True}, ["bind", "bind flicker", "slots"]),
+        (
+            {"slot": "lift", "kind": "travel", "path": [[0, 0, 0, 0], [0, 0.5, -0.4, 0], [-0.3, 0.6, -0.4, 90]]},
+            ["bind", "bind path", "bind travel", "slots"],
+        ),
+    ):
+        item = {**CHAIR, "slots": [{"id": "lift", "kind": "level"}], "parts": [{**part, "bind": bind}]}
+        assert publish_packs.held_back({"items": [item]}) == held, bind
+
+
 def test_a_pack_with_a_front_role_or_a_part_that_follows_a_role_is_held_back() -> None:
     """The role `front` and a part's `finish` came in 1.7.0 (#478): 1.6.x asks for an update instead of reading them."""
     part = CHAIR["parts"][0]
@@ -256,12 +280,16 @@ def test_a_pack_with_a_front_role_or_a_part_that_follows_a_role_is_held_back() -
         assert publish_packs.held_back({"items": [{**CHAIR, **changed}]}) == ["role front"]
 
 
-def test_no_bundled_item_uses_the_front_role_or_a_followed_role_yet() -> None:
-    """Our own packs load as they did (#478): the new role and part field are in the format, not in the packs yet."""
+def test_a_bundled_pack_that_uses_the_front_role_or_a_followed_role_is_held_back() -> None:
+    """The role `front` and a part's `finish` (#478) have been read since 1.7.0, so our own packs may use them now
+    (drawer fronts, run 25); a pack that does is held back from the packs repository for the versions before."""
     for _folder, pack in publish_packs._checked(BUNDLED):
+        held = publish_packs.held_back(pack)
         for item in pack["items"]:
-            assert not publish_packs._uses_role(item, "front"), f"{pack['id']}/{item['id']}"
-            assert not any("finish" in part for part in item["parts"]), f"{pack['id']}/{item['id']}"
+            if publish_packs._uses_role(item, "front"):
+                assert "role front" in held, f"{pack['id']}/{item['id']}"
+            if any("finish" in part for part in item["parts"]):
+                assert "finish" in held, f"{pack['id']}/{item['id']}"
 
 
 def test_a_retired_pack_folder_is_replaced_by_a_readme_pointing_at_its_successors(tmp_path: Path) -> None:

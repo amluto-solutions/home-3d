@@ -1,0 +1,24 @@
+{
+  "id": "bench_grinder",
+  "name": {"en": "Bench grinder"},
+  "size": [0.5, 0.24, 0.3],
+  "group": "appliance",
+  "room": ["workshop", "garage", "shed"],
+  "tags": ["grinder", "bench grinder", "sharpening", "power tool", "wire wheel"],
+  "family": "bench_grinder",
+  "electric": true,
+  "mount": "surface",
+  "slots": [{"id": "running", "kind": "power", "name": {"en": "Running"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.6, "d": 0.8333, "y": 0, "h": 0.1333, "color": "#34383d", "round": 0.2},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.6, "d": 0.4583, "y": 0.3167, "h": 0.3667, "color": "#1f4e9c", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.72, "d": 0.2083, "y": 0.4167, "h": 0.1667, "color": "#5b646d", "axis": "x"},
+    {"shape": "cyl", "x": -0.4, "z": 0.0, "w": 0.08, "d": 0.625, "y": 0.25, "h": 0.5, "color": "#b8946f", "axis": "x", "bind": {"slot": "running", "kind": "spin", "axis": "x", "amount": 180}},
+    {"shape": "box", "x": -0.32, "z": 0.1667, "w": 0.22, "d": 0.25, "y": 0.1333, "h": 0.4, "color": "glass", "edges": "faint"},
+    {"shape": "box", "x": -0.4, "z": 0.2292, "w": 0.14, "d": 0.1667, "y": 0.3333, "h": 0.1, "color": "#8d969e"},
+    {"shape": "cyl", "x": 0.4, "z": 0.0, "w": 0.08, "d": 0.625, "y": 0.25, "h": 0.5, "color": "#b8946f", "axis": "x", "bind": {"slot": "running", "kind": "spin", "axis": "x", "amount": 180}},
+    {"shape": "box", "x": 0.32, "z": 0.1667, "w": 0.22, "d": 0.25, "y": 0.1333, "h": 0.4, "color": "glass", "edges": "faint"},
+    {"shape": "box", "x": 0.4, "z": 0.2292, "w": 0.14, "d": 0.1667, "y": 0.3333, "h": 0.1, "color": "#8d969e"},
+    {"shape": "box", "x": 0.0, "z": 0.4167, "w": 0.14, "d": 0.1042, "y": 0.1667, "h": 0.1667, "color": "#c0392b"}
+  ]
+}

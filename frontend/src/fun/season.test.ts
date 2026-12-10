@@ -134,3 +134,13 @@ test("the effect plays briefly by default, then fades out and the loop stops; th
     performance.now = realNow;
   }
 });
+
+test("the greeting drops below controls it would cover and stays put when they are beside it", async () => {
+  const { pillTop } = await import("./season.ts");
+  const pill = { left: 268, right: 452, height: 32 };
+  const energy = { left: 12, right: 398, top: 10, bottom: 52 };
+  assert.equal(pillTop(pill, [energy]), 60, "narrow: on its own line under the chips");
+  assert.equal(pillTop(pill, [{ ...energy, right: 200 }]), 12, "wide: beside them, as before");
+  assert.equal(pillTop(pill, []), 12);
+  assert.equal(pillTop(pill, [energy, { left: 400, right: 500, top: 58, bottom: 90 }]), 98, "and clear of a second control under the first");
+});

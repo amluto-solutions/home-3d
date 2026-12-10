@@ -1,0 +1,24 @@
+{
+  "id": "balcony_solar_mini_stand_200",
+  "name": {"en": "Mini balcony solar module"},
+  "size": [1.0, 0.66, 0.5],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden"],
+  "tags": ["balcony solar", "plug in solar", "mini solar", "balkonkraftwerk", "solar panel", "micro inverter", "200w", "small space", "pv"],
+  "family": "solar_panel",
+  "variant": {"en": "Mini balcony module, floor stand"},
+  "electric": true,
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": 0.4091, "w": 1, "d": 0.0606, "y": 0.12, "h": 0.76, "color": "#aab2b8", "tx": 0.0, "tz": -0.4091, "tw": 1, "td": 0.0606},
+    {"shape": "loft", "x": 0.0, "z": 0.4273, "w": 0.94, "d": 0.0455, "y": 0.15, "h": 0.71, "color": "#1d2b4f", "tx": 0.0, "tz": -0.3864, "tw": 0.94, "td": 0.0455, "edges": "faint"},
+    {"shape": "loft", "x": -0.4, "z": -0.3788, "w": 0.025, "d": 0.0379, "y": 0, "h": 0.84, "color": "#aab2b8", "tx": -0.4, "tz": -0.4545, "tw": 0.025, "td": 0.0379},
+    {"shape": "box", "x": -0.4, "z": 0.0, "w": 0.03, "d": 0.9394, "y": 0, "h": 0.04, "color": "#aab2b8"},
+    {"shape": "loft", "x": -0.4, "z": 0.3939, "w": 0.025, "d": 0.0379, "y": 0.04, "h": 0.11, "color": "#aab2b8", "tx": -0.4, "tz": 0.4091, "tw": 0.025, "td": 0.0379},
+    {"shape": "loft", "x": 0.4, "z": -0.3788, "w": 0.025, "d": 0.0379, "y": 0, "h": 0.84, "color": "#aab2b8", "tx": 0.4, "tz": -0.4545, "tw": 0.025, "td": 0.0379},
+    {"shape": "box", "x": 0.4, "z": 0.0, "w": 0.03, "d": 0.9394, "y": 0, "h": 0.04, "color": "#aab2b8"},
+    {"shape": "loft", "x": 0.4, "z": 0.3939, "w": 0.025, "d": 0.0379, "y": 0.04, "h": 0.11, "color": "#aab2b8", "tx": 0.4, "tz": 0.4091, "tw": 0.025, "td": 0.0379},
+    {"shape": "box", "x": 0.2, "z": -0.4545, "w": 0.16, "d": 0.0606, "y": 0.4, "h": 0.2, "color": "#e6e8e8"},
+    {"shape": "cyl", "x": 0.42, "z": 0.0, "w": 0.008, "d": 0.5303, "y": 0.012, "h": 0.016, "color": "#2d3136", "axis": "z"},
+    {"shape": "box", "x": 0.42, "z": 0.4242, "w": 0.035, "d": 0.0758, "y": 0, "h": 0.07, "color": "#f1f2ee"}
+  ]
+}

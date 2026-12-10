@@ -1,0 +1,22 @@
+{
+  "id": "parking_traffic_light",
+  "name": {"en": "Parking traffic light"},
+  "size": [0.17, 0.15, 0.5],
+  "group": "household",
+  "room": ["garage", "carport", "workshop"],
+  "tags": ["traffic light", "parking sensor", "stop light", "park assist", "signal", "red green"],
+  "family": "parking_traffic_light",
+  "mount": "wall",
+  "wall_y": 1.2,
+  "electric": true,
+  "slots": [{"id": "stop", "kind": "glow", "name": {"en": "Red lamp"}}, {"id": "wait", "kind": "glow", "name": {"en": "Amber lamp"}}, {"id": "go", "kind": "glow", "name": {"en": "Green lamp"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.1667, "w": 1, "d": 0.6667, "y": 0, "h": 1, "color": "#34383d"},
+    {"shape": "cyl", "x": 0.0, "z": 0.2, "w": 0.6471, "d": 0.1333, "y": 0.69, "h": 0.22, "color": "#c0392b", "axis": "z", "bind": {"slot": "stop", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.3, "w": 0.7647, "d": 0.2, "y": 0.91, "h": 0.03, "color": "#34383d"},
+    {"shape": "cyl", "x": 0.0, "z": 0.2, "w": 0.6471, "d": 0.1333, "y": 0.39, "h": 0.22, "color": "#f2c200", "axis": "z", "bind": {"slot": "wait", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.3, "w": 0.7647, "d": 0.2, "y": 0.61, "h": 0.03, "color": "#34383d"},
+    {"shape": "cyl", "x": 0.0, "z": 0.2, "w": 0.6471, "d": 0.1333, "y": 0.09, "h": 0.22, "color": "#2f8f4e", "axis": "z", "bind": {"slot": "go", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.3, "w": 0.7647, "d": 0.2, "y": 0.31, "h": 0.03, "color": "#34383d"}
+  ]
+}

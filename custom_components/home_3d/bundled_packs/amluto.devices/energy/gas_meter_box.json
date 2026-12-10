@@ -1,0 +1,29 @@
+{
+  "id": "gas_meter_box",
+  "name": {"en": "Gas meter box"},
+  "size": [0.6, 0.33, 0.68],
+  "group": "energy",
+  "room": ["garden", "porch", "garage", "hall", "utility"],
+  "tags": ["gas meter", "meter box", "gas supply", "utility meter", "external meter box", "smart meter", "gas"],
+  "family": "meter",
+  "variant": {"en": "Surface box with door"},
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door"}}],
+  "mount": "floor",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4545, "w": 1, "d": 0.0606, "y": 0, "h": 1, "color": "#cfd3d6"},
+    {"shape": "box", "x": -0.4833, "z": 0.0, "w": 0.0333, "d": 0.9697, "y": 0, "h": 1, "color": "#e6e9eb"},
+    {"shape": "box", "x": 0.4833, "z": 0.0, "w": 0.0333, "d": 0.9697, "y": 0, "h": 1, "color": "#e6e9eb"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9697, "y": 0.9706, "h": 0.0294, "color": "#e6e9eb"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9697, "y": 0, "h": 0.0294, "color": "#e6e9eb"},
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.5333, "d": 0.4848, "y": 0.2059, "h": 0.5, "color": "#8d96a0"},
+    {"shape": "box", "x": 0.0, "z": 0.1909, "w": 0.2, "d": 0.0121, "y": 0.5294, "h": 0.0882, "color": "#cdd9c9"},
+    {"shape": "box", "x": 0.0, "z": 0.1909, "w": 0.15, "d": 0.0121, "y": 0.6618, "h": 0.0412, "color": "#1b2a22"},
+    {"shape": "cyl", "x": -0.1667, "z": -0.0606, "w": 0.0467, "d": 0.0848, "y": 0.7059, "h": 0.2647, "color": "#d8b020"},
+    {"shape": "cyl", "x": 0.1667, "z": -0.0606, "w": 0.0467, "d": 0.0848, "y": 0.7059, "h": 0.2647, "color": "#d8b020"},
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.5, "d": 0.1515, "y": 0.9118, "h": 0.0412, "color": "#d8b020"},
+    {"shape": "box", "x": 0.0, "z": -0.0606, "w": 0.2333, "d": 0.3636, "y": 0.0735, "h": 0.1324, "color": "#4a525a"},
+    {"shape": "box", "x": 0.0, "z": 0.4545, "w": 0.9667, "d": 0.0606, "y": 0.0441, "h": 0.9118, "color": "#f2f3f0", "edges": "faint", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": 0.3333, "z": 0.4909, "w": 0.05, "d": 0.0182, "y": 0.4412, "h": 0.1029, "color": "#6b747c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": 0.0, "z": 0.4909, "w": 0.2667, "d": 0.0121, "y": 0.7353, "h": 0.0882, "color": "#f2c200", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}}
+  ]
+}

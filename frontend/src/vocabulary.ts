@@ -3,8 +3,12 @@
 // everyday words that find a kind, and the other words for a thing (UK first: wardrobe, hob, worktop) that find it
 // whichever word a pack or a person uses. docs/packs.md lists the same ids for pack authors. Pure data and logic, no DOM.
 
-/** What an item is; the library's sections, in this order. */
+/**
+ * What an item is; the library's sections, in this order. "mine" (#595, "My furniture") comes first: the household's
+ * own items, built with a kit or made in the item editor without a section of their own.
+ */
 export const KINDS = [
+  "mine",
   "sofa",
   "seating",
   "table",
@@ -48,6 +52,7 @@ const DECOR = "decor decoration";
 
 /** Everyday words that find a kind: "lamp" finds the lights, "cabinet" the storage. */
 export const KIND_WORDS: Record<Kind, string> = {
+  mine: "my own furniture custom made to measure kit",
   sofa: "sofa couch",
   seating: "chair stool bench seat",
   table: "table",

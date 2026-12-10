@@ -1,0 +1,22 @@
+{
+  "id": "buffer_tank",
+  "name": {"en": "Buffer tank"},
+  "size": [0.5, 0.5, 0.95],
+  "group": "heating",
+  "room": ["utility", "plantroom", "garage", "loft"],
+  "tags": ["buffer tank", "buffer vessel", "heat pump", "thermal store", "hydraulic", "100 litre", "heating buffer"],
+  "family": "buffer_tank",
+  "variant": {"en": "100 litres"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0421, "h": 0.9579, "color": "#d9dde0", "profile": [[0, 0], [0.94, 0], [1, 0.02], [1, 0.97], [0.9, 0.99], [0.4, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.3158, "h": 0.0126, "color": "#6b747c"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.98, "y": 0.6105, "h": 0.0126, "color": "#6b747c"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.96, "d": 0.96, "y": 0.9053, "h": 0.0126, "color": "#6b747c"},
+    {"shape": "cyl", "x": 0.4, "z": -0.16, "w": 0.2, "d": 0.064, "y": 0.1516, "h": 0.0337, "color": "#b8893c", "axis": "x"},
+    {"shape": "cyl", "x": 0.4, "z": 0.16, "w": 0.2, "d": 0.064, "y": 0.3832, "h": 0.0337, "color": "#b8893c", "axis": "x"},
+    {"shape": "cyl", "x": 0.4, "z": -0.16, "w": 0.2, "d": 0.064, "y": 0.6358, "h": 0.0337, "color": "#b8893c", "axis": "x"},
+    {"shape": "cyl", "x": 0.4, "z": 0.16, "w": 0.2, "d": 0.064, "y": 0.8674, "h": 0.0337, "color": "#b8893c", "axis": "x"},
+    {"shape": "cyl", "x": -0.16, "z": 0.46, "w": 0.12, "d": 0.06, "y": 0.6526, "h": 0.0632, "color": "#f1f2ee", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.92, "d": 0.92, "y": 0, "h": 0.0421, "color": "#2d3136"}
+  ]
+}

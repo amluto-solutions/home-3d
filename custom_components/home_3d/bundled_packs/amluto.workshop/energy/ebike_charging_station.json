@@ -1,0 +1,24 @@
+{
+  "id": "ebike_charging_station",
+  "name": {"en": "E-bike charging station"},
+  "size": [0.5, 0.14, 0.34],
+  "group": "energy",
+  "room": ["garage", "shed", "bootroom", "utility", "workshop"],
+  "tags": ["e-bike", "ebike", "bike charger", "battery charging", "charging point", "socket"],
+  "family": "ebike_charging_station",
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 1.0,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Left socket"}}, {"id": "status2", "kind": "status", "name": {"en": "Right socket"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2143, "w": 1, "d": 0.5714, "y": 0, "h": 1, "color": "#34383d"},
+    {"shape": "box", "x": 0.0, "z": 0.1429, "w": 0.92, "d": 0.0714, "y": 0.0882, "h": 0.8235, "color": "#5b646d", "edges": "faint"},
+    {"shape": "cyl", "x": -0.24, "z": 0.2857, "w": 0.12, "d": 0.2143, "y": 0.3235, "h": 0.1765, "color": "#8d969e", "axis": "z"},
+    {"shape": "cyl", "x": -0.24, "z": 0.4286, "w": 0.08, "d": 0.1071, "y": 0.3529, "h": 0.1176, "color": "#0e0f10", "axis": "z"},
+    {"shape": "sphere", "x": -0.24, "z": 0.2143, "w": 0.056, "d": 0.1429, "y": 0.7059, "h": 0.0824, "color": "#2f8f4e", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "cyl", "x": 0.24, "z": 0.2857, "w": 0.12, "d": 0.2143, "y": 0.3235, "h": 0.1765, "color": "#8d969e", "axis": "z"},
+    {"shape": "cyl", "x": 0.24, "z": 0.4286, "w": 0.08, "d": 0.1071, "y": 0.3529, "h": 0.1176, "color": "#0e0f10", "axis": "z"},
+    {"shape": "sphere", "x": 0.24, "z": 0.2143, "w": 0.056, "d": 0.1429, "y": 0.7059, "h": 0.0824, "color": "#2f8f4e", "bind": {"slot": "status2", "kind": "blink"}},
+    {"shape": "box", "x": 0.0, "z": 0.1786, "w": 0.24, "d": 0.0714, "y": 0.7941, "h": 0.1176, "color": "#e8edf0"}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "home_safe_large",
+  "name": {"en": "Home safe, large"},
+  "size": [0.45, 0.4, 0.9],
+  "group": "household",
+  "room": ["hall", "bedroom", "study", "office", "wardrobe", "dressing"],
+  "tags": ["safe", "home safe", "digital safe", "security safe", "valuables", "document safe", "fireproof"],
+  "family": "home_safe",
+  "variant": {"en": "Large"},
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Door"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.0562, "w": 1, "d": 0.8875, "y": 0, "h": 1, "color": "#3a3f46"},
+    {"shape": "box", "x": 0.0, "z": 0.385, "w": 0.8444, "d": 0.0075, "y": 0.0389, "h": 0.9222, "color": "#15171a"},
+    {"shape": "box", "x": 0.0, "z": 0.3575, "w": 0.7778, "d": 0.005, "y": 0.0556, "h": 0.8889, "color": "#2a2e34"},
+    {"shape": "box", "x": 0.0, "z": 0.4438, "w": 1, "d": 0.1125, "y": 0, "h": 1, "color": "#4a5059", "edges": "faint", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": 0.0, "z": 0.4438, "w": 0.9111, "d": 0.1125, "y": 0.0222, "h": 0.9556, "color": "#555c66", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.12, "z": 0.4913, "w": 0.2, "d": 0.0175, "y": 0.55, "h": 0.1222, "color": "#14161a", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.1822, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.6256, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.12, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.6256, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.0578, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.6256, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.1822, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.6022, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.12, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.6022, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.0578, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.6022, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.1822, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.5789, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.12, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.5789, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.0578, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.5789, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.1822, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.5556, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.12, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.5556, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": -0.0578, "z": 0.4988, "w": 0.0444, "d": 0.0075, "y": 0.5556, "h": 0.0156, "color": "#8e949c", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "cyl", "x": 0.22, "z": 0.49, "w": 0.1556, "d": 0.02, "y": 0.55, "h": 0.0778, "color": "#b8bcc2", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}},
+    {"shape": "box", "x": 0.22, "z": 0.4975, "w": 0.1111, "d": 0.01, "y": 0.5833, "h": 0.0111, "color": "#2a2e34", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 105}}
+  ]
+}

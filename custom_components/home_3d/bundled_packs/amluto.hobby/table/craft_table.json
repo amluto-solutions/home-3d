@@ -1,0 +1,30 @@
+{
+  "id": "craft_table",
+  "name": {"en": "Craft table"},
+  "size": [1.5, 0.75, 0.98],
+  "group": "table",
+  "room": ["hobby", "study", "office", "kids", "playroom"],
+  "tags": ["craft table", "crafting", "art table", "work table", "hobby", "scrapbooking", "storage", "cutting mat"],
+  "family": "craft_table",
+  "variant": {"en": "150 × 75 cm, with storage"},
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8571, "h": 0.0408, "color": "wood", "edges": "faint"},
+    {"shape": "box", "x": -0.46, "z": -0.4133, "w": 0.04, "d": 0.08, "y": 0.0, "h": 0.8571, "color": "white"},
+    {"shape": "box", "x": -0.46, "z": 0.4133, "w": 0.04, "d": 0.08, "y": 0.0, "h": 0.8571, "color": "white"},
+    {"shape": "box", "x": 0.46, "z": -0.4133, "w": 0.04, "d": 0.08, "y": 0.0, "h": 0.8571, "color": "white"},
+    {"shape": "box", "x": 0.46, "z": 0.4133, "w": 0.04, "d": 0.08, "y": 0.0, "h": 0.8571, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.92, "d": 0.8533, "y": 0.1429, "h": 0.0306, "color": "white"},
+    {"shape": "rbox", "x": -0.3, "z": 0.0, "w": 0.2667, "d": 0.6667, "y": 0.1735, "h": 0.2041, "color": "#d6572c", "round": 0.15},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.2667, "d": 0.6667, "y": 0.1735, "h": 0.2041, "color": "#4a7fc4", "round": 0.15},
+    {"shape": "rbox", "x": 0.3, "z": 0.0, "w": 0.2667, "d": 0.6667, "y": 0.1735, "h": 0.2041, "color": "#4a9a5a", "round": 0.15},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.4267, "d": 0.56, "y": 0.898, "h": 0.0061, "color": "#2f7a4a", "edges": "faint"},
+    {"shape": "box", "x": -0.3333, "z": 0.2667, "w": 0.1333, "d": 0.2, "y": 0.898, "h": 0.0408, "color": "white"},
+    {"shape": "cyl", "x": 0.3667, "z": -0.2667, "w": 0.0533, "d": 0.1067, "y": 0.898, "h": 0.102, "color": "#d6572c"},
+    {"shape": "cyl", "x": 0.3, "z": -0.2933, "w": 0.0467, "d": 0.0933, "y": 0.898, "h": 0.0918, "color": "#4a7fc4"},
+    {"shape": "cyl", "x": -0.4133, "z": -0.3333, "w": 0.0333, "d": 0.0667, "y": 0.898, "h": 0.051, "color": "#e8d84a"},
+    {"shape": "cyl", "x": -0.3667, "z": -0.3333, "w": 0.0333, "d": 0.0667, "y": 0.898, "h": 0.051, "color": "#c1272d"},
+    {"shape": "cyl", "x": -0.32, "z": -0.3333, "w": 0.0333, "d": 0.0667, "y": 0.898, "h": 0.051, "color": "#2a5db0"},
+    {"shape": "cyl", "x": -0.2733, "z": -0.3333, "w": 0.0333, "d": 0.0667, "y": 0.898, "h": 0.051, "color": "#4a9a5a"}
+  ]
+}

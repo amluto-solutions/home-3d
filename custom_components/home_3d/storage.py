@@ -562,7 +562,9 @@ class Home:
 
         def follow(current: dict[str, Any]) -> dict[str, Any] | None:
             building = with_recipes(current, current.get("recipes"), self._packs())
-            return building if building.get("recipes") != current.get("recipes") else None
+            # a kit item's placed copies take its new size too (#595)
+            same = building.get("recipes") == current.get("recipes") and building.get("floors") == current.get("floors")
+            return None if same else building
 
         await self.async_update_building(follow)
 

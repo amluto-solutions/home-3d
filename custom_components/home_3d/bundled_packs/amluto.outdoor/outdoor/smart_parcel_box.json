@@ -1,0 +1,20 @@
+{
+  "id": "smart_parcel_box",
+  "name": {"en": "Smart parcel box"},
+  "size": [0.45, 0.4, 0.78],
+  "group": "outdoor",
+  "room": ["garden", "porch", "hall"],
+  "tags": ["parcel box", "parcel drop box", "delivery box", "smart lock", "post box", "letter box", "keypad"],
+  "electric": true,
+  "slots": [{"id": "lid", "kind": "contact", "name": {"en": "Lid lock or contact"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0385, "color": "#2a2c2e"},
+    {"shape": "rbox", "x": 0.0, "z": -0.025, "w": 0.9778, "d": 0.925, "y": 0.0256, "h": 0.8718, "color": "#3c4045", "round": 0.12},
+    {"shape": "box", "x": 0.0, "z": 0.445, "w": 0.8, "d": 0.015, "y": 0.1026, "h": 0.5128, "color": "#33373c"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.975, "y": 0.8974, "h": 0.0897, "color": "#2e3236", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 75}},
+    {"shape": "box", "x": 0.0, "z": 0.49, "w": 0.5333, "d": 0.015, "y": 0.9231, "h": 0.0449, "color": "#1e2023", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 75}},
+    {"shape": "box", "x": 0.2667, "z": 0.4475, "w": 0.1778, "d": 0.02, "y": 0.6667, "h": 0.1538, "color": "#1b1d20"},
+    {"shape": "box", "x": -0.2444, "z": 0.445, "w": 0.2222, "d": 0.015, "y": 0.7692, "h": 0.0385, "color": "#a9adb0"},
+    {"shape": "box", "x": 0.0, "z": 0.445, "w": 0.2222, "d": 0.015, "y": 0.2564, "h": 0.0769, "color": "#c9ccc4"}
+  ]
+}

@@ -221,13 +221,23 @@ def test_items_with_no_door_or_drawer_are_left_alone() -> None:
         assert "slots" not in item and not any("bind" in p for p in item["parts"]), key
 
 
-@pytest.mark.parametrize(
-    "pack", ["amluto.kitchen-bath", "amluto.ikea-uk", "amluto.bedroom", "amluto.office", "amluto.makers"]
-)
+# each pack's release once run 16 (misc) made its items live; later releases keep it at least there
+LIVE_RELEASE = {
+    "amluto.kitchen-bath": 7,
+    "amluto.ikea-uk": 9,
+    "amluto.bedroom": 5,
+    "amluto.office": 6,
+    "amluto.makers": 5,
+}
+
+
+@pytest.mark.parametrize("pack", sorted(LIVE_RELEASE))
 def test_the_packs_release_was_bumped_with_a_note(pack: str) -> None:
     meta = json.loads((BUNDLED / pack / "pack.json").read_text(encoding="utf-8"))
+    assert meta["release"] >= LIVE_RELEASE[pack]
+    # later releases bring notes of their own, so the note is checked for its form, not for the run-16 wording
     note = meta["release_note"]
-    assert note.startswith(f"Release {meta['release']}:") and "(run16 misc)" in note and len(note) < 200
+    assert note.startswith(f"Release {meta['release']}:") and note.split(":", 1)[1].strip() and len(note) < 200
 
 
 def test_the_packs_stay_held_back_from_the_packs_repository() -> None:

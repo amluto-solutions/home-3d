@@ -36,6 +36,7 @@ import {
 } from "three";
 import { realisticSky, sunLight, type ShadowPlan, type SkyWeather } from "../realistic.ts";
 import { makeFoldable, type FoldMasks, type FoldRole } from "./fold.ts";
+import { MATERIAL_ATTRIBUTE } from "./neon-glass.ts";
 
 /** A material that becomes lit in the realistic look: a themed surface drawn normally (no glow, no lines). */
 function litSurface(m: Material | Material[]): m is MeshBasicMaterial {
@@ -313,14 +314,22 @@ function withMaterials(geo: BufferGeometry): void {
  */
 function withRoleMaterials(shader: { vertexShader: string; fragmentShader: string }): void {
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nattribute float fp3dMat;\nflat varying int vFp3dMat;\nvarying vec3 vFp3dWorld;")
+    .replace("#include <common>", `#include <common>\n${MATERIAL_ATTRIBUTE}\nflat varying int vFp3dMat;\nvarying vec3 vFp3dWorld;`)
     .replace("#include <project_vertex>", "#include <project_vertex>\n  vFp3dMat = int(fp3dMat + 0.5);\n  vFp3dWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>\n${MATERIAL_GLSL}`)
     .replace("#include <specularmap_fragment>", `#include <specularmap_fragment>\n${MATERIAL_PATTERN}`)
     .replace("#include <lights_phong_fragment>", `#include <lights_phong_fragment>\n${MATERIAL_LIGHT}`)
-    .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${MATERIAL_SKY}`);
+    .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${MATERIAL_SKY}`)
+    .replace("#include <opaque_fragment>", `${KEEP_HUE}\n#include <opaque_fragment>`);
 }
+
+/**
+ * Light past full keeps its hue (#614): the sun and a gloss's highlight took a light colour over 1, the screen then cut
+ * each channel at 1 on its own and a pale blue, a light grey with a tint or a cream turned white; scaled down as a
+ * whole instead, the brightest channel at 1, it stays what it is (white stays white).
+ */
+export const KEEP_HUE = "outgoingLight /= max(1.0, max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)));";
 
 const MATERIAL_GLSL = `
 flat varying int vFp3dMat;

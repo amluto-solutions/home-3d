@@ -1,0 +1,31 @@
+{
+  "id": "drying_rack_wall_concertina_70",
+  "name": {"en": "Wall drying rack"},
+  "size": [0.7, 0.55, 0.14],
+  "group": "household",
+  "room": ["laundry", "utility", "bath", "kitchen", "balcony"],
+  "tags": ["drying rack", "clothes airer", "concertina", "retractable", "wall mounted airer", "laundry", "fold away", "washing"],
+  "family": "drying_rack",
+  "variant": {"en": "Wall concertina, 70 cm"},
+  "mount": "wall",
+  "wall_y": 1.7,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4818, "w": 1, "d": 0.0364, "y": 0.0, "h": 1, "color": "#6b747c"},
+    {"shape": "loft", "x": -0.4643, "z": -0.4727, "w": 0.02, "d": 0.0255, "y": 0.0, "h": 0.9286, "color": "#aeb6bd", "tx": -0.4643, "tz": 0.0, "tw": 0.02, "td": 0.0255},
+    {"shape": "loft", "x": -0.4643, "z": -0.4727, "w": 0.02, "d": 0.0255, "y": 0.9286, "h": 0.001, "color": "#aeb6bd", "tx": -0.4643, "tz": 0.0, "tw": 0.02, "td": 0.0255},
+    {"shape": "loft", "x": -0.4643, "z": 0.0, "w": 0.02, "d": 0.0255, "y": 0.0, "h": 0.9286, "color": "#aeb6bd", "tx": -0.4643, "tz": 0.4727, "tw": 0.02, "td": 0.0255},
+    {"shape": "loft", "x": -0.4643, "z": 0.0, "w": 0.02, "d": 0.0255, "y": 0.9286, "h": 0.001, "color": "#aeb6bd", "tx": -0.4643, "tz": 0.4727, "tw": 0.02, "td": 0.0255},
+    {"shape": "box", "x": -0.4643, "z": 0.4727, "w": 0.02, "d": 0.0255, "y": 0.0, "h": 0.9286, "color": "#aeb6bd"},
+    {"shape": "loft", "x": 0.4643, "z": -0.4727, "w": 0.02, "d": 0.0255, "y": 0.0, "h": 0.9286, "color": "#aeb6bd", "tx": 0.4643, "tz": 0.0, "tw": 0.02, "td": 0.0255},
+    {"shape": "loft", "x": 0.4643, "z": -0.4727, "w": 0.02, "d": 0.0255, "y": 0.9286, "h": 0.001, "color": "#aeb6bd", "tx": 0.4643, "tz": 0.0, "tw": 0.02, "td": 0.0255},
+    {"shape": "loft", "x": 0.4643, "z": 0.0, "w": 0.02, "d": 0.0255, "y": 0.0, "h": 0.9286, "color": "#aeb6bd", "tx": 0.4643, "tz": 0.4727, "tw": 0.02, "td": 0.0255},
+    {"shape": "loft", "x": 0.4643, "z": 0.0, "w": 0.02, "d": 0.0255, "y": 0.9286, "h": 0.001, "color": "#aeb6bd", "tx": 0.4643, "tz": 0.4727, "tw": 0.02, "td": 0.0255},
+    {"shape": "box", "x": 0.4643, "z": 0.4727, "w": 0.02, "d": 0.0255, "y": 0.0, "h": 0.9286, "color": "#aeb6bd"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3636, "w": 0.9429, "d": 0.0255, "y": 0.85, "h": 0.1, "color": "#f1f2ee", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1818, "w": 0.9429, "d": 0.0255, "y": 0.85, "h": 0.1, "color": "#f1f2ee", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9429, "d": 0.0255, "y": 0.85, "h": 0.1, "color": "#f1f2ee", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.1818, "w": 0.9429, "d": 0.0255, "y": 0.85, "h": 0.1, "color": "#f1f2ee", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.3636, "w": 0.9429, "d": 0.0255, "y": 0.85, "h": 0.1, "color": "#f1f2ee", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4818, "w": 0.9486, "d": 0.0364, "y": 0.4286, "h": 0.1429, "color": "#8a9299", "axis": "x"}
+  ]
+}

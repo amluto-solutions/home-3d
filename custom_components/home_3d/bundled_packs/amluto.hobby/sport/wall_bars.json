@@ -1,0 +1,33 @@
+{
+  "id": "wall_bars",
+  "name": {"en": "Wall bars"},
+  "size": [0.9, 0.14, 2.4],
+  "group": "sport",
+  "room": ["gym", "hobby", "kids", "playroom", "garage"],
+  "tags": ["wall bars", "swedish ladder", "stall bars", "ribs", "gymnastics", "stretching", "kids", "gym"],
+  "family": "wall_bars",
+  "variant": {"en": "Fifteen rungs"},
+  "mount": "wall",
+  "wall_y": 0.0,
+  "parts": [
+    {"shape": "box", "x": -0.4556, "z": -0.3214, "w": 0.0889, "d": 0.2857, "y": 0.0, "h": 1, "color": "wood", "edges": "faint"},
+    {"shape": "box", "x": 0.4556, "z": -0.3214, "w": 0.0889, "d": 0.2857, "y": 0.0, "h": 1, "color": "wood", "edges": "faint"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.0417, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.1042, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.1667, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.2292, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.2917, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.3542, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.4167, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.4792, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.5417, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.6042, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.6667, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.7292, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.7917, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.8542, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9111, "d": 0.25, "y": 0.9167, "h": 0.0146, "color": "wood", "axis": "x"},
+    {"shape": "box", "x": -0.4556, "z": 0.0, "w": 0.0667, "d": 0.2857, "y": 0.0208, "h": 0.9583, "color": "wood"},
+    {"shape": "box", "x": 0.4556, "z": 0.0, "w": 0.0667, "d": 0.2857, "y": 0.0208, "h": 0.9583, "color": "wood"}
+  ]
+}

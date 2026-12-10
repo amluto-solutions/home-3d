@@ -6,7 +6,7 @@
 import { areaEntities, entityAreaId, entityName, groupByDevice, isPlaceable, kindOf, type FurnitureLinks } from "./devices.ts";
 import { isCameraItem, isThermostatItem, isTvLike, mainLinkAccepts } from "./furniture-links.ts";
 import { isLamp, pointInPolygon, type Building, type BuildingSettings, type Furniture } from "./model.ts";
-import { isElectric, isRobotVacuum, packMotion } from "./packs.ts";
+import { isElectric, isRobotMower, isRobotVacuum, packMotion } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 
 export interface UnplacedArea {
@@ -81,6 +81,7 @@ function ownDomain(type: string): string | null {
   if (isCameraItem(type)) return "camera";
   if (isTvLike(type)) return "media_player";
   if (isRobotVacuum(type)) return "vacuum";
+  if (isRobotMower(type)) return "lawn_mower";
   const motion = packMotion(type);
   if (type === "awning" || motion === "curtain" || motion === "blind") return "cover";
   return null;

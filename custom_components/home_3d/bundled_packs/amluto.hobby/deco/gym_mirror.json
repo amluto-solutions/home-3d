@@ -1,0 +1,19 @@
+{
+  "id": "gym_mirror",
+  "name": {"en": "Gym wall mirror"},
+  "size": [2.0, 0.034, 1.9],
+  "group": "deco",
+  "room": ["gym", "hobby", "bedroom", "hall", "dressing"],
+  "tags": ["mirror", "gym mirror", "wall mirror", "dance", "fitness", "large", "panel", "yoga"],
+  "family": "gym_mirror",
+  "variant": {"en": "2 m wide"},
+  "mount": "wall",
+  "wall_y": 0.3,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.1471, "w": 1, "d": 0.5882, "y": 0.0, "h": 1, "color": "#d9dde0"},
+    {"shape": "box", "x": 0.0, "z": 0.3529, "w": 0.98, "d": 0.1765, "y": 0.0105, "h": 0.9789, "color": "glass"},
+    {"shape": "box", "x": -0.33, "z": 0.4412, "w": 0.006, "d": 0.1176, "y": 0.0105, "h": 0.9789, "color": "#e6e9ec"},
+    {"shape": "box", "x": 0.0, "z": 0.4412, "w": 0.006, "d": 0.1176, "y": 0.0105, "h": 0.9789, "color": "#e6e9ec"},
+    {"shape": "box", "x": 0.33, "z": 0.4412, "w": 0.006, "d": 0.1176, "y": 0.0105, "h": 0.9789, "color": "#e6e9ec"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "changing_unit_mat",
+  "name": {"en": "Baby changing unit with mat"},
+  "size": [0.95, 0.65, 1.0],
+  "group": "kids",
+  "room": ["kids", "bedroom", "nursery"],
+  "tags": ["changing unit", "changing table", "nappy", "diaper", "baby changing", "changing mat", "nursery", "baby"],
+  "family": "changing_unit",
+  "variant": {"en": "With mat"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.05, "color": "#e9ebee", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.05, "h": 0.8, "color": "#f3f1ec", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.4846, "w": 0.9579, "d": 0.0308, "y": 0.07, "h": 0.22, "color": "#ffffff", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.5, "w": 0.1895, "d": 0.0308, "y": 0.16, "h": 0.025, "color": "#8d6a4a"},
+    {"shape": "box", "x": 0.0, "z": 0.4846, "w": 0.9579, "d": 0.0308, "y": 0.31, "h": 0.22, "color": "#ffffff", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.5, "w": 0.1895, "d": 0.0308, "y": 0.4, "h": 0.025, "color": "#8d6a4a"},
+    {"shape": "box", "x": 0.0, "z": 0.4846, "w": 0.9579, "d": 0.0308, "y": 0.55, "h": 0.22, "color": "#ffffff", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.5, "w": 0.1895, "d": 0.0308, "y": 0.64, "h": 0.025, "color": "#8d6a4a"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.85, "h": 0.04, "color": "#f3f1ec"},
+    {"shape": "box", "x": 0.0, "z": -0.4692, "w": 1, "d": 0.0615, "y": 0.89, "h": 0.11, "color": "#f3f1ec", "edges": "faint"},
+    {"shape": "box", "x": -0.4789, "z": 0.0, "w": 0.0421, "d": 1, "y": 0.89, "h": 0.11, "color": "#f3f1ec", "edges": "faint"},
+    {"shape": "box", "x": 0.4789, "z": 0.0, "w": 0.0421, "d": 1, "y": 0.89, "h": 0.11, "color": "#f3f1ec", "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.8947, "d": 0.8462, "y": 0.89, "h": 0.05, "color": "#8fb8c9", "round": 0.4, "top": "#a3c9d8"},
+    {"shape": "rbox", "x": 0.0, "z": -0.3462, "w": 0.8737, "d": 0.1231, "y": 0.89, "h": 0.08, "color": "#8fb8c9", "round": 0.5}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

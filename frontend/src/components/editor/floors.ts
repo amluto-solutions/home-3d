@@ -8,7 +8,9 @@ import { unitLabel } from "../../units.ts";
 import { closeGaps, straightenEdges, suggestedThickness } from "../../geometry/gaps.ts";
 import { activeSections, headroomLines, sectionAbove, sectionCutsBelow } from "../../roof-sections.ts";
 import type { Background } from "../../model.ts";
-import { formatNumber } from "../../i18n.ts";
+import { formatNumber, type I18nKey } from "../../i18n.ts";
+import { kitItemsOff } from "../../kits/kit-follow.ts";
+import { packInfo } from "../../packs.ts";
 import { bounds, linkedFloorElevation, moveFloorInHouse, newFloor, roomTiles, unplacedAreas, uid, type Floor, type Vec2 } from "../../model.ts";
 import type { HassArea, HassFloor } from "../../types.ts";
 import { shiftBy, transformPlan, turnAbout } from "../../plan-transform.ts";
@@ -134,6 +136,11 @@ export class FloorsPart {
   }
 
   updateFloor(this: Fp3dEditor, patch: Partial<Floor>): void {
+    // a floor that moves or changes height changes the floor-to-floor height of kit stairs (#613): say when more of them
+    // no longer fit, each one's panel offers the rebuild
+    const heights = patch.elevation !== undefined || patch.height !== undefined;
+    const kitOf = (type: string) => packInfo(type)?.kit;
+    const offBefore = heights ? kitItemsOff(this._doc, kitOf) : 0;
     this.change((doc, floor) => {
       Object.assign(floor, patch);
       // a floor renamed like a Home Assistant floor links to it, when it has no link yet (#263; editable below)
@@ -142,6 +149,8 @@ export class FloorsPart {
         if (hit) floor.ha_floor = hit.floor_id;
       }
     });
+    const off = heights ? kitItemsOff(this._doc, kitOf) : 0;
+    if (off > offBefore) this._notice = this.t("kit_height_notice" as I18nKey, { n: off });
   }
 
   /** A home none of whose floors is linked to Home Assistant's yet: floors link by name, once, undoable (#263). */

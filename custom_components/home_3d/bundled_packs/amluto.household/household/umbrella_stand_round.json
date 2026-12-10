@@ -1,0 +1,22 @@
+{
+  "id": "umbrella_stand_round",
+  "name": {"en": "Umbrella stand"},
+  "size": [0.26, 0.26, 0.78],
+  "group": "household",
+  "room": ["hall", "porch", "bootroom", "cloakroom"],
+  "tags": ["umbrella stand", "umbrella holder", "brolly stand", "walking stick stand", "hallway"],
+  "family": "umbrella_stand",
+  "variant": {"en": "Round"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9231, "d": 0.9231, "y": 0, "h": 0.0385, "color": "#33373d"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.8846, "d": 0.8846, "y": 0.0385, "h": 0.6026, "color": "#3d4249"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9615, "d": 0.9615, "y": 0.5897, "h": 0.0513, "color": "#6b737c"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.7692, "d": 0.7692, "y": 0.6346, "h": 0.0064, "color": "#14161a"},
+    {"shape": "cyl", "x": -0.1923, "z": 0.0769, "w": 0.0769, "d": 0.0769, "y": 0.2564, "h": 0.7179, "color": "#1f2a44"},
+    {"shape": "sphere", "x": -0.1923, "z": 0.0769, "w": 0.1538, "d": 0.1538, "y": 0.9231, "h": 0.0513, "color": "#8a5f33"},
+    {"shape": "cyl", "x": 0.1538, "z": -0.1538, "w": 0.0769, "d": 0.0769, "y": 0.2564, "h": 0.6667, "color": "#8a1c2b"},
+    {"shape": "sphere", "x": 0.1538, "z": -0.1538, "w": 0.1538, "d": 0.1538, "y": 0.8718, "h": 0.0513, "color": "#8a5f33"},
+    {"shape": "cyl", "x": 0.1923, "z": 0.1923, "w": 0.0769, "d": 0.0769, "y": 0.2564, "h": 0.5385, "color": "#2f4a2f"},
+    {"shape": "sphere", "x": 0.1923, "z": 0.1923, "w": 0.1538, "d": 0.1538, "y": 0.7436, "h": 0.0513, "color": "#8a5f33"}
+  ]
+}

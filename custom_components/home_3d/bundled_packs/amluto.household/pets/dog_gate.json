@@ -1,0 +1,33 @@
+{
+  "id": "dog_gate",
+  "name": {"en": "Dog gate"},
+  "size": [0.84, 0.05, 0.76],
+  "group": "pets",
+  "room": ["hall", "kitchen", "utility", "landing", "living"],
+  "tags": ["dog gate", "pet gate", "puppy gate", "barrier", "pressure fit", "door gate", "pet barrier"],
+  "family": "dog_gate",
+  "variant": {"en": "Pressure fit"},
+  "slots": [{"id": "door", "kind": "contact", "name": {"en": "Gate"}}],
+  "parts": [
+    {"shape": "box", "x": -0.4792, "z": 0.0, "w": 0.0417, "d": 1, "y": 0, "h": 1, "color": "#b98a55", "fix": "wd"},
+    {"shape": "box", "x": -0.14, "z": 0.0, "w": 0.0333, "d": 0.8, "y": 0.0526, "h": 0.9474, "color": "#b98a55"},
+    {"shape": "box", "x": -0.32, "z": 0.0, "w": 0.3183, "d": 0.5, "y": 0.0526, "h": 0.0395, "color": "#b98a55"},
+    {"shape": "box", "x": -0.32, "z": 0.0, "w": 0.3183, "d": 0.5, "y": 0.9605, "h": 0.0395, "color": "#b98a55"},
+    {"shape": "box", "x": -0.3578, "z": 0.0, "w": 0.0143, "d": 0.32, "y": 0.0921, "h": 0.8684, "color": "#b98a55"},
+    {"shape": "box", "x": -0.2572, "z": 0.0, "w": 0.0143, "d": 0.32, "y": 0.0921, "h": 0.8684, "color": "#b98a55"},
+    {"shape": "box", "x": 0.4792, "z": 0.0, "w": 0.0417, "d": 1, "y": 0, "h": 1, "color": "#b98a55", "fix": "wd"},
+    {"shape": "box", "x": 0.1675, "z": 0.1, "w": 0.5817, "d": 0.5, "y": 0.0789, "h": 0.0395, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.1675, "z": 0.1, "w": 0.5817, "d": 0.5, "y": 0.9342, "h": 0.0395, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": -0.0264, "z": 0.1, "w": 0.0143, "d": 0.32, "y": 0.1184, "h": 0.8158, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.0706, "z": 0.1, "w": 0.0143, "d": 0.32, "y": 0.1184, "h": 0.8158, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.1675, "z": 0.1, "w": 0.0143, "d": 0.32, "y": 0.1184, "h": 0.8158, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.2644, "z": 0.1, "w": 0.0143, "d": 0.32, "y": 0.1184, "h": 0.8158, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.3614, "z": 0.1, "w": 0.0143, "d": 0.32, "y": 0.1184, "h": 0.8158, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": -0.1055, "z": 0.1, "w": 0.0357, "d": 0.5, "y": 0.0789, "h": 0.8947, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.4405, "z": 0.1, "w": 0.0357, "d": 0.5, "y": 0.0789, "h": 0.8947, "color": "#b98a55", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": -0.0876, "z": 0.5, "w": 0.0476, "d": 0.4, "y": 0.55, "h": 0.0526, "color": "#2b2d31", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 100}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

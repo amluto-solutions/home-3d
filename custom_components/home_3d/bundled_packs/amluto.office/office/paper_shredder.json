@@ -1,0 +1,26 @@
+{
+  "id": "paper_shredder",
+  "name": {"en": "Paper shredder"},
+  "size": [0.36, 0.28, 0.66],
+  "group": "office",
+  "room": ["office", "study", "hall", "utility"],
+  "tags": ["shredder", "paper shredder", "cross cut", "micro cut", "office", "documents", "bin", "gdpr", "confidential"],
+  "electric": true,
+  "slots": [{"id": "power", "kind": "power", "name": {"en": "Running"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0179, "w": 0.9444, "d": 0.9286, "y": 0.0455, "h": 0.7121, "color": "#2a2c30", "round": 0.08},
+    {"shape": "box", "x": 0.0, "z": 0.45, "w": 0.6111, "d": 0.0143, "y": 0.1515, "h": 0.3788, "color": "#3c4a55"},
+    {"shape": "box", "x": 0.0, "z": 0.4607, "w": 0.5556, "d": 0.0071, "y": 0.1667, "h": 0.1818, "color": "#e9e9e4"},
+    {"shape": "box", "x": 0.0, "z": 0.4536, "w": 0.3333, "d": 0.0143, "y": 0.6515, "h": 0.0379, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": -0.3611, "z": -0.3214, "w": 0.0556, "d": 0.1071, "y": 0, "h": 0.0455, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "cyl", "x": -0.3611, "z": 0.3214, "w": 0.0556, "d": 0.1071, "y": 0, "h": 0.0455, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "cyl", "x": 0.3611, "z": -0.3214, "w": 0.0556, "d": 0.1071, "y": 0, "h": 0.0455, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "cyl", "x": 0.3611, "z": 0.3214, "w": 0.0556, "d": 0.1071, "y": 0, "h": 0.0455, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.7576, "h": 0.1364, "color": "#3a3d42", "round": 0.2},
+    {"shape": "box", "x": 0.0, "z": -0.0714, "w": 0.6667, "d": 0.0286, "y": 0.8924, "h": 0.0045, "color": "#0e0f11"},
+    {"shape": "box", "x": 0.0, "z": 0.2143, "w": 0.2778, "d": 0.0214, "y": 0.8924, "h": 0.0045, "color": "#0e0f11"},
+    {"shape": "box", "x": 0.0, "z": -0.0714, "w": 0.5833, "d": 0.0071, "y": 0.8864, "h": 0.1136, "color": "#f3f1ec"},
+    {"shape": "cyl", "x": 0.3611, "z": 0.3214, "w": 0.0778, "d": 0.1, "y": 0.8939, "h": 0.0091, "color": "#5a5e63"},
+    {"shape": "sphere", "x": 0.3611, "z": 0.1786, "w": 0.0333, "d": 0.0429, "y": 0.8939, "h": 0.0121, "color": "#45d46a", "bind": {"slot": "power", "kind": "glow"}}
+  ]
+}

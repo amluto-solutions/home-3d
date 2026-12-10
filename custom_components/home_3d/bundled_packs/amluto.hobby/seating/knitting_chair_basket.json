@@ -1,0 +1,27 @@
+{
+  "id": "knitting_chair_basket",
+  "name": {"en": "Knitting chair with basket"},
+  "size": [1.36, 0.94, 1.0],
+  "group": "seating",
+  "room": ["living", "bedroom", "hobby", "study"],
+  "tags": ["knitting chair", "armchair", "knitting", "basket", "wool", "reading chair", "craft", "chair"],
+  "family": "knitting_basket",
+  "variant": {"en": "Armchair with wool basket"},
+  "parts": [
+    {"shape": "box", "x": -0.3676, "z": -0.2979, "w": 0.0368, "d": 0.0532, "y": 0.0, "h": 0.2, "color": "wood"},
+    {"shape": "box", "x": -0.3676, "z": 0.2979, "w": 0.0368, "d": 0.0532, "y": 0.0, "h": 0.2, "color": "wood"},
+    {"shape": "box", "x": 0.0441, "z": -0.2979, "w": 0.0368, "d": 0.0532, "y": 0.0, "h": 0.2, "color": "wood"},
+    {"shape": "box", "x": 0.0441, "z": 0.2979, "w": 0.0368, "d": 0.0532, "y": 0.0, "h": 0.2, "color": "wood"},
+    {"shape": "rbox", "x": -0.1618, "z": 0.0, "w": 0.5441, "d": 0.7447, "y": 0.2, "h": 0.22, "color": "fabric", "round": 0.2},
+    {"shape": "loft", "x": -0.1618, "z": -0.3191, "w": 0.5441, "d": 0.1915, "y": 0.38, "h": 0.6, "color": "fabric", "tx": -0.1618, "tz": -0.4043, "tw": 0.5441, "td": 0.1915},
+    {"shape": "rbox", "x": -0.4559, "z": 0.0, "w": 0.0882, "d": 0.7447, "y": 0.35, "h": 0.28, "color": "fabric", "round": 0.3},
+    {"shape": "rbox", "x": 0.1324, "z": 0.0, "w": 0.0882, "d": 0.7447, "y": 0.35, "h": 0.28, "color": "fabric", "round": 0.3},
+    {"shape": "rbox", "x": -0.1618, "z": 0.0, "w": 0.3676, "d": 0.4787, "y": 0.42, "h": 0.1, "color": "cushion", "round": 0.3},
+    {"shape": "lathe", "x": 0.3309, "z": 0.0, "w": 0.3088, "d": 0.4468, "y": 0.0, "h": 0.3, "color": "#b08a55", "profile": [[0, 0], [0.7, 0], [1, 1], [0.92, 1], [0.64, 0.12], [0, 0.12]], "edges": "faint"},
+    {"shape": "sphere", "x": 0.2941, "z": 0.0319, "w": 0.0956, "d": 0.1383, "y": 0.2, "h": 0.13, "color": "#c1272d"},
+    {"shape": "sphere", "x": 0.3824, "z": -0.0426, "w": 0.0956, "d": 0.1383, "y": 0.2, "h": 0.13, "color": "#4a7fc4"},
+    {"shape": "sphere", "x": 0.3309, "z": 0.1064, "w": 0.0956, "d": 0.1383, "y": 0.2, "h": 0.13, "color": "#e8d84a"},
+    {"shape": "loft", "x": 0.3015, "z": 0.0, "w": 0.0088, "d": 0.0128, "y": 0.22, "h": 0.3, "color": "#b9bdc2", "tx": 0.2647, "tz": 0.0, "tw": 0.0088, "td": 0.0128},
+    {"shape": "loft", "x": 0.3603, "z": 0.0, "w": 0.0088, "d": 0.0128, "y": 0.22, "h": 0.3, "color": "#b9bdc2", "tx": 0.3971, "tz": 0.0, "tw": 0.0088, "td": 0.0128}
+  ]
+}

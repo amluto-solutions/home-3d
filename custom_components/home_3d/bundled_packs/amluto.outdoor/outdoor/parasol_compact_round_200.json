@@ -1,0 +1,17 @@
+{
+  "id": "parasol_compact_round_200",
+  "name": {"en": "Compact parasol"},
+  "size": [2.0, 2.0, 2.3],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden"],
+  "tags": ["parasol", "sunshade", "umbrella", "patio umbrella", "balcony parasol", "crank", "compact", "2 m", "small space"],
+  "family": "parasol_compact",
+  "variant": {"en": "Round, 2 m"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.25, "d": 0.25, "y": 0, "h": 0.0217, "color": "#7b8288"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.02, "d": 0.02, "y": 0.0217, "h": 0.913, "color": "#aeb6bd"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8043, "h": 0.1739, "color": "#e8dfc9", "profile": [[1, 0], [0.97, 0.05], [0.6, 0.6], [0.25, 0.9], [0.05, 1], [0, 1]]},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.03, "d": 0.03, "y": 0.9739, "h": 0.0261, "color": "#aeb6bd"},
+    {"shape": "box", "x": 0.03, "z": 0.0, "w": 0.025, "d": 0.015, "y": 0.5217, "h": 0.0522, "color": "#2d3136"}
+  ]
+}

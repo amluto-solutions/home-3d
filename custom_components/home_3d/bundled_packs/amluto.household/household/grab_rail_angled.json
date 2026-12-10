@@ -1,0 +1,19 @@
+{
+  "id": "grab_rail_angled",
+  "name": {"en": "Grab rail, angled 135°"},
+  "size": [0.62, 0.085, 0.36],
+  "group": "household",
+  "room": ["bath", "ensuite"],
+  "tags": ["grab bar", "angled", "135", "shower rail", "bathroom", "access", "mobility", "later living"],
+  "mount": "wall",
+  "wall_y": 0.75,
+  "parts": [
+    {"shape": "cyl", "x": -0.2258, "z": 0.1176, "w": 0.4194, "d": 0.4118, "y": 0.0625, "h": 0.0972, "color": "white", "axis": "x"},
+    {"shape": "poly", "x": 0.2, "z": 0.1176, "w": 0.471, "d": 0.4118, "y": 0.0625, "h": 0.9152, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, 0.3498], [0.5, 0.5], [-0.5, -0.3498]]},
+    {"shape": "cyl", "x": -0.4355, "z": -0.4059, "w": 0.121, "d": 0.1882, "y": 0.0069, "h": 0.2083, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": -0.4355, "z": -0.1765, "w": 0.0484, "d": 0.5882, "y": 0.0694, "h": 0.0833, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.4032, "z": -0.4059, "w": 0.121, "d": 0.1882, "y": 0.7292, "h": 0.2083, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.4032, "z": -0.1765, "w": 0.0484, "d": 0.5882, "y": 0.7917, "h": 0.0833, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": -0.4556, "z": 0.1176, "w": 0.0403, "d": 0.4118, "y": 0.0625, "h": 0.0972, "color": "white", "axis": "x"}
+  ]
+}

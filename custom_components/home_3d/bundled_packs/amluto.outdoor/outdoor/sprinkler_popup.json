@@ -1,0 +1,17 @@
+{
+  "id": "sprinkler_popup",
+  "name": {"en": "Pop-up sprinkler"},
+  "size": [0.8, 0.8, 0.45],
+  "group": "outdoor",
+  "room": ["garden"],
+  "tags": ["sprinkler", "pop-up", "irrigation", "lawn", "watering", "smart garden", "valve"],
+  "family": "sprinkler",
+  "variant": {"en": "Pop-up"},
+  "slots": [{"id": "water", "kind": "level", "name": {"en": "Water valve"}, "domains": ["valve", "switch", "input_boolean"]}],
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0875, "d": 0.0875, "y": 0, "h": 0.0444, "color": "#2a2c2e"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0375, "d": 0.0375, "y": 0.0444, "h": 0.1778, "color": "#5a5d61"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.05, "d": 0.05, "y": 0.2222, "h": 0.0444, "color": "#2a2c2e"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.2667, "h": 0.7333, "color": "#9fd6f5", "profile": [[0.04, 0], [0.35, 0.55], [0.7, 0.9], [0.9, 1], [1, 0.7], [0.75, 0.75], [0.3, 0.45], [0, 0.3]], "bind": {"slot": "water", "kind": "level"}}
+  ]
+}

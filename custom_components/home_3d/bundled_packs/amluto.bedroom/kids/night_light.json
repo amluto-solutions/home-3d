@@ -1,0 +1,21 @@
+{
+  "id": "night_light",
+  "name": {"en": "Baby night light"},
+  "size": [0.12, 0.12, 0.17],
+  "group": "kids",
+  "room": ["kids", "bedroom", "nursery"],
+  "tags": ["night light", "nightlight", "baby light", "lamp", "nursery", "baby", "bedside", "glow"],
+  "family": "night_light",
+  "variant": {"en": "Table"},
+  "mount": "surface",
+  "light": "table",
+  "electric": true,
+  "watts": 2,
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.1765, "color": "#e9ebee"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.9167, "d": 0.9167, "y": 0.1765, "h": 0.8235, "color": "#ffd9a0", "profile": [[0.0, 0.0], [0.7, 0.0], [1.0, 0.3], [0.9, 0.7], [0.55, 0.95], [0.0, 1.0]], "glow": true}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

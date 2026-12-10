@@ -1,0 +1,22 @@
+{
+  "id": "present_small",
+  "name": {"en": "Present, small"},
+  "size": [0.156, 0.156, 0.138],
+  "group": "deco",
+  "room": ["living", "hall", "kids", "bedroom", "dining"],
+  "tags": ["christmas", "xmas", "festive", "present", "gift", "wrapped present", "parcel", "seasonal 1 Dec - 6 Jan"],
+  "family": "present",
+  "variant": {"en": "Small"},
+  "mount": "floor",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9615, "d": 0.9615, "y": 0.0, "h": 0.7246, "color": "#c1121f"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.1538, "d": 1, "y": 0.0, "h": 0.7464, "color": "#e8d37a"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.1538, "y": 0.0, "h": 0.7464, "color": "#e8d37a"},
+    {"shape": "sphere", "x": -0.1212, "z": 0.0, "w": 0.2221, "d": 0.1212, "y": 0.7246, "h": 0.1826, "color": "#e8d37a"},
+    {"shape": "sphere", "x": 0.1212, "z": 0.0, "w": 0.2221, "d": 0.1212, "y": 0.7246, "h": 0.1826, "color": "#e8d37a"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0888, "d": 0.0888, "y": 0.7246, "h": 0.1004, "color": "#baa962"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

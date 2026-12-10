@@ -1,0 +1,30 @@
+{
+  "id": "gingerbread_house",
+  "name": {"en": "Gingerbread house"},
+  "size": [0.26, 0.2, 0.22],
+  "group": "deco",
+  "room": ["kitchen", "dining", "living", "kids"],
+  "tags": ["christmas", "xmas", "festive", "gingerbread house", "gingerbread", "sweets", "christmas baking", "seasonal 1 Dec - 6 Jan"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.7692, "d": 0.75, "y": 0.0, "h": 0.4545, "color": "#9a5b2c"},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.8846, "d": 0.85, "y": 0.4545, "h": 0.4091, "color": "#f4f1ea", "tx": 0.0, "tz": 0.0, "tw": 0.8846, "td": 0.05},
+    {"shape": "sphere", "x": -0.3077, "z": 0.425, "w": 0.0846, "d": 0.1, "y": 0.4318, "h": 0.1136, "color": "#c1121f"},
+    {"shape": "sphere", "x": -0.1538, "z": 0.425, "w": 0.0846, "d": 0.1, "y": 0.4545, "h": 0.1136, "color": "#2e8b57"},
+    {"shape": "sphere", "x": 0.0, "z": 0.425, "w": 0.0846, "d": 0.1, "y": 0.4318, "h": 0.1136, "color": "#d4a72c"},
+    {"shape": "sphere", "x": 0.1538, "z": 0.425, "w": 0.0846, "d": 0.1, "y": 0.4545, "h": 0.1136, "color": "#c1121f"},
+    {"shape": "sphere", "x": 0.3077, "z": 0.425, "w": 0.0846, "d": 0.1, "y": 0.4318, "h": 0.1136, "color": "#2e8b57"},
+    {"shape": "box", "x": 0.0, "z": 0.38, "w": 0.1731, "d": 0.05, "y": 0.0, "h": 0.3182, "color": "#f4f1ea"},
+    {"shape": "box", "x": -0.2308, "z": 0.385, "w": 0.1538, "d": 0.04, "y": 0.1818, "h": 0.1818, "color": "#f4d57a"},
+    {"shape": "box", "x": 0.2308, "z": 0.385, "w": 0.1538, "d": 0.04, "y": 0.1818, "h": 0.1818, "color": "#f4d57a"},
+    {"shape": "cyl", "x": 0.2692, "z": -0.1, "w": 0.0962, "d": 0.125, "y": 0.5455, "h": 0.3636, "color": "#9a5b2c"},
+    {"shape": "sphere", "x": 0.2692, "z": -0.1, "w": 0.1154, "d": 0.15, "y": 0.9091, "h": 0.0909, "color": "#f4f1ea"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.0364, "color": "#f4f1ea"},
+    {"shape": "sphere", "x": -0.4231, "z": 0.45, "w": 0.0692, "d": 0.09, "y": 0.0364, "h": 0.0909, "color": "#c1121f"},
+    {"shape": "sphere", "x": 0.4231, "z": 0.45, "w": 0.0692, "d": 0.09, "y": 0.0364, "h": 0.0909, "color": "#c1121f"},
+    {"shape": "sphere", "x": 0.4231, "z": -0.4, "w": 0.0692, "d": 0.09, "y": 0.0364, "h": 0.0909, "color": "#c1121f"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

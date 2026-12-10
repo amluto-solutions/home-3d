@@ -1,0 +1,19 @@
+{
+  "id": "stocking",
+  "name": {"en": "Christmas stocking"},
+  "size": [0.32, 0.06, 0.516],
+  "group": "deco",
+  "room": ["living", "dining", "hall", "bedroom", "kids"],
+  "tags": ["christmas", "xmas", "festive", "stocking", "christmas stocking", "mantel", "fireplace", "seasonal 1 Dec - 6 Jan"],
+  "family": "stocking",
+  "variant": {"en": "Single"},
+  "mount": "wall",
+  "wall_y": 1.1,
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.7875, "d": 0.6667, "y": 0.0504, "h": 0.8411, "color": "#b3162a", "axis": "z", "pts": [[-0.5, 0.5], [-0.0556, 0.5], [-0.0556, -0.0806], [0.3889, -0.2097], [0.5, -0.4032], [0.0556, -0.5], [-0.4444, -0.371], [-0.5, 0.1774]]},
+    {"shape": "box", "x": -0.2188, "z": 0.0, "w": 0.4375, "d": 0.8333, "y": 0.8915, "h": 0.1085, "color": "#f6f3ec"},
+    {"shape": "sphere", "x": 0.2844, "z": 0.0, "w": 0.2187, "d": 0.75, "y": 0.0775, "h": 0.1221, "color": "#f6f3ec"},
+    {"shape": "sphere", "x": -0.3063, "z": 0.0, "w": 0.2187, "d": 0.75, "y": 0.1996, "h": 0.1221, "color": "#f6f3ec"},
+    {"shape": "cyl", "x": -0.2188, "z": 0.0, "w": 0.0312, "d": 0.1667, "y": 0.9399, "h": 0.0388, "color": "#d4a72c", "axis": "z"}
+  ]
+}

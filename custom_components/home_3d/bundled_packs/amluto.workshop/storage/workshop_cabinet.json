@@ -1,0 +1,32 @@
+{
+  "id": "workshop_cabinet",
+  "name": {"en": "Workshop cabinet"},
+  "size": [0.92, 0.52, 1.8],
+  "group": "storage",
+  "room": ["workshop", "garage", "shed"],
+  "tags": ["steel cabinet", "tool cabinet", "storage cabinet", "garage cabinet", "double door", "cupboard"],
+  "family": "workshop_cabinet",
+  "slots": [{"id": "doors", "kind": "contact", "name": {"en": "Doors"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4615, "w": 1, "d": 0.0385, "y": 0.0278, "h": 0.9722, "color": "#6f7f8f"},
+    {"shape": "box", "x": -0.4891, "z": -0.0385, "w": 0.0217, "d": 0.8846, "y": 0.0278, "h": 0.9722, "color": "#6f7f8f"},
+    {"shape": "box", "x": 0.4891, "z": -0.0385, "w": 0.0217, "d": 0.8846, "y": 0.0278, "h": 0.9722, "color": "#6f7f8f"},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.9565, "d": 0.8846, "y": 0.9889, "h": 0.0111, "color": "#6f7f8f"},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.9565, "d": 0.8846, "y": 0.0278, "h": 0.0111, "color": "#6f7f8f"},
+    {"shape": "box", "x": 0.0, "z": -0.4385, "w": 0.9565, "d": 0.0077, "y": 0.0389, "h": 0.95, "color": "#1f2327"},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.9783, "d": 0.8077, "y": 0, "h": 0.0278, "color": "#34383d", "fix": "h"},
+    {"shape": "box", "x": -0.2473, "z": 0.4231, "w": 0.4946, "d": 0.0385, "y": 0.0444, "h": 0.9167, "color": "#7d8d9d", "edges": "faint", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": -0.0435, "z": 0.4615, "w": 0.0272, "d": 0.0385, "y": 0.4444, "h": 0.1222, "color": "#8d969e", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": -0.2473, "z": 0.4471, "w": 0.3261, "d": 0.0096, "y": 0.8222, "h": 0.0083, "color": "#34383d", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": -0.2473, "z": 0.4471, "w": 0.3261, "d": 0.0096, "y": 0.8, "h": 0.0083, "color": "#34383d", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": -0.2473, "z": 0.4471, "w": 0.3261, "d": 0.0096, "y": 0.7778, "h": 0.0083, "color": "#34383d", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}},
+    {"shape": "box", "x": 0.2473, "z": 0.4231, "w": 0.4946, "d": 0.0385, "y": 0.0444, "h": 0.9167, "color": "#7d8d9d", "edges": "faint", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.0435, "z": 0.4615, "w": 0.0272, "d": 0.0385, "y": 0.4444, "h": 0.1222, "color": "#8d969e", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.2473, "z": 0.4471, "w": 0.3261, "d": 0.0096, "y": 0.8222, "h": 0.0083, "color": "#34383d", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.2473, "z": 0.4471, "w": 0.3261, "d": 0.0096, "y": 0.8, "h": 0.0083, "color": "#34383d", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.2473, "z": 0.4471, "w": 0.3261, "d": 0.0096, "y": 0.7778, "h": 0.0083, "color": "#34383d", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.913, "d": 0.8462, "y": 0.25, "h": 0.0111, "color": "#5b646d"},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.913, "d": 0.8462, "y": 0.5, "h": 0.0111, "color": "#5b646d"},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.913, "d": 0.8462, "y": 0.75, "h": 0.0111, "color": "#5b646d"}
+  ]
+}

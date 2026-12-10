@@ -1,0 +1,25 @@
+{
+  "id": "water_softener_salt_block",
+  "name": {"en": "Water softener"},
+  "size": [0.36, 0.5, 0.66],
+  "group": "heating",
+  "room": ["utility", "kitchen", "garage", "cellar", "plantroom"],
+  "tags": ["water softener", "softener", "salt block", "block salt", "compact softener", "hard water", "limescale", "under counter"],
+  "family": "water_softener",
+  "variant": {"en": "Compact, salt block"},
+  "electric": true,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Regeneration"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.2121, "color": "#e2e5e8", "round": 0.06},
+    {"shape": "box", "x": -0.4806, "z": 0.0, "w": 0.0389, "d": 1, "y": 0.2121, "h": 0.6364, "color": "#e2e5e8"},
+    {"shape": "box", "x": 0.4806, "z": 0.0, "w": 0.0389, "d": 1, "y": 0.2121, "h": 0.6364, "color": "#e2e5e8"},
+    {"shape": "box", "x": 0.0, "z": -0.486, "w": 0.9222, "d": 0.028, "y": 0.2121, "h": 0.6364, "color": "#e2e5e8"},
+    {"shape": "box", "x": 0.0, "z": 0.486, "w": 0.9222, "d": 0.028, "y": 0.2121, "h": 0.6364, "color": "#e2e5e8"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9222, "d": 0.944, "y": 0.2121, "h": 0.4848, "color": "#f6f8f8"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.5556, "d": 0.4, "y": 0.303, "h": 0.4242, "color": "#f4f6f7", "round": 0.1},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9444, "d": 0.96, "y": 0.8485, "h": 0.1515, "color": "#e8ecef", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.482, "w": 0.5556, "d": 0.024, "y": 0.8864, "h": 0.0606, "color": "#1b2a3a"},
+    {"shape": "sphere", "x": 0.3056, "z": 0.486, "w": 0.0333, "d": 0.024, "y": 0.9091, "h": 0.0182, "color": "#2fa05a", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "cyl", "x": 0.0, "z": -0.44, "w": 0.8333, "d": 0.048, "y": 0.7697, "h": 0.0364, "color": "#b8893c", "axis": "x"}
+  ]
+}

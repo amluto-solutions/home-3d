@@ -74,8 +74,13 @@ def test_the_core_pack_is_retired_and_every_bundled_pack_is_under_the_item_limit
         "amluto.household",
         "amluto.devices",
         "amluto.makers",
+        "amluto.workshop",
+        "amluto.hobby",
         "amluto.ikea-uk",
         "amluto.unifi",
+        "amluto.festive",
+        "amluto.halloween",
+        "amluto.celebrations",
     } == names
     for folder in BUNDLED.iterdir():
         count = len([f for f in folder.rglob("*.json") if f.name != packs.PACK_FILE])

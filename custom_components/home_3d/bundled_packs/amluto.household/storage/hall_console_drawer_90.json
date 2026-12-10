@@ -1,0 +1,28 @@
+{
+  "id": "hall_console_drawer_90",
+  "name": {"en": "Hall console table with drawer, 90 cm"},
+  "size": [0.9, 0.32, 0.8],
+  "group": "storage",
+  "room": ["hall", "porch", "bootroom", "cloakroom", "living"],
+  "tags": ["console table", "hall table", "hallway table", "entrance table", "narrow table", "drawer"],
+  "family": "hall_console",
+  "variant": {"en": "With drawer"},
+  "slots": [{"id": "drawer", "kind": "drawer", "name": {"en": "Drawer"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.95, "h": 0.05, "color": "#b9894f"},
+    {"shape": "cyl", "x": -0.4556, "z": -0.4062, "w": 0.0444, "d": 0.125, "y": 0, "h": 0.95, "color": "#8a5f33"},
+    {"shape": "cyl", "x": -0.4556, "z": 0.4062, "w": 0.0444, "d": 0.125, "y": 0, "h": 0.95, "color": "#8a5f33"},
+    {"shape": "cyl", "x": 0.4556, "z": -0.4062, "w": 0.0444, "d": 0.125, "y": 0, "h": 0.95, "color": "#8a5f33"},
+    {"shape": "cyl", "x": 0.4556, "z": 0.4062, "w": 0.0444, "d": 0.125, "y": 0, "h": 0.95, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.0, "z": -0.4062, "w": 0.8667, "d": 0.0625, "y": 0.75, "h": 0.1875, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8667, "d": 0.8125, "y": 0.1875, "h": 0.025, "color": "#8a5f33"},
+    {"shape": "box", "x": -0.4444, "z": 0.0, "w": 0.0222, "d": 0.75, "y": 0.75, "h": 0.1875, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.4444, "z": 0.0, "w": 0.0222, "d": 0.75, "y": 0.75, "h": 0.1875, "color": "#8a5f33"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8667, "d": 0.6875, "y": 0.75, "h": 0.1875, "color": "#6a4a2c"},
+    {"shape": "box", "x": 0.0, "z": 0.4375, "w": 0.8444, "d": 0.05, "y": 0.75, "h": 0.1875, "color": "#b9894f", "edges": "faint", "bind": {"slot": "drawer", "kind": "slide", "amount": 0.55}},
+    {"shape": "cyl", "x": 0.0, "z": 0.4688, "w": 0.0311, "d": 0.0625, "y": 0.8263, "h": 0.035, "color": "#c9a227", "axis": "z", "bind": {"slot": "drawer", "kind": "slide", "amount": 0.55}},
+    {"shape": "box", "x": 0.0, "z": 0.0469, "w": 0.7778, "d": 0.75, "y": 0.75, "h": 0.0075, "color": "#d9c7a5", "bind": {"slot": "drawer", "kind": "slide", "amount": 0.55}},
+    {"shape": "box", "x": -0.3844, "z": 0.0469, "w": 0.0133, "d": 0.75, "y": 0.75, "h": 0.125, "color": "#d9c7a5", "bind": {"slot": "drawer", "kind": "slide", "amount": 0.55}},
+    {"shape": "box", "x": 0.3844, "z": 0.0469, "w": 0.0133, "d": 0.75, "y": 0.75, "h": 0.125, "color": "#d9c7a5", "bind": {"slot": "drawer", "kind": "slide", "amount": 0.55}}
+  ]
+}

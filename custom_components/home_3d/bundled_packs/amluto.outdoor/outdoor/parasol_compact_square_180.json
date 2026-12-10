@@ -1,0 +1,17 @@
+{
+  "id": "parasol_compact_square_180",
+  "name": {"en": "Compact parasol"},
+  "size": [1.8, 1.8, 2.3],
+  "group": "outdoor",
+  "room": ["balcony", "terrace", "garden"],
+  "tags": ["parasol", "sunshade", "umbrella", "patio umbrella", "balcony parasol", "square", "compact", "1.8 m", "small space"],
+  "family": "parasol_compact",
+  "variant": {"en": "Square, 1.8 m"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2778, "d": 0.2778, "y": 0, "h": 0.0217, "color": "#7b8288"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0222, "d": 0.0222, "y": 0.0217, "h": 0.913, "color": "#aeb6bd"},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8261, "h": 0.1478, "color": "#c9d3c6", "tx": 0.0, "tz": 0.0, "tw": 0.0667, "td": 0.0667},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0333, "d": 0.0333, "y": 0.9739, "h": 0.0261, "color": "#aeb6bd"},
+    {"shape": "box", "x": 0.0333, "z": 0.0, "w": 0.0278, "d": 0.0167, "y": 0.5217, "h": 0.0522, "color": "#2d3136"}
+  ]
+}

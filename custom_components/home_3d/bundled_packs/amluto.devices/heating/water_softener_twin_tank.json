@@ -1,0 +1,30 @@
+{
+  "id": "water_softener_twin_tank",
+  "name": {"en": "Water softener"},
+  "size": [0.7, 0.45, 0.8],
+  "group": "heating",
+  "room": ["utility", "garage", "kitchen", "plantroom", "cellar"],
+  "tags": ["water softener", "softener", "hard water", "salt", "brine tank", "limescale", "resin", "harvey", "kinetico"],
+  "family": "water_softener",
+  "variant": {"en": "Twin tank"},
+  "electric": true,
+  "slots": [{"id": "lid", "kind": "contact", "name": {"en": "Salt lid"}}, {"id": "status", "kind": "status", "name": {"en": "Regeneration"}}],
+  "parts": [
+    {"shape": "lathe", "x": -0.3143, "z": 0.0, "w": 0.3571, "d": 0.5556, "y": 0, "h": 0.8, "color": "#2b6cb0", "profile": [[0, 0], [0.92, 0], [1, 0.05], [1, 0.82], [0.9, 0.94], [0.5, 1], [0, 1]]},
+    {"shape": "box", "x": -0.3143, "z": 0.0, "w": 0.2429, "d": 0.3778, "y": 0.8, "h": 0.1375, "color": "#f1f2ee"},
+    {"shape": "box", "x": -0.3143, "z": 0.1956, "w": 0.1714, "d": 0.0267, "y": 0.8375, "h": 0.0625, "color": "#1b2a3a"},
+    {"shape": "sphere", "x": -0.2286, "z": 0.2, "w": 0.0171, "d": 0.0267, "y": 0.9187, "h": 0.015, "color": "#2fa05a", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "cyl", "x": -0.3143, "z": -0.1333, "w": 0.3714, "d": 0.0578, "y": 0.8837, "h": 0.0325, "color": "#b8893c", "axis": "x"},
+    {"shape": "cyl", "x": -0.4714, "z": -0.1333, "w": 0.0371, "d": 0.0578, "y": 0.775, "h": 0.125, "color": "#b8893c"},
+    {"shape": "cyl", "x": -0.1571, "z": -0.1333, "w": 0.0371, "d": 0.0578, "y": 0.775, "h": 0.125, "color": "#b8893c"},
+    {"shape": "rbox", "x": 0.2429, "z": 0.0, "w": 0.5143, "d": 0.8889, "y": 0, "h": 0.175, "color": "#dfe3e6", "round": 0.06},
+    {"shape": "box", "x": -0.0043, "z": 0.0, "w": 0.02, "d": 0.8889, "y": 0.175, "h": 0.55, "color": "#dfe3e6"},
+    {"shape": "box", "x": 0.49, "z": 0.0, "w": 0.02, "d": 0.8889, "y": 0.175, "h": 0.55, "color": "#dfe3e6"},
+    {"shape": "box", "x": 0.2429, "z": -0.4289, "w": 0.4743, "d": 0.0311, "y": 0.175, "h": 0.55, "color": "#dfe3e6"},
+    {"shape": "box", "x": 0.2429, "z": 0.4289, "w": 0.4743, "d": 0.0311, "y": 0.175, "h": 0.55, "color": "#dfe3e6"},
+    {"shape": "box", "x": 0.2429, "z": 0.0, "w": 0.4743, "d": 0.8267, "y": 0.175, "h": 0.45, "color": "#f4f6f7"},
+    {"shape": "cyl", "x": 0.2429, "z": -0.1778, "w": 0.1429, "d": 0.2222, "y": 0.35, "h": 0.275, "color": "#c9cdd1"},
+    {"shape": "cyl", "x": -0.0714, "z": 0.0, "w": 0.1429, "d": 0.0444, "y": 0.1375, "h": 0.025, "color": "#5b6b78", "axis": "x"},
+    {"shape": "box", "x": 0.2429, "z": 0.0, "w": 0.5143, "d": 0.8889, "y": 0.725, "h": 0.0375, "color": "#3c4a58", "edges": "faint", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}}
+  ]
+}

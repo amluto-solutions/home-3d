@@ -503,6 +503,8 @@ export function isActive(st: HassEntity | undefined): boolean {
   if (!st) return false;
   // a robot vacuum (the pack's robot with its dock): busy while cleaning or on its way back
   if (st.entity_id.startsWith("vacuum.")) return vacuumCleaning(st.state) || st.state === "returning";
+  // a robot mower (#605): busy while mowing or on its way back
+  if (st.entity_id.startsWith("lawn_mower.")) return st.state === "mowing" || st.state === "returning";
   switch (kindOf(st.entity_id)) {
     case "light":
     case "switch":

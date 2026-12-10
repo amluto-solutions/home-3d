@@ -1,0 +1,27 @@
+{
+  "id": "patio_heater_wall_infrared",
+  "name": {"en": "Infrared patio heater, wall mounted"},
+  "size": [0.9, 0.22, 0.16],
+  "group": "heating",
+  "room": ["garden", "terrace", "balcony", "porch"],
+  "tags": ["patio heater", "infrared heater", "wall heater", "outdoor heater", "halogen heater", "carbon heater", "2 kW", "terrace heater", "warm", "smart plug"],
+  "family": "patio_heater",
+  "variant": {"en": "Wall infrared"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 2.1,
+  "slots": [{"id": "heat", "kind": "glow", "name": {"en": "Heater switch"}}],
+  "parts": [
+    {"shape": "box", "x": -0.3333, "z": -0.3182, "w": 0.0444, "d": 0.3636, "y": 0.25, "h": 0.625, "color": "#6b737c"},
+    {"shape": "box", "x": 0.3333, "z": -0.3182, "w": 0.0444, "d": 0.3636, "y": 0.25, "h": 0.625, "color": "#6b737c"},
+    {"shape": "poly", "x": 0.0, "z": 0.125, "w": 0.9778, "d": 0.7045, "y": 0.0938, "h": 0.8438, "color": "#3a3f44", "axis": "x", "pts": [[-0.5, 0.5], [0.4032, 0.5], [0.5, -0.0926], [0.0806, -0.5], [-0.3065, -0.3889], [-0.5, 0.1296]]},
+    {"shape": "box", "x": 0.0, "z": -0.0909, "w": 1, "d": 0.3636, "y": 0.4375, "h": 0.4375, "color": "#4a5056"},
+    {"shape": "poly", "x": -0.4933, "z": 0.125, "w": 0.0133, "d": 0.7045, "y": 0.1187, "h": 0.8438, "color": "#1b1d20", "axis": "x", "pts": [[-0.5, 0.5], [0.4032, 0.5], [0.5, -0.0926], [0.0806, -0.5], [-0.3065, -0.3889], [-0.5, 0.1296]]},
+    {"shape": "poly", "x": 0.4933, "z": 0.125, "w": 0.0133, "d": 0.7045, "y": 0.1187, "h": 0.8438, "color": "#1b1d20", "axis": "x", "pts": [[-0.5, 0.5], [0.4032, 0.5], [0.5, -0.0926], [0.0806, -0.5], [-0.3065, -0.3889], [-0.5, 0.1296]]},
+    {"shape": "poly", "x": 0.0, "z": 0.2273, "w": 0.9111, "d": 0.3636, "y": 0.1875, "h": 0.3125, "color": "#c9a54a", "axis": "x", "pts": [[0.5, 0.4], [0.0, -0.5], [-0.5, -0.3], [-0.125, 0.5]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.2273, "w": 0.8889, "d": 0.1, "y": 0.2938, "h": 0.1375, "color": "#ff7a2e", "axis": "x", "bind": {"slot": "heat", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.0, "z": 0.3091, "w": 0.9333, "d": 0.0182, "y": 0.4375, "h": 0.025, "color": "#b8bcc2", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.3682, "w": 0.9333, "d": 0.0182, "y": 0.3, "h": 0.025, "color": "#b8bcc2", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.4273, "w": 0.9333, "d": 0.0182, "y": 0.1625, "h": 0.025, "color": "#b8bcc2", "axis": "x"}
+  ]
+}

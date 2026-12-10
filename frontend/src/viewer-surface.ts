@@ -33,6 +33,8 @@ export type ViewerSurface = Pick<
   | "setBinCues"
   | "setBinSpots"
   | "setBuilding"
+  | "setRoofLights"
+  | "setRoofSnow"
   | "setDescription"
   | "setDevices"
   | "setExplode"

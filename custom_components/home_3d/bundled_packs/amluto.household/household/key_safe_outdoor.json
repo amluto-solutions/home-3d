@@ -1,0 +1,25 @@
+{
+  "id": "key_safe_outdoor",
+  "name": {"en": "Outdoor key safe"},
+  "size": [0.1, 0.06, 0.15],
+  "group": "household",
+  "room": ["porch", "garden", "hall"],
+  "tags": ["key safe", "lock box", "key lockbox", "code safe", "key storage", "outdoor"],
+  "family": "key_safe",
+  "variant": {"en": "Outdoor"},
+  "mount": "wall",
+  "wall_y": 1.1,
+  "slots": [{"id": "cover", "kind": "contact", "name": {"en": "Cover"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.1167, "w": 1, "d": 0.7667, "y": 0, "h": 1, "color": "#4b525a", "round": 0.12},
+    {"shape": "box", "x": 0.0, "z": 0.325, "w": 0.82, "d": 0.0667, "y": 0.4333, "h": 0.5, "color": "#2a2f35"},
+    {"shape": "box", "x": -0.26, "z": 0.375, "w": 0.2, "d": 0.0667, "y": 0.7533, "h": 0.1333, "color": "#d8dce2"},
+    {"shape": "box", "x": 0.0, "z": 0.375, "w": 0.2, "d": 0.0667, "y": 0.7533, "h": 0.1333, "color": "#d8dce2"},
+    {"shape": "box", "x": 0.26, "z": 0.375, "w": 0.2, "d": 0.0667, "y": 0.7533, "h": 0.1333, "color": "#d8dce2"},
+    {"shape": "box", "x": -0.26, "z": 0.375, "w": 0.2, "d": 0.0667, "y": 0.54, "h": 0.1333, "color": "#d8dce2"},
+    {"shape": "box", "x": 0.0, "z": 0.375, "w": 0.2, "d": 0.0667, "y": 0.54, "h": 0.1333, "color": "#d8dce2"},
+    {"shape": "box", "x": 0.26, "z": 0.375, "w": 0.2, "d": 0.0667, "y": 0.54, "h": 0.1333, "color": "#d8dce2"},
+    {"shape": "rbox", "x": 0.0, "z": 0.425, "w": 0.92, "d": 0.0833, "y": 0, "h": 0.4, "color": "#3b4149", "round": 0.2, "bind": {"slot": "cover", "kind": "open", "hinge": "top", "amount": 70}},
+    {"shape": "rbox", "x": 0.0, "z": 0.4667, "w": 0.3, "d": 0.05, "y": 0.1467, "h": 0.08, "color": "#b8bcc2", "round": 0.4, "bind": {"slot": "cover", "kind": "open", "hinge": "top", "amount": 70}}
+  ]
+}

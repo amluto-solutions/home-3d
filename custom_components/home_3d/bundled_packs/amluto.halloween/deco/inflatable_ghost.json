@@ -1,0 +1,35 @@
+{
+  "id": "inflatable_ghost",
+  "name": {"en": "Inflatable ghost"},
+  "size": [1.05, 0.75, 1.8],
+  "group": "deco",
+  "room": ["garden", "porch"],
+  "tags": ["halloween", "spooky", "inflatable", "ghost", "garden", "outdoor lights", "air blown", "seasonal 31 Oct"],
+  "family": "halloween_inflatable",
+  "variant": {"en": "Ghost"},
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.6667, "d": 0.7333, "y": 0.0333, "h": 0.5667, "color": "#eef2ff", "profile": [[0.85, 0], [1, 0.12], [0.96, 0.4], [0.82, 0.68], [0.62, 0.9], [0.6, 1]], "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.5524, "d": 0.6667, "y": 0.6667, "h": 0.3222, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.2894, "z": 0.0636, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.1631, "z": 0.2667, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.0587, "z": 0.3136, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.2461, "z": 0.1768, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.2894, "z": -0.0636, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.1631, "z": -0.2667, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.0587, "z": -0.3136, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.2461, "z": -0.1768, "w": 0.2095, "d": 0.2533, "y": 0, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.3619, "z": 0.0267, "w": 0.2476, "d": 0.2667, "y": 0.4111, "h": 0.0889, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.419, "z": 0.0267, "w": 0.1333, "d": 0.1867, "y": 0.4889, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.3619, "z": 0.0267, "w": 0.2476, "d": 0.2667, "y": 0.4111, "h": 0.0889, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": 0.419, "z": 0.0267, "w": 0.1333, "d": 0.1867, "y": 0.4889, "h": 0.1111, "color": "#eef2ff", "bind": {"slot": "lights", "kind": "glow", "amount": 100}},
+    {"shape": "sphere", "x": -0.1048, "z": 0.3, "w": 0.0952, "d": 0.0667, "y": 0.8333, "h": 0.1111, "color": "#1a1a2a"},
+    {"shape": "sphere", "x": 0.1048, "z": 0.3, "w": 0.0952, "d": 0.0667, "y": 0.8333, "h": 0.1111, "color": "#1a1a2a"},
+    {"shape": "sphere", "x": 0.0, "z": 0.3133, "w": 0.1333, "d": 0.0667, "y": 0.7111, "h": 0.1, "color": "#1a1a2a"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.5714, "d": 0.6667, "y": 0, "h": 0.0167, "color": "#1c1a1f"}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

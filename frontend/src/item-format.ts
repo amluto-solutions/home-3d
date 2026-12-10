@@ -26,6 +26,15 @@ export const LIGHTS = ["ceiling", "downlight", "spot", "panel", "pendant", "floo
 /** Most parts an item may have. */
 export const MAX_PARTS = 60;
 
+/**
+ * A kit item (#595, built to measure on the Kits page) is generated, not drawn by hand: it may have more parts and plan
+ * symbols, and an opening of up to MAX_OPENINGS outlines (packs.py checks the same numbers).
+ */
+export const MAX_KIT_PARTS = 400;
+export const MAX_KIT_SYMBOLS = 160;
+export const MAX_OPENINGS = 24;
+export const MAX_OPENING_POINTS = 32;
+
 /** Most points a lathe's profile may have. */
 export const MAX_PROFILE_POINTS = 12;
 

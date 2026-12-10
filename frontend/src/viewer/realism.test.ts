@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshPhongMaterial, Scene, ShaderLib, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from "three";
 import { makeFoldable } from "./fold.ts";
-import { Realism } from "./realism.ts";
+import { KEEP_HUE, Realism } from "./realism.ts";
 import { themed } from "./theme.ts";
 
 function house() {
@@ -73,6 +73,9 @@ test("the lit surfaces read each vertex's material (#40); a geometry drawn witho
   const shader = { vertexShader: ShaderLib.phong.vertexShader, fragmentShader: ShaderLib.phong.fragmentShader, uniforms: {} } as unknown as WebGLProgramParametersWithUniforms;
   twin.onBeforeCompile(shader, {} as WebGLRenderer);
   assert.match(shader.vertexShader, /attribute float fp3dMat;/);
+  // light past full keeps its hue (#614): scaled down as a whole just before the output, not cut per channel
+  assert.ok(shader.fragmentShader.includes(`${KEEP_HUE}
+#include <opaque_fragment>`));
   // a geometry that grew (a floor drawn anew into the same geometry) gets a new one of its size
   h.wall.geometry.setAttribute("position", new Float32BufferAttribute(new Array(27).fill(0), 3));
   r.realize(h.root, true);

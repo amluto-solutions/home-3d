@@ -1,0 +1,18 @@
+{
+  "id": "wall_star_lit",
+  "name": {"en": "Light-up wall star"},
+  "size": [0.8, 0.052, 0.8],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace"],
+  "tags": ["christmas", "xmas", "festive", "wall star", "star light", "outdoor lights", "christmas star", "house lights", "seasonal 1 Dec - 6 Jan"],
+  "family": "wall_light_up",
+  "variant": {"en": "Star"},
+  "mount": "wall",
+  "wall_y": 1.6,
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.9511, "d": 0.5769, "y": 0.0955, "h": 0.9045, "color": "#ffd98a", "axis": "z", "pts": [[-0.0, 0.5], [-0.1313, 0.1373], [-0.5, 0.118], [-0.2125, -0.1254], [-0.309, -0.5], [-0.0, -0.2877], [0.309, -0.5], [0.2125, -0.1254], [0.5, 0.118], [0.1313, 0.1373]], "bind": {"slot": "lights", "kind": "glow"}, "edges": "glow"},
+    {"shape": "poly", "x": 0.0, "z": 0.3846, "w": 0.4755, "d": 0.2308, "y": 0.2977, "h": 0.4523, "color": "#fff3cf", "axis": "z", "pts": [[-0.0, 0.5], [-0.1313, 0.1373], [-0.5, 0.118], [-0.2125, -0.1254], [-0.309, -0.5], [-0.0, -0.2877], [0.309, -0.5], [0.2125, -0.1254], [0.5, 0.118], [0.1313, 0.1373]], "bind": {"slot": "lights", "kind": "glow"}}
+  ]
+}

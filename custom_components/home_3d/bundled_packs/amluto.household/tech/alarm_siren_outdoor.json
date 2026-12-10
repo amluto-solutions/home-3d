@@ -1,0 +1,26 @@
+{
+  "id": "alarm_siren_outdoor",
+  "name": {"en": "Outdoor alarm siren and strobe"},
+  "size": [0.3, 0.11, 0.2],
+  "group": "tech",
+  "room": ["porch", "garden", "hall", "garage"],
+  "tags": ["siren", "alarm siren", "strobe", "bell box", "alarm sounder", "burglar alarm", "outdoor siren", "bell box alarm"],
+  "family": "alarm_siren",
+  "variant": {"en": "Outdoor"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 2.25,
+  "slots": [{"id": "siren", "kind": "status", "name": {"en": "Siren or alarm panel"}, "domains": ["alarm_control_panel", "siren", "binary_sensor", "switch", "input_boolean"]}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0455, "w": 1, "d": 0.8182, "y": 0, "h": 1, "color": "#f1f0ea", "round": 0.1},
+    {"shape": "box", "x": 0.0, "z": 0.3682, "w": 0.8667, "d": 0.0364, "y": 0.075, "h": 0.15, "color": "#2a2f35"},
+    {"shape": "box", "x": -0.3333, "z": 0.3864, "w": 0.1, "d": 0.0182, "y": 0.09, "h": 0.12, "color": "#0d0f12"},
+    {"shape": "box", "x": -0.1667, "z": 0.3864, "w": 0.1, "d": 0.0182, "y": 0.09, "h": 0.12, "color": "#0d0f12"},
+    {"shape": "box", "x": 0.0, "z": 0.3864, "w": 0.1, "d": 0.0182, "y": 0.09, "h": 0.12, "color": "#0d0f12"},
+    {"shape": "box", "x": 0.1667, "z": 0.3864, "w": 0.1, "d": 0.0182, "y": 0.09, "h": 0.12, "color": "#0d0f12"},
+    {"shape": "box", "x": 0.3333, "z": 0.3864, "w": 0.1, "d": 0.0182, "y": 0.09, "h": 0.12, "color": "#0d0f12"},
+    {"shape": "sphere", "x": 0.0, "z": 0.4045, "w": 0.3333, "d": 0.1818, "y": 0.35, "h": 0.5, "color": "#ff4a3a", "bind": {"slot": "siren", "kind": "blink"}},
+    {"shape": "box", "x": 0.0, "z": 0.4182, "w": 0.4667, "d": 0.0545, "y": 0.225, "h": 0.05, "color": "#c8ccd2"},
+    {"shape": "cyl", "x": -0.4, "z": 0.4136, "w": 0.04, "d": 0.0727, "y": 0.895, "h": 0.06, "color": "#ff4a3a", "axis": "z"}
+  ]
+}

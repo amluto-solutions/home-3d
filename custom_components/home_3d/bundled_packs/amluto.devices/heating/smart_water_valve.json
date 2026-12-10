@@ -1,0 +1,23 @@
+{
+  "id": "smart_water_valve",
+  "name": {"en": "Smart water shut-off valve"},
+  "size": [0.22, 0.1, 0.19],
+  "group": "heating",
+  "room": ["utility", "kitchen", "cellar", "hall", "garage"],
+  "tags": ["smart valve", "water shut off", "leak protection", "motorised valve", "zigbee", "wifi", "mains water", "flo", "valve state"],
+  "family": "smart_water_valve",
+  "variant": {"en": "Motorised ball valve"},
+  "electric": true,
+  "slots": [{"id": "valve", "kind": "contact", "name": {"en": "Valve"}, "domains": ["valve", "switch", "cover", "binary_sensor", "input_boolean"]}, {"id": "status", "kind": "status", "name": {"en": "Leak alert"}}],
+  "mount": "wall",
+  "wall_y": 0.3,
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 0.24, "y": 0.1474, "h": 0.1263, "color": "#b6b9bb", "axis": "x"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.2727, "d": 0.6, "y": 0.0526, "h": 0.3158, "color": "#b8893c"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.1545, "d": 0.34, "y": 0.3158, "h": 0.1579, "color": "#b8893c"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.3636, "d": 0.8, "y": 0.4737, "h": 0.3684, "color": "#f1f2ee", "round": 0.2},
+    {"shape": "sphere", "x": 0.0, "z": 0.41, "w": 0.0636, "d": 0.14, "y": 0.6053, "h": 0.0737, "color": "#2fa05a", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.0545, "d": 0.7, "y": 0.8684, "h": 0.0632, "color": "#f08a24", "bind": {"slot": "valve", "kind": "open", "hinge": "left", "amount": 90}},
+    {"shape": "cyl", "x": -0.3182, "z": -0.2, "w": 0.0545, "d": 0.6, "y": 0.6263, "h": 0.0632, "color": "#2d3136", "axis": "z"}
+  ]
+}

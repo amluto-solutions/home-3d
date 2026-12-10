@@ -27,6 +27,24 @@ export function naturalPalette(): boolean {
   return natural;
 }
 
+let trueColours = false;
+
+/**
+ * Items' own role colours as they are (#602): in Realistic and the natural styles a placed item's colour for a role (a
+ * kitchen's dark green fronts, a navy wardrobe) is built in with the wall colours' mark and shown as it is. The other
+ * looks draw it lifted to full colour and keep it only while it is bright and strong (#609). Whether anything changed.
+ */
+export function setTrueColours(on: boolean): boolean {
+  const changed = on !== trueColours;
+  trueColours = on;
+  return changed;
+}
+
+/** Items' own role colours are built in as they are now. */
+export function trueColouring(): boolean {
+  return trueColours;
+}
+
 /** What the models are built from now: a part of every cache key of modelled pieces. */
 export function paletteKey(): string {
   return (natural ? `nat${cutTop ?? ""}` : "") + (tints ? `w${facade ?? ""}` : "");

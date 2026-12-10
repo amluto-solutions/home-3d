@@ -1,0 +1,20 @@
+{
+  "id": "witch_broom",
+  "name": {"en": "Witch's broom"},
+  "size": [0.3, 0.3, 1.45],
+  "group": "deco",
+  "room": ["porch", "garden", "hall", "living", "kids"],
+  "tags": ["halloween", "spooky", "broom", "witch broom", "besom", "witch", "prop", "seasonal 31 Oct"],
+  "family": "halloween_broom",
+  "variant": {"en": "Standing"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0933, "d": 0.0933, "y": 0.1931, "h": 0.8069, "color": "#6b4a2a"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.2897, "color": "#b08a3c", "profile": [[1, 0], [0.92, 0.2], [0.65, 0.65], [0.3, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.6667, "d": 0.6667, "y": 0.0276, "h": 0.2483, "color": "#8f6d2c", "profile": [[1, 0], [0.9, 0.3], [0.6, 0.8], [0.3, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.3333, "d": 0.3333, "y": 0.2069, "h": 0.0483, "color": "#4a3524", "profile": [[0.7, 0], [1, 0.4], [1, 1], [0.7, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.3, "d": 0.3, "y": 0.2759, "h": 0.0276, "color": "#4a3524", "profile": [[1, 0], [1, 1], [0.6, 1]]}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.3}
+  ]
+}
