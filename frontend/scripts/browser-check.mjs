@@ -153,7 +153,15 @@ async function openPage(copies, extra = "") {
   await page.goto(`${origin}/?copies=${copies}${extra}`, { waitUntil: "load" });
   await page.waitForFunction(() => !!window.check, { timeout: 30000 });
   const run = (name, arg) => page.evaluate((n, a) => window.check[n](a), name, arg);
-  return { page, run, where };
+  return { page, run, where, cdp };
+}
+
+/** #387: the page's JS heap after a full garbage collection (MB) and its DOM nodes and event listeners. */
+async function heapNow(cdp) {
+  await cdp.send("HeapProfiler.collectGarbage");
+  const { usedSize } = await cdp.send("Runtime.getHeapUsage");
+  const dom = await cdp.send("Memory.getDOMCounters");
+  return { mb: usedSize / 1e6, nodes: dom.nodes, listeners: dom.jsEventListeners };
 }
 
 /** #218: Home Assistant's registry (its scoped-registry polyfill) knows our elements, although the bundle ran first. */
@@ -226,6 +234,25 @@ try {
       // a circuit monitor's readings at 8 a second, every fourth update a lamp
       results.big3d = await bigPage.run("editor3d", { seconds: 6, rate: 8, nudges: 4, powerTicks: true });
       if (!results.big3d.follows) problems.push("the 3D beside the plan does not show the nudged item where the plan has it (#390)");
+      // #387: dragging, resizing and panning there while the sensors tick, and the heap and listeners left after each
+      // round of such edits (all undone): one round to warm up, then three measured
+      await bigPage.run("bigEdit", { moves: 30 });
+      const h0 = await heapNow(bigPage.cdp);
+      const rounds = [];
+      for (let i = 0; i < 3; i++) rounds.push(await bigPage.run("bigEdit", { moves: 30 }));
+      const h1 = await heapNow(bigPage.cdp);
+      const med = (k) => +rounds.map((r) => r[k].median).sort((a, b) => a - b)[1].toFixed(1);
+      results.bigEdit = {
+        drag: med("drag"),
+        resize: med("resize"),
+        pan: med("pan"),
+        worst: Math.max(...rounds.flatMap((r) => [r.drag.worst, r.resize.worst, r.pan.worst])),
+        longFrameMsPerS: +rounds.map((r) => r.longFrameMsPerS).sort((a, b) => a - b)[1].toFixed(1),
+        heapMbPerRound: +((h1.mb - h0.mb) / 3).toFixed(2),
+        nodesPerRound: Math.round((h1.nodes - h0.nodes) / 3),
+        listenersPerRound: Math.round((h1.listeners - h0.listeners) / 3),
+      };
+      if (!rounds.every((r) => r.resized)) problems.push("no corner handle to pull on the selected item (#387)");
     } catch (err) {
       problems.push(`check failed${bigPage.where}: ${err.message}`);
     } finally {
@@ -297,6 +324,12 @@ else {
     row(`Editor, 3D beside, ${b3.items} items, 8 power/lamp updates/s: long frames`, `${b3.background.longFramesPerS}/s, ${b3.background.longFrameMsPerS} ms/s (worst ${b3.background.worst} ms)`);
     for (const tag of ["fp3d-editor", "fp3d-view3d"]) if (b3.background[tag]) row(`Editor, 3D beside, large floor, 8 updates/s: ${tag}`, `${b3.background[tag].updatesPerS} updates/s, ${b3.background[tag].msPerS} ms/s`);
     row("Editor, 3D beside, large floor: longest frame after a nudge (median / worst)", `${b3.nudge.median} / ${b3.nudge.worst} ms`);
+  }
+  const be = results.bigEdit;
+  if (be) {
+    row("Editor, 3D beside, large floor, 8 updates/s: drag / corner / pan, per move (median of 3 rounds; worst)", `${be.drag} / ${be.resize} / ${be.pan} ms (${be.worst} ms)`);
+    row("Editor, 3D beside, large floor, while editing: long frames", `${be.longFrameMsPerS} ms/s`);
+    row("Editor, large floor: left after each round of edits (heap / DOM nodes / listeners)", `${be.heapMbPerRound} MB / ${be.nodesPerRound} / ${be.listenersPerRound}`);
   }
   if (results.drag) row("Editor drag of an item, per move (median / worst; editor update ms)", `${results.drag.median} / ${results.drag.worst} ms; ${results.drag.editorMsPerMove} ms`);
   if (results.select) row("Editor selection, linked / plain (median / worst)", `${results.select.linked.median} / ${results.select.linked.worst} ms, ${results.select.plain.median} / ${results.select.plain.worst} ms`);

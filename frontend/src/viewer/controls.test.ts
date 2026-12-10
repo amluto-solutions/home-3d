@@ -373,9 +373,9 @@ test("one finger that begins on a label turns the house; the wheel over a label 
     // the wheel over a label zooms; over a field it does not
     const r0 = c.view.radius;
     host.fire("wheel", { target: field, deltaY: -100, deltaMode: 0, preventDefault() {}, timeStamp: performance.now(), clientX: 50, clientY: 50 });
-    assert.equal(c.view.radius, r0, "the wheel over a field is left alone");
+    assert.equal(c.goal.radius, r0, "the wheel over a field is left alone");
     host.fire("wheel", { target: label, deltaY: -100, deltaMode: 0, preventDefault() {}, timeStamp: performance.now(), clientX: 50, clientY: 50 });
-    assert.ok(c.view.radius < r0, "the wheel over a label zooms in");
+    assert.ok(c.goal.radius < r0, "the wheel over a label zooms in");
   } finally {
     g.window = savedWindow;
   }

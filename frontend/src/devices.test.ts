@@ -1176,3 +1176,14 @@ test("room climate prefers the area's primary sensors and falls back (#617)", as
   assert.equal(calls, 1);
   assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_chosen"]);
 });
+
+test("loadAreaSensors: a command refused by throwing at once (time travel) is caught", async () => {
+  const hass = { connection: {}, states: {}, callWS: () => { throw new Error("read-only"); } } as unknown as Parameters<typeof loadAreaSensors>[0];
+  assert.doesNotThrow(() => loadAreaSensors(hass));
+  let unhandled = 0;
+  const onUnhandled = () => unhandled++;
+  process.on("unhandledRejection", onUnhandled);
+  await new Promise((r) => setTimeout(r, 10));
+  process.off("unhandledRejection", onUnhandled);
+  assert.equal(unhandled, 0);
+});

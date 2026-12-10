@@ -138,3 +138,52 @@ test("a roof outline gets points from its '+' and loses them by Delete, its box 
   ed.undo();
   assert.equal(sec().points.length, 4, "and the add another");
 });
+
+test("a double click on an outdoor point takes it out, never below three points, one undo step (#386)", async () => {
+  const ed = await outdoorEditor();
+  const at = planEl({ "data-out-vertex": "a:2" });
+  ed.press(4 * S, 2 * S, { target: at });
+  ed.release(4 * S, 2 * S, { target: at });
+  ed.press(4 * S, 2 * S, { target: at });
+  ed.release(4 * S, 2 * S, { target: at });
+  await Promise.resolve();
+  assert.deepEqual(outPoints(ed), [[0, 0], [4, 0], [0, 2]]);
+  // a triangle keeps its three points
+  const tri = await outdoorEditor([[0, 0], [4, 0], [0, 2]]);
+  const t = planEl({ "data-out-vertex": "a:1" });
+  tri.press(4 * S, 0, { target: t });
+  tri.release(4 * S, 0, { target: t });
+  tri.press(4 * S, 0, { target: t });
+  tri.release(4 * S, 0, { target: t });
+  await Promise.resolve();
+  assert.equal(outPoints(tri).length, 3);
+  ed.undo();
+  assert.deepEqual(outPoints(ed), drive(), "one undo brings the point back");
+});
+
+test("a double click on a roof outline point takes it out (#386)", async () => {
+  const ed = await makeEditor([]);
+  ed._doc.settings.roof = { ...ed._doc.settings.roof, type: "custom", sections: [{ id: "s", shape: "flat", points: [[0, 0], [4, 0], [4, 2], [0, 2]], x0: 0, z0: 0, x1: 4, z1: 2 } as never] };
+  ed._tool = "roof";
+  ed._roofId = "s";
+  const at = planEl({ "data-roof-vertex": "s:2" });
+  for (let n = 0; n < 2; n++) {
+    ed.press(4 * S, 2 * S, { target: at });
+    ed.release(4 * S, 2 * S, { target: at });
+  }
+  await Promise.resolve();
+  assert.deepEqual(ed._doc.settings.roof.sections[0].points, [[0, 0], [4, 0], [0, 2]]);
+});
+
+test("a double click on a room corner takes it out (#386)", async () => {
+  const ed = await makeEditor([{ ...square("r", 0, 0, 4, 3), points: [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]] }]);
+  ed._tool = "select";
+  ed.selectItem("room", "r");
+  const at = planEl({ "data-vertex": "1" });
+  for (let n = 0; n < 2; n++) {
+    ed.press(2 * S, 0, { target: at });
+    ed.release(2 * S, 0, { target: at });
+  }
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(ed._doc.floors[0].rooms[0].points.length, 4);
+});

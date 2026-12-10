@@ -2,6 +2,7 @@
 // deleting and duplicating, the plan drawing, and the library pane with its previews and updates.
 
 import { html, nothing, svg } from "lit";
+import { guard } from "lit/directives/guard.js";
 import { hasScreen, kindOf } from "../../devices.ts";
 import { furnitureSymbol } from "../furniture2d.ts";
 import { snapToWall, wallSnap } from "../../geometry/snap.ts";
@@ -479,22 +480,34 @@ export class FurniturePart {
       const member = set.includes(f.id);
       const sel = f.id === this._furnitureId && !many;
       const [cx, cy] = this.toScreen([f.x, f.z]);
-      // the handle sits in front of the item; dragging it turns the item
-      const a = (f.rotation * Math.PI) / 180;
-      const reach = f.d / 2 + Math.max(0.3, 26 / k);
-      const [hx, hy] = this.toScreen([f.x - Math.sin(a) * reach, f.z + Math.cos(a) * reach]);
-      const [fx, fy] = this.toScreen([f.x - Math.sin(a) * (f.d / 2), f.z + Math.cos(a) * (f.d / 2)]);
       const ghost = !!f.show_when && !!this.hass && !itemShown(f, this.hass.states, new Date());
       const lit = isLamp(f.type) && !!f.entity && f.entity !== "none" && this.hass?.states[f.entity]?.state === "on";
-      return svg`<g data-furniture=${f.id} class=${`fp3d-furn${ghost ? " fp3d-furn-ghost" : ""}${sel || member ? " fp3d-furn-sel" : ""}${lit ? " fp3d-furn-lit" : ""}${isEnergyDevice(f.type) ? " fp3d-energy-item" : ""}`}>
+      const cls = `fp3d-furn${ghost ? " fp3d-furn-ghost" : ""}${sel || member ? " fp3d-furn-sel" : ""}${lit ? " fp3d-furn-lit" : ""}${isEnergyDevice(f.type) ? " fp3d-energy-item" : ""}`;
+      const lbl = named.has(`f:${f.id}`) ? "" : "fp3d-lbl-off";
+      const ly = this.itemLabelY(f, cy);
+      const name = furnitureName(this.hass, f.type);
+      // #387: on a large plan most renders (a lamp switched, a selection, an edit of one item, the pointer over a name)
+      // change one or two items: the others keep their drawing as it is. By what the drawing shows, not by the item
+      // object: an edit copies the floor, so every item is a new object after one.
+      const item = guard(
+        [f.id, f.type, f.w, f.d, f.rotation, f.mirror, k, cx, cy, cls, lbl, ly, name, libPacksVersion(), this.recipesDrawn],
+        () => svg`<g data-furniture=${f.id} class=${cls}>
         <g transform="translate(${cx} ${cy}) rotate(${f.rotation}) scale(${f.mirror ? -k : k} ${k})">
           <rect class="fp3d-furn-body" x=${-f.w / 2} y=${-f.d / 2} width=${f.w} height=${f.d} />
           <g class="fp3d-furn-sym">${furnitureSymbol(f.type, f.w, f.d)}</g>
           <line class="fp3d-furn-front" x1=${-f.w / 2} y1=${f.d / 2} x2=${f.w / 2} y2=${f.d / 2} />
         </g>
-        <text class=${named.has(`f:${f.id}`) ? "" : "fp3d-lbl-off"} x=${cx} y=${this.itemLabelY(f, cy)}>${furnitureName(this.hass, f.type)}</text>
-      </g>
-      ${sel && this.isEditor && !f.locked && !isKitType(f.type)
+        <text class=${lbl} x=${cx} y=${ly}>${name}</text>
+      </g>`,
+      );
+      if (!sel) return item;
+      // the handle sits in front of the item; dragging it turns the item
+      const a = (f.rotation * Math.PI) / 180;
+      const reach = f.d / 2 + Math.max(0.3, 26 / k);
+      const [hx, hy] = this.toScreen([f.x - Math.sin(a) * reach, f.z + Math.cos(a) * reach]);
+      const [fx, fy] = this.toScreen([f.x - Math.sin(a) * (f.d / 2), f.z + Math.cos(a) * (f.d / 2)]);
+      return svg`${item}
+      ${this.isEditor && !f.locked && !isKitType(f.type)
         ? ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => {
             const [x, y] = this.toScreen([f.x + (sx * f.w * Math.cos(a)) / 2 - (sz * f.d * Math.sin(a)) / 2, f.z + (sx * f.w * Math.sin(a)) / 2 + (sz * f.d * Math.cos(a)) / 2]);
             return svg`<g class="fp3d-resize" data-resize=${`${f.id}:${sx}:${sz}`}>

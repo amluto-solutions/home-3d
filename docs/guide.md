@@ -256,6 +256,9 @@ free through the [community pack list](https://github.com/amluto-solutions/home-
 
 Racks, rack-mount gear, links to Home Assistant, the rack card and voice questions are in [docs/racks.md](racks.md).
 
+3D printers with a live progress ring, chamber light, camera and an optional printer card are in
+[docs/printers.md](printers.md).
+
 ## Development
 
 ```bash

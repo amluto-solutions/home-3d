@@ -58,8 +58,8 @@ test("an entity that comes, or a registry change, renders again (#130)", async (
 test("a skipped render still hands the new hass to the 3D view beside the plan (#130)", async () => {
   const ed = await lampSelected();
   const view = { hass: null as unknown };
-  const root = ed.renderRoot as Record<string, unknown>;
-  root.querySelectorAll = (sel: string) => (sel === "fp3d-view3d" ? [view] : []);
+  // the 3D views the last render drew (#387: noted by it, not looked up on every state change)
+  (ed as unknown as { views3dAt: Map<string, unknown> }).views3dAt.set("pane", view);
   const next = changed(ed.hass, "switch.kettle", "on");
   assert.equal(rendersFor(ed, next), false);
   assert.equal(view.hass, next);

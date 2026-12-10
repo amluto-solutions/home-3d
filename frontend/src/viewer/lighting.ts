@@ -440,6 +440,12 @@ export interface GlowCache {
   key: string;
   colors: Float32Array;
   sigs: Map<number, string>;
+  /**
+   * The light each vertex got before the soft saturation (r, g, b), and each zone's lamps then (#393): light adds up,
+   * so a lamp switched or dimmed among many is taken out and put in again alone instead of shading the zone anew.
+   */
+  raw: Float64Array;
+  lists: Map<number, ZoneSource[]>;
 }
 
 /**
@@ -498,6 +504,27 @@ function zoneSig(list: readonly ZoneSource[]): string {
  * colours after the light (its value must only change with `key`). Returns the new cache (its `colors` are the
  * surface's colours) and the zones it recoloured: null when it recoloured every vertex.
  */
+/**
+ * One lamp's light on a zone's vertices added to (sign 1) or taken from (-1) the raw sums; `mask` its shadows, `hit`
+ * marks the vertices it reached.
+ */
+function addSource(surface: LightSurface, s: ZoneSource, vs: readonly number[], mask: Uint8Array | null, raw: Float64Array, sign: number, hit: Uint8Array): void {
+  const { pos, normal } = surface;
+  for (let n = 0; n < vs.length; n++) {
+    if (mask?.[n] === 1) continue;
+    const i = vs[n] * 3;
+    const k = contribution(s, pos[i], pos[i + 1], pos[i + 2], normal[i], normal[i + 1], normal[i + 2]);
+    if (k < DARK) continue;
+    hit[n] = 1;
+    raw[i] += sign * s.color[0] * k;
+    raw[i + 1] += sign * s.color[1] * k;
+    raw[i + 2] += sign * s.color[2] * k;
+  }
+}
+
+/** A lamp's place and kind: the same lamp from one relight to the next (its brightness and colour may change). */
+const lampKey = (s: ZoneSource) => `${s.x},${s.y},${s.z},${s.kind}`;
+
 export function relight(
   surface: LightSurface,
   sources: LightSource[],
@@ -511,28 +538,53 @@ export function relight(
   const sigs = new Map([...byRoom].map(([z, list]) => [z, zoneSig(list)]));
   const fullKey = `${strength}|${key}`;
   const verts = verticesOf(surface);
-  const paint = (zone: number, colors: Float32Array) => {
-    const list = byRoom.get(zone);
+  // a zone's lamps into the raw sums: all of them anew, or (the same lamps as `was`) only those that changed
+  const paint = (zone: number, colors: Float32Array, raw: Float64Array, was?: readonly ZoneSource[]) => {
+    const list = byRoom.get(zone) ?? [];
     const vs = verts.get(zone) ?? [];
     const k = scale ? scale(zone) : 1;
-    const masks = list ? list.map((s) => shadowMask(surface, zone, s, vs)) : [];
-    let n = 0;
-    const dark = (j: number) => masks[j]?.[n] === 1;
-    for (; n < vs.length; n++) {
-      const v = vs[n];
-      if (list) shade(surface, list, v, strength, colors, dark);
-      else colors.fill(0, v * 3, v * 3 + 3);
-      if (k !== 1) for (let c = 0; c < 3; c++) colors[v * 3 + c] *= k;
+    // the vertices whose light changed (all of them when the zone is shaded anew)
+    const hit = new Uint8Array(vs.length);
+    if (was) {
+      // the lamps that went out or changed are taken out, those that came or changed put in
+      const gone = new Map<string, ZoneSource[]>();
+      for (const o of was) {
+        const k = lampKey(o);
+        const at = gone.get(k);
+        if (at) at.push(o);
+        else gone.set(k, [o]);
+      }
+      const came: ZoneSource[] = [];
+      for (const s of list) {
+        const at = gone.get(lampKey(s));
+        const i = at ? at.findIndex((o) => o.level === s.level && o.color.every((c, j) => c === s.color[j])) : -1;
+        if (i >= 0) at!.splice(i, 1);
+        else came.push(s);
+      }
+      for (const at of gone.values()) for (const o of at) addSource(surface, o, vs, shadowMask(surface, zone, o, vs), raw, -1, hit);
+      for (const s of came) addSource(surface, s, vs, shadowMask(surface, zone, s, vs), raw, 1, hit);
+    } else {
+      hit.fill(1);
+      for (const v of vs) raw.fill(0, v * 3, v * 3 + 3);
+      for (const s of list) addSource(surface, s, vs, shadowMask(surface, zone, s, vs), raw, 1, hit);
+    }
+    // soft saturation: several lamps add up without clipping to flat white
+    const f = strength * 1.6;
+    for (let n = 0; n < vs.length; n++) {
+      if (!hit[n]) continue;
+      for (let i = vs[n] * 3; i < vs[n] * 3 + 3; i++) colors[i] = list.length ? (1 - Math.exp(-Math.max(0, raw[i]) * f)) * k : 0;
     }
   };
+  const lists = new Map(byRoom);
   if (!cache || cache.surface !== surface || cache.key !== fullKey || cache.colors.length !== surface.pos.length) {
     const colors = new Float32Array(surface.pos.length);
-    for (const zone of verts.keys()) if (byRoom.has(zone)) paint(zone, colors);
-    return { cache: { surface, key: fullKey, colors, sigs }, zones: null };
+    const raw = new Float64Array(surface.pos.length);
+    for (const zone of verts.keys()) if (byRoom.has(zone)) paint(zone, colors, raw);
+    return { cache: { surface, key: fullKey, colors, sigs, raw, lists }, zones: null };
   }
   const zones = [...new Set([...sigs.keys(), ...cache.sigs.keys()])].filter((z) => sigs.get(z) !== cache.sigs.get(z));
-  for (const zone of zones) paint(zone, cache.colors);
-  return { cache: { surface, key: fullKey, colors: cache.colors, sigs }, zones };
+  for (const zone of zones) paint(zone, cache.colors, cache.raw, cache.lists.get(zone));
+  return { cache: { surface, key: fullKey, colors: cache.colors, sigs, raw: cache.raw, lists }, zones };
 }
 
 /**

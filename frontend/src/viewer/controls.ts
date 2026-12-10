@@ -137,6 +137,14 @@ export class OrbitControls {
   /** A swipe on an object: vertical moves go to events.swipeMove. */
   private swiping: { startY: number } | null = null;
   private pinch: { dist: number; mid: [number, number] } | null = null;
+  /**
+   * The wheel's zoom still to come (#388), as a log of the distance: each notch adds to it and every frame takes the
+   * share of it that 75 ms of an exponential ease-out takes (by the time since the last frame, so 30 and 60 frames a
+   * second feel the same): most of a notch in about a sixth of a second, a run of notches adds up.
+   */
+  private zr = 0;
+  /** When the wheel zoom last took a step. */
+  private zt = 0;
   private readonly el: HTMLElement;
   private readonly camera: PerspectiveCamera;
   private readonly events: ControlEvents;
@@ -342,6 +350,13 @@ export class OrbitControls {
       this.velocity.phi *= 0.9;
       active = true;
     }
+    if (this.zr) {
+      const step = Math.abs(this.zr) < 1e-4 ? this.zr : this.zr * (1 - Math.exp(-Math.min(100, now - this.zt) / 75));
+      this.zt = now;
+      this.zoom(Math.exp(step));
+      this.zr -= step;
+      active = true;
+    }
     const { target, radius, theta, phi } = this.view;
     this.camera.position.set(
       target.x + radius * Math.sin(phi) * Math.sin(theta),
@@ -364,6 +379,7 @@ export class OrbitControls {
       ? { target: (to.target ?? from.target).clone(), radius: to.radius ?? from.radius, theta: from.theta, phi: from.phi }
       : { target: (to.target ?? from.target).clone(), radius: to.radius ?? from.radius, theta, phi: to.phi ?? from.phi };
     this.velocity = { theta: 0, phi: 0 };
+    this.zr = 0;
     if (duration <= 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this.view = target;
       this.flight = null;
@@ -376,7 +392,8 @@ export class OrbitControls {
   /** Where the view is headed: the end of a running flight, else where it stands. */
   get goal(): OrbitView {
     const v = this.flight?.to ?? this.view;
-    return { ...v, target: v.target.clone() };
+    // a wheel zoom on its way ends where its steps add up to
+    return { ...v, radius: v.radius * Math.exp(this.zr), target: v.target.clone() };
   }
 
   get busy(): boolean {
@@ -573,7 +590,8 @@ export class OrbitControls {
     e.preventDefault();
     if (stale(e, performance.now())) return;
     this.flight = null;
-    this.zoom(Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)));
+    if (!this.zr) this.zt = performance.now();
+    this.zr += e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015);
     this.events.change();
   }
 

@@ -7,7 +7,7 @@
   "name": "Português",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 14,
+  "release": 15,
   "description": "Português texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 14: texts for Home 3D 1.13.0 (own 3D models, plan and model export, roof, facade and floor materials, irrigation zones, people at their real position)."
+  "release_note": "Release 15: texts for Home 3D 1.14.0 (printer monitoring card with status, times, temperatures and pictures; editing the corners of rooms and areas)."
 }

@@ -26,6 +26,8 @@ export const WS_ALLOWED: ReadonlySet<string> = new Set([
   "home_3d/image/get",
   "home_3d/packs/list",
   "home_3d/timetravel/history",
+  // the area registry (rooms' primary temperature and humidity sensors, #617): reading only
+  "config/area_registry/list",
   "history/history_during_period",
   "recorder/statistics_during_period",
 ]);

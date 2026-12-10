@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import logging
 from pathlib import Path
 from unittest.mock import patch
 
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.setup import async_setup_component
@@ -813,3 +815,32 @@ async def test_reload_does_not_double_the_plan_listeners(hass: HomeAssistant, mo
         await hass.async_block_till_done()
     assert calls == [1]
     assert updates._unsub is None and updates._unsub_started is None
+
+
+async def test_reload_before_and_after_start_up_logs_no_error(hass: HomeAssistant, mock_frontend, caplog) -> None:
+    """#552: the entry's unload cancels the start-up listener; after the event fired Home Assistant no longer knows
+    it and logged "Unable to remove unknown job listener". A reload before and after start-up logs no error."""
+    caplog.set_level(logging.WARNING)
+    hass.set_state(CoreState.starting)
+    with patch("custom_components.home_3d.card_resource.async_ensure_card_resource") as ensure:
+        entry = await _setup(hass)
+        # reload before start-up: the listener is cancelled, set up again
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        ensure.assert_not_called()
+        # start-up finishes: the new listener runs once
+        hass.set_state(CoreState.running)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done()
+        assert ensure.call_count == 1
+        # reload after start-up: the listener has run, the cancel does nothing, and the new setup runs at once
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert ensure.call_count == 2
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+    bad = [
+        r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING and "listener" in r.getMessage().lower()
+    ]
+    assert bad == []
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR and r.name == "homeassistant.core"]

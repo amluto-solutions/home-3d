@@ -469,7 +469,8 @@ export class RoofPart {
               <button class="fp3d-btn" title=${this.t("roof_outline_hint")} @click=${() => this.takeRoofOutline()}>${this.t("roof_outline")}</button>
               ${sec.points ? html`<button class="fp3d-btn" @click=${() => set({ points: null })}>${this.t("roof_rect")}</button>` : nothing}
             </div>
-            <p class="fp3d-sub">${this.t(sec.points ? "roof_points_hint" : "roof_outline_hint")}</p>`
+            <p class="fp3d-sub">${this.t(sec.points ? "roof_points_hint" : "roof_outline_hint")}</p>
+            ${sec.points ? html`<p class="fp3d-sub">${this.t("points_edit_hint")}</p>` : nothing}`
           : nothing}
         <p class="fp3d-sub">${this.t("roof_ridge_height")}: ${this.m(ridgeHeight(sec), 2)} · ${this.t("roof_section_hint")}</p>
         ${dormers && admin ? html`<p class="fp3d-sub">${this.t("roof_dormer_hint")}</p>` : nothing}

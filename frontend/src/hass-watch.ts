@@ -20,16 +20,19 @@ function unwrap<T extends object>(value: T): T {
   return out;
 }
 
-/** How many entities a states object has, counted once (the panel, the 3D view and the editor all ask per update). */
-const counts = new WeakMap<object, number>();
+/** How many entities a states object has and its last one, found once (the panel, the 3D view and the editor all ask per update). */
+const counts = new WeakMap<object, [number, string | undefined]>();
 /** How many entities a states object has, counted once per object (#392: the editor's lists ask on every render). */
 export function stateCount(states: object | undefined): number {
-  return countOf(states as States | undefined);
+  return countOf(states as States | undefined)[0];
 }
-function countOf(states: States | undefined): number {
-  if (!states) return 0;
+function countOf(states: States | undefined): [number, string | undefined] {
+  if (!states) return [0, undefined];
   let n = counts.get(states);
-  if (n === undefined) counts.set(states, (n = Object.keys(states).length));
+  if (!n) {
+    const keys = Object.keys(states);
+    counts.set(states, (n = [keys.length, keys[keys.length - 1]]));
+  }
   return n;
 }
 
@@ -132,11 +135,14 @@ export class HassWatch {
     const was = unwrap(old.states ?? {});
     const now = unwrap(next.states ?? {});
     if (was === now) return false;
-    if (this.entityLists && countOf(was) !== countOf(now)) return true;
     for (const id of this.watched) if (was[id] !== now[id]) return true;
-    // the same number of entities: one that went and another that came shows as a watched-for id or not at all
-    if (this.entityLists) for (const id in now) if (!(id in was)) return true;
-    return false;
+    if (!this.entityLists) return false;
+    // an entity that came or went: Home Assistant copies the states object for a change, so one that came is added at
+    // its end – the same number of entities with the same last one is the same list (going through some 5,000 ids on
+    // every state change cost the editor more than the render it saved, #387)
+    const [n0, last0] = countOf(was);
+    const [n1, last1] = countOf(now);
+    return n0 !== n1 || last0 !== last1;
   }
 }
 
@@ -147,7 +153,7 @@ export class HassWatch {
 export const HASS_CHILDREN = {
   "panel.ts": ["fp3d-mic-probe", "ha-menu-button", "fp3d-home-switcher", "fp3d-extensions", "fp3d-settings-page", "fp3d-editor", "fp3d-view3d", "fp3d-room-panel", "fp3d-view-panel", "fp3d-styles-dialog", "fp3d-find", "fp3d-phone-shell"],
   "card.ts": ["fp3d-view3d", "fp3d-room-panel", "fp3d-phone-shell"],
-  "components/view3d.ts": ["fp3d-quick-menu", "fp3d-device-popup", "fp3d-mic-probe", "fp3d-find", "fp3d-weather-tile", "fp3d-card-zoom", "fp3d-health-panel", "fp3d-mesh-panel", "fp3d-alarm-panel", "fp3d-irrigation-panel"],
+  "components/view3d.ts": ["fp3d-quick-menu", "fp3d-device-popup", "fp3d-mic-probe", "fp3d-find", "fp3d-weather-tile", "fp3d-card-zoom", "fp3d-health-panel", "fp3d-mesh-panel", "fp3d-alarm-panel", "fp3d-irrigation-panel", "fp3d-printer-card"],
 } as const;
 
 /**
@@ -155,9 +161,10 @@ export const HASS_CHILDREN = {
  * in `root` (not inside their own shadow roots) whose `hass` is one of the `from` objects gets the matching `to`, so a
  * child that shows a state the parent never reads (the room panel, the quick menu) still follows it.
  */
-export function forwardHass(root: ParentNode | null | undefined, tags: readonly string[], pairs: [from: unknown, to: unknown][]): void {
+export function forwardHass(root: ParentNode | readonly Element[] | null | undefined, tags: readonly string[], pairs: [from: unknown, to: unknown][]): void {
   if (!root) return;
-  for (const el of root.querySelectorAll(tags.join(","))) {
+  // (a list: the elements the caller found after its last render, #393)
+  for (const el of Array.isArray(root) ? root : (root as ParentNode).querySelectorAll(tags.join(","))) {
     const holder = el as Element & { hass?: unknown };
     const pair = pairs.find(([from]) => from === holder.hass);
     if (pair && pair[1] !== pair[0]) holder.hass = pair[1];

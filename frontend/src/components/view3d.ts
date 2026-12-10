@@ -103,6 +103,61 @@ function waterText(hass: HomeAssistant, v: number, unit: string): string {
   return `${formatNumber(hass, v, v < 10 ? 2 : 0)} ${unit}`;
 }
 
+/** A furniture item's pin as furnitureMarkers makes it. */
+type FurnMarker = DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; standby?: boolean };
+
+/** Whether an item's fields are those of `was` (nested values by identity). */
+const sameFields = (f: Furniture, was: Furniture): boolean => {
+  const a = f as unknown as Record<string, unknown>;
+  const w = was as unknown as Record<string, unknown>;
+  let n = 0;
+  for (const k in a) {
+    if (a[k] !== w[k]) return false;
+    n++;
+  }
+  return n === Object.keys(w).length;
+};
+
+/** Which of furnitureMarkers' sets an item asked or added to: taken, placed, consumerSensors. */
+type ItemSet = 0 | 1 | 2;
+
+/**
+ * #393: what an item's last pass in furnitureMarkers made and what it read: the states (by id, the state objects
+ * themselves), the answers of the shared sets and the rest of its world (`env`). The same again: the pass is taken as
+ * it was instead of being worked out anew.
+ */
+interface ItemMemo {
+  f: Furniture;
+  /** its fields then (an item may be changed in place: a lift in the wall view) */
+  fv: Furniture;
+  floor: Floor;
+  env: readonly unknown[];
+  reads: [string, unknown][];
+  asked: [ItemSet, string, boolean][];
+  out: { markers: FurnMarker[]; consumers: Consumer[]; screens: [string, ScreenState][]; target: string | undefined; today: HouseholdItem[]; adds: [ItemSet, string][] };
+}
+
+/** #393: where an item's pin and lamp sit: the plan alone decides it (placeOf, once per plan). */
+interface ItemPlace {
+  f: Furniture;
+  fv: Furniture;
+  /** the room that holds it (roomHolding) */
+  hold: string | null;
+  /** a plain item's pin height */
+  pinY?: number;
+  lamp?: LampPlace;
+}
+
+/** A lamp's model, room and heights (lampMarker). */
+interface LampPlace {
+  model: string;
+  roomId: string | null;
+  base: number;
+  top: number | undefined;
+  y: number;
+  lightY: number | undefined;
+}
+
 /** The icon or card rules of a plan by item (#536, #537), found once per plan. */
 interface RuleIndex {
   from: Building;
@@ -118,7 +173,9 @@ const zoomKey = (c: HoloCard) => `${c.kind}|${c.rule ?? c.module?.id ?? ""}`;
 interface HoloCard {
   /** The item whose card rule decides when it shows (#537): "f:<furniture id>", "p:<placed entity>" or "main". */
   rule?: string;
-  kind: "main" | "plant" | "device" | "media" | "car" | "module" | "bin" | "rack";
+  kind: "main" | "plant" | "device" | "media" | "car" | "module" | "bin" | "rack" | "printer";
+  /** 3D printers (#426): what the printer's card shows. */
+  printer?: PrinterCardInfo;
   /** Racks (#120): the rack's chosen live values and its gear's names (slot id -> name). */
   rack?: { id: string; values: RackCardValue[]; names: Record<string, string> };
   /**
@@ -248,7 +305,8 @@ import { lawnFor, mowerMode } from "../viewer/robot.ts";
 import { wallLayout } from "../camera-wall.ts";
 import type { Grip, WallWindow } from "../float-window.ts";
 import { watchedEntities } from "../watched.ts";
-import { isPrinter, printerFaces, printerState } from "../printer.ts";
+import { isPrinter, type PrinterCardInfo } from "../printer.ts";
+type PrinterLive = InstanceType<typeof import("../printer-live.ts").PrinterLive>;
 import type { NavAction } from "./view-nav.ts";
 import { swipeValue, swipeWasTap } from "../swipe-slack.ts";
 import { holoShape } from "../holo-shape.ts";
@@ -1021,12 +1079,20 @@ export class Fp3dView3d extends LitElement {
   /** Household (#142): bins marked out stand at their kerb spot (id -> spot); due bins point at theirs. */
   private binSpots = new Map<string, Vec2>();
   private binCues: BinCue[] = [];
-  /** 3D printers with a camera (#11): the camera a tap on the printer opens, by the id the tap reports. */
-  private printerCams = new Map<string, string>();
+  /**
+   * 3D printers (#11, #425): their rings, chamber lights, taps and cards (printer-live.ts), a lazy chunk loaded the
+   * first time the plan has a printer (null until then: a wall tablet without one never fetches it).
+   */
+  private printers: PrinterLive | null = null;
+  private printersLoading = false;
   /** Household: appliances that ended their program while the page is open ("finished" until the door opens). */
   private finished = new FinishedMemory();
   /** Washers, dryers and dishwashers as last read: whether they run (the live director notices a program ending). */
   private appliances = new Map<string, { floorId: string; x: number; z: number; entity: string; running: boolean }>();
+  /** #393: each item's last pass in furnitureMarkers (ItemMemo), by item id. */
+  private itemMemo = new Map<string, ItemMemo>();
+  /** #393: where the items of a floor sit (placeOf), for the plan and packs they were worked out with. */
+  private placeMemo = new WeakMap<Floor, { from: Building | null; packs: number; at: Map<string, ItemPlace> }>();
   private directing = new Director();
   /** Lab: the microphone probe ("?fp3d_mic=1" in the address). */
   private declare _micProbe: boolean;
@@ -1488,6 +1554,7 @@ export class Fp3dView3d extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.printers?.stop();
     this.boards?.stop();
     this.boards = undefined;
     clearTimeout(this.showBackTimer);
@@ -1781,7 +1848,7 @@ export class Fp3dView3d extends LitElement {
     // beside the editor's plan (#389): a new hass alone updates the view at most once every `syncPace` ms (trailing),
     // whatever it changed – power sensors tick many times a second in a large home
     if (this.syncPace > 0 && this.pacedHold(old)) {
-      forwardHass(this.renderRoot, HASS_CHILDREN["components/view3d.ts"], [[old, hass]]);
+      forwardHass(this.hassKids ?? this.renderRoot, HASS_CHILDREN["components/view3d.ts"], [[old, hass]]);
       return false;
     }
     if (this.hassWatch.matters(old, hass)) return this.pacedPass();
@@ -1792,10 +1859,13 @@ export class Fp3dView3d extends LitElement {
       const b = this.building;
       if (b && !this.furnish && this.shownPlan?.from === b && planHiddenItems(b, hass.states, new Date()).join("|") !== this.shownPlan.hidden) return true;
     }
-    forwardHass(this.renderRoot, HASS_CHILDREN["components/view3d.ts"], [[old, hass]]);
+    forwardHass(this.hassKids ?? this.renderRoot, HASS_CHILDREN["components/view3d.ts"], [[old, hass]]);
     if (this.live?.el) this.live.el.hass = hass;
     return false;
   }
+
+  /** The elements a skipped render hands hass to, found after each render (updated). */
+  private hassKids: Element[] | null = null;
 
   /** A paced hass update held back: the oldest hass it was not shown yet (the comparisons start there) and its timer. */
   private pacedOld: HomeAssistant | undefined;
@@ -1896,6 +1966,9 @@ export class Fp3dView3d extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    // the elements a skipped render hands hass to: only a render adds or drops one (looked up in a shadow root full of
+    // pins on every held state change before, #393)
+    this.hassKids = this.renderRoot?.querySelectorAll ? [...this.renderRoot.querySelectorAll(HASS_CHILDREN["components/view3d.ts"].join(","))] : null;
     this.syncBack(changed);
     if (changed.has("_holos")) {
       // other cards than before (a module's card came or went, e.g. the speaker's after an announcement): the
@@ -2320,6 +2393,7 @@ export class Fp3dView3d extends LitElement {
         heat: this.heat() !== "none" || this.roomLabels,
         warnings: this.alertSrc ? alertEntities(this.alertSrc) : [],
         weatherEntityId: this.weatherEntityId,
+        printers: this.printers ? (linked, binds) => Object.values(this.printers!.entities(hass, linked, binds)) : undefined,
       });
       if (anyModule()) this.watched = [...new Set([...this.watched, ...moduleWatched(this.sceneHost(hass, b))])];
       // the helper that picks the style: its change alone redraws the house (#484)
@@ -2452,7 +2526,9 @@ export class Fp3dView3d extends LitElement {
         const caption = m.ownName && (m.showName || this.markerNames) ? m.ownName : "";
         // Klang & Kino: while a card floats over the speaker, its pin steps aside (it comes back when the music stops)
         // (only while the cards show at all: else the pin stays, it vanished with no card in its place, #484)
-        const carded = this.cardsOn() && (this.mediaCardUp(hass, m.id) || (!!m.furnitureId && carSpots.has(m.furnitureId))) && this.cardShown(m.furnitureId ? `f:${m.furnitureId}` : `p:${m.id}`);
+        // so does a printer's (#426) while its card shows (its card says what the pin said)
+        const printerCard = !!m.furnitureId && !!this.printers?.cards.has(m.furnitureId) && !this.tvHidden.has(`printer:${m.furnitureId}`);
+        const carded = this.cardsOn() && (this.mediaCardUp(hass, m.id) || (!!m.furnitureId && (carSpots.has(m.furnitureId) || printerCard))) && this.cardShown(m.furnitureId ? `f:${m.furnitureId}` : `p:${m.id}`);
         // a lock at its door asks for its text itself (full): the symbol mode does not take that away
         const rule = this.iconRuleShows(m, judged);
         const in3d = this.showPin(marker, rule);
@@ -2494,6 +2570,8 @@ export class Fp3dView3d extends LitElement {
     for (const floor of b.floors) for (const f of floor.furniture) if (!furniture.targets.has(f.id) && this.actionOwners.has(`item:${f.id}`)) furniture.targets.set(f.id, `item:${f.id}`);
     v.setPickTargets(furniture.targets, this.openingTargets());
     v.setScreens(furniture.screens);
+    // the printers' rings and lights ease on from here (#425)
+    this.printers?.end(furniture.screens, (screens) => this.viewer?.setScreens(screens));
     v.setFridgeDoors(fridgeDoors(hass, b.floors));
     // live parts of pack items (#466) and pack fan blades (#1084): doors, drawers, drums, levels, status lights
     // glowing parts linked to a light take its colour and brightness (#616)
@@ -2886,6 +2964,19 @@ export class Fp3dView3d extends LitElement {
         anchors.push({ p: [g.x, floor.elevation + g.y + 0.04, g.z], n: [0, 1, 0], floorId: g.floorId, size: holoSize * 0.75, roof: false, views: "all" });
         const lines = g.lines.map((t) => ({ color: t.color, when: t.when, name: t.name, soon: !!t.soon && !t.out, out: !!t.out }));
         cards.push({ kind: "bin", name: g.lines.map((t) => t.name).join(", "), w: null, dayIds: [], battery: null, bin: { lines, soon: lines.some((l) => l.soon), icon: g.lines.length === 1 ? (g.lines[0].icon ?? null) : null } });
+      }
+    }
+    // 3D printers (#426): a card over each printer, there all the time like a TV's (#281); its ✕ hides it on this
+    // device (kept with the TVs' as "printer:<item id>") and a tap on the printer brings it back
+    if (this.printers?.cards.size) {
+      const holoSize = (b.settings.roof.hologram ?? DEFAULT_HOLOGRAM).size;
+      for (const floor of b.floors) {
+        for (const f of floor.furniture) {
+          const info = this.printers.cards.get(f.id);
+          if (!info || this.tvHidden.has(`printer:${f.id}`)) continue;
+          anchors.push({ p: [f.x, floor.elevation + mountBase(floor, f) + f.h + 0.1, f.z], n: [0, 1, 0], floorId: floor.id, size: holoSize * 0.7, roof: false, views: "all" });
+          cards.push({ rule: `f:${f.id}`, kind: "printer", name: f.name || furnitureName(hass, f.type), w: null, dayIds: [], battery: null, printer: info });
+        }
       }
     }
     v.setSound(sound);
@@ -3722,7 +3813,7 @@ export class Fp3dView3d extends LitElement {
     // in an opened room the energy and device cards come only when switched on ("Device cards in an opened room"); the
     // music cards of the room always (#484: with that switch off they never showed, and their speaker's pin was gone too)
     if (this.roomId && !(this.building?.settings.roof.hologram ?? DEFAULT_HOLOGRAM).device_room) {
-      return this._holos.map((card, i) => (card.kind === "media" ? this.renderMediaCard(card, i) : card.kind === "bin" ? this.renderBinCard(card, i) : card.kind === "rack" ? this.renderRackCard(card, i) : nothing));
+      return this._holos.map((card, i) => (card.kind === "media" ? this.renderMediaCard(card, i) : card.kind === "bin" ? this.renderBinCard(card, i) : card.kind === "rack" ? this.renderRackCard(card, i) : card.kind === "printer" ? this.renderPrinterCard(card, i) : nothing));
     }
     // the plants' cards belong to the house view – with a single floor that floor is the house view (#255)
     const house = this.floorId === null || (this.building?.floors.length ?? 0) <= 1;
@@ -3734,7 +3825,7 @@ export class Fp3dView3d extends LitElement {
   private cardBody(card: HoloCard, i: number) {
     const k = card.kind;
     const e = this._energy;
-    return k === "module" ? this.renderModuleCard(card, i) : k === "rack" ? this.renderRackCard(card, i) : k === "car" ? this.renderCarCard(card, i) : k === "media" ? this.renderMediaCard(card, i) : k === "device" ? this.renderDeviceCard(card, i) : e && k !== "bin" ? this.renderHoloCard(card, i, e) : nothing;
+    return k === "printer" ? this.renderPrinterCard(card, i) : k === "module" ? this.renderModuleCard(card, i) : k === "rack" ? this.renderRackCard(card, i) : k === "car" ? this.renderCarCard(card, i) : k === "media" ? this.renderMediaCard(card, i) : k === "device" ? this.renderDeviceCard(card, i) : e && k !== "bin" ? this.renderHoloCard(card, i, e) : nothing;
   }
 
   /** True while a card is drawn for the zoom view (#541): it shows unfolded and in full, without its zoom button. */
@@ -3823,7 +3914,7 @@ export class Fp3dView3d extends LitElement {
         <div class="fp3d-holo-scan"></div>
         <div class="fp3d-holo-body">
           <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${toggle} @keydown=${activateKey(toggle)}>
-            <span>🚗 ${card.name}</span><span class="fp3d-holo-live">${c.charging ? `⚡ ${t("car_charging_short")}` : c.locked === null ? "" : c.locked ? "🔒" : "🔓"}</span>${this.zoomBtn(card)}
+            <span class="fp3d-holo-htext"><span title=${card.name}>🚗 ${card.name}</span><span class="fp3d-holo-live">${c.charging ? `⚡ ${t("car_charging_short")}` : c.locked === null ? "" : c.locked ? "🔒" : "🔓"}</span></span>${this.zoomBtn(card)}
           </div>
           <div class="fp3d-holo-car-main">
             <b style="color:${col}">${c.soc !== null ? `${Math.round(c.soc)} %` : "–"}</b>
@@ -3875,7 +3966,7 @@ export class Fp3dView3d extends LitElement {
         <div class="fp3d-holo-sheen"></div>
         <div class="fp3d-holo-scan"></div>
         <div class="fp3d-holo-body">
-          <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${toggle} @keydown=${activateKey(toggle)}><span>${m.icon} ${m.title}</span><span class="fp3d-holo-live" style=${styled(m.liveColor)}>${m.live ?? ""}</span>${this.zoomBtn(card)}</div>
+          <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${toggle} @keydown=${activateKey(toggle)}><span class="fp3d-holo-htext"><span title=${m.title}>${m.icon} ${m.title}</span><span class="fp3d-holo-live" style=${styled(m.liveColor)}>${m.live ?? ""}</span></span>${this.zoomBtn(card)}</div>
           ${m.status
             ? html`<div class="fp3d-holo-status" style=${m.status.color ? `--st:${m.status.color}` : ""}>
                 ${m.status.icon ? html`<i>${m.status.icon}</i>` : nothing}<b>${m.status.text}</b>${m.status.since ? html`<span>${m.status.since}</span>` : nothing}
@@ -3996,7 +4087,7 @@ export class Fp3dView3d extends LitElement {
       <div class="fp3d-holo-sheen"></div>
       <div class="fp3d-holo-scan"></div>
       <div class="fp3d-holo-body">
-        <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${toggle} @keydown=${activateKey(toggle)}><span>${m.tv ? "▭" : "♪"} ${card.name}</span><span class="fp3d-holo-live">${m.off ? t("state_off") : playing ? `● ${t("holo_media_playing")}` : m.tv ? "" : t("holo_media_paused")}</span>${m.tv && !this.ro ? html`<button class="fp3d-holo-hide" title=${t("tv_hide")} aria-label=${t("tv_hide")} @click=${(e: Event) => { e.stopPropagation(); this.hideTvCard(m.id); }} @keydown=${(e: Event) => e.stopPropagation()}>✕</button>` : nothing}${this.zoomBtn(card)}</div>
+        <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${toggle} @keydown=${activateKey(toggle)}><span class="fp3d-holo-htext"><span title=${card.name}>${m.tv ? "▭" : "♪"} ${card.name}</span><span class="fp3d-holo-live">${m.off ? t("state_off") : playing ? `● ${t("holo_media_playing")}` : m.tv ? "" : t("holo_media_paused")}</span></span>${m.tv && !this.ro ? html`<button class="fp3d-holo-hide" title=${t("tv_hide")} aria-label=${t("tv_hide")} @click=${(e: Event) => { e.stopPropagation(); this.hideTvCard(m.id); }} @keydown=${(e: Event) => e.stopPropagation()}>✕</button>` : nothing}${this.zoomBtn(card)}</div>
         <div class="fp3d-holo-track">
           ${m.picture ? html`<img class="fp3d-holo-cover" src=${m.picture} alt="" />` : html`<span class="fp3d-holo-cover fp3d-holo-cover-none">♪</span>`}
           <div class="fp3d-holo-titles"><b>${m.title}</b>${m.artist ? html`<span>${m.artist}</span>` : nothing}</div>
@@ -4156,7 +4247,7 @@ export class Fp3dView3d extends LitElement {
         <div class="fp3d-holo-sheen"></div>
         <div class="fp3d-holo-scan"></div>
         <div class="fp3d-holo-body">
-          <div class="fp3d-holo-head"><span>▤ ${card.name}</span>${online ? html`<span class="fp3d-holo-live" style="color:${allOn ? RACK_STATUS_COLOURS.online : RACK_STATUS_COLOURS.warning}" title=${this.rackValueLabel(online)}>● ${online.text}</span>` : nothing}${this.zoomBtn(card)}</div>
+          <div class="fp3d-holo-head"><span class="fp3d-holo-htext"><span title=${card.name}>▤ ${card.name}</span>${online ? html`<span class="fp3d-holo-live" style="color:${allOn ? RACK_STATUS_COLOURS.online : RACK_STATUS_COLOURS.warning}" title=${this.rackValueLabel(online)}>● ${online.text}</span>` : nothing}</span>${this.zoomBtn(card)}</div>
           ${open
             ? html`<div class="fp3d-rack-card-grid">
                 ${values.map(
@@ -4188,7 +4279,7 @@ export class Fp3dView3d extends LitElement {
       <div class="fp3d-holo-sheen"></div>
       <div class="fp3d-holo-scan"></div>
       <div class="fp3d-holo-body">
-        <div class="fp3d-holo-head"><span>⚡ ${card.name}</span><span class="fp3d-holo-live">${this.replay ? "⏪" : `● ${t("holo_live")}`}</span>${this.zoomBtn(card)}</div>
+        <div class="fp3d-holo-head"><span class="fp3d-holo-htext"><span title=${card.name}>⚡ ${card.name}</span><span class="fp3d-holo-live">${this.replay ? "⏪" : `● ${t("holo_live")}`}</span></span>${this.zoomBtn(card)}</div>
         <div class="fp3d-holo-big"><b>${formatPower(hass, card.w ?? 0)}</b><span>${t("holo_dev_now")}</span></div>
         ${open && day ? html`<div class="fp3d-holo-sub">${t("holo_today")} <b>${formatNumber(hass, day.kwh, 1)} kWh</b> · ${t("holo_peak")} <b>${formatPower(hass, day.peak)}</b></div>` : nothing}
         ${open && curve
@@ -4202,6 +4293,36 @@ export class Fp3dView3d extends LitElement {
           : nothing}
       </div>
     </div>`;
+  }
+
+  /**
+   * A 3D printer's card (#426), made like the TV's and the car's (the glass, a head that folds it, ✕ hides it on this
+   * device, ⤢ the zoom view): the lazy printer-card.ts element is that card, placed like the others. It follows Home
+   * Assistant's states itself: the view does not redraw for a temperature.
+   */
+  private renderPrinterCard(card: HoloCard, index: number) {
+    void import("./printer-card.ts");
+    const p = card.printer!;
+    const key = `printer:${p.id}`;
+    const open = this.zoomDraw || !this.mediaFolded.has(key);
+    return html`<svg class="fp3d-holo-link" data-holo=${index} hidden aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /><circle cx="0" cy="0" r="3" /></svg>
+      <fp3d-printer-card
+        class="fp3d-holo fp3d-holo-dev fp3d-holo-printer ${open ? "" : "fp3d-holo-min"} ${this._low ? "fp3d-holo-plain" : ""}"
+        data-holo=${index}
+        hidden
+        role="group"
+        aria-label=${card.name}
+        .hass=${this.hass}
+        .info=${p}
+        .name=${card.name}
+        ?open=${open}
+        ?zoom=${this.zoomDraw}
+        ?ro=${this.ro}
+        @printer-fold=${() => (this.mediaFolded.has(key) ? this.mediaFolded.delete(key) : this.mediaFolded.add(key), this.requestUpdate())}
+        @printer-hide=${() => this.hidePrinterCard(p.id)}
+        @printer-zoom=${() => this.zoomTo(card)}
+        @printer-camera=${(e: CustomEvent<string>) => openMoreInfo(this, e.detail)}
+      ></fp3d-printer-card>`;
   }
 
   /** Today's curve of a card from the fetched statistics of its sensors. */
@@ -4316,7 +4437,7 @@ export class Fp3dView3d extends LitElement {
       <div class="fp3d-holo-sheen"></div>
       <div class="fp3d-holo-scan"></div>
       <div class="fp3d-holo-body">
-        <div class="fp3d-holo-head"><span>☀ ${card.name}</span><span class="fp3d-holo-live">${this.replay ? "⏪" : `● ${t("holo_live")}`}</span>${this.zoomBtn(card)}</div>
+        <div class="fp3d-holo-head"><span class="fp3d-holo-htext"><span title=${card.name}>☀ ${card.name}</span><span class="fp3d-holo-live">${this.replay ? "⏪" : `● ${t("holo_live")}`}</span></span>${this.zoomBtn(card)}</div>
         <div class="fp3d-holo-big"><b>${formatPower(hass, big)}</b><span>${t(main && e.solar === null ? "holo_house_now" : "holo_pv_now")}</span></div>
         ${open
           ? html`${main && this._plants.length > 1
@@ -4773,8 +4894,8 @@ export class Fp3dView3d extends LitElement {
     b: Building,
     taken: Set<string>,
     consumerSensors: Set<string>,
-  ): { markers: (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; standby?: boolean })[]; consumers: Consumer[]; screens: Map<string, ScreenState>; targets: Map<string, string> } {
-    const markers: (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; standby?: boolean })[] = [];
+  ): { markers: FurnMarker[]; consumers: Consumer[]; screens: Map<string, ScreenState>; targets: Map<string, string> } {
+    const markers: FurnMarker[] = [];
     const consumers: Consumer[] = [];
     const screens = new Map<string, ScreenState>();
     let batSummary: EnergySummary | undefined;
@@ -4786,11 +4907,100 @@ export class Fp3dView3d extends LitElement {
     this.binHolos = [];
     this.binSpots = new Map();
     this.binCues = [];
-    this.printerCams.clear();
+    this.printers?.begin();
     // a module lights furniture of its own (the pool module: the pump while it runs, the heat pump while it heats)
     const glows = new Map(this.scene.filter((p): p is Extract<ScenePiece, { kind: "glow" }> => p.kind === "glow").map((p) => [p.furnitureId, p]));
+    // #393, the per-item path: an item whose states, sets and world are as at its last pass is taken as it was; the
+    // others are worked out with the states read through `states` below, which notes what they read
+    const sets = [taken, placed, consumerSensors];
+    let rec: { reads: [string, unknown][]; asked: [ItemSet, string, boolean][]; adds: [ItemSet, string][]; volatile: boolean } | null = null;
+    const states = new Proxy(hass.states, {
+      get: (t, k) => {
+        const v = (t as Record<string | symbol, unknown>)[k];
+        if (rec && typeof k === "string") rec.reads.push([k, v]);
+        return v;
+      },
+      has: (t, k) => {
+        if (rec && typeof k === "string") rec.reads.push([k, (t as Record<string, unknown>)[k]]);
+        return k in t;
+      },
+      // a pass that walks all states is worked out every time
+      ownKeys: (t) => {
+        if (rec) rec.volatile = true;
+        return Reflect.ownKeys(t);
+      },
+    });
+    const noted = Object.create(hass, { states: { value: states } }) as HomeAssistant;
+    // what a set says and what goes into it, noted for the pass
+    const asks = (i: ItemSet, k: string) => {
+      const r = sets[i].has(k);
+      rec?.asked.push([i, k, r]);
+      return r;
+    };
+    const add = (i: ItemSet, k: string) => {
+      sets[i].add(k);
+      rec?.adds.push([i, k]);
+    };
+    // the rest of an item's world: the plan, the links, the registry, the language and number format, the packs and
+    // the minute (a service or a fridge door due by the clock)
+    const env = [b, this.building, this.furnitureLinks, hass.entities, hass.locale, hass.language, hass.config, packsVersion(), Math.floor(this.now() / 60000)];
+    const memo = new Map<string, ItemMemo>();
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
+        const was = this.itemMemo.get(f.id);
+        if (was && was.f === f && was.floor === floor && sameFields(f, was.fv) && was.env.every((x, i) => x === env[i]) && was.reads.every(([k, v]) => hass.states[k] === v) && was.asked.every(([i, k, r]) => sets[i].has(k) === r)) {
+          const o = was.out;
+          markers.push(...o.markers);
+          consumers.push(...o.consumers);
+          for (const [k, v] of o.screens) screens.set(k, v);
+          if (o.target !== undefined) targets.set(f.id, o.target);
+          today.push(...o.today);
+          for (const [i, k] of o.adds) sets[i].add(k);
+          memo.set(f.id, was);
+          continue;
+        }
+        const m0 = markers.length;
+        const c0 = consumers.length;
+        const t0 = today.length;
+        rec = { reads: [], asked: [], adds: [], volatile: false };
+        if (this.itemPass(noted, b, floor, f, glows, markers, consumers, screens, targets, today, asks, add, () => (batSummary ??= energySummary(hass, b, [], deviceSensors(b))), sets)) rec.volatile = true;
+        if (!rec.volatile) {
+          const scr = [f.id, `${f.id}:vehicle`].flatMap((k): [string, ScreenState][] => (screens.has(k) ? [[k, screens.get(k)!]] : []));
+          memo.set(f.id, { f, fv: { ...f }, floor, env, reads: rec.reads, asked: rec.asked, out: { markers: markers.slice(m0), consumers: consumers.slice(c0), screens: scr, target: targets.get(f.id), today: today.slice(t0), adds: rec.adds } });
+        }
+        rec = null;
+      }
+    }
+    this.itemMemo = memo;
+    this.afterItems(hass, b, screens, today, glows);
+    return { markers, consumers, screens, targets };
+  }
+
+  /**
+   * One item's pass of furnitureMarkers: its pin, glow, consumer, tap target and household lines. `asks` and `add` are
+   * the shared sets (0 taken, 1 placed, 2 consumerSensors). A pass that hangs on the clock or on more than its own
+   * states marks itself `volatile` through `vol` (worked out every sync, #393).
+   */
+  private itemPass(
+    hass: HomeAssistant,
+    b: Building,
+    floor: Floor,
+    f: Furniture,
+    glows: Map<string, Extract<ScenePiece, { kind: "glow" }>>,
+    markers: FurnMarker[],
+    consumers: Consumer[],
+    screens: Map<string, ScreenState>,
+    targets: Map<string, string>,
+    today: HouseholdItem[],
+    asks: (i: ItemSet, k: string) => boolean,
+    add: (i: ItemSet, k: string) => void,
+    batteries: () => EnergySummary,
+    raw: Set<string>[],
+  ): boolean {
+    // clock or many states: worked out every sync
+    let v = false;
+    {
+      {
         const linked = this.furnitureLinks.get(f.id);
         // furniture with a state: a glowing plate on the item while its entity is on, occupied or home;
         // two entities light the halves (left/right of a bed, bottom/top of a bunk bed)
@@ -4802,8 +5012,8 @@ export class Fp3dView3d extends LitElement {
           // a ceiling fan with light: its fan gets a pin of its own beside the light (tap: on/off, hold: speed)
           // a pack lamp with fan blades too (#1084)
           const fan = (f.type === "lamp_fan" || packSpinAxis(packItem(f.type))) && f.fan && f.fan !== "none" ? f.fan : null;
-          if (fan && !taken.has(fan)) {
-            taken.add(fan);
+          if (fan && !asks(0, fan)) {
+            add(0, fan);
             const st = hass.states[fan];
             const a = (f.rotation * Math.PI) / 180;
             const off = Math.min(0.45, f.w * 0.3);
@@ -4826,32 +5036,36 @@ export class Fp3dView3d extends LitElement {
               fromFurniture: true,
             });
           }
-          continue;
+          return v;
         }
         if (TECH_TYPES.has(f.type)) {
-          const pin = this.techItem(hass, floor, f, screens, taken);
+          v = true;
+          const pin = this.techItem(hass, floor, f, screens, raw[0]);
           if (pin) {
             markers.push(pin);
             targets.set(f.id, pin.id);
           }
-          continue;
+          return v;
         }
         if (GANG_TYPES.has(f.type)) {
-          const pin = this.gangItem(hass, floor, f, consumers, screens, consumerSensors);
+          v = true;
+          const pin = this.gangItem(hass, floor, f, consumers, screens, raw[2]);
           if (pin) {
             markers.push(pin);
             targets.set(f.id, pin.id);
           }
-          continue;
+          return v;
         }
         // a home battery with only its charge, a wallbox with only its status still gets its marker;
         // a parking spot with the car feature data gets one even without a presence sensor
         const glow = glows.get(f.id);
+        if (glow) v = true;
         if (glow) screens.set(f.id, { color: glow.color, level: glow.level });
         // Household: a bin glows the evening before its pickup, a mailbox while post lies in it, a plant while it
         // is thirsty
         const plant = (f.type === "plant" || isPackPlant(f.type)) && !!f.moisture && f.moisture !== "none";
         if (f.type === "waste_bin" || f.type === "mailbox" || plant) {
+          v = true;
           const hh = this.householdState(hass, floor, f);
           if (hh?.screen) screens.set(f.id, hh.screen);
           if (hh?.marker) markers.push(hh.marker);
@@ -4859,10 +5073,12 @@ export class Fp3dView3d extends LitElement {
           const src = f.type === "waste_bin" ? f.bin_source : f.type === "mailbox" ? f.entity : f.moisture;
           if (typeof src === "string" && src !== "none") targets.set(f.id, `hh:${src}#${f.id}`);
           if (hh?.item) today.push(hh.item);
-          if (!plant) continue;
+          if (!plant) return v;
         }
         // a consumable or service due (a filter, salt): a yellow glow on the item
         // a second one (a robot vacuum's dock) is a line of its own on the card
+        // a service due by a date: the clock decides
+        if (f.service || f.service2) v = true;
         const due = servicesDue(f, hass);
         if (due.length && !screens.has(f.id)) screens.set(f.id, { color: [1, 0.8, 0.2], level: 0.8, faces: [{ part: "top", color: [1, 0.8, 0.2], level: 0.8 }] });
         for (const id of due) {
@@ -4870,6 +5086,7 @@ export class Fp3dView3d extends LitElement {
           today.push({ icon: "wrench-outline", text: id === f.service ? translate(hass, "hh_service", { name }) : translate(hass, "hh_service2", { name, what: entityName(hass, id) }), entity: id });
         }
         // a fridge door standing open too long: the fridge glows icy blue (the warning shows at the top)
+        if (f.type === "fridge" || f.type === "fridge_smart") v = true;
         if ((f.type === "fridge" || f.type === "fridge_smart") && fridgeOpenTooLong(f, hass)) {
           screens.set(f.id, { color: [0.45, 0.85, 1], level: 1, faces: [{ part: "band", color: [0.45, 0.85, 1], level: 1 }] });
           today.push({ icon: "fridge-alert-outline", text: translate(hass, "hh_fridge_open", { name: f.name || furnitureName(hass, f.type) }), entity: doorsOf(f)[0] ?? null });
@@ -4878,10 +5095,12 @@ export class Fp3dView3d extends LitElement {
         const car = autoPro ? carState(hass, f) : null;
         // Household: a washer with only its time left still gets its pin
         const appliance = f.type === "washer" || f.type === "dryer" || f.type === "dishwasher";
+        // a car, a washer's time left and its memory of the end, a battery's charge from the house's
+        if (autoPro || appliance || energyRole(f.type) === "home_battery") v = true;
         const extraRef = energyRole(f.type) === "home_battery" ? f.soc : energyRole(f.type) === "wallbox" ? f.status : f.type === "parking" && car ? (f.car?.device ?? car.entities.soc) : appliance ? (f.remaining ?? null) : null;
         const extra = extraRef && extraRef !== "none" ? extraRef : null;
         // a battery model shows its charge as four bars (#282): its own sensor, else its inverter's setup, else the house average
-        const batCharge = energyRole(f.type) === "home_battery" ? batteryCharge(hass, b, floor.id, f, (batSummary ??= energySummary(hass, b, [], deviceSensors(b)))) : null;
+        const batCharge = energyRole(f.type) === "home_battery" ? batteryCharge(hass, b, floor.id, f, batteries()) : null;
         if (batCharge) {
           const lit = chargeBars(batCharge.soc);
           screens.set(f.id, {
@@ -4899,7 +5118,7 @@ export class Fp3dView3d extends LitElement {
         const extraText = [extraSensor ? stateText(hass, hass.states[extraSensor]) : "", shadeText].filter(Boolean).join(" · ");
         const withExtra = (t: string) => (extraText ? (t ? `${t} · ${extraText}` : extraText) : t);
         const link = linked ?? (extra || extraSensor || shade ? { entity: null, power: null } : undefined);
-        if (!link) continue;
+        if (!link) return v;
         // a battery goes by its charge first: its power sensor is often placed on its own as well
         const id = (energyRole(f.type) === "home_battery" ? (extra ?? link.entity ?? link.power) : (link.entity ?? link.power ?? extra ?? extraSensor))!;
         targets.set(f.id, id);
@@ -4912,8 +5131,8 @@ export class Fp3dView3d extends LitElement {
         const secondW = second ? readPower(hass.states[second]) : null;
         if (secondW !== null) power = Math.max(0, power ?? 0) - Math.max(0, secondW);
         // the meter, inverters, panels and batteries have cables of their own: their watts are no load (#43)
-        if (link.power && power !== null && isLoad(f.type) && !consumerSensors.has(link.power)) {
-          consumerSensors.add(link.power);
+        if (link.power && power !== null && isLoad(f.type) && !asks(2, link.power)) {
+          add(2, link.power);
           const circuit = f.circuit && f.circuit !== "none" ? f.circuit : undefined;
           const energy = f.energy ?? undefined;
           consumers.push({ id, powerEntity: link.power, floorId: floor.id, x: f.x, z: f.z, power: Math.max(0, power), wallbox: energyRole(f.type) === "wallbox" || undefined, circuit, ...(energy ? { energy } : {}) });
@@ -5036,27 +5255,25 @@ export class Fp3dView3d extends LitElement {
             screens.set(f.id, { ...(was ?? { level: 0.8 }), color: c, ...(was?.faces ? { faces: was.faces.map((x) => ({ ...x, color: c })) } : {}) });
           }
         }
-        // a 3D printer (#11): its progress ring and chamber light; a tap shows its camera, its pin the per cents
-        const printer = isPrinter(f.type) ? printerState(hass, link.entity) : null;
-        if (printer) {
-          const pf = printerFaces(printer);
-          if (pf.length) screens.set(f.id, { color: pf[0].color, level: pf[0].level, faces: pf });
-          if (printer.camera) this.printerCams.set(id, printer.camera);
-        }
-        const printText = printer?.progress != null ? ` · ${Math.round(printer.progress * 100)} %` : "";
-        if (placed.has(id)) continue;
-        taken.add(id);
+        // a 3D printer (#11, #425): its progress ring and chamber light, eased towards its state (printer-live.ts); a tap
+        // opens its card (#426) when that is switched on, else its camera; its pin tells the status and the per cents
+        // (eased and remembered by the printers' layer: worked out every sync, #393)
+        const printer = isPrinter(f.type) ? this.printerItem(hass, id, f, link.entity, screens) : null;
+        if (isPrinter(f.type)) v = true;
+        const printText = printer?.text ?? null;
+        if (asks(1, id)) return v;
+        add(0, id);
         const kind = link.entity ? kindOf(link.entity) : null;
-        const room = roomHolding(floor, f.x, f.z);
+        const at = this.placeOf(floor, f);
         // a pack's heat pump indoor unit (or boiler, buffer tank) with a water_heater entity: its mode and water temperature (#645)
         const boiler = !!st && isPackHeater(f.type) && st.entity_id.startsWith("water_heater.") ? waterHeaterText(hass, st) : null;
         markers.push({
           id,
           floorId: floor.id,
-          roomId: room?.id ?? null,
+          roomId: at.hold,
           x: f.x,
           z: f.z,
-          y: markerHeight(f) + mountBase(floor, f),
+          y: (at.pinY ??= markerHeight(f) + mountBase(floor, f)),
           icon: f.icon ? mdiIcon(f.icon) : boiler ? mdiIcon("water-boiler") : link.entity?.startsWith("calendar.") ? mdiIcon("calendar") : iconSvg(kind ?? "switch"),
           name: f.name || (link.entity ? entityName(hass, link.entity) : furnitureName(hass, f.type)),
           ownName: f.name || undefined,
@@ -5073,7 +5290,7 @@ export class Fp3dView3d extends LitElement {
                   : boiler
                     ? boiler.text
                     : st && !metered
-                    ? stateText(hass, st) + printText
+                    ? (printText || stateText(hass, st))
                     : standby
                       ? translate(hass, "pin_standby")
                       : power !== null
@@ -5088,11 +5305,16 @@ export class Fp3dView3d extends LitElement {
           energyDevice: energyRole(f.type) === "inverter" || energyRole(f.type) === "home_battery" || energyRole(f.type) === "wallbox" || energyRole(f.type) === "meter" || !!car || !!extraSensor || !!shade,
           ...(standby ? { standby } : {}),
           // Cars: the car's charge and range are the point of the pin – shown in full by default
-          show: f.marker ?? (car || hhText ? "always" : undefined),
+          show: f.marker ?? (car || hhText || printer?.printing ? "always" : undefined),
           fromFurniture: true,
         });
       }
     }
+    return v;
+  }
+
+  /** furnitureMarkers after the items: the bin tags, the pinboard and the calendar, boards, pictures, neon signs. */
+  private afterItems(hass: HomeAssistant, b: Building, screens: Map<string, ScreenState>, today: HouseholdItem[], glows: Map<string, Extract<ScenePiece, { kind: "glow" }>>): void {
     // the plan may label only the next pickup's bins, or only from some days before; the others keep their tap
     const tagSet = b.settings.household;
     if (tagSet?.bin_next_only || typeof tagSet?.bin_days === "number") {
@@ -5155,7 +5377,6 @@ export class Fp3dView3d extends LitElement {
       else if (g.band) screens.set(g.furnitureId, { color: g.color, level: g.level, faces: [{ part: "band", color: g.color, level: g.level }] });
     }
     this.watchCameras(this.cameraScreens > 0 || !!this._through || this.cameraWall || this.projecting);
-    return { markers, consumers, screens, targets };
   }
 
   /** The calendars and lists the boards on the shown floor read (#628); none without such boards. */
@@ -5817,14 +6038,28 @@ export class Fp3dView3d extends LitElement {
     return under === null ? room : Math.max(0.5, Math.min(room, under - floor.elevation));
   }
 
-  /** A lamp: its 3D model glows with the linked light and is tapped directly. */
-  private lampMarker(hass: HomeAssistant, floor: Building["floors"][number], f: Furniture, entity: string | null): DeviceMarker & { fromFurniture: boolean } {
-    const st = entity ? hass.states[entity] : undefined;
+  /**
+   * Where an item sits on its floor (#393): its room, its pin's height, a lamp's heights. The plan and the packs alone
+   * decide it, so it is worked out once per plan (the floor, the item and the building as they are), not per sync.
+   */
+  private placeOf(floor: Floor, f: Furniture): ItemPlace {
+    const packs = packsVersion();
+    let m = this.placeMemo.get(floor);
+    if (!m || m.from !== this.building || m.packs !== packs) {
+      m = { from: this.building, packs, at: new Map() };
+      this.placeMemo.set(floor, m);
+    }
+    let p = m.at.get(f.id);
+    if (!p || p.f !== f || !sameFields(f, p.fv)) m.at.set(f.id, (p = { f, fv: { ...f }, hold: roomHolding(floor, f.x, f.z)?.id ?? null }));
+    return p;
+  }
+
+  /** A lamp's model, room and heights on its floor (lampMarker): the plan alone decides them. */
+  private lampPlace(floor: Floor, f: Furniture, inRoom: boolean): LampPlace {
     const item = packItem(f.type);
     const model = LAMP_MODEL[f.type] ?? item?.light ?? "floor";
     // a height above the floor set by hand wins (a table lamp on a shelf, a floor lamp on a platform);
     // an LED strip outside the house counts from the ground there (a path light flush with the lawn)
-    const inRoom = !!roomHolding(floor, f.x, f.z);
     const base0 = model === "strip" && !inRoom
       ? outdoorGround(floor, f.x, f.z) + (f.mount_y ?? 0)
       : f.mount_y != null && !item
@@ -5864,12 +6099,21 @@ export class Fp3dView3d extends LitElement {
       strip: f.upright ? base + f.w + 0.15 : Math.max(0.3, base - 0.2),
       bollard: base + f.h + 0.25,
       garden: base + f.h + 0.25,
-    }[model];
+    }[model as "floor"];
+    return { model, roomId: room?.id ?? null, base, top, y, lightY: item ? (item.mount === "ceiling" ? base : base + f.h * 0.85) : undefined };
+  }
+
+  /** A lamp: its 3D model glows with the linked light and is tapped directly. */
+  private lampMarker(hass: HomeAssistant, floor: Building["floors"][number], f: Furniture, entity: string | null): DeviceMarker & { fromFurniture: boolean } {
+    const st = entity ? hass.states[entity] : undefined;
+    const at = this.placeOf(floor, f);
+    const { model, roomId, base, top, y, lightY } = (at.lamp ??= this.lampPlace(floor, f, !!at.hold));
+    const item = packItem(f.type);
     return {
       // a lamp without a light keeps a key of its own (it is drawn, but not tappable)
       id: entity ?? `lamp:${f.id}`,
       floorId: floor.id,
-      roomId: room?.id ?? null,
+      roomId,
       x: f.x,
       z: f.z,
       y,
@@ -5879,7 +6123,7 @@ export class Fp3dView3d extends LitElement {
       active: st ? isActive(st) : false,
       unavailable: st ? isUnavailable(st) : false,
       glow: st ? scaleGlow(onlyColor(lightGlow(st, f.color_entity && f.color_entity !== "none" ? hass.states[f.color_entity] : undefined), f.only_color), f.glow_scale) : null,
-      lamp: model,
+      lamp: model as DeviceMarker["lamp"],
       rotation: f.rotation,
       mirror: !!f.mirror,
       colors: f.colors,
@@ -5896,7 +6140,7 @@ export class Fp3dView3d extends LitElement {
       pickable: !!entity,
       furnitureId: f.id,
       pack: item ? f.type : null,
-      lightY: item ? (item.mount === "ceiling" ? base : base + f.h * 0.85) : undefined,
+      lightY,
       // a running colour effect – not a "mode" some integrations report as their effect (LocalTuya: "white",
       // "colour"; others "manual", "default", an empty one)
       effect: !!st && st.state === "on" && typeof st.attributes.effect === "string" && !/^(none|off|solid|static|normal|white|colou?r|rgb|manual|default|-|)$/i.test(st.attributes.effect.trim()),
@@ -8439,6 +8683,33 @@ export class Fp3dView3d extends LitElement {
     return !this.confirmSet.has(id) || (await this.ask(translate(this.hass, "confirm_switch", { name: entityName(this.hass, id) })));
   }
 
+  /**
+   * A 3D printer in a sync (#425): its ring, light, tap and card by the printers' chunk, and its pin's text; null while
+   * the chunk loads (it loads now, once, and the view syncs again when it is there).
+   */
+  private printerItem(hass: HomeAssistant, tap: string, f: Furniture, linked: string | null, screens: Map<string, ScreenState>): { text: string; printing: boolean } | null {
+    if (this.printers) return this.printers.item(hass, tap, f, linked, screens, (key) => translate(hass, key));
+    if (!this.printersLoading) {
+      this.printersLoading = true;
+      guardImport(import("../printer-live.ts"))
+        .then((m) => {
+          this.printers ??= new m.PrinterLive();
+          if (this.hass) this.syncDevices(true);
+        })
+        .catch((err) => console.error("Home 3D: the printers failed to load", err))
+        .finally(() => (this.printersLoading = false));
+    }
+    return null;
+  }
+
+  /** Hides a printer's card on this device (#426), or brings it back; kept with the TVs' hidden cards (#281). */
+  private hidePrinterCard(item: string, hide = true): void {
+    if (hide) this.tvHidden.add(`printer:${item}`);
+    else this.tvHidden.delete(`printer:${item}`);
+    writeTvHidden(this.tvHidden);
+    if (this.hass) this.syncDevices(true);
+  }
+
   /** What a tap does by the device's kind (no own action). */
   private defaultTap(entityId: string, x = 0, y = 0): void {
     // an item that is only tappable for its own actions (no tap action of its own)
@@ -8497,10 +8768,11 @@ export class Fp3dView3d extends LitElement {
       openMoreInfo(this, entityId.slice(7));
       return;
     }
-    // a 3D printer with a camera shows its picture (#11)
-    const printerCam = this.printerCams.get(entityId);
-    if (printerCam) {
-      this._menu = { entity: printerCam, x, y };
+    // a 3D printer whose card is hidden brings it back (#426, as a TV's); else it shows its camera's picture (#11)
+    const printer = this.printers?.taps.get(entityId);
+    if (printer?.card && this.tvHidden.has(`printer:${printer.item}`)) return this.hidePrinterCard(printer.item, false);
+    if (printer?.camera) {
+      this._menu = { entity: printer.camera, x, y };
       return;
     }
     // a robot vacuum (#271) and a camera (#284, it plays at once) open their card
@@ -10778,6 +11050,29 @@ export class Fp3dView3d extends LitElement {
       /* the name keeps left; the live text, the TV hide and the zoom button (#541) sit together on the right */
       .fp3d-holo-head > :first-child {
         margin-right: auto;
+      }
+      /* #426: the name on one line, cut with "…" (its title has it in full); the live text beside it while there is room,
+         else on a line below; the buttons keep their place on the right and never overlap the text */
+      .fp3d-holo-htext {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 6px;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .fp3d-holo-htext > :first-child {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        margin-right: auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fp3d-holo-htext > .fp3d-holo-live {
+        flex: none;
+        white-space: nowrap;
       }
       @media (pointer: coarse) {
         .fp3d-holo-hide {

@@ -89,10 +89,14 @@ def test_the_corner_sinks_from_the_generator_have_the_same_slots_as_their_files(
         assert data["slots"], it.id
 
 
-def test_the_two_packs_are_held_back_from_the_packs_repository() -> None:
-    """Older Home 3D versions refuse slots and binds, so publish_packs leaves the packs out until they read them.
-    Later items may add other fields older versions refuse (an electric shower's flicker, run 26), so the check is
-    that slots and binds are among the reasons the pack is held, not that they are the only ones."""
+def test_the_two_packs_are_held_back_only_below_the_minimum_version(monkeypatch) -> None:
+    """Older Home 3D versions refuse slots and binds, so publish_packs leaves the packs out while the packs repository
+    supports such versions. Later items may add other fields (an electric shower's flicker, run 26), so the check is
+    that slots and binds are among the reasons, not the only ones. With the minimum at 1.13.0 they are published."""
+    for pack in ("amluto.kitchen-bath", "amluto.ikea-uk"):
+        loaded = publish_packs.fp3dpack.check(BUNDLED / pack)
+        assert publish_packs.held_back(loaded) == [], pack
+    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.0.0")
     for pack in ("amluto.kitchen-bath", "amluto.ikea-uk"):
         loaded = publish_packs.fp3dpack.check(BUNDLED / pack)
         assert {"bind", "slots"} <= set(publish_packs.held_back(loaded)), pack

@@ -11,8 +11,10 @@ in the checkout are left alone. When the checkout has tools/build_index.py (#336
 Browse packs tab shows) is built again from the packs, keeping the community entries it lists. Commit, push and tag
 the checkout yourself; see docs/packs.md ("Publishing the packs").
 
-A pack with an item field that older Home 3D versions refuse (HELD_FIELDS) is held back: it is left out of the
-checkout, README and index until those versions read the field, and listed as held.
+Every field that older Home 3D versions refuse (HELD_FIELDS and the other HELD_ tables) has the version that first
+reads it. The packs repository supports MIN_HOME3D_VERSION and later only, so a pack is held back only when it uses a
+field newer than that: it is then left out of the checkout, README and index until the constant is raised, and
+listed as held. Today no field is newer, so nothing is held.
 """
 
 from __future__ import annotations
@@ -32,32 +34,45 @@ REPO = "amluto-solutions/home-3d-packs"
 BRANCH = "main"
 # the pack whose licence text becomes the licence of the whole repository (else the first pack that has one)
 LICENCE_PACK = "amluto.living"
-# Item fields older Home 3D versions do not read: their item check refuses an unknown field, so an update to a pack
-# with one would fail there. `role_names` (#411) came in 1.2.0; the packs that use it (Living, Office & tech,
-# Smart-home devices) stay out of the packs repository until older versions can read it (#424).
-HELD_FIELDS = ("role_names",)
-# Live parts (#466) came in 1.6.0: an item with slots, or a part with a bind or fan blades (spin), is refused before it.
-HELD_FIELDS += ("slots",)
-HELD_PART_FIELDS = ("bind", "spin")
-# Home 3D 1.7.0 (#478): a part that follows a colour role (`finish`), and the door and drawer front role `front` (in a
-# part's `color` or `top`, an item's `colors` or `role_names`): 1.6.x asks for an update (needs_update) instead of
-# reading them, so a pack that uses either is held back until 1.7.0 is out.
-HELD_PART_FIELDS += ("finish",)
+# The oldest Home 3D version the packs repository supports (the owner's decision, 10 Dec 2026): a pack in it must load
+# in this version and later ones. Raise it when support for an older version ends.
+MIN_HOME3D_VERSION = "1.13.0"
+# Item fields older Home 3D versions do not read, each with the Home 3D version that first reads it: an older version's
+# item check refuses an unknown field (or asks for an update), so an update to a pack with one would fail there. A pack
+# is held back only when it uses a field newer than MIN_HOME3D_VERSION, so adding a field with a newer version holds
+# the packs that use it until the constant is raised.
+# Item fields: `role_names` (#411) came in 1.2.0; live parts (#466) with `slots` in 1.6.0.
+HELD_FIELDS = {"role_names": "1.2.0", "slots": "1.6.0"}
+# Part fields: `bind` and `spin` (#466, 1.6.0); `finish` (1.7.0, #478); `pts` of a poly part (1.10.0, #585); `advent`
+# (1.11.0, #598); `sweep` of a fan head (1.12.0, #622).
+HELD_PART_FIELDS = {
+    "bind": "1.6.0",
+    "spin": "1.6.0",
+    "finish": "1.7.0",
+    "pts": "1.10.0",
+    "advent": "1.11.0",
+    "sweep": "1.12.0",
+}
+# The door and drawer front role `front` (1.7.0, #478), in a part's `color` or `top`, an item's `colors` or
+# `role_names`.
 HELD_ROLE = "front"
-# Home 3D 1.10.0 (#585): a poly part (shape "poly" with its outline `pts`) is refused by 1.9.x, so a pack that uses one
-# is held back until 1.10.0 is out.
-HELD_PART_FIELDS += ("pts",)
-# Home 3D 1.11.0 (#598): an Advent candle flame (`advent`, drawn from the n-th Sunday of Advent) is unknown before 1.11.0.
-HELD_PART_FIELDS += ("advent",)
-# Home 3D 1.11.0: a part that travels along a line (bind kind "travel" with its `run`, a stairlift, #607), a louvre that
-# tilts (bind kind "tilt", #609), parts that move as pieces of their own (`piece`, #609) and a glow that flickers like a
-# flame (`flicker`, #608) are unknown before 1.11.0.
-HELD_BIND_KINDS = ("travel", "tilt")
-HELD_BIND_FIELDS = ("piece", "flicker")
-# Home 3D 1.11.0 (#613): a travelling part that follows a path (`path`, a stairlift round an L or U stair).
-HELD_BIND_FIELDS += ("path",)
-# Home 3D 1.12.0 (#622): a fan's head that sweeps while the fan oscillates (`sweep`) is unknown before 1.12.0.
-HELD_PART_FIELDS += ("sweep",)
+HELD_ROLE_VERSION = "1.7.0"
+# Bind kinds (1.11.0): a part that travels along a line (`travel`, a stairlift, #607) and a louvre that tilts
+# (`tilt`, #609).
+HELD_BIND_KINDS = {"travel": "1.11.0", "tilt": "1.11.0"}
+# Bind fields (1.11.0): parts that move as pieces of their own (`piece`, #609), a glow that flickers like a flame
+# (`flicker`, #608) and a travelling part that follows a path (`path`, #613).
+HELD_BIND_FIELDS = {"piece": "1.11.0", "flicker": "1.11.0", "path": "1.11.0"}
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in text.split("."))
+
+
+def _newer(version: str) -> bool:
+    """Whether a field that came in `version` is newer than the oldest supported Home 3D version."""
+    return _version(version) > _version(MIN_HOME3D_VERSION)
+
 
 IKEA_PACK = "amluto.ikea-uk"
 IKEA_NOTICE = (
@@ -232,25 +247,16 @@ def _retire(target: Path, published: list[str], moves_file: Path) -> list[str]:
 
 
 def held_back(pack: dict) -> list[str]:
-    """The HELD_FIELDS a pack's items and the HELD_PART_FIELDS their parts use (none: it is published)."""
+    """The held fields a pack's items use whose Home 3D version is newer than MIN_HOME3D_VERSION (none: it is
+    published): HELD_FIELDS on items, HELD_PART_FIELDS and bind kinds and fields on parts, and the role `front`."""
     items = pack.get("items", [])
-    fields = {field for item in items for field in HELD_FIELDS if field in item}
-    fields |= {field for item in items for part in item.get("parts", []) for field in HELD_PART_FIELDS if field in part}
-    fields |= {
-        f"bind {part['bind'].get('kind')}"
-        for item in items
-        for part in item.get("parts", [])
-        if isinstance(part.get("bind"), dict) and part["bind"].get("kind") in HELD_BIND_KINDS
-    }
-    fields |= {
-        f"bind {field}"
-        for item in items
-        for part in item.get("parts", [])
-        if isinstance(part.get("bind"), dict)
-        for field in HELD_BIND_FIELDS
-        if field in part["bind"]
-    }
-    if any(_uses_role(item, HELD_ROLE) for item in items):
+    parts = [part for item in items for part in item.get("parts", [])]
+    fields = {field for item in items for field, v in HELD_FIELDS.items() if field in item and _newer(v)}
+    fields |= {field for part in parts for field, v in HELD_PART_FIELDS.items() if field in part and _newer(v)}
+    binds = [part["bind"] for part in parts if isinstance(part.get("bind"), dict)]
+    fields |= {f"bind {b.get('kind')}" for b in binds if _newer(HELD_BIND_KINDS.get(b.get("kind"), "0"))}
+    fields |= {f"bind {field}" for b in binds for field, v in HELD_BIND_FIELDS.items() if field in b and _newer(v)}
+    if _newer(HELD_ROLE_VERSION) and any(_uses_role(item, HELD_ROLE) for item in items):
         fields.add(f"role {HELD_ROLE}")
     return sorted(fields)
 
@@ -319,7 +325,7 @@ def main() -> None:
     print(f"published {len(published)} packs into {args.target}: {', '.join(published)}")
     for _, pack in _checked(args.source):
         if fields := held_back(pack):
-            print(f"held back {pack['id']}: older Home 3D versions do not read {', '.join(fields)}")
+            print(f"held back {pack['id']}: needs Home 3D after {MIN_HOME3D_VERSION} for {', '.join(fields)}")
 
 
 if __name__ == "__main__":

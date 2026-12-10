@@ -450,6 +450,81 @@ const check = {
     return { items: items.length, background, nudge: stats(after), follows: follows.every(Boolean) };
   },
 
+  /**
+   * Editing a large floor with 3D beside on (#387): while a circuit monitor ticks (`rate` power readings a second, every
+   * fourth a lamp), an item is dragged, one of its corners pulled and the plan panned with the middle button, `moves`
+   * pointer moves each (each timed to the plan painted); every edit is undone again. The long frames meanwhile, and the
+   * slowest move. Run after editor3d (the 3D beside is on and built). The Node side measures the heap around rounds of it.
+   */
+  async bigEdit({ moves = 30, rate = 8 } = {}) {
+    const ed = panel.shadowRoot.querySelector("fp3d-editor");
+    const svg = ed.shadowRoot.querySelector("svg.fp3d-plan");
+    const power = fake.linked.filter((id) => id.endsWith("_power"));
+    const lamps = fake.linked.filter((id) => id.startsWith("light."));
+    let tick = 0;
+    const ticker = setInterval(() => {
+      tick++;
+      panel.hass = fake.tick(tick % 4 === 0 && lamps.length ? lamps[(tick * 7) % lamps.length] : power[(tick * 31) % power.length]);
+    }, 1000 / rate);
+    // a made-up pointer cannot be captured: the plan's capture calls do nothing here
+    svg.setPointerCapture = svg.releasePointerCapture = () => undefined;
+    const base = { bubbles: true, composed: true, pointerId: 9, pointerType: "mouse", isPrimary: true };
+    const gesture = async (target, x, y, button, step) => {
+      const times = [];
+      target.dispatchEvent(new PointerEvent("pointerdown", { ...base, button, buttons: button === 1 ? 4 : 1, clientX: x, clientY: y }));
+      await ed.updateComplete;
+      for (let i = 1; i <= moves; i++) {
+        const t0 = performance.now();
+        const [dx, dy] = step(i);
+        svg.dispatchEvent(new PointerEvent("pointermove", { ...base, button: -1, buttons: button === 1 ? 4 : 1, clientX: x + dx, clientY: y + dy }));
+        await ed.updateComplete;
+        await nextFrame();
+        times.push(performance.now() - t0);
+      }
+      const [dx, dy] = step(moves);
+      svg.dispatchEvent(new PointerEvent("pointerup", { ...base, button, buttons: 0, clientX: x + dx, clientY: y + dy }));
+      await ed.updateComplete;
+      await nextFrame();
+      return times;
+    };
+    const lf0 = longFrames.length;
+    const t0 = performance.now();
+    const f = ed.floor.furniture.find((m) => !m.entity && !m.power && !m.state_entity && !m.locked && m.w > 0.6 && m.d > 0.6);
+    ed.selectItem("furniture", f.id);
+    await ed.updateComplete;
+    await nextFrame();
+    const rect = () => svg.getBoundingClientRect();
+    const at = (p) => [rect().left + p[0], rect().top + p[1]];
+    // the item dragged
+    const [ix, iy] = at(ed.toScreen([f.x, f.z]));
+    const drag = await gesture(ed.shadowRoot.elementFromPoint(ix, iy) ?? svg, ix, iy, 0, (i) => [i * 3, i % 2]);
+    ed.undo();
+    await ed.updateComplete;
+    // one of its corners pulled outwards
+    const corner = ed.shadowRoot.querySelector(".fp3d-resize .fp3d-hit");
+    const cb = corner?.getBoundingClientRect();
+    const resize = corner ? await gesture(corner, cb.left + cb.width / 2, cb.top + cb.height / 2, 0, (i) => [i * 2, i * 2]) : [];
+    if (corner) ed.undo();
+    await ed.updateComplete;
+    // the plan panned with the middle button
+    const [px, py] = at([rect().width / 2, rect().height / 2]);
+    const pan = await gesture(svg, px, py, 1, (i) => [i * 4, i * 2]);
+    clearInterval(ticker);
+    await nextFrame();
+    delete svg.setPointerCapture;
+    delete svg.releasePointerCapture;
+    const secs = (performance.now() - t0) / 1000;
+    const lf = longFrames.slice(lf0);
+    return {
+      drag: stats(drag),
+      resize: stats(resize),
+      pan: stats(pan),
+      longFrameMsPerS: +(lf.reduce((s, x) => s + x.ms, 0) / secs).toFixed(1),
+      worstFrame: +Math.max(0, ...lf.map((x) => x.ms)).toFixed(0),
+      resized: !!corner,
+    };
+  },
+
   /** The 3D view's renderer counters after load. */
   renderInfo() {
     const view = panel.shadowRoot.querySelector("fp3d-view3d");

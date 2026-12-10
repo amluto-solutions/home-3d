@@ -821,7 +821,7 @@ export class Fp3dEditor extends LitElement {
     // the panel hands back the plan this editor just made (building-changed): nothing new to draw (#391)
     if (changed.size === 1 && changed.has("building") && echoedPlan(this.building, this._doc)) return false;
     if (changed.size === 1 && changed.has("hass") && !this.hassWatch.matters(changed.get("hass") as HomeAssistant | undefined, this.rawHass)) {
-      for (const view of this.renderRoot?.querySelectorAll?.("fp3d-view3d") ?? []) (view as HTMLElement & { hass?: HomeAssistant }).hass = this.rawHass;
+      for (const view of this.views3d) view.hass = this.rawHass;
       return false;
     }
     return true;
@@ -835,6 +835,25 @@ export class Fp3dEditor extends LitElement {
     } finally {
       this.hassWatch.end();
     }
+  }
+
+  /** A pan of the plan not yet in the view (px), and when it goes in (panLive, #387). */
+  panShift: [number, number] | null = null;
+  panTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * The 3D views a skipped render hands the new hass to (the 3D beside the plan, the wall view's): their templates note
+   * them (`view3dRef`), as looking them up in a large plan's shadow root costs more than the rest of the skip (#387).
+   */
+  views3dAt = new Map<string, HTMLElement & { hass?: HomeAssistant }>();
+  get views3d(): (HTMLElement & { hass?: HomeAssistant })[] {
+    return [...this.views3dAt.values()];
+  }
+  /** The ref callbacks for the 3D views, one per place, kept so a render does not call them anew. */
+  view3dRef = { pane: (el?: Element) => this.noteView3d("pane", el), wall: (el?: Element) => this.noteView3d("wall", el) };
+  private noteView3d(at: string, el?: Element): void {
+    if (el) this.views3dAt.set(at, el as HTMLElement);
+    else this.views3dAt.delete(at);
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -890,6 +909,8 @@ export class Fp3dEditor extends LitElement {
   }
 
   recipesAsked = new Set<string>();
+  /** Fetched recipes so far: a plan item's symbol may have come with them (#387). */
+  recipesDrawn = 0;
   /** The first plan was looked at for the empty-home start (#193). */
   startChecked = false;
 
@@ -906,6 +927,8 @@ export class Fp3dEditor extends LitElement {
     void ensureRecipes(this.hass, types).then(() => {
       if (!types.some((t) => packItem(t))) return;
       if (this._split || this._wallView) this._doc3d = { ...this.docWithDraft() };
+      // the plan's items draw their symbols again (they keep their drawing otherwise, #387)
+      this.recipesDrawn++;
       this.requestUpdate();
     });
   }
@@ -1237,10 +1260,21 @@ export class Fp3dEditor extends LitElement {
   readonly anyEntity = () => true;
   rackDevicesMemo: { entities: unknown; devices: unknown; count: number; options: { id: string; label: string }[] } | null = null;
 
+  /** The walls the plan draws, worked out again only when the rooms, free walls or wall thicknesses changed (#393). */
+  private wallsMemo: { rooms: unknown; free: unknown; ext: number; int: number; walls: ReturnType<typeof generateWalls> } | null = null;
+  private planWalls(floor: Floor): ReturnType<typeof generateWalls> {
+    const { wall_exterior: ext, wall_interior: int } = this._doc.settings;
+    const m = this.wallsMemo;
+    if (m && m.rooms === floor.rooms && m.free === floor.walls && m.ext === ext && m.int === int) return m.walls;
+    const walls = generateWalls(floor.rooms, { exterior: ext, interior: int }, floor.walls ?? []);
+    this.wallsMemo = { rooms: floor.rooms, free: floor.walls, ext, int, walls };
+    return walls;
+  }
+
   protected render(): TemplateResult {
     if (this.topic) return this.renderTopic(this.topic);
     const floor = this.floor;
-    const walls = floor ? generateWalls(floor.rooms, { exterior: this._doc.settings.wall_exterior, interior: this._doc.settings.wall_interior }, floor.walls ?? []) : null;
+    const walls = floor ? this.planWalls(floor) : null;
     return html`
       ${this.renderPreview()} ${this.renderWallView()} ${this.renderPartCard()} ${this.renderHelp()} ${this.renderImport()} ${this.renderRackSheet()}
       <div class="fp3d-editor ${this.narrow ? "fp3d-narrow" : ""} ${this._phone ? "fp3d-phone" : ""} ${this._sheeted ? "fp3d-sheeted" : ""} ${this._sheeted && this._typing ? "fp3d-typing" : ""}" style=${`--fp3d-side-w:${this._sideWidth}px`}>

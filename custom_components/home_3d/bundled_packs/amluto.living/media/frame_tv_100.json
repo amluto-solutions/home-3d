@@ -1,0 +1,24 @@
+{
+  "id": "frame_tv_100",
+  "name": {"en": "Frame TV 100″"},
+  "size": [2.2739, 0.03, 1.3054],
+  "group": "media",
+  "room": ["living", "bedroom", "dining", "office"],
+  "tags": ["television", "the frame", "art tv", "samsung", "art mode", "picture frame", "wall tv", "smart tv"],
+  "family": "frame_tv",
+  "variant": {"en": "100″"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 0.65,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2, "w": 0.9956, "d": 0.6, "y": 0.0038, "h": 0.9923, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.977, "h": 0.023, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.023, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": -0.4934, "z": 0.0, "w": 0.0132, "d": 1, "y": 0.023, "h": 0.954, "color": "wood", "fix": "w"},
+    {"shape": "box", "x": 0.4934, "z": 0.0, "w": 0.0132, "d": 1, "y": 0.023, "h": 0.954, "color": "wood", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": 0.4333, "w": 0.9736, "d": 0.1, "y": 0.023, "h": 0.954, "color": "white", "screen": true},
+    {"shape": "box", "x": 0.0, "z": 0.4833, "w": 0.6036, "d": 0.0333, "y": 0.1947, "h": 0.6106, "color": "#6f8fa8"},
+    {"shape": "box", "x": -0.0779, "z": 0.4867, "w": 0.2921, "d": 0.0267, "y": 0.2138, "h": 0.2385, "color": "#d9b26f"},
+    {"shape": "box", "x": 0.1168, "z": 0.4867, "w": 0.2142, "d": 0.0267, "y": 0.4237, "h": 0.2862, "color": "#3f5e46"}
+  ]
+}

@@ -402,7 +402,7 @@ export interface ScreenState {
   // "gang": one rocker or socket of a wall switch or socket (`index` of `of`)
   // "charge": one of a battery's four charge bars (`index` of `of`, bottom up, #282)
   // "progress": a ring on the top filled to `fill` (a 3D printer's print, #11); "chamber": the pack's glow parts
-  faces?: { part: "all" | "left" | "right" | "top" | "bottom" | "band" | "cabin" | "lights" | "burners" | "lid" | "beacon" | "gang" | "drum" | "apring" | "strata" | "progress" | "chamber" | "charge"; color: [number, number, number]; level: number; index?: number; of?: number; accent?: boolean; top?: [number, number, number]; fill?: number }[];
+  faces?: { part: "all" | "left" | "right" | "top" | "bottom" | "band" | "cabin" | "lights" | "burners" | "lid" | "beacon" | "gang" | "drum" | "apring" | "strata" | "progress" | "chamber" | "charge"; color: [number, number, number]; level: number; index?: number; of?: number; accent?: boolean; top?: [number, number, number]; fill?: number; width?: number }[];
 }
 
 /** Position of the sun (from sun.sun): degrees above the horizon and clockwise from north. */
@@ -565,6 +565,11 @@ interface FloorMaterials {
   halos: PointsMaterial;
   cones: MeshBasicMaterial;
   screens: MeshBasicMaterial;
+  /**
+   * A 3D printer's progress ring (#425): its own colour, laid on the printer's top. Added light (the screens) turned
+   * amber and green near white on a light top; this one covers what lies below, so they read as amber and green.
+   */
+  rings: MeshBasicMaterial;
   /** The earth around a floor below the ground (outer faces; from inside when the floor is open) and light wells. */
   earth: MeshBasicMaterial;
   earthWell: MeshBasicMaterial;
@@ -654,6 +659,8 @@ interface FloorView {
   blindTris: { id: string; start: number; end: number }[];
   wallMesh: Mesh;
   screenMesh: Mesh;
+  /** The 3D printers' progress rings (#425), drawn with the screens. */
+  ringMesh: Mesh;
   screenSig: string;
   /** Klang & Kino: rings around playing speakers and lines between grouped ones (made when first needed). */
   soundGroup?: Group;
@@ -1552,12 +1559,25 @@ export class FloorplanViewer {
       pin.el.remove();
       this.devicePins.delete(id);
     }
+    // beside the editor's plan (#393) the lamps' light follows after the next frame, in a task of its own: a sync and
+    // the relight of its rooms in one task made one long frame of them
+    if (this.slicedEdits) this.lightsLater ||= requestAnimationFrame(() => setTimeout(() => this.lightAll(), 0));
+    else this.lightAll();
+    this.invalidate();
+  }
+
+  /** The lamps' light and glowing models on every floor, as the devices stand now. */
+  private lightAll(): void {
+    this.lightsLater = 0;
+    if (this.disposed) return;
     for (const fv of this.floors) {
       this.buildGlow(fv);
       this.buildLamps(fv);
     }
     this.invalidate();
   }
+  /** A relight after the next frame asked for (setDevices beside the editor's plan). */
+  private lightsLater = 0;
 
   /** Roof windows open, tilted or with the blind down: the roof is rebuilt when that changes. */
   setRoofWindows(states: Map<string, RoofWindowState>): void {
@@ -3853,6 +3873,9 @@ export class FloorplanViewer {
       }),
       cones: coneMaterial(this.palette.natural),
       screens: new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }),
+      // drawn with the see-through layers (transparent, fully opaque), after the lamps' light cones: a cone over the
+      // printer lifted the amber to a pale yellow
+      rings: new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       earth: themed(new MeshBasicMaterial({ vertexColors: true }), this.themeUniform),
       earthWell: themed(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), this.themeUniform),
       earthLines: themed(new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), this.themeUniform, true),
@@ -3971,6 +3994,9 @@ export class FloorplanViewer {
       const screenMesh = new Mesh(new Geometry(), materials.screens);
       screenMesh.visible = false;
       screenMesh.renderOrder = 5;
+      const ringMesh = new Mesh(new Geometry(), materials.rings);
+      ringMesh.visible = false;
+      ringMesh.renderOrder = 8;
       const flowMesh = new Mesh(new Geometry(), materials.flow);
       flowMesh.renderOrder = 5;
       flowMesh.frustumCulled = false;
@@ -4033,6 +4059,7 @@ export class FloorplanViewer {
         patchMesh,
         patchGlowMesh,
         screenMesh,
+        ringMesh,
         glassWalls,
         ...(solarMesh ? [solarMesh] : []),
         ...earthParts,
@@ -4123,6 +4150,7 @@ export class FloorplanViewer {
         blindTris: [],
         wallMesh,
         screenMesh,
+        ringMesh,
         screenSig: "",
         screenPics: new Map(),
         flowLayout: "",
@@ -5196,6 +5224,7 @@ export class FloorplanViewer {
     if (sig === fv.screenSig && fv.screenMesh.geometry.getAttribute("position")) return this.updateScreenPictures(fv, items);
     fv.screenSig = sig;
     const buf = new GeoBuffer();
+    const rings = new GeoBuffer();
     for (const item of items) {
       const st = this.screens.get(item.id)!;
       // a switch or socket is drawn where the walls put it (#593), its glow with it
@@ -5312,17 +5341,30 @@ export class FloorplanViewer {
             // a 3D printer's print (#11): a ring lying on its top, lit clockwise from the back as far as the print got
             const r = Math.min(Math.abs(w), d) * 0.42;
             const y = base + h + 0.008;
-            const lit = new Color(...face.color.map((v) => Math.min(1, v * (0.4 + 0.6 * face.level))) as [number, number, number]);
-            const dim = lit.clone().multiplyScalar(0.15);
+            // covering, not added (the rings material): the colour as it is on screen (sRGB: read as linear it showed
+            // pale), the rest of the track a dark shade of it
+            const [cr, cg, cb] = face.color.map((v) => Math.min(1, v * (0.7 + 0.3 * face.level)));
+            const lit = new Color().setRGB(cr, cg, cb, SRGBColorSpace);
+            const dim = new Color().setRGB(cr * 0.3, cg * 0.3, cb * 0.3, SRGBColorSpace);
             const n = 40;
-            const done = Math.round(Math.min(1, Math.max(0, face.fill ?? 0)) * n);
+            // the lit arc ends exactly at the fill (#425: an eased fill grows smoothly, not a segment at a time)
+            const end = Math.min(1, Math.max(0, face.fill ?? 0)) * Math.PI * 2;
             const at = (a: number, rr: number) => P(Math.sin(a) * rr, y, -Math.cos(a) * rr);
+            // the ring comes and goes by its width (#425): from its outer edge in
+            const ri = r * (1 - 0.2 * Math.min(1, Math.max(0, face.width ?? 1)));
+            const arc = (a0: number, a1: number, col: Color) => {
+              rings.tri(at(a0, ri), at(a0, r), at(a1, r), col);
+              rings.tri(at(a0, ri), at(a1, r), at(a1, ri), col);
+            };
             for (let i = 0; i < n; i++) {
               const a0 = (i / n) * Math.PI * 2;
               const a1 = ((i + 1) / n) * Math.PI * 2;
-              const col = i < done ? lit : dim;
-              buf.tri(at(a0, r * 0.8), at(a0, r), at(a1, r), col);
-              buf.tri(at(a0, r * 0.8), at(a1, r), at(a1, r * 0.8), col);
+              if (a1 <= end) arc(a0, a1, lit);
+              else if (a0 >= end) arc(a0, a1, dim);
+              else {
+                arc(a0, end, lit);
+                arc(end, a1, dim);
+              }
             }
             continue;
           }
@@ -5512,6 +5554,9 @@ export class FloorplanViewer {
     fv.screenMesh.geometry.dispose();
     fv.screenMesh.geometry = buf.geometry();
     fv.screenMesh.visible = buf.count > 0;
+    fv.ringMesh.geometry.dispose();
+    fv.ringMesh.geometry = rings.geometry();
+    fv.ringMesh.visible = rings.count > 0;
     this.updateScreenPictures(fv, items);
   }
 
@@ -6035,7 +6080,7 @@ export class FloorplanViewer {
     const ray = this.rayAt(x, y);
     const floors = this.activeFloors();
     // a TV's screen and its picture, a smart fridge's doors are meshes of their own: they belong to the item too
-    const extra = (f: FloorView) => [f.screenMesh, f.fridgeMesh, ...[...f.screenPics.values()].map((p) => p.mesh)];
+    const extra = (f: FloorView) => [f.screenMesh, f.ringMesh, f.fridgeMesh, ...[...f.screenPics.values()].map((p) => p.mesh)];
     const meshes = [...floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...rackGearShown(f), ...extra(f)].filter((m) => m.visible)), ...(this.models.layer?.pickables() ?? [])];
     for (const hit of ray.intersectObjects(meshes, false)) {
       const own = hit.object.userData.modelItem as string | undefined;

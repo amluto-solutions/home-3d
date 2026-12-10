@@ -198,35 +198,28 @@ def test_the_real_bundled_packs_publish(tmp_path: Path) -> None:
     publish_packs.publish(tmp_path, BUNDLED)
 
     published = {p.name for p in tmp_path.iterdir() if (p / "pack.json").exists()}
-    # exactly the packs that use nothing older versions refuse go out
-    assert published == {
-        pack["id"] for _folder, pack in publish_packs._checked(BUNDLED) if not publish_packs.held_back(pack)
-    }
+    # the packs repository supports 1.13.0 and later, so nothing the bundled packs use is held back
+    assert published == {pack["id"] for _folder, pack in publish_packs._checked(BUNDLED)}
     assert {"amluto.it", "amluto.unifi", "amluto.outdoor-plants", "amluto.outdoor-hardscape"} <= published
-    assert "amluto.core" not in published
-    # Decor and Household went live in run 25 (grow lights, safes, a stairlift: slots and bind, #607, #610), so they
-    # are held back like the other packs with live parts
-    assert not {"amluto.decor", "amluto.household"} & published
-    # the packs whose items name their parts (`role_names`, #411) are held back until older versions read it (#424)
-    assert not {"amluto.living", "amluto.office", "amluto.devices"} & published
-    # so are the packs with live parts (slots, bind, #466): the cabinets of Bedroom & kids, the IKEA UK range and
-    # Kitchen & bath have doors and drawers that open (#468), and so do the desk drawer units of Office and the
-    # printer cabinet of Makers (run 16); they go out once older versions read the fields
-    assert not {"amluto.bedroom", "amluto.ikea-uk", "amluto.kitchen-bath", "amluto.office", "amluto.makers"} & published
+    assert "amluto.core" not in published  # retired
+    assert {"amluto.decor", "amluto.household", "amluto.living", "amluto.office", "amluto.devices"} <= published
+    assert {"amluto.bedroom", "amluto.ikea-uk", "amluto.kitchen-bath", "amluto.makers"} <= published
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert "tree/main/amluto.unifi" in readme
-    assert "tree/main/amluto.decor" not in readme
-    assert "tree/main/amluto.makers" not in readme
-    assert "tree/main/amluto.living" not in readme
-    assert "tree/main/amluto.bedroom" not in readme
-    assert "tree/main/amluto.ikea-uk" not in readme
-    assert "tree/main/amluto.kitchen-bath" not in readme
+    assert "tree/main/amluto.decor" in readme
+    assert "tree/main/amluto.living" in readme
     assert "amluto-solutions/home-3d-packs" in readme
 
 
-def test_a_pack_with_a_field_older_versions_refuse_is_held_back(tmp_path: Path) -> None:
-    """`role_names` (#411) makes older Home 3D versions refuse the item, so an update to such a pack would fail there
-    (#424): the pack stays out of the checkout and its README until they read it."""
+@pytest.fixture
+def minimum_1_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pretend the packs repository still supports every version, so each field's version shows."""
+    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.0.0")
+
+
+def test_a_pack_with_a_field_older_versions_refuse_is_held_back(tmp_path: Path, minimum_1_0: None) -> None:
+    """`role_names` (#411, 1.2.0) makes older Home 3D versions refuse the item, so an update to such a pack would fail
+    there (#424): with an older minimum the pack stays out of the checkout and its README."""
     source, target = tmp_path / "source", tmp_path / "packs"
     _pack(source, "test.one")
     named = _pack(source, "test.named")
@@ -240,7 +233,7 @@ def test_a_pack_with_a_field_older_versions_refuse_is_held_back(tmp_path: Path) 
     assert "test.named" not in (target / "README.md").read_text(encoding="utf-8")
 
 
-def test_a_pack_with_live_parts_is_held_back() -> None:
+def test_a_pack_with_live_parts_is_held_back(minimum_1_0: None) -> None:
     """Slots, bound parts and fan blades (#466, #1084) came in 1.6.0: older versions refuse them."""
     plain = {"items": [CHAIR]}
     assert publish_packs.held_back(plain) == []
@@ -251,7 +244,7 @@ def test_a_pack_with_live_parts_is_held_back() -> None:
     assert publish_packs.held_back(live) == ["bind", "slots"]
 
 
-def test_a_pack_with_a_1_11_bind_is_held_back() -> None:
+def test_a_pack_with_a_1_11_bind_is_held_back(minimum_1_0: None) -> None:
     """Travel (#607) and tilt (#609) parts, pieces (#609), a flickering glow (#608) and a path (#613) came in 1.11.0."""
     part = CHAIR["parts"][0]
     for bind, held in (
@@ -267,7 +260,7 @@ def test_a_pack_with_a_1_11_bind_is_held_back() -> None:
         assert publish_packs.held_back({"items": [item]}) == held, bind
 
 
-def test_a_pack_with_a_front_role_or_a_part_that_follows_a_role_is_held_back() -> None:
+def test_a_pack_with_a_front_role_or_a_part_that_follows_a_role_is_held_back(minimum_1_0: None) -> None:
     """The role `front` and a part's `finish` came in 1.7.0 (#478): 1.6.x asks for an update instead of reading them."""
     part = CHAIR["parts"][0]
     assert publish_packs.held_back({"items": [CHAIR]}) == []
@@ -280,9 +273,11 @@ def test_a_pack_with_a_front_role_or_a_part_that_follows_a_role_is_held_back() -
         assert publish_packs.held_back({"items": [{**CHAIR, **changed}]}) == ["role front"]
 
 
-def test_a_bundled_pack_that_uses_the_front_role_or_a_followed_role_is_held_back() -> None:
-    """The role `front` and a part's `finish` (#478) have been read since 1.7.0, so our own packs may use them now
-    (drawer fronts, run 25); a pack that does is held back from the packs repository for the versions before."""
+def test_a_bundled_pack_that_uses_the_front_role_or_a_followed_role_is_held_back_with_an_old_minimum(
+    minimum_1_0: None,
+) -> None:
+    """Our own packs may use the role `front` and a part's `finish` (1.7.0, #478); with a minimum older than 1.7.0 a
+    pack that does is held back."""
     for _folder, pack in publish_packs._checked(BUNDLED):
         held = publish_packs.held_back(pack)
         for item in pack["items"]:
@@ -356,7 +351,50 @@ def test_an_index_that_fails_its_rules_stops_the_publish_with_its_reason(tmp_pat
         publish_packs.publish(target, source)
 
 
-def test_a_pack_with_a_poly_part_is_held_back() -> None:
+def test_a_pack_with_a_poly_part_is_held_back(minimum_1_0: None) -> None:
     """A poly part (#585) came in 1.10.0: older versions refuse its shape and its outline."""
     wedge = {**CHAIR["parts"][0], "shape": "poly", "pts": [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]]}
     assert publish_packs.held_back({"items": [{**CHAIR, "parts": [wedge]}]}) == ["pts"]
+
+
+def test_only_a_field_newer_than_the_minimum_version_holds_a_pack(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The packs repository supports MIN_HOME3D_VERSION and later: a field that came in that version or before holds
+    nothing; a field of a newer version holds the pack until the minimum is raised."""
+    assert publish_packs.MIN_HOME3D_VERSION == "1.13.0"
+    # every field known today came in 1.12.0 or before
+    versions = [
+        *publish_packs.HELD_FIELDS.values(),
+        *publish_packs.HELD_PART_FIELDS.values(),
+        *publish_packs.HELD_BIND_KINDS.values(),
+        *publish_packs.HELD_BIND_FIELDS.values(),
+        publish_packs.HELD_ROLE_VERSION,
+    ]
+    assert not [v for v in versions if publish_packs._newer(v)]
+
+    part = CHAIR["parts"][0]
+    item = {**CHAIR, "parts": [{**part, "sweep": 30}], "role_names": {"fabric": "cushion"}}
+    assert publish_packs.held_back({"items": [item]}) == []
+
+    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "1.14.0")
+    assert publish_packs.held_back({"items": [item]}) == ["sweep"]
+    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "1.13.0")  # at the minimum: not held
+    assert publish_packs.held_back({"items": [item]}) == []
+    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "1.14.0")
+    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.14.0")  # minimum raised: released again
+    assert publish_packs.held_back({"items": [item]}) == []
+
+
+def test_a_pack_with_a_field_newer_than_the_minimum_is_not_published(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, target = tmp_path / "source", tmp_path / "packs"
+    _pack(source, "test.one")
+    newer = _pack(source, "test.newer")
+    (newer / "seating" / "cube_chair.json").write_text(
+        json.dumps({**CHAIR, "role_names": {"fabric": "cushion"}}), encoding="utf-8"
+    )
+    target.mkdir()
+    monkeypatch.setitem(publish_packs.HELD_FIELDS, "role_names", "1.14.0")
+
+    assert publish_packs.publish(target, source) == ["test.one"]
+    assert not (target / "test.newer").exists()

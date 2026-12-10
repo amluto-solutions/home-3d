@@ -6,6 +6,8 @@ import { SURROUND_PLAN_CSS } from "../../../surround-plan.ts";
 
 export const planStyles = css`
       svg.fp3d-plan {
+        /* a pan moves the drawn plan before it is drawn anew (#387): what lay beyond its edge shows meanwhile */
+        overflow: visible;
         position: absolute;
         inset: 0;
         width: 100%;

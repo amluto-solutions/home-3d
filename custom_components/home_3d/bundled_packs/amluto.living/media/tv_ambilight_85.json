@@ -1,0 +1,23 @@
+{
+  "id": "tv_ambilight_85",
+  "name": {"en": "TV with Ambilight 85″"},
+  "size": [1.9218, 0.075, 1.0866],
+  "group": "media",
+  "room": ["living", "bedroom", "kids", "office"],
+  "tags": ["television", "ambilight", "philips", "wall tv", "wall-mounted", "smart tv", "bias lighting"],
+  "family": "tv_ambilight",
+  "variant": {"en": "85″"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 0.7,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3667, "w": 0.2081, "d": 0.2667, "y": 0.3, "h": 0.35, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.0333, "w": 0.7406, "d": 0.4, "y": 0.1187, "h": 0.7509, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.0333, "w": 1, "d": 0.4, "y": 0.989, "h": 0.011, "color": "dark", "glow": true},
+    {"shape": "box", "x": -0.4969, "z": -0.0333, "w": 0.0062, "d": 0.4, "y": 0.0494, "h": 0.9395, "color": "dark", "glow": true},
+    {"shape": "box", "x": 0.4969, "z": -0.0333, "w": 0.0062, "d": 0.4, "y": 0.0494, "h": 0.9395, "color": "dark", "glow": true},
+    {"shape": "box", "x": 0.0, "z": 0.32, "w": 0.9875, "d": 0.3333, "y": 0.0, "h": 0.989, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.4867, "w": 0.9792, "d": 0.0267, "y": 0.0074, "h": 0.9742, "color": "glass", "screen": true},
+    {"shape": "box", "x": 0.0, "z": 0.4733, "w": 0.0156, "d": 0.0533, "y": 0.0, "h": 0.0055, "color": "metal"}
+  ]
+}

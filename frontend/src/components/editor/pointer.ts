@@ -12,7 +12,7 @@ import { bounds, centroid, DEFAULT_HOLOGRAM, isAxisRect, labelPoint, resizeFurni
 import { movePet, placeOfRef } from "../../pet-place.ts";
 import { insertCorner } from "../../geometry/room-corners.ts";
 import { type FixKind, EDIT_DRAGS, wallPeers, SNAP_PX, round, patchItem, distToSegment } from "./helpers.ts";
-import { addPoint, pointOf } from "./points.ts";
+import { addPoint, pointOf, removePoint } from "./points.ts";
 import { areasInFrame, moveAreas } from "./area-select.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
@@ -26,6 +26,7 @@ export class PointerPart {
   // ------------------------------------------------------------------ pointer input
 
   onPointerDown(this: Fp3dEditor, e: PointerEvent): void {
+    this.commitPan();
     this._ctx = null;
     this._fixedHint = false;
     this.fixedPan = false;
@@ -190,7 +191,7 @@ export class PointerPart {
       }
       this._bgEdit = false;
     }
-    if (this.isEditor && this.pressPoint(target)) return;
+    if (this.isEditor && this.pressPoint(target, e)) return;
     if (this._tool === "wall") {
       const start = this.snap(world, undefined, e.altKey);
       this.drag = { kind: "freewall", start, end: start };
@@ -461,6 +462,12 @@ export class PointerPart {
     const midEl = target.closest("[data-mid]");
     if (vertexEl && this.room && this.isEditor) {
       this._vertex = Number(vertexEl.getAttribute("data-vertex"));
+      // a double click takes the corner out (#386)
+      if (this.doubleTap(e, `roomcorner:${this.room.id}:${this._vertex}`)) {
+        void removePoint(this, { kind: "room", id: this.room.id, index: this._vertex });
+        this.drag = { kind: "pan", last: local };
+        return;
+      }
       this.drag = { kind: "vertex", roomId: this.room.id, index: this._vertex, base: this._doc, moved: false };
       return;
     }
@@ -586,14 +593,14 @@ export class PointerPart {
     switch (drag.kind) {
       case "pan":
         this.panCursor(true);
-        this._view = { ...this._view, ox: this._view.ox + local[0] - drag.last[0], oy: this._view.oy + local[1] - drag.last[1] };
+        this.panLive(local[0] - drag.last[0], local[1] - drag.last[1]);
         drag.last = local;
         break;
       case "tap":
         if (drag.panning || Math.hypot(local[0] - drag.startScreen[0], local[1] - drag.startScreen[1]) > 6) {
           drag.panning = true;
           this.panCursor(true);
-          this._view = { ...this._view, ox: this._view.ox + local[0] - drag.last[0], oy: this._view.oy + local[1] - drag.last[1] };
+          this.panLive(local[0] - drag.last[0], local[1] - drag.last[1]);
         }
         drag.last = local;
         break;
@@ -1116,6 +1123,7 @@ export class PointerPart {
   }
 
   onPointerUp(this: Fp3dEditor, e: PointerEvent): void {
+    this.commitPan();
     const right = this.rightPress;
     this.rightPress = null;
     if (right && e.button === 2) {
@@ -1317,7 +1325,7 @@ export class PointerPart {
    * A press on an outdoor area's or a roof outline's point or "+" (#395): the point is chosen and dragged; a "+" adds a
    * point there first (one undo step with the drag that follows). False for anything else.
    */
-  pressPoint(this: Fp3dEditor, target: Element): boolean {
+  pressPoint(this: Fp3dEditor, target: Element, e?: PointerEvent): boolean {
     const mid = target.closest("[data-out-mid], [data-roof-mid]");
     if (mid) {
       const out = mid.getAttribute("data-out-mid");
@@ -1332,6 +1340,12 @@ export class PointerPart {
     const p = pointOf(target, null);
     if (!p) return false;
     this._point = p;
+    // a double click takes the point out, like on a room's corner and a cable's point (never below three, #386)
+    if (e && this.doubleTap(e, `outline:${p.kind}:${p.id}:${p.index}`)) {
+      void removePoint(this, p);
+      this.drag = { kind: "pan", last: this.localPoint(e) };
+      return true;
+    }
     this.drag = p.kind === "out" ? { kind: "outvertex", id: p.id, index: p.index, base: this._doc, moved: false } : { kind: "roofvertex", id: p.id, index: p.index, base: this._doc, moved: false };
     return true;
   }

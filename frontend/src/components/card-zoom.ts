@@ -37,6 +37,7 @@ fp3d-card-zoom .fp3d-holo-titles b, fp3d-card-zoom .fp3d-holo-titles span { max-
 fp3d-card-zoom .fp3d-holo-curve { width: 100%; height: auto; }
 fp3d-card-zoom .fp3d-holo-media-controls { justify-content: center; flex-wrap: wrap; }
 @media (max-width: 600px) { fp3d-card-zoom > .fp3d-holo { width: 220px; } }
+fp3d-card-zoom > .fp3d-holo-printer { width: min(560px, calc(100vw - 48px)); }
 fp3d-card-zoom[tall] .fp3d-holo-curve { display: block; margin: 4px 0; }
 fp3d-card-zoom[tall] .fp3d-holo-curve * { vector-effect: non-scaling-stroke; }
 fp3d-card-zoom[tall] .fp3d-holo-curve circle { display: none; }

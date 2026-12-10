@@ -17,6 +17,7 @@ import { isVehicleItem } from "../../furniture-links.ts";
 import { volumeMeter } from "./helpers.ts";
 import { loadShowRules, rulesChunk } from "./lazy.ts";
 import { renderLiveSlots } from "./live-slots.ts";
+import { renderPrinterLinks } from "./printer-links.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** Pack families and tags of a circuit monitor or a CT clamp (the double-count warning only means something with one). */
@@ -68,7 +69,7 @@ export class ItemFoldsPart {
             this.requestUpdate();
           }}>${this.t("block_select")}</button></p>`
         : nothing}
-      ${this.renderItemMain(f, p)} ${renderLiveSlots(this, f)} ${this.renderModuleFurnitureFields(f)}
+      ${this.renderItemMain(f, p)} ${renderPrinterLinks(this, f)} ${renderLiveSlots(this, f)} ${this.renderModuleFurnitureFields(f)}
       ${this.rackOf(f) ? this.renderRackFrameForm(f) : nothing} ${this.renderRackElevation(f)} ${this.renderRackCardForm(f)}
       ${this.rackOf(f) ? html`<div class="fp3d-actions"><button class="fp3d-btn" @click=${() => this.openRackSheet()}>▤ ${this.t("rack_edit")}</button></div>` : nothing}
       ${itemFolds(f, p).map((fold) => this.renderItemFold(f, p, fold))}

@@ -361,8 +361,8 @@ of the part's own box (−0.5 to 0.5). `axis` says how it is pushed:
 - `"z"`: a side view. `a` runs along x and `c` up the part's height (−0.5 is its bottom); it is pushed over the depth `d`.
 - `"x"`: a side view. `a` runs along z and `c` up the part's height; it is pushed over the width `w`.
 
-A version before 1.10.0 does not know `poly` and asks for an update; a pack that uses it is held back from the
-published index until 1.10.0 is out.
+A version before 1.10.0 does not know `poly` and asks for an update. The packs repository supports 1.13.0 and later
+only, so a pack that uses it is published.
 
 ```json
 {
@@ -736,17 +736,17 @@ It reads each item from a list, not by guessing, and a second run changes nothin
 
 #### Older Home 3D versions
 
-A part of kind `travel` (and its `run`, `path` and `fold`) came in 1.11.0: older versions ask for an update, and
-`tools/publish_packs.py` holds back a pack that uses it until 1.11.0 is out.
+A part of kind `travel` (and its `run`, `path` and `fold`) came in 1.11.0: older versions ask for an update. The packs
+repository supports 1.13.0 and later only, so a pack that uses it is published.
 
 `bind`, `spin` and `slots` came in Home 3D 1.6.0. Older versions refuse an item that uses them (an unknown field), so
-`tools/publish_packs.py` holds such packs back from the packs repository until older versions read them, like
-`role_names`. From 1.6.0 on, a part or slot field that a later version adds asks for an update (`needs_update`) instead
+`tools/publish_packs.py` knows the version of each such field (`MIN_HOME3D_VERSION` decides whether a pack is held
+back, see "Publishing the packs"). From 1.6.0 on, a part or slot field that a later version adds asks for an update (`needs_update`) instead
 of breaking the pack.
 
-The role `front` and a part's `finish` came in 1.7.0 and ask older versions for an update the same way, so
-`tools/publish_packs.py` holds back a pack whose items use either (a part drawn in `front`, a `front` colour or name in
-an item's `colors` or `role_names`, a part with `finish`) until 1.7.0 is out. Bedroom & kids (`front` drawer fronts) and Outdoor (`finish`) use them.
+The role `front` and a part's `finish` came in 1.7.0 and ask older versions for an update the same way
+(a part drawn in `front`, a `front` colour or name in an item's `colors` or `role_names`, a part with `finish`).
+Bedroom & kids (`front` drawer fronts) and Outdoor (`finish`) use them.
 
 A glowing part's `flicker` (1.11.0, `amluto.celebrations`) asks older versions for an update the same way.
 
@@ -1169,11 +1169,13 @@ use, and the packs repository is a generated copy so other installs can add or u
 1. Check out the packs repository next to this one (`git clone https://github.com/amluto-solutions/home-3d-packs`).
 2. Run `python tools/publish_packs.py path/to/home-3d-packs`. It checks every bundled pack with the same schema and
    limits as `tools/fp3dpack.py` and refuses to publish anything if one fails, or if a pack changed since its copy
-   in the checkout without a higher `release`. A pack whose items use a field older Home 3D versions refuse
-   (`HELD_FIELDS`: `role_names`, the live parts `slots`, `bind` and `spin`, and the 1.7.0 additions `finish` and the
-   role `front`, so Living, Office & tech, Smart-home
-   devices, Kitchen & bath and IKEA UK for now) is held back: left out
-   of the checkout and named in the output. Otherwise it copies each pack folder
+   in the checkout without a higher `release`. The packs repository supports Home 3D 1.13.0 and later only
+   (`MIN_HOME3D_VERSION`). Every field older versions refuse (`HELD_FIELDS`, `HELD_PART_FIELDS`, `HELD_BIND_KINDS`,
+   `HELD_BIND_FIELDS`, `HELD_ROLE`) has the Home 3D version that first reads it, and a pack is held back only when
+   its items use a field newer than the minimum: it is left out of the checkout and named in the output until
+   `MIN_HOME3D_VERSION` is raised. Today every field came in 1.12.0 or before, so no pack is held. When you add a
+   field, give it its version (for example `"1.14.0"`); the packs that use it are then held until the constant moves
+   up. Otherwise it copies each pack folder
    over its copy in the checkout (files removed from a pack are removed there too) and writes `README.md` (the
    packs, their install URLs, licence), `NOTICE` (with the IKEA trademark note while the IKEA UK pack is in) and
    `LICENSE`. A pack that was retired (all its items are in `moved_items.json` and its folder is gone, like the former

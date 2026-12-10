@@ -8,7 +8,7 @@ import { iconPath } from "../../icons.ts";
 import { bounds, centroid, isLamp, isAxisRect, OUTDOOR_TYPES, outdoorStanding, outdoorZones, type SlopeDir, pointInPolygon, uid, type Floor, type OutdoorArea, type OutdoorType, type Vec2 } from "../../model.ts";
 import { round, patchItem } from "./helpers.ts";
 import { thinArea, THIN_HIT_PX } from "./outdoor-find.ts";
-import { chosenPoint, pointKeys, renderMids } from "./points.ts";
+import { chosenPoint, MIN_POINTS, pointKeys, removePoint, renderMids } from "./points.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** The length of each edge of a selected outdoor area, outside it, as a room shows them (an open run has no closing edge). */
@@ -63,6 +63,15 @@ export class OutdoorPart {
   updateOutdoor(this: Fp3dEditor, patch: Partial<OutdoorArea>): void {
     const id = this._outdoorId;
     this.change((_, floor) => patchItem(floor.outdoor.find((o) => o.id === id), patch));
+  }
+
+  /** One coordinate of an outline point, typed in the corner list (#386). */
+  setOutdoorPoint(this: Fp3dEditor, index: number, axis: 0 | 1, value: number): void {
+    const id = this._outdoorId;
+    this.change((_, floor) => {
+      const p = floor.outdoor.find((o) => o.id === id)?.points[index];
+      if (p) p[axis] = round(value);
+    });
   }
 
   async deleteOutdoor(this: Fp3dEditor): Promise<void> {
@@ -321,6 +330,20 @@ export class OutdoorPart {
       </div>
       ${a.slope ? html`<p class="fp3d-sub">${this.t("outdoor_slope_hint")}</p>` : nothing}
       <p class="fp3d-sub">${this.t("outdoor_hint")}</p>
+      ${a.pool_shape ? nothing : html`<p class="fp3d-sub">${this.t("points_edit_hint")}</p>`}
+      ${a.pool_shape
+        ? nothing
+        : this.sideFold("out-corners", a.id, false, `${this.t("points")} (${a.points.length})`, "", 0, () =>
+            a.points.map(
+              (p, i) => html`<div class="fp3d-point">
+                <span class="fp3d-muted">${i + 1}</span>
+                ${this.len(this.t("x"), p[0], (v) => this.setOutdoorPoint(i, 0, v))} ${this.len(this.t("z"), p[1], (v) => this.setOutdoorPoint(i, 1, v))}
+                ${admin
+                  ? html`<button class="fp3d-btn" aria-label=${this.t("delete_point")} title=${this.t("delete_point")} ?disabled=${a.points.length <= MIN_POINTS} @click=${() => void removePoint(this, { kind: "out", id: a.id, index: i })}>×</button>`
+                  : nothing}
+              </div>`,
+            ),
+          )}
       ${this.renderModuleFields(a)}
     </section>`;
   }

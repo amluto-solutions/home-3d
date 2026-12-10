@@ -763,6 +763,7 @@ export class WallViewPart {
           ? html`<fp3d-view3d
               .walkable=${false}
               class="fp3d-wv-3d"
+              ${ref(this.view3dRef.wall)}
               ${ref((el) => el && this.setupWall3d(el as HTMLElement, room, v.edge))}
               .hass=${this.rawHass}
               .home=${this.home}

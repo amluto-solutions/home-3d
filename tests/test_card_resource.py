@@ -102,3 +102,30 @@ def test_loader_retries_a_new_copy_of_the_start_file() -> None:
     assert "retry=${n}" in text
     assert "load(n)" in text
     assert "n <= 180" in text
+
+
+async def test_the_cancel_function_is_safe_after_the_start_event_ran(hass, caplog) -> None:
+    """#552: cancelling a start-up listener that already ran logs nothing; before it ran, it stops the listener."""
+    from unittest.mock import patch
+
+    from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+    from homeassistant.core import CoreState
+
+    from custom_components.home_3d.card_resource import async_schedule_card_resource
+
+    hass.set_state(CoreState.starting)
+    with patch("custom_components.home_3d.card_resource.async_ensure_card_resource") as ensure:
+        cancel = async_schedule_card_resource(hass, URL)
+        cancel()
+        cancel()  # twice is fine
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done()
+        ensure.assert_not_called()
+
+        cancel = async_schedule_card_resource(hass, URL)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done()
+        assert ensure.call_count == 1
+        cancel()  # after the event: used to log "Unable to remove unknown job listener"
+        cancel()
+    assert "unknown job listener" not in caplog.text

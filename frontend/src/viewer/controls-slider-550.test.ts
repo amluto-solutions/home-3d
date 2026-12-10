@@ -108,7 +108,7 @@ test("a drag on a pin or floor label still turns the house; a role=slider, a scr
     const r0 = c.view.radius;
     const slider = node("INPUT");
     host.fire("wheel", { target: node("FP3D-QUICK-MENU"), composedPath: () => [slider, { host: null }, node("FP3D-QUICK-MENU"), host], deltaY: -100, deltaMode: 0, preventDefault() {}, timeStamp: performance.now(), clientX: 50, clientY: 50 });
-    assert.equal(c.view.radius, r0, "the wheel over a pop-up's slider is left alone");
+    assert.equal(c.goal.radius, r0, "the wheel over a pop-up's slider is left alone");
   } finally {
     g.window = saved;
     g.getComputedStyle = savedStyle;

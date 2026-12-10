@@ -83,7 +83,9 @@ test("the editor, the 2D view and the 3D view all place names through the one pa
   assert.match(rooms, /if \(!shown\.has\(`r:\$\{r\.id\}`\)\) return nothing;/);
   assert.match(outdoor, /shown\.has\(`o:\$\{a\.id\}`\)/);
   // a hidden item name stays in the plan and shows while the pointer is over its item
-  assert.match(furniture, /class=\$\{named\.has\(`f:\$\{f\.id\}`\) \? "" : "fp3d-lbl-off"\}/);
+  // (worked out before the item's guard, #387, and given to its name as class=${lbl})
+  assert.match(furniture, /const lbl = named\.has\(`f:\$\{f\.id\}`\) \? "" : "fp3d-lbl-off";/);
+  assert.match(furniture, /class=\$\{lbl\}/);
   assert.match(src("./components/editor/styles/forms.ts"), /\.fp3d-furn:hover \.fp3d-lbl-off \{\s*display: inline;/);
   const p2d = src("./plan2d/viewer2d.ts");
   // a pan or zoom works the names out again, without drawing the plan again

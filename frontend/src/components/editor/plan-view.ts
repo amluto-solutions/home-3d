@@ -163,7 +163,39 @@ export class PlanViewPart {
   localPoint(this: Fp3dEditor, e: PointerEvent | WheelEvent): [number, number] {
     // the plan, not the first svg: the toolbar icons come first since #249 (#253)
     const rect = (this.renderRoot.querySelector("svg.fp3d-plan") as SVGSVGElement).getBoundingClientRect();
-    return [e.clientX - rect.left, e.clientY - rect.top];
+    // a pan on its way moves the plan's box with it (panLive): the point in the box as it stands
+    const [sx, sy] = this.panShift ?? [0, 0];
+    return [e.clientX - rect.left + sx, e.clientY - rect.top + sy];
+  }
+
+  /**
+   * A pan of the plan (#387): the drawn plan moves at once with the pointer (a transform of its box, nothing drawn
+   * anew), and the view takes the move when the pointer rests or lets go – drawing a large plan anew on every pointer
+   * move made a pan lag far behind the hand.
+   */
+  panLive(this: Fp3dEditor, dx: number, dy: number): void {
+    // the first move draws the grid wider once, for the whole pan (renderGrid)
+    if (!this.panShift) this.requestUpdate();
+    const s = (this.panShift ??= [0, 0]);
+    s[0] += dx;
+    s[1] += dy;
+    const el = this.renderRoot.querySelector<SVGSVGElement>("svg.fp3d-plan");
+    if (el?.style) el.style.transform = `translate(${s[0]}px,${s[1]}px)`;
+    clearTimeout(this.panTimer);
+    this.panTimer = setTimeout(() => this.commitPan(), 180);
+  }
+
+  /**
+   * The pan so far goes into the view. The transform goes at once: the plan is drawn anew with the update this starts,
+   * before the next frame is painted.
+   */
+  commitPan(this: Fp3dEditor): void {
+    clearTimeout(this.panTimer);
+    const s = this.panShift;
+    if (!s) return;
+    this.panShift = null;
+    this.renderRoot?.querySelector<SVGSVGElement>("svg.fp3d-plan")?.style?.removeProperty("transform");
+    this._view = { ...this._view, ox: this._view.ox + s[0], oy: this._view.oy + s[1] };
   }
 
   /** "Whole plan": the floor's rooms; `all` ("Fit everything", #91): the plot, items and devices in the garden too. */
@@ -210,6 +242,7 @@ export class PlanViewPart {
   }
 
   zoomAt(this: Fp3dEditor, factor: number, sx: number, sy: number): void {
+    this.commitPan();
     const { scale, ox, oy } = this._view;
     const next = Math.max(8, Math.min(600, scale * factor));
     const k = next / scale;
@@ -351,17 +384,20 @@ export class PlanViewPart {
     const { w, h } = this._size;
     const minor = scale >= 90 ? 0.1 : scale >= 30 ? 0.5 : 1;
     const major = scale >= 20 ? 1 : 5;
-    const [x0, z0] = this.toWorld(0, 0);
-    const [x1, z1] = this.toWorld(w, h);
+    // while a pan moves the drawn plan (panLive) the grid reaches a box further on each side, so it shows no edge
+    const mx = this.panShift ? w : 0;
+    const my = this.panShift ? h : 0;
+    const [x0, z0] = this.toWorld(-mx, -my);
+    const [x1, z1] = this.toWorld(w + mx, h + my);
     const lines: ReturnType<typeof svg>[] = [];
     const push = (step: number, cls: string) => {
       for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
         const sx = this.toScreen([x, 0])[0];
-        lines.push(svg`<line class=${cls} x1=${sx} y1="0" x2=${sx} y2=${h} />`);
+        lines.push(svg`<line class=${cls} x1=${sx} y1=${-my} x2=${sx} y2=${h + my} />`);
       }
       for (let z = Math.ceil(z0 / step) * step; z <= z1; z += step) {
         const sy = this.toScreen([0, z])[1];
-        lines.push(svg`<line class=${cls} x1="0" y1=${sy} x2=${w} y2=${sy} />`);
+        lines.push(svg`<line class=${cls} x1=${-mx} y1=${sy} x2=${w + mx} y2=${sy} />`);
       }
     };
     if (minor < major) push(minor, "fp3d-grid-minor");

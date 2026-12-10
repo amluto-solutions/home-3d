@@ -1,6 +1,7 @@
 // The 3D pane beside the plan (#89 split): its bar, the divider, moves and surface grabs made in 3D.
 
 import { html, nothing } from "lit";
+import { ref } from "lit/directives/ref.js";
 import { defaultHeight, entityName, kindOf } from "../../devices.ts";
 import { formatImperial, unitLabel } from "../../units.ts";
 import { clampIntoRoom, keepInRoom, snapToWall } from "../../geometry/snap.ts";
@@ -278,6 +279,7 @@ export class Pane3dPart {
         : html`<button class="fp3d-3d-fold" title=${this.t("split_fold_hint")} aria-label=${this.t("split_fold_hint")} @click=${() => this.toggleSplit()}>✕ 3D</button>`}
       ${this.render3dBar()}
       <fp3d-view3d
+        ${ref(this.view3dRef.pane)}
               .walkable=${false}
         .pivotMark=${true}
         .hass=${this.rawHass}
@@ -304,6 +306,7 @@ export class Pane3dPart {
         .selectedDevice=${this._deviceId}
         .quality=${"auto"}
         .floorThumbs=${false}
+        .navButtons=${true}
         .roomLabels=${this._names3d}
         .floorStack=${this.houseTool ? "stacked" : "single"}
         .panelOpen=${false}

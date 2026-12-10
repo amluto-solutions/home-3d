@@ -194,9 +194,13 @@ def test_a_tool_input_that_is_not_a_front_is_refused() -> None:
         live_ikea_more.build_drawers(item, {"fronts": [(0, [0])]})
 
 
-def test_the_pack_is_held_back_from_the_packs_repository() -> None:
+def test_the_pack_is_held_back_only_below_the_minimum_version(monkeypatch) -> None:
+    """Binds and slots came in 1.6.0: held back while the packs repository supports older versions, published since
+    its minimum is 1.13.0."""
     loaded = publish_packs.fp3dpack.check(BUNDLED / "amluto.ikea-uk")
-    assert publish_packs.held_back(loaded) == ["bind", "slots"]
+    assert publish_packs.held_back(loaded) == []
+    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.0.0")
+    assert {"bind", "slots"} <= set(publish_packs.held_back(loaded))
 
 
 def test_the_release_was_bumped_with_a_short_note_that_names_the_ticket() -> None:

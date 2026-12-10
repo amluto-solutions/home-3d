@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { PrinterLive } from "./printer-live.ts";
 import { test } from "node:test";
 import type { FurnitureLinks, OpeningEntities } from "./devices.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
@@ -56,7 +57,7 @@ test("the entity an item follows is watched, so it hides or comes back when that
   assert.ok(ids.includes("switch.tree_lights"));
 });
 
-test("a 3D printer's progress, chamber light and camera are watched, found on its linked entity's device (#11)", () => {
+test("a 3D printer's progress, chamber light and camera are watched, found on its linked entity's device (#11, #425)", () => {
   const { hass, b, openings, furniture } = setup();
   const reg = hass.entities as Record<string, unknown>;
   const states = hass.states as Record<string, unknown>;
@@ -66,8 +67,18 @@ test("a 3D printer's progress, chamber light and camera are watched, found on it
   }
   b.floors[0].furniture = [{ id: "p", type: "pack:amluto.makers:3d_printer", x: 1, z: 1, rotation: 0, w: 0.4, d: 0.4, h: 0.5, variant: null }];
   furniture.set("p", { entity: "sensor.p_status", power: null });
-  const ids = watchedEntities(hass, b, { openings, furniture, heat: false, warnings: [], weatherEntityId: null });
+  // before the printers' chunk is there: the linked entity (and any set by hand) only
+  b.floors[0].furniture[0].binds = { print_camera: "camera.other" };
+  const early = watchedEntities(hass, b, { openings, furniture, heat: false, warnings: [], weatherEntityId: null });
+  assert.ok(early.includes("sensor.p_status") && early.includes("camera.other") && !early.includes("sensor.p_progress"));
+  // with it: what the printer shows, not every entity of its device
+  reg["sensor.p_nozzle"] = { entity_id: "sensor.p_nozzle", device_id: "printer" };
+  states["sensor.p_nozzle"] = { entity_id: "sensor.p_nozzle", state: "210", attributes: { unit_of_measurement: "°C", device_class: "temperature" } };
+  b.floors[0].furniture[0].binds = null;
+  const live = new PrinterLive();
+  const ids = watchedEntities(hass, b, { openings, furniture, heat: false, warnings: [], weatherEntityId: null, printers: (linked, binds) => Object.values(live.entities(hass, linked, binds)) });
   for (const id of ["sensor.p_status", "sensor.p_progress", "light.p_chamber", "camera.p_cam"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("sensor.p_nozzle"), "a temperature that changes every few seconds is not watched");
 });
 
 test("a room's chosen motion sensor and a radiator's temperature are watched for the live effects (#10)", () => {

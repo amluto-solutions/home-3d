@@ -108,10 +108,25 @@ def async_schedule_card_resource(hass: HomeAssistant, url: str) -> Callable[[], 
         hass.async_create_task(async_ensure_card_resource(hass, url))
         return lambda: None
 
+    ran = False
+
     async def _started(_event: Event) -> None:
+        nonlocal ran
+        # a listen-once listener removes itself when it fires; its cancel function must not be called after that (#552)
+        ran = True
         await async_ensure_card_resource(hass, url)
 
-    return hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _started)
+    unsubscribe = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _started)
+
+    def _cancel() -> None:
+        """Cancel the listener; nothing to do once it has run (Home Assistant would log an unknown job listener)."""
+        nonlocal ran
+        if ran:
+            return
+        ran = True
+        unsubscribe()
+
+    return _cancel
 
 
 async def async_remove_card_resource(hass: HomeAssistant) -> None:

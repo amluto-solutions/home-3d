@@ -1,0 +1,24 @@
+{
+  "id": "frame_tv_85",
+  "name": {"en": "Frame TV 85″"},
+  "size": [1.9418, 0.03, 1.1186],
+  "group": "media",
+  "room": ["living", "bedroom", "dining", "office"],
+  "tags": ["television", "the frame", "art tv", "samsung", "art mode", "picture frame", "wall tv", "smart tv"],
+  "family": "frame_tv",
+  "variant": {"en": "85″"},
+  "electric": true,
+  "mount": "wall",
+  "wall_y": 0.8,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2, "w": 0.9949, "d": 0.6, "y": 0.0045, "h": 0.9911, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9732, "h": 0.0268, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.0268, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": -0.4923, "z": 0.0, "w": 0.0154, "d": 1, "y": 0.0268, "h": 0.9463, "color": "wood", "fix": "w"},
+    {"shape": "box", "x": 0.4923, "z": 0.0, "w": 0.0154, "d": 1, "y": 0.0268, "h": 0.9463, "color": "wood", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": 0.4333, "w": 0.9691, "d": 0.1, "y": 0.0268, "h": 0.9463, "color": "white", "screen": true},
+    {"shape": "box", "x": 0.0, "z": 0.4833, "w": 0.6008, "d": 0.0333, "y": 0.1972, "h": 0.6056, "color": "#6f8fa8"},
+    {"shape": "box", "x": -0.0775, "z": 0.4867, "w": 0.2907, "d": 0.0267, "y": 0.2161, "h": 0.2366, "color": "#d9b26f"},
+    {"shape": "box", "x": 0.1163, "z": 0.4867, "w": 0.2132, "d": 0.0267, "y": 0.4243, "h": 0.2839, "color": "#3f5e46"}
+  ]
+}

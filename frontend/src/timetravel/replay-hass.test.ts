@@ -387,3 +387,7 @@ test("the request: a car's tracker is fetched for the car feature, a person's ow
   assert.ok(req.entities.includes("device_tracker.car"));
   assert.ok(!req.entities.includes("device_tracker.phone"));
 });
+
+test("the area registry can be read in time travel (rooms' primary sensors, #617)", () => {
+  assert.ok(WS_ALLOWED.has("config/area_registry/list"));
+});

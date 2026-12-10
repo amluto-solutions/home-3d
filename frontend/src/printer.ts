@@ -1,79 +1,75 @@
-// A 3D printer from a pack (#11). Its item is linked to one entity of the printer's Home Assistant device (its status
-// sensor, usually); the progress, the chamber light and the camera are found on that same device, whatever
-// integration made it (Bambu Lab, PrusaLink, OctoPrint, Moonraker …).
+// A 3D printer from a pack (#11, #425): what every bundle needs to know of one (which items are printers, where the
+// item keeps its own picks). Everything that reads a printer's state, finds its entities and eases its ring and light is
+// printer-live.ts, a lazy chunk the 3D view loads only for a plan with a printer (a wall tablet without one never
+// fetches it). Monitoring only: nothing here starts, pauses or stops a print.
 
-import { isStatusSensor, isUnavailable, isWorkingState, lightGlow } from "./devices.ts";
 import { isPackType } from "./packs.ts";
-import type { HomeAssistant } from "./types.ts";
-import type { ScreenState } from "./viewer/viewer3d.ts";
 
 /** A pack item whose id names a 3D printer ("3d_printer", "3d_printer_enclosed", "resin_3d_printer"). */
 export function isPrinter(type: string): boolean {
   return isPackType(type) && /:(?:[a-z0-9_.-]*_)?3d_printer(?:_[a-z0-9_.-]*)?$/.test(type);
 }
 
-/** The printer's entities: the linked one's siblings on its Home Assistant device. */
-export interface PrinterEntities {
-  status: string | null;
-  progress: string | null;
-  light: string | null;
-  camera: string | null;
+/**
+ * What a printer's entities stand for. "picture": the picture of the job (the model being printed), not the camera. The
+ * first five make its look in 3D and its pin; the others are only on its card (#426): the time left, the finish time
+ * (a timestamp), the time printed so far (a duration or the start's timestamp), the layer and the layers in all, the
+ * job's name, the nozzle's, bed's and chamber's temperatures and the filament in use.
+ */
+export const PRINTER_ROLES = ["status", "progress", "light", "camera", "picture", "remaining", "finish", "elapsed", "layer", "layers", "job", "nozzle", "bed", "chamber_temp", "filament"] as const;
+export type PrinterRole = (typeof PRINTER_ROLES)[number];
+/** The roles the 3D view watches (ring, light, pin, tap); the card reads the rest itself, as Home Assistant changes them. */
+export const LOOK_ROLES = ["status", "progress", "light", "camera", "picture"] as const satisfies readonly PrinterRole[];
+
+/** The key of a role's own entity in the item's `binds` (the plan keeps any key there, schema.py). */
+export const printerBind = (role: PrinterRole): string => `print_${role}`;
+
+/** The key in `binds` that switches the printer's card off (#426): "off"; missing (or the old "on") keeps it on. */
+export const PRINTER_CARD_BIND = "print_card";
+
+/** Whether the printer's card shows (#426): on unless the item panel switched it off. */
+export function printerCardOn(binds: Record<string, string> | null | undefined): boolean {
+  return binds?.[PRINTER_CARD_BIND] !== "off";
 }
 
-const PROGRESS = /(progress|percent|completion|fortschritt)/;
-const STATUS = /(status|state|printing)/;
-const LIGHT = /(chamber|light|lamp|led)/;
+/** The printer's entities: the linked one's siblings on its Home Assistant device, or the ones set by hand. */
+export type PrinterEntities = Record<PrinterRole, string | null>;
 
-/** The printer's entities, found on the device of the linked entity (none without one). */
-export function printerEntities(hass: HomeAssistant, linked: string | null): PrinterEntities {
-  const none: PrinterEntities = { status: null, progress: null, light: null, camera: null };
-  if (!linked || linked === "none") return none;
-  const device = hass.entities?.[linked]?.device_id;
-  const siblings = device && hass.entities ? Object.values(hass.entities).filter((e) => e.device_id === device).map((e) => e.entity_id) : [linked];
-  const key = (id: string) => `${id} ${String(hass.states[id]?.attributes.friendly_name ?? "")} ${hass.entities?.[id]?.translation_key ?? ""}`.toLowerCase().replace(/[\s-]+/g, "_");
-  const percent = (id: string) => id.startsWith("sensor.") && hass.states[id]?.attributes.unit_of_measurement === "%";
-  const progress = siblings.find((id) => percent(id) && PROGRESS.test(key(id))) ?? null;
-  // the linked entity is the status, unless it is the progress itself or a light or camera
-  const own = /^(sensor|binary_sensor)\./.test(linked) && linked !== progress ? linked : null;
-  const status = own ?? siblings.find((id) => (isStatusSensor(hass.states[id]) || id.startsWith("binary_sensor.")) && STATUS.test(key(id))) ?? null;
-  const lights = siblings.filter((id) => id.startsWith("light."));
-  return {
-    status,
-    progress,
-    light: lights.find((id) => /chamber/.test(key(id))) ?? lights[0] ?? siblings.find((id) => id.startsWith("switch.") && LIGHT.test(key(id))) ?? null,
-    camera: siblings.find((id) => id.startsWith("camera.")) ?? null,
-  };
+/**
+ * The entities a printer's look depends on, for the 3D view's watch list: the ones it shows (`found`, from the printers'
+ * chunk once it is there), else only the linked one and the ones set by hand. Not every entity of its device: a
+ * printer's temperatures change every few seconds and would redraw the view each time.
+ */
+export function printerWatched(linked: string | null | undefined, binds: Record<string, string> | null | undefined, found?: (linked: string | null, binds: Record<string, string> | null | undefined) => (string | null)[]): string[] {
+  const own = LOOK_ROLES.map((r) => binds?.[printerBind(r)]).filter((id): id is string => !!id && id !== "none");
+  const link = linked && linked !== "none" ? linked : null;
+  const shown = found ? found(link, binds) : [];
+  return [...(link ? [link] : []), ...shown.filter((id): id is string => !!id), ...own];
 }
 
-/** What the printer shows: a ring filled to `progress` (0 … 1) while it prints, its chamber light, its camera. */
-export interface PrinterState {
-  printing: boolean;
-  /** 0 … 1 while printing; null when it does not print or says nothing. */
+/**
+ * What the printer is doing: printing (heating, levelling and preparing count), paused, finished, failed, idle or
+ * offline (its status unavailable, unknown or missing).
+ */
+export type PrintPhase = "printing" | "paused" | "finished" | "error" | "idle" | "offline";
+
+/** What the floating printer card shows (#426): plain data, so the 3D view can tell when it changed. */
+export interface PrinterCardInfo {
+  /** The printer item's id. */
+  id: string;
+  phase: PrintPhase;
+  /** The status in Home Assistant's words ("Printing", "Paused" …), empty without a status entity. */
+  status: string;
+  /** Whole per cents while it prints or is paused; null when not printing or unknown. */
   progress: number | null;
-  /** The chamber light's colour and level while it is on. */
-  light: { color: [number, number, number]; level: number } | null;
+  /** The chamber light: on, off, or null without one (unavailable counts as none). */
+  light: "on" | "off" | null;
+  /** The live camera and its still (Home Assistant's signed address); null without an available one. */
   camera: string | null;
-}
-
-/** The printer's state now, from the entities of the linked entity's device. */
-export function printerState(hass: HomeAssistant, linked: string | null): PrinterState {
-  const e = printerEntities(hass, linked);
-  const st = (id: string | null) => (id ? hass.states[id] : undefined);
-  const status = st(e.status);
-  const printing = !!status && (status.entity_id.startsWith("binary_sensor.") ? status.state === "on" : isWorkingState(status.state) || /^paused?$/i.test(status.state));
-  const value = Number(st(e.progress)?.state);
-  const progress = printing && e.progress && Number.isFinite(value) ? Math.min(1, Math.max(0, value / 100)) : null;
-  return { printing, progress, light: lightGlow(st(e.light)), camera: e.camera && !isUnavailable(st(e.camera)) ? e.camera : null };
-}
-
-/** The ring's colour: neon green, like a machine that runs. */
-const RING: [number, number, number] = [0.35, 1, 0.55];
-
-/** What lights up on the printer in 3D: its progress ring while it prints, its chamber while the light is on. */
-export function printerFaces(s: PrinterState): NonNullable<ScreenState["faces"]> {
-  const faces: NonNullable<ScreenState["faces"]> = [];
-  // whole per cents: the ring is drawn anew only when it grows visibly
-  if (s.printing) faces.push({ part: "progress", color: RING, level: 1, fill: Math.round((s.progress ?? 0) * 100) / 100 });
-  if (s.light) faces.push({ part: "chamber", color: s.light.color, level: s.light.level });
-  return faces;
+  cameraPicture: string | null;
+  /** The entity with the picture of the job and that picture; null without one. */
+  picture: string | null;
+  pictureUrl: string | null;
+  /** All its entities (#426): the card reads the times, layers, temperatures and filament from them itself. */
+  entities: PrinterEntities;
 }

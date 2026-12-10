@@ -635,8 +635,9 @@ export class RoomsPart {
     ${this.sideFold("room-devices", "", false, this.t("devices"), this.t("room_devices_n", { n: this.roomDeviceCount(room) }), 0, () => this.renderDeviceList(room, false))}
     ${this.renderRoomClimate(room)} ${this.renderRoomLive(room)} ${this.renderRoomOpenings(room)}
     ${this.renderItemsList(this.floor ? (itemsByRoom(this.floor.rooms, this.floor.furniture).get(room.id) ?? []) : [], false)}
-    ${this.sideFold("corners", room.id, false, `${this.t("points")} (${room.points.length})`, "", 0, () =>
-      room.points.map(
+    ${this.sideFold("corners", room.id, false, `${this.t("points")} (${room.points.length})`, "", 0, () => [
+      html`<p class="fp3d-sub">${this.t("points_edit_hint")}</p>`,
+      ...room.points.map(
         (p, i) => html`<div class="fp3d-point ${i === this._vertex ? "fp3d-point-sel" : ""}">
           <span class="fp3d-muted">${i + 1}</span>
           ${this.len(this.t("x"), p[0], (v) => this.setPoint(i, 0, v))} ${this.len(this.t("z"), p[1], (v) => this.setPoint(i, 1, v))}
@@ -647,7 +648,7 @@ export class RoomsPart {
             : nothing}
         </div>`,
       ),
-    )}
+    ])}
     ${this.renderRoomMore(room)} ${this.renderModuleRoomFields(room)}`;
   }
 

@@ -423,8 +423,9 @@ export function loadAreaSensors(hass: HomeAssistant): void {
   const key = hass.connection;
   if (!key || areaSensorCache.has(key) || areaSensorLoading.has(key) || typeof hass.callWS !== "function") return;
   areaSensorLoading.add(key);
-  hass
-    .callWS<{ area_id: string; temperature_entity_id?: string | null; humidity_entity_id?: string | null }[]>({ type: "config/area_registry/list" })
+  // a read-only Home Assistant (time travel) may refuse the command by throwing at once, not as a rejected promise
+  Promise.resolve()
+    .then(() => hass.callWS<{ area_id: string; temperature_entity_id?: string | null; humidity_entity_id?: string | null }[]>({ type: "config/area_registry/list" }))
     .then((list) => areaSensorCache.set(key, Object.fromEntries((Array.isArray(list) ? list : []).map((a) => [a.area_id, a]))))
     // an old Home Assistant or no right to read it: no primary sensors, today's choice stays
     .catch(() => areaSensorCache.set(key, {}))

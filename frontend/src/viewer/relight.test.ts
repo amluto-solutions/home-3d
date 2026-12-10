@@ -92,3 +92,32 @@ test("a lamp moved, dimmed and moved back keeps its shadows right (shadow masks 
     assert.deepEqual([...cache.colors], [...lightColors(s, sources, 0.42, [1])]);
   }
 });
+
+test("many lamps in one room, a few switched and dimmed at a time: only those are taken out and put in again, the colours stay those of a full relight (#393)", () => {
+  const s = surfaceOf(floor);
+  const lamps = (levels: number[]) => levels.map((level, i) => lamp(0.4 + (i % 9) * 0.4, 0.5 + Math.floor(i / 9) * 0.7, [1, 0.6 + 0.04 * (i % 10), 0.4], 0, level));
+  let levels: number[] = Array.from({ length: 36 }, (_, i) => (i % 3 ? 1 : 0.4));
+  let cache = relight(s, lamps(levels), 0.42, [1], null).cache;
+  for (let round = 0; round < 40; round++) {
+    levels = levels.map((v, i) => ((i * 7 + round * 5) % 36 < 2 ? (v > 0 ? 0 : 0.3 + ((round * 13) % 7) / 10) : v));
+    const next = relight(s, lamps(levels), 0.42, [1], cache);
+    cache = next.cache;
+    assert.deepEqual(next.zones, [0, 1].filter((z) => next.zones!.includes(z)), "only the lamps' room (and the one behind its open door)");
+    const full = lightColors(s, lamps(levels), 0.42, [1]);
+    const worst = Math.max(...full.map((c, i) => Math.abs(c - cache.colors[i])));
+    assert.ok(worst < 1e-5, `round ${round}: off by ${worst}`);
+  }
+});
+
+test("lamps switched off and on again (gone from the list and back) are taken out and put in alone (#393)", () => {
+  const s = surfaceOf(floor);
+  const all = Array.from({ length: 20 }, (_, i) => lamp(0.3 + (i % 10) * 0.35, 0.6 + Math.floor(i / 10) * 1.5, [1, 0.9, 0.7], 0));
+  let cache = relight(s, all, 0.42, [1], null).cache;
+  for (let round = 0; round < 30; round++) {
+    const on = all.filter((_, i) => (i * 3 + round) % 7 !== 0);
+    cache = relight(s, on, 0.42, [1], cache).cache;
+    const full = lightColors(s, on, 0.42, [1]);
+    const worst = Math.max(...full.map((c, i) => Math.abs(c - cache.colors[i])));
+    assert.ok(worst < 1e-5, `round ${round}: off by ${worst}`);
+  }
+});

@@ -240,9 +240,14 @@ def test_the_packs_release_was_bumped_with_a_note(pack: str) -> None:
     assert note.startswith(f"Release {meta['release']}:") and note.split(":", 1)[1].strip() and len(note) < 200
 
 
-def test_the_packs_stay_held_back_from_the_packs_repository() -> None:
-    """Office and Makers have live parts now, so older Home 3D versions cannot read them: they are held back too."""
+def test_the_packs_are_held_back_only_below_the_minimum_version(monkeypatch) -> None:
+    """Office and Makers have live parts, which versions before 1.6.0 cannot read: held back while the packs
+    repository supports such versions, published since its minimum is 1.13.0."""
     publish_packs = _load("publish_packs")
+    for pack in ("amluto.office", "amluto.makers"):
+        loaded = publish_packs.fp3dpack.check(BUNDLED / pack)
+        assert publish_packs.held_back(loaded) == [], pack
+    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.0.0")
     for pack in ("amluto.office", "amluto.makers"):
         loaded = publish_packs.fp3dpack.check(BUNDLED / pack)
         assert "bind" in publish_packs.held_back(loaded), pack
