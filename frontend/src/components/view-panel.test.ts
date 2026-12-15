@@ -217,7 +217,7 @@ test("Navigation buttons: a View switch, off by default, kept on this device (#3
   assert.equal(store.get("home3d.nav"), "1");
 });
 
-test("Power flow and Holograms: View switches on this device, flows off and holograms on by default, under the old keys (#315)", () => {
+test("Power flow and Floating cards: View switches on this device, flows off and cards on by default, under the old keys (#315)", () => {
   store.clear();
   const ctx = { floors: 1, floorOpen: false, roof: false, plan2d: false, kiosk: false };
   for (const kiosk of [false, true]) {
@@ -234,7 +234,7 @@ test("Power flow and Holograms: View switches on this device, flows off and holo
   assert.equal(store.get("home3d.flows"), "1", "the key the energy row's own button used");
   assert.equal(store.get("home3d.holos"), "0");
   const out = flat(viewPanel().render());
-  assert.ok(out.includes("Power flow") && out.includes("Holograms"));
+  assert.ok(out.includes("Power flow") && out.includes("Floating cards"));
 });
 
 test("Sun path height: a device choice, over the roof by default, on the Settings page (#319)", () => {

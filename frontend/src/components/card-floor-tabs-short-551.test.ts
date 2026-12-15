@@ -115,7 +115,7 @@ function energy(over: Record<string, unknown> = {}): string {
   el._energy = { consumption: 800, grid: -1200, solar: 2000, battery: 100, soc: 50, tariff: null };
   el.flows = null;
   el.holograms = null;
-  el._holos = [{}];
+  el._cardList = [{ key: "a", name: "A", icon: "", on: true }];
   Object.assign(el, over);
   return flat(el.renderEnergy());
 }
@@ -124,11 +124,11 @@ test("the flows and floating cards switches wrap as one pair, with four values o
   for (const cheap of [false, true]) {
     const out = energy({ _cheap: cheap });
     assert.equal(out.includes("fp3d-energy-cheap"), cheap);
-    assert.match(out, /<div class="fp3d-flow-pair"><button class="fp3d-energy-item fp3d-flow-toggle"[\s\S]*?<\/button><button class="fp3d-energy-item fp3d-flow-toggle"[\s\S]*?<\/button><\/div>/);
+    assert.match(out, /<div class="fp3d-flow-pair"><button class="fp3d-energy-item fp3d-flow-toggle"[\s\S]*?<\/button><button class="fp3d-energy-item fp3d-flow-toggle fp3d-cards-btn"[\s\S]*?<\/button><\/div>/);
   }
   assert.equal(energy({ holograms: false }).match(/fp3d-flow-toggle/g)?.length, 1, "one switch alone");
   assert.equal(energy({ flows: true }).match(/fp3d-flow-toggle/g)?.length, 1);
-  assert.doesNotMatch(energy({ flows: true, _holos: [] }), /fp3d-flow-pair/, "no switch, no pair to take room");
+  assert.doesNotMatch(energy({ flows: true, _cardList: [] }), /fp3d-flow-pair/, "no switch, no pair to take room");
   // the pair is one row that never wraps inside
   const css = cssOf(Fp3dView3d.styles);
   assert.match(css, /\.fp3d-flow-pair \{\s*display: flex;\s*gap: inherit;\s*\}/);

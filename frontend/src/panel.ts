@@ -175,6 +175,7 @@ export class Floorplan3dPanel extends LitElement {
     _weather: { state: true },
     _flows: { state: true },
     _holos: { state: true },
+    _cards: { state: true },
     _doorPins: { state: true },
     _vacuumMaps: { state: true },
     _health: { state: true },
@@ -298,6 +299,8 @@ export class Floorplan3dPanel extends LitElement {
   /** Power flow lines and hologram cards (#315): View panel switches, read from this device's preferences. */
   private declare _flows: boolean;
   private declare _holos: boolean;
+  /** The floating cards of the 3D view, for the Cards button (#671): how many, how many closed, its list open. */
+  private declare _cards: { total: number; hidden: number; open: boolean };
   private declare _doorPins: boolean;
   /** Robot vacuum maps on the floors (#350), this device's View switch. */
   private declare _vacuumMaps: boolean;
@@ -357,6 +360,7 @@ export class Floorplan3dPanel extends LitElement {
     super();
     this.narrow = false;
     this._mode = "view";
+    this._cards = { total: 0, hidden: 0, open: false };
     this._viewOpen = false;
     this._stylesOpen = false;
     this._extFocus = null;
@@ -824,6 +828,7 @@ export class Floorplan3dPanel extends LitElement {
   private phoneExtras(b: Building): NavMoreItem[] {
     return [
       { id: "view", icon: "◐", label: this.t("view_btn") },
+      ...(this._cards.total && !this._plan2d ? [{ id: "cards", icon: "▤", label: this.t("cards_btn") }] : []),
       ...(this.hasCameras(b) ? [{ id: "cameras", icon: "📷", label: this.t("cameras_short") }] : []),
       { id: "tt", icon: "⏪", label: this.t("tt_chip") },
       { id: "settings", icon: "⚙", label: this.t("settings") },
@@ -836,7 +841,8 @@ export class Floorplan3dPanel extends LitElement {
     if (id === "view") {
       need(loadViewPanel);
       this.setViewOpen(true);
-    } else if (id === "cameras") this._cameraWall = true;
+    } else if (id === "cards") this.view3d()?.toggleCardsMenu();
+    else if (id === "cameras") this._cameraWall = true;
     else if (id === "tt") this.toggleTimeTravel();
     else if (id === "settings") this.openSettings();
     else if (id === "menu") this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
@@ -1083,7 +1089,7 @@ export class Floorplan3dPanel extends LitElement {
   }
 
   private view3d() {
-    return readyView(this.renderRoot) as (HTMLElement & { resetView(): void; endWalk(): boolean; lookThrough(entityId: string): void; historyEntities(): HistorySpec; currentView(): StartView | null; roomSheets(roomId: string): { id: string; icon: string; title: string }[]; openRoomSheet(roomId: string, id: string): void; showNow(target: NowTarget): void }) | null;
+    return readyView(this.renderRoot) as (HTMLElement & { resetView(): void; endWalk(): boolean; lookThrough(entityId: string): void; historyEntities(): HistorySpec; currentView(): StartView | null; roomSheets(roomId: string): { id: string; icon: string; title: string }[]; openRoomSheet(roomId: string, id: string): void; showNow(target: NowTarget): void; toggleCardsMenu(): void }) | null;
   }
 
   /** Time travel on or off; without the Pro add-on its hint shows. `at`: a start moment from a link. */
@@ -1796,6 +1802,14 @@ export class Floorplan3dPanel extends LitElement {
           .weather=${this._weather}
           .flows=${this._flows}
           .holograms=${this._holos}
+          @holos-set=${(e: CustomEvent<boolean>) => {
+            this._holos = e.detail;
+            prefs.set("holos", e.detail ? "1" : "0");
+          }}
+          @cards-info=${(e: CustomEvent<{ total: number; hidden: number; open: boolean }>) => {
+            this._cards = e.detail;
+            if (e.detail.open) this._viewOpen = false;
+          }}
           .doorPins=${this._doorPins}
           .vacuumMaps=${this._vacuumMaps}
           .health=${this._health}
@@ -1915,6 +1929,11 @@ export class Floorplan3dPanel extends LitElement {
           >
             <span class="fp3d-bar-icon">${uiIcon("sliders")}</span><span class="fp3d-bar-word">${this.t("view_btn")}</span> <span class="fp3d-caret" aria-hidden="true">${this._viewOpen ? "▴" : "▾"}</span>
           </button>
+          ${this._cards.total && !this._plan2d
+            ? html`<button class="fp3d-chip fp3d-cards-btn" aria-haspopup="dialog" aria-expanded=${this._cards.open} aria-label=${this._cards.hidden ? `${this.t("cards_btn")}: ${this.t("cards_hidden_n", { n: this._cards.hidden })}` : this.t("cards_btn")} title=${this.t("cards_hint")} @click=${() => (this.setViewOpen(false), this.view3d()?.toggleCardsMenu())}>
+                <span class="fp3d-bar-icon">${uiIcon("holo")}</span><span class="fp3d-bar-word">${this.t("cards_btn")}</span>${this._cards.hidden ? html` <span class="fp3d-cards-n" aria-hidden="true">${this._cards.total - this._cards.hidden}/${this._cards.total}</span>` : nothing}
+              </button>`
+            : nothing}
           ${!tt && this.hasCameras(b)
             ? html`<button class="fp3d-chip fp3d-cam-btn" aria-pressed=${this._cameraWall} aria-label=${this.t("cameras_short")} title=${this.t("camera_wall_hint")} @click=${() => (this._cameraWall = !this._cameraWall)}>
                 <span class="fp3d-bar-icon">${uiIcon("camera")}</span><span class="fp3d-bar-word">${this.t("cameras_short")}</span>
@@ -2633,7 +2652,12 @@ export class Floorplan3dPanel extends LitElement {
         background: var(--fp3d-primary);
         color: var(--fp3d-primary-text);
       }
-      .fp3d-view-btn[aria-expanded="true"] {
+      .fp3d-cards-n {
+        font-size: 0.85em;
+        opacity: 0.75;
+        font-variant-numeric: tabular-nums;
+      }
+      :is(.fp3d-view-btn, .fp3d-cards-btn)[aria-expanded="true"] {
         color: var(--fp3d-accent);
         box-shadow: inset 0 0 0 1px var(--fp3d-accent), var(--fp3d-shadow);
       }
@@ -2745,7 +2769,11 @@ export class Floorplan3dPanel extends LitElement {
         .fp3d-overlay .fp3d-bar-icon {
           display: contents;
         }
-        .fp3d-overlay :is(.fp3d-bar-word, .fp3d-caret) {
+        /* a room's or a floor's Back needs the place: Cards waits in the house view (#671) */
+        .fp3d-overlay:has(.fp3d-cam-btn):has(.fp3d-back-btn) .fp3d-cards-btn {
+          display: none;
+        }
+        .fp3d-overlay :is(.fp3d-bar-word, .fp3d-caret, .fp3d-cards-n) {
           display: none;
         }
         .fp3d-overlay .fp3d-bar-icon svg {

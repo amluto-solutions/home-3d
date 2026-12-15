@@ -213,6 +213,10 @@ Open a room in the editor, unfold **Underfloor heating** and tick *This room has
 
 A floating card has a target button: it opens the floor of its device and flies to it. Under **Settings → General** you can choose the *Floor that opens first*. The Home 3D page and its wall tablets then open with that floor instead of the whole house. A dashboard card has its own `floor` option.
 
+### Close floating cards
+
+Every floating card has a ✕. It closes the card on this device only. To get a card back, press **Cards** in the bar of the 3D view (on a dashboard card: in the energy row). The list has a switch for each card, **Show all** and **Hide all**. The number on the button, for example 2/3, says how many cards show. In the phone view, the list is under **More**.
+
 ### Wall tablets: switch devices only in the opened room
 
 Under **Settings → Screen and controls**, **Switch devices only in the opened room** helps on a wall tablet, where a stray touch can switch the wrong thing. With a room open, a tap on a device of another room opens that room and switches nothing. A tap on a device inside the opened room works as usual, and so does any tap when no room is open. The setting is per device and off by default.

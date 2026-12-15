@@ -268,7 +268,7 @@ export class Fp3dPrinterCard extends LitElement {
       <div class="fp3d-holo-scan"></div>
       <div class="fp3d-holo-body">
       <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${this.open ? "true" : "false"} @click=${fold} @keydown=${activateKey(fold)}>
-        <span class="fp3d-holo-htext"><span title=${this.name}>${p.unit ? "🧵" : "🖨"} ${this.name}</span><span class="fp3d-holo-live fp3d-printer-phase-${p.phase}">${busy ? "● " : ""}${p.status || this.t("printer_no_status")}</span></span>${this.ro ? nothing : btn("fp3d-holo-hide", this.t("printer_hide"), "✕", () => this.send("printer-hide"))}${this.zoom ? nothing : btn("fp3d-holo-hide fp3d-holo-zoom", this.t("holo_zoom"), "⤢", () => this.send("printer-zoom"))}
+        <span class="fp3d-holo-htext"><span title=${this.name}>${p.unit ? "🧵" : "🖨"} ${this.name}</span><span class="fp3d-holo-live fp3d-printer-phase-${p.phase}">${busy ? "● " : ""}${p.status || this.t("printer_no_status")}</span></span>${this.zoom ? nothing : btn("fp3d-holo-hide fp3d-holo-zoom", this.t("holo_zoom"), "⤢", () => this.send("printer-zoom"))}${this.ro || this.zoom ? nothing : btn("fp3d-holo-hide fp3d-holo-close", this.t("card_close"), "✕", () => this.send("printer-hide"))}
       </div>
       ${busy
         ? html`<div class="fp3d-holo-car-main">

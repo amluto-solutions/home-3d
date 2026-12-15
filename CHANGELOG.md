@@ -2,6 +2,12 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.18.0 (15 December 2026)
+
+- **Close any floating card (#670):** every floating card has a close button, the solar card too. Before, only the cards of TVs and 3D printers had one. A closed card stays closed on this device.
+- **Cards button (#671):** the bar of the 3D view has a *Cards* button. It lists the floating cards with a switch for each, *Show all* and *Hide all*, and shows how many are closed. A dashboard card has it in its energy row, in place of the *Holograms* switch, which went away when no card showed.
+- A folded card stays folded when another card comes or goes. Before, the fold could move to the card beside it.
+
 ## Home 3D 1.17.0 (15 December 2026)
 
 - **Underfloor heating (#664):** a room has a switch *Underfloor heating* in its form. While it heats, the floor glows warm in the pattern of its pipes, and blue while it cools. The room's thermostat says when; a switch, a valve or a pump can be chosen instead. The floor warms up and cools down over a moment and then lies still, so a wall tablet draws no extra frames. The 2D plan tints the room. The layer is a chunk of its own that loads only when a floor heats.

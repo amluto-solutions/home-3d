@@ -7,7 +7,7 @@
   "name": "Deutsch",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 18,
+  "release": 19,
   "description": "German texts for Home 3D.",
-  "release_note": "Release 18: texts for Home 3D 1.17.0 (underfloor heating, window shapes, the floor that opens first)."
+  "release_note": "Release 19: texts for Home 3D 1.18.0 (the Cards button, closing any floating card)."
 }

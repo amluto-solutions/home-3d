@@ -34,6 +34,8 @@ A floor plan editor and a live 3D house inside Home Assistant. Free, open source
 | ![A printer with an orange, a green and a white reel in its AMS, and the card with the four slots](docs/images/readme-ams.jpg) | ![A lounge with an imported sofa, chair and toy car in their own colours](docs/images/readme-models.jpg) |
 | **Windows for every gable**<br>Slanted tops, peaks and triangles, under the slope of the roof | **Underfloor heating you can see**<br>Orange while a room is heated, blue while it is cooled |
 | ![A loft with a glass front between two sloped windows](docs/images/readme-windows.jpg) | ![A lounge and a kitchen with warm orange floors and an office with a blue floor](docs/images/readme-heating.jpg) |
+| **Choose which cards float over the house**<br>Close any card, bring it back from the list | **Plan on one screen, house on the other**<br>The 3D view follows each change you draw |
+| ![The sample house with a solar card and the list of floating cards with a switch for each](docs/images/readme-cards.jpg) | ![The plan editor and the 3D house, each in its own window](docs/images/readme-window.jpg) |
 
 ## One house, many looks
 
@@ -57,7 +59,7 @@ Pick a style for each screen, change it by time of day, voice or automation, or 
 | 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature, underfloor heating glows while it runs |
 | 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
 | 🛋️ **Furniture** | 3,832 items in 19 built-in packs, plus [packs you can make and share](docs/packs.md) and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
-| 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows |
+| 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows. Close any floating card, or switch cards on and off from one list |
 | 🧩 **Dashboard card** | The whole house or one room, with [templates](docs/card-options.md) for many screens |
 | 🎙️ **Voice** | "Style cozy", or ask the house a question |
 | 💾 **Backups** | Restore points, and a full backup of plan, pictures, packs and your own 3D models |

@@ -109,7 +109,7 @@ section. Some names they are found by:
 
 Target temperatures and the electronics' temperatures are never taken for the heaters.
 
-Fold the card with a tap on its head. ✕ hides the card on this device only; a tap on the printer brings it back. The
+Fold the card with a tap on its head. ✕ closes the card on this device only. Open it again under **Cards** in the bar of the 3D view, or tap the printer. The
 pictures come through Home Assistant's own signed addresses, so no password or key leaves it. The card follows Home
 Assistant's states by itself, so a temperature that changes does not make the whole house draw again.
 

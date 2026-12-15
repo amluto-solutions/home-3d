@@ -136,7 +136,7 @@ test("the grown card shows the battery's charge when there is a battery, and non
 
 test("a folded solar card shows everything while it is grown (#144)", () => {
   const { el } = viewer(FULL);
-  el.holoFolded.add(0);
+  el.holoFolded.add("main|");
   assert.match(cls(el), /fp3d-holo-min/);
   el._holoBig = true;
   assert.doesNotMatch(cls(el), /fp3d-holo-min/);

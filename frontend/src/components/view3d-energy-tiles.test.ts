@@ -77,6 +77,7 @@ test("the energy tiles stay while the glass cards are shown (#309)", () => {
   el.holograms = null;
   el._holoShow = true;
   el._holos = [{ kind: "main", name: "", w: null, dayIds: [], battery: null }];
+  el._cardList = [{ key: "main", name: "Solar", icon: "☀", on: true }];
   el._holoOn = true; // the main card is on screen (it used to hide the tiles)
   const out = flat(el.renderEnergy());
   assert.match(out, /fp3d-energy-tile fp3d-energy-solar/);
