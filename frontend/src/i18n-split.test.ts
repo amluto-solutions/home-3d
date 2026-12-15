@@ -43,6 +43,8 @@ test("German comes from its language pack in Home Assistant, not from a bundle o
   assert.equal(languageCode("de-AT"), "de");
   assert.equal(languageCode("en-GB"), null);
   assert.equal(languageCode("no"), "nb");
+  for (const code of ["zh-Hant", "zh-TW", "zh-HK", "zh_MO"]) assert.equal(languageCode(code), "zh-hant");
+  for (const code of ["zh", "zh-Hans", "zh-CN"]) assert.equal(languageCode(code), "zh");
   // any language can have a pack, not only the ones with a file
   assert.equal(languageCode("uk-UA"), "uk");
   assert.equal(languageReady("de"), false);

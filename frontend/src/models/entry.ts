@@ -7,4 +7,4 @@ export { edgeLines } from "./edges.ts";
 export { readModel, type ReadModel } from "./read.ts";
 export { lend, OwnModels, type ModelHost, type ModelLib } from "./layer.ts";
 export { inspectModel, modelPicture, type ModelInspection } from "./picture.ts";
-export { importModelFile, modelSection, readModelState, type ModelEditorHost, type ModelState } from "./editor.ts";
+export { freshLight, importModelFile, modelSection, readModelState, type ModelEditorHost, type ModelState } from "./editor.ts";

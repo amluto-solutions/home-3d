@@ -14,9 +14,11 @@ export interface ReadModel {
   pictures: (ImageBitmap | null)[];
 }
 
-/** Reads a model file (throws ModelError for a file that is not drawn); `edges`: the neon outline's threshold (degrees). */
-export async function readModel(data: ArrayBuffer, edges = 35): Promise<ReadModel> {
+/** Reads a model file (throws ModelError for a file that is not drawn); `edges`: the neon outline's threshold (degrees); a light version's
+ * few large faces meet at wider angles on a round surface, which are no edges. */
+export async function readModel(data: ArrayBuffer, edges?: number): Promise<ReadModel> {
   const model = parseModel(data);
+  edges ??= model.light ? 52 : 35;
   const lines = model.meshes.map((m) => m.primitives.map((p) => edgeLines(p.position, p.index, edges)));
   const pictures = await decodePictures(model.images);
   return { model, edges: lines, pictures };

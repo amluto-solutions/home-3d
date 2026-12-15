@@ -4,12 +4,14 @@
 import { svg, type TemplateResult } from "lit";
 
 // the header's tabs and the editor's toolbar (#249) join the one line family of the redesign (#219)
-export type UiIcon = "split-off" | "split-on" | "panel-left" | "panel-right" | "holo" | "flow" | "undo" | "redo" | "expand" | "cube" | "pencil" | "puzzle" | "gear" | "pointer" | "wall" | "tree" | "sofa" | "bolt" | "more" | "help" | "down" | "x" | "right" | "sliders" | "camera" | "back";
+export type UiIcon = "split-off" | "split-on" | "window" | "panel-left" | "panel-right" | "holo" | "flow" | "undo" | "redo" | "expand" | "cube" | "pencil" | "puzzle" | "gear" | "pointer" | "wall" | "tree" | "sofa" | "bolt" | "more" | "help" | "down" | "x" | "right" | "sliders" | "camera" | "back";
 
 const PATHS: Record<UiIcon, TemplateResult> = {
   // a plan with a second pane beside it: outline, divider, the 3D pane filled when it is open
   "split-off": svg`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>`,
   "split-on": svg`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><path d="M12 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7z" fill="currentColor" stroke="none" opacity=".45"/>`,
+  // a window of its own (#643): the frame with an arrow out of it
+  window: svg`<path d="M11 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M14 3h7v7M21 3l-9 9"/>`,
   "panel-left": svg`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 5v14"/><path d="M5 5h5v14H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="currentColor" stroke="none" opacity=".45"/>`,
   "panel-right": svg`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 5v14"/><path d="M14 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5z" fill="currentColor" stroke="none" opacity=".45"/>`,
   // a hologram card: a card with a base line under it

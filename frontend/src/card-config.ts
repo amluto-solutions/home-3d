@@ -2,6 +2,7 @@
 
 import { HEAT_COLOR_MODES, type HeatMode } from "./heat-modes.ts";
 import type { Building, CardTemplate, StartView } from "./model.ts";
+import type { DeviceActions } from "./device-actions.ts";
 import type { Quality, WallMode } from "./viewer/viewer3d.ts";
 
 /** Where the clock sits: a corner, or none. */
@@ -64,6 +65,12 @@ export interface CardConfig {
   ghost?: boolean;
   /** Own buttons in the central menu (replace the ones set in the editor): label, icon, action, target, data (D143). */
   buttons?: { label: string; icon?: string; action: "navigate" | "more_info" | "service" | "fire_dom_event"; target?: string; data?: Record<string, unknown> }[];
+  /**
+   * An own tap, hold and double tap per device (by entity id) for this card only: the actions of the plan's items
+   * (`action`: none, default, toggle, more_info, camera, navigate, url, perform_action; `target`, `data`, `confirm`,
+   * `confirm_text`). They win over the plan's own for that device (#648).
+   */
+  device_actions?: DeviceActions;
   /** Heatmap of the rooms: none | temperature | humidity | co2 | pm25 | voc | illuminance | noise | values (#623). */
   heatmap?: HeatMode;
   /**

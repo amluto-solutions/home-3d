@@ -9,7 +9,13 @@ Custom items (#376): a custom item's id is a slug of its name ("shelf"), so a ba
 different "shelf". Placed copies of a custom item follow the item (#26), so taking the backup's over the local one would
 change every placed shelf of the homes the backup leaves alone, and the other way round. An item whose id is taken by a
 local item that looks different (or by a placed copy in a home the backup leaves alone) comes in under a free id
-("shelf_2", named "Shelf (2)"), and the restored plans place it under that id. Pure functions, no event loop needed.
+("shelf_2", named "Shelf (2)"), and the restored plans place it under that id.
+
+Own 3D model files (#653): the frontend uploads a backup's model files one by one before the import, through the same
+admin-only upload as the item editor (models.py), so each is checked as a new file, kept under the hash of its content
+and counted against the store's limit. The import answers which files its items name that are not here.
+
+Pure functions, no event loop needed.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ import secrets
 import time
 from typing import Any
 
+from .models import model_files
 from .moves import migrate_building
 from .packs import recipe_hash
 from .recipes import CUSTOM_TYPE_PREFIX
@@ -145,6 +152,15 @@ def resolve_items(
         else:
             skipped.append({"id": item["id"], "reason": "too_many_items"})
     return within, renames, skipped
+
+
+def backup_model_files(items: list[dict[str, Any]], buildings: list[dict[str, Any]]) -> set[str]:
+    """The own 3D model files (#653) a backup's items and its plans' copies of custom items name."""
+    used = {file for item in items for file in model_files(item)}
+    for building in buildings:
+        for copy_ in _custom_copies(building.get("recipes")).values():
+            used.update(model_files(copy_.get("recipe")))
+    return used
 
 
 def with_renamed_items(building: dict[str, Any], renames: dict[str, str]) -> dict[str, Any]:

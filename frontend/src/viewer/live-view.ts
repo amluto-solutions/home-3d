@@ -31,6 +31,8 @@ interface LivePart {
   /** Its height above the floor (left out above cut walls). */
   y: number;
   furnitureId: string;
+  /** The item stays whole in the cut view (Furniture.uncut): shown above cut walls too. */
+  uncut: boolean;
   sig: string;
   /** Where it goes and where it is: 0–1, -1 (a fault), NaN (no entity: as drawn). */
   target: number;
@@ -97,7 +99,7 @@ export class LiveParts {
         // an own model's links (#633) move its nodes (own-models.ts)
         if (!item || !hasLiveParts(item) || item.model) continue;
         const base = mountBase(fv.floor, f);
-        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, f.mirror ? 1 : 0, base, look, version, JSON.stringify(f.colors ?? null), JSON.stringify(f.materials ?? null)].join("|");
+        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, f.mirror ? 1 : 0, f.uncut ? 1 : 0, base, look, version, JSON.stringify(f.colors ?? null), JSON.stringify(f.materials ?? null)].join("|");
         for (const key of liveGroups(item.parts).keys()) {
           const id = `${f.id}|${key}`;
           seen.add(id);
@@ -128,7 +130,7 @@ export class LiveParts {
             const target = this.values.get(id) ?? NaN;
             // a new part shows where its entity is at once, it does not swing there
             const sweeps = model.bind.kind === "sweep";
-            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, sig, target, value: target, speed: 0, tint: this.tints.get(id) ?? null, rot: group.rotation.y, cx: f.x, cz: f.z, swing: sweeps ? { phase: 0, rate: 0 } : null, yaw: 0, head: null };
+            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, uncut: !!f.uncut, sig, target, value: target, speed: 0, tint: this.tints.get(id) ?? null, rot: group.rotation.y, cx: f.x, cz: f.z, swing: sweeps ? { phase: 0, rate: 0 } : null, yaw: 0, head: null };
             if (was && was.model.bind.kind === model.bind.kind && (model.bind.kind === "spin" || model.bind.kind === "sweep")) {
               part.value = was.value;
               part.swing = was.swing;
@@ -180,7 +182,7 @@ export class LiveParts {
         continue;
       }
       if (p.group.parent !== fv.group) fv.group.add(p.group);
-      p.group.visible = !hidden.has(p.furnitureId) && !(cutWalls && p.y > Math.min(fv.floor.cut_height, fv.floor.height));
+      p.group.visible = !hidden.has(p.furnitureId) && !(cutWalls && !p.uncut && p.y > Math.min(fv.floor.cut_height, fv.floor.height));
       const b = p.model.bind;
       const head = p.swing ? p : p.head;
       if (head) {

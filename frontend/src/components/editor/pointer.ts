@@ -2,6 +2,8 @@
 // right-click menu's press, and the hit tests for rooms and outdoor areas.
 
 import { halfSize, snapPoint, snapTolerance } from "../../geometry/snap-guides.ts";
+import { NEIGHBOUR_SNAP, snapToNeighbours } from "../../geometry/snap.ts";
+import { neighbourPieces } from "../../packs.ts";
 import { altPick } from "../../geometry/pick.ts";
 import { nearestOnOutline } from "../../pool-runs.ts";
 import { polygonBox } from "../../roof-sections.ts";
@@ -1033,8 +1035,15 @@ export class PointerPart {
         let z = aligned?.z ? round(aligned.p[1]) : round(Math.round(rz / g) * g);
         let rotation = f.rotation;
         // near a wall: turn the back (or a side) to it and sit flush; Alt moves freely
+        const gx = x;
+        const gz = z;
         const snap = free ? null : this.snapToWall({ ...f, x, z });
         if (snap) ({ x, z, rotation } = snap);
+        // and flush against the pieces beside it: the wall keeps the axes it set, the guides and the grid give way
+        if (!free) {
+          const open = { x: !snap || Math.abs(snap.x - gx) < 0.0005, z: !snap || Math.abs(snap.z - gz) < 0.0005 };
+          if (open.x || open.z) [x, z] = snapToNeighbours({ ...f, rotation }, x, z, neighbourPieces(baseFloor, f), Math.max(NEIGHBOUR_SNAP, g / 2), open);
+        }
         // a wall that pulled the item off a guide drops that guide
         this.showGuides(aligned?.guides.length ? aligned.guides.filter((q) => Math.abs(q.axis === "x" ? x - aligned.p[0] : z - aligned.p[1]) < 0.002) : []);
         this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), { x, z, rotation }), drag.base);

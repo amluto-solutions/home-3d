@@ -11,7 +11,7 @@ import { type I18nKey } from "../../i18n.ts";
 import { itemProfile, type ItemProfile, type PanelFold } from "../../item-profile.ts";
 import { GESTURES } from "../../item-actions.ts";
 import { isLamp, type Furniture } from "../../model.ts";
-import { isElectric, packInfo } from "../../packs.ts";
+import { isElectric, packInfo, tallerThanCut } from "../../packs.ts";
 import { isPackBin, isPackPlant } from "../../household.ts";
 import { isVehicleItem } from "../../furniture-links.ts";
 import { volumeMeter } from "./helpers.ts";
@@ -194,7 +194,7 @@ export class ItemFoldsPart {
         if (p.kind === "opening") return html`<div class="fp3d-form">${this.furnitureField(f, "w")} ${this.furnitureField(f, "d")}</div>`;
         return html`<div class="fp3d-form">
           ${this.furnitureField(f, "w")} ${this.furnitureField(f, "d")} ${this.furnitureField(f, "h")}
-          ${this.furnitureField(f, "mount")} ${p.mirror ? this.furnitureField(f, "mirror") : nothing} ${f.type === "led_strip" ? this.furnitureField(f, "strip") : nothing}
+          ${this.furnitureField(f, "mount")} ${p.mirror ? this.furnitureField(f, "mirror") : nothing} ${this.floor && tallerThanCut(this.floor, f) ? this.furnitureField(f, "uncut") : nothing} ${f.type === "led_strip" ? this.furnitureField(f, "strip") : nothing}
           ${this._doc.floors.length > 1 ? this.furnitureField(f, "floor") : nothing}
         </div>`;
       case "glow":

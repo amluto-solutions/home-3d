@@ -87,6 +87,7 @@
             "#c0392b"
           ],
           "wall_color": "#d9c7a3",
+          "floor_color": "#d9c7a3",
           "facades": [
             "brick"
           ],
@@ -265,6 +266,7 @@
           "temp_sensor": "text",
           "fan": "text",
           "mirror": true,
+          "uncut": true,
           "stair_open": true,
           "stair_turn": "left",
           "stair_landing": 15,
@@ -974,6 +976,7 @@
           "window": "text",
           "name": "text",
           "locked": true,
+          "confirm": true,
           "float": true
         }
       ],

@@ -284,7 +284,7 @@ export class ItemEditor extends LitElement {
 
   protected updated(): void {
     const file = this._draft?.model?.file;
-    if (file && this._model?.file !== file) void this.readModel(file);
+    if (file && this._model?.file !== file) void this.readModel(this._draft!);
     const key = JSON.stringify([this._draft, Math.round(this._yaw), Math.round(this._pitch), this._light, this._ownLook, Math.round(this._zoom * 20)]);
     if (!this._draft || key === this.drawn || this.drawing) return;
     this.drawing = true;
@@ -323,16 +323,43 @@ export class ItemEditor extends LitElement {
       keep: this._keep,
       setKeep: (on) => (this._keep = on),
       fetch: (path, init) => (this.hass as unknown as { fetchWithAuth: (p: string, i?: RequestInit) => Promise<Response> }).fetchWithAuth(path, init),
+      busy: this._busy,
+      work: (job) => void this.modelWork(job),
     };
   }
 
+  /** A job of the model section (#651: another detail, a light version): its item, model and file become the open ones. */
+  private async modelWork(job: Parameters<ModelEditorHost["work"]>[0]): Promise<void> {
+    const draft = this._draft;
+    if (!draft?.model || this._busy) return;
+    this._busy = true;
+    this._msg = { ok: true, text: this.t("ie_model_uploading", { name: draft.model.name ?? "" }) };
+    try {
+      const made = await job(draft, this.modelData?.file === draft.model.file ? this.modelData.data : undefined);
+      // another item was opened meanwhile
+      if (this._draft?.id !== draft.id) return;
+      if (made.state && made.data) {
+        this.modelData = { file: made.state.file, data: made.data };
+        this._model = made.state;
+      }
+      // what was edited meanwhile stays: only the files are new
+      this.edit({ ...this._draft, model: { ...this._draft.model!, ...made.item.model } } as CustomItem);
+      this._msg = null;
+    } catch (err) {
+      this._msg = { ok: false, text: this.t("ie_model_failed", { why: String((err as Error)?.message ?? err) }) };
+    } finally {
+      this._busy = false;
+    }
+  }
+
   /** Reads the open item's model file for its box and named parts (once per file). */
-  private async readModel(file: string): Promise<void> {
+  private async readModel(item: CustomItem): Promise<void> {
+    const { file } = item.model!;
     this._model = { file };
     try {
       const ui = await this.modelUi();
       const data = this.modelData?.file === file ? this.modelData.data : undefined;
-      const read = await ui.readModelState(this.modelHost(), file, data);
+      const read = await ui.readModelState(this.modelHost(), item, data);
       if (this._model?.file !== file) return;
       if (read.data) this.modelData = { file, data: read.data };
       this._model = read.state;
@@ -392,7 +419,8 @@ export class ItemEditor extends LitElement {
     if (!draft || this._busy) return;
     this._busy = true;
     try {
-      const saved = await saveCustomItem(this.hass, draft);
+      const data = this.modelData?.file === draft.model?.file ? this.modelData?.data : undefined;
+      const saved = await saveCustomItem(this.hass, (draft.model?.light && this.ui ? await this.ui.freshLight(this.modelHost(), draft, data) : draft) as CustomItem);
       const known = this._items.some((i) => i.id === saved.id);
       this._items = known ? this._items.map((i) => (i.id === saved.id ? saved : i)) : [...this._items, saved];
       this._draft = structuredClone(saved);

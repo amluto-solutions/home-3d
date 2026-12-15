@@ -8,7 +8,7 @@ import { ModelError, modelNames, namedBox, parseModel, MAX_TRIANGLES } from "./g
 import { edgeLines } from "./edges.ts";
 import { fitTexture } from "./pictures.ts";
 import { boxThrough, fitMatrix, keepProportion, orientedSize, partBoxOf, sizeFromFile } from "../model-fit.ts";
-import { addLink, changeLink, modelItem, modelLinks, nameOfFile, removeLink, setModel } from "../items/model-item.ts";
+import { addLink, changeLink, modelItem, modelLinks, nameOfFile, removeLink, setModel, setModelColours } from "../items/model-item.ts";
 
 const CABINET: FixtureBox[] = [
   { name: "Body", box: [-0.4, 0, -0.25, 0.4, 0.9, 0.25], color: [0.6, 0.4, 0.2], material: "Oak" },
@@ -140,6 +140,11 @@ test("an uploaded model becomes an item: named after its file, sized from it, on
   assert.deepEqual(item.size, [0.8, 0.52, 0.9]);
   assert.equal(item.parts.length, 1);
   assert.equal(item.model?.file, "0123456789abcdef0123456789abcdef.glb");
+  // a new import takes its file's colours (#652); the style's colours leave no field, as in items from before
+  assert.equal(item.model?.colors, "file");
+  const plain = setModelColours(item, false);
+  assert.equal("colors" in plain.model!, false);
+  assert.deepEqual(setModelColours(plain, true).model, item.model);
   // a door that opens: its own slot (a contact), a piece, its box from the node
   const linked = addLink(item, "Door", "open", facts);
   const [door] = modelLinks(linked);

@@ -423,7 +423,7 @@ export class WallsPart {
    * A wall colour row (#438, from NeonPlan 3D 3.1, MIT, Mastershort): the shared colour field and a reset. `base` is the
    * colour the wall has without its own (the room's colour). Wall colours show in the Homely styles and Realistic.
    */
-  wallColourRow(this: Fp3dEditor, label: string, own: string | null, set: (hex: string | null) => void, base: string | null = null, hint: "wall_colour_hint" | "wall_colour_free_hint" | "roofing_colour_hint" = "wall_colour_hint") {
+  wallColourRow(this: Fp3dEditor, label: string, own: string | null, set: (hex: string | null) => void, base: string | null = null, hint: "wall_colour_hint" | "wall_colour_free_hint" | "roofing_colour_hint" | "floor_colour_hint" = "wall_colour_hint") {
     const t = (k: Parameters<Parameters<typeof colourField>[0]["t"]>[0], v: { label: string }) => this.t(k, v);
     return html`<div class="fp3d-field fp3d-wall-colour" title=${this.t(hint)}><span>${label}</span><span class="fp3d-colour-row">${colourField({ value: own, base, label, t, disabled: !this.isEditor, clearable: true, onChange: set })}${colourReset({ value: own, fallback: null, label: this.t("colour_reset"), disabled: !this.isEditor, onReset: () => set(null) })}</span></div>`;
   }

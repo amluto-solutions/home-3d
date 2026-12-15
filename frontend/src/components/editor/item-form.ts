@@ -157,6 +157,15 @@ export class ItemFormPart {
           "furn_mirror_hint",
           this.t("furn_mirror"),
         );
+      case "uncut":
+        return this.withInfo(
+          html`<label class="fp3d-check"
+            ><input type="checkbox" .checked=${!!f.uncut} ?disabled=${!admin} @change=${(ev: Event) => this.updateFurniture({ uncut: (ev.target as HTMLInputElement).checked || undefined })} />
+            ${this.t("furn_uncut")}</label
+          >`,
+          "furn_uncut_hint",
+          this.t("furn_uncut"),
+        );
       case "strip":
         return html`${this.num(this.t("strip_tilt"), f.tilt ?? 0, (v) => this.updateFurniture({ tilt: Math.max(-90, Math.min(90, Math.round(v))) }), 5)}
           ${f.upright ? nothing : this.withInfo(this.num(this.t("strip_rise"), f.rise ?? 0, (v) => this.updateFurniture({ rise: Math.max(-80, Math.min(80, Math.round(v))) || undefined }), 5), "strip_rise_hint", this.t("strip_rise"), false)}

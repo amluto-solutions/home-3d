@@ -7,7 +7,7 @@ import { setTimeFormat } from "../time-format.ts";
 import type { Option, Setting } from "./registry.ts";
 
 /** The languages that come with Home 3D (bundled_languages/), besides English. */
-export const LANGUAGES = ["cs", "da", "de", "es", "fi", "fr", "hu", "it", "nb", "nl", "nn", "pl", "pt", "ro", "sl", "sv", "zh"] as const;
+export const LANGUAGES = ["cs", "da", "de", "es", "fi", "fr", "hu", "it", "nb", "nl", "nn", "pl", "pt", "ro", "sl", "sv", "zh", "zh-hant"] as const;
 
 /** A language's own name ("Français"), the code itself when the browser cannot name it. */
 export function languageName(code: string): string {
@@ -43,7 +43,7 @@ export const LANGUAGE: Setting[] = [
     "st_language",
     [],
     "st_language_hint",
-    ["language", "translation", "translate", "locale", "english", "german", "deutsch", "french", "francais", "spanish", "espanol", "dutch", "nederlands", "italian", "italiano", "polish", "swedish", "norwegian", "danish", "finnish", "czech", "hungarian", "romanian", "slovenian", "portuguese", "chinese"],
+    ["language", "translation", "translate", "locale", "english", "german", "deutsch", "french", "francais", "spanish", "espanol", "dutch", "nederlands", "italian", "italiano", "polish", "swedish", "norwegian", "danish", "finnish", "czech", "hungarian", "romanian", "slovenian", "portuguese", "chinese", "traditional", "taiwan", "hong kong"],
     "select",
   ),
   // 12 or 24 hour times, everywhere a time is shown or picked (#318); Automatic follows the Home Assistant profile

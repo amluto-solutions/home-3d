@@ -7,7 +7,7 @@
   "name": "Svenska",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 15,
+  "release": 16,
   "description": "Svenska texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 15: texts for Home 3D 1.14.0 (printer monitoring card with status, times, temperatures and pictures; editing the corners of rooms and areas)."
+  "release_note": "Release 16: texts for Home 3D 1.15.0 (the 3D view in its own window, floor colours, cleaning a room, pieces kept whole in the cut view, larger and lighter own 3D models)."
 }

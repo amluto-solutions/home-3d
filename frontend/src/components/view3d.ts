@@ -5,6 +5,7 @@ import { defineElement } from "../define.ts";
 import { hostAt, losers, type MediaCandidate } from "../media-groups.ts";
 import { css, html, LitElement, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
+import { withDeviceActions, type DeviceActions } from "../device-actions.ts";
 import { actionIndex, gestureAction, runItemAction, TapSequencer, type ActionOwner, type ItemAction } from "../item-actions.ts";
 import { loadAreaSensors, carState, type CarState, heatSensorOn, roomClimateValue,
   appColor,
@@ -36,6 +37,7 @@ import { loadAreaSensors, carState, type CarState, heatSensorOn, roomClimateValu
   isStatusSensor,
   isMeteredPlug,
   displayOn,
+  sensesPresence,
   waterHeating,
   favoriteCall,
   runButton,
@@ -513,6 +515,7 @@ export class Fp3dView3d extends LitElement {
     _thumbsCompact: { state: true },
     central: { attribute: false },
     buttons: { attribute: false },
+    deviceActions: { attribute: false },
     _thumbs: { state: true },
     _cardsQuiet: { state: true },
     phoneView: { attribute: false },
@@ -1048,6 +1051,8 @@ export class Fp3dView3d extends LitElement {
   private walkRoomPts: [number, number][] | null = null;
   /** Own buttons from the card's YAML (replace the house's buttons when set). */
   declare buttons: CustomButton[] | null;
+  /** Own tap, hold and double-tap actions per device from the card's YAML (`device_actions`, by entity id; #648). */
+  declare deviceActions: DeviceActions | null;
   private swipeSent = 0;
   /** The farthest the finger went in the running swipe, in pixels. */
   private swipeFar = 0;
@@ -1226,6 +1231,7 @@ export class Fp3dView3d extends LitElement {
     this.vacuumMaps = true;
     this._walk = false;
     this.buttons = null;
+    this.deviceActions = null;
     this._thumbs = [];
     this._cardsQuiet = false;
     this.phoneView = false;
@@ -1724,7 +1730,7 @@ export class Fp3dView3d extends LitElement {
         },
         onDeviceSwipe: (id, phase, dy, x, y) => this.onDeviceSwipe(id, phase, dy, x, y),
         onFurnitureSelect: (id) => this.fire("furniture-select", { id }),
-        onFurnitureMove: (id, x, z) => this.fire("furniture-move", { id, x, z }),
+        onFurnitureMove: (id, x, z, free) => this.fire("furniture-move", { id, x, z, free }),
         onDeviceSelect: (id) => this.fire("device-select", { id }),
         onDeviceMove: (id, x, z) => this.fire("device-move", { id, x, z }),
         // stats can be switched on at any time; they only cause updates while shown
@@ -2382,7 +2388,7 @@ export class Fp3dView3d extends LitElement {
       this.openingLinks = openingEntities(hass, b.floors);
       this.furnitureLinks = furnitureEntities(hass, b.floors);
       // what asks before it switches: the plan and the registry decide it, not the states (found once, not per sync, #389)
-      this.confirmSet = confirmEntities(hass, b.floors);
+      this.confirmSet = confirmEntities(hass, b.floors, b.settings.roof?.windows);
       this.linkedRegistry = hass.entities;
       this.findIndex = null;
       this.alertSrc = this.alerts ? alertSources(hass, b, this.weatherEntityId) : null;
@@ -2533,8 +2539,10 @@ export class Fp3dView3d extends LitElement {
         const rule = this.iconRuleShows(m, judged);
         const in3d = this.showPin(marker, rule);
         const health = badges?.get(m.id);
-        if (health) return { ...marker, pin: true, full: m.show === "always" || m.full === true, caption, ...health };
-        return { ...marker, pin: (this.plan2d ? pinIn2d(marker, this.markerMode, in3d, rule !== null) : in3d) && !carded, full: m.show === "always" || m.full === true, caption };
+        // a motion, occupancy or presence sensor sends out waves while it is active, no lamp glow (#648)
+        const sense = sensesPresence(hass.states[m.id]);
+        if (health) return { ...marker, pin: true, full: m.show === "always" || m.full === true, caption, sense, ...health };
+        return { ...marker, pin: (this.plan2d ? pinIn2d(marker, this.markerMode, in3d, rule !== null) : in3d) && !carded, full: m.show === "always" || m.full === true, caption, sense };
       }),
       // Energy: the street end of the grid cable carries a pin with what comes in or goes out
       ...(this.flowsShown() && !this.dimmed && summary.grid !== null ? [this.gridPin(hass, b, summary.grid)] : []).filter((m): m is NonNullable<typeof m> => !!m),
@@ -6430,8 +6438,9 @@ export class Fp3dView3d extends LitElement {
 
   /** Long press: Home Assistant's more-info of the device, like other HA cards (#82); an own hold action wins. */
   private onDeviceHold(entityId: string, x: number, y: number): void {
-    const own = this.ro ? null : gestureAction(this.actionOwners.get(entityId), "hold");
-    if (own) return this.runOwnAction(own, this.actionOwners.get(entityId)!, x, y);
+    const owner = this.ownerOf(entityId);
+    const own = gestureAction(owner, "hold");
+    if (own) return this.runOwnAction(own, owner!, x, y);
     if (entityId.startsWith("item:")) return;
     if (entityId.startsWith("opening:")) return this.onOpeningTap(entityId.slice(8), x, y, true);
     // a wall switch or socket: the quick menu of its one entity, else the frame's menu
@@ -8627,7 +8636,7 @@ export class Fp3dView3d extends LitElement {
     if (other) return void this.fire("room-tap", { floorId: other.floorId, roomId: other.roomId });
     // a click on a TV whose card is hidden brings the card back (#281)
     if (this.tvHidden.has(entityId)) return this.showTvCard(entityId);
-    const owner = this.ro ? undefined : this.actionOwners.get(entityId);
+    const owner = this.ownerOf(entityId);
     if (!owner) return this.defaultTap(entityId, x, y);
     const double = gestureAction(owner, "double_tap");
     this.taps.tap(
@@ -8650,6 +8659,21 @@ export class Fp3dView3d extends LitElement {
     if (this.furnish || !this.roomId || !tapInRoomOn() || !this.whereInput) return null;
     this.whereCache ??= buildWhere(this.whereInput);
     return elsewhere(this.whereCache, entityId, this.roomId, true, this.floorId);
+  }
+
+  /**
+   * The own actions of a device: the plan's, with the gestures the card's `device_actions` sets on top (#648). The past
+   * (time travel) shows no own actions at all, and a card that only looks leaves out those that switch something.
+   */
+  private ownerOf(entityId: string): ActionOwner | undefined {
+    if (this.ro) return undefined;
+    const owner = this.actionOwners.get(entityId);
+    if (!this.deviceActions) return owner;
+    return withDeviceActions(owner, this.deviceActions, entityId, {
+      viewOnly: this.viewOnly,
+      asks: this.confirmSet,
+      question: (id) => translate(this.hass, "confirm_switch", { name: entityName(this.hass, id) }),
+    });
   }
 
   /** Run an own action; one that asks first asks in the app's own dialog. */
@@ -12050,6 +12074,72 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-dev-on .fp3d-dev-text {
         color: #2a1a00;
+      }
+      /* a motion, occupancy or presence sensor is no lamp: while it senses someone, two waves run out from its pin (#648).
+         Only transform and opacity move (the compositor, no repaint); the colours are the look's own tokens. */
+      .fp3d-stage .fp3d-dev-sense.fp3d-dev-on {
+        color: var(--fp3d-text);
+        border-color: var(--fp3d-accent);
+        background: var(--fp3d-chrome);
+        box-shadow: none;
+      }
+      .fp3d-dev-sense.fp3d-dev-on .fp3d-dev-icon {
+        background: rgba(91, 124, 255, 0.14);
+        color: var(--fp3d-accent);
+      }
+      .fp3d-dev-sense.fp3d-dev-on .fp3d-dev-text {
+        color: var(--fp3d-text);
+      }
+      .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::before,
+      .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        border: 2px solid var(--fp3d-accent);
+        pointer-events: none;
+        opacity: 0;
+        animation: fp3d-sense-wave 2s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+      }
+      .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::before {
+        animation-delay: -1s;
+      }
+      @keyframes fp3d-sense-wave {
+        from {
+          transform: scale(1);
+          opacity: 0.8;
+        }
+        to {
+          transform: scale(1.9);
+          opacity: 0;
+        }
+      }
+      /* the tablet level and reduced motion: one steady ring, nothing moves */
+      .fp3d-stage.fp3d-low .fp3d-dev-sense.fp3d-dev-on::before,
+      .fp3d-stage.fp3d-low .fp3d-dev-sense.fp3d-dev-on::after {
+        animation: none;
+        transform: none;
+      }
+      .fp3d-stage.fp3d-low .fp3d-dev-sense.fp3d-dev-on::before {
+        display: none;
+      }
+      .fp3d-stage.fp3d-low .fp3d-dev-sense.fp3d-dev-on::after {
+        opacity: 0.6;
+        inset: -4px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::before,
+        .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::after {
+          animation: none;
+          transform: none;
+        }
+        .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::before {
+          display: none;
+        }
+        .fp3d-stage .fp3d-dev-sense.fp3d-dev-on::after {
+          opacity: 0.6;
+          inset: -4px;
+        }
       }
       .fp3d-dev-na {
         opacity: 0.45;

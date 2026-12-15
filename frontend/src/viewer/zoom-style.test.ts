@@ -57,7 +57,7 @@ test("a zoom style compiles a second, renamed set of the style code and blends b
   // lines fade like the style they show
   const line = compiled(u, true).shader.fragmentShader;
   assert.match(line, /diffuseColor\.a \*= mix\(/);
-  assert.match(line, /vec3 fp3dZStyled\(vec3 c, bool line, float mx, float sat, bool tint\) \{ return uZsLine/);
+  assert.match(line, /vec3 fp3dZStyled\(vec3 c, bool line, float mx, float sat, float own\) \{ return uZsLine/);
 });
 
 test("the floor pattern fades under a natural zoom style only while one is on (#456)", () => {
@@ -136,7 +136,7 @@ test("a twin's colours become the second colour where the vertices match; others
   assert.equal(own.lines.getAttribute(ZOOM_ATTRIBUTE), twin.lines.getAttribute("color"));
   // other vertices (a model drawn differently): its own colours
   assert.equal(own.walls.getAttribute(ZOOM_ATTRIBUTE), own.walls.getAttribute("color"));
-  assert.deepEqual(own.floor.userData.fp3dZoomRoomColors, [0xaabbcc]);
+  assert.deepEqual(own.floor.userData.fp3dZoomRoomColors, [{ color: 0xaabbcc, own: undefined }]);
   // a mesh built without a twin links its own colours, again when they are replaced
   const lamp = geo(3, 0.5);
   ensureZoomColors(lamp);

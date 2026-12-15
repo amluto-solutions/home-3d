@@ -143,6 +143,9 @@ export class ToolbarPart {
       <span class="fp3d-tb-grow"></span>
       <div class="fp3d-seg fp3d-seg-menu fp3d-seg-views">
         <button class="fp3d-split-btn" aria-pressed=${this._split} title=${this.t("split_3d_hint")} @click=${() => (close(), this.toggleSplit())}>${uiIcon(this._split ? "split-on" : "split-off")} ${this.t("split_3d")}</button>
+        ${this.mirrorOffered()
+          ? html`<button class="fp3d-split-btn fp3d-mirror-btn" aria-pressed=${this._mirror} title=${this.t("mirror_3d_hint")} aria-label=${this.t("mirror_3d")} @click=${() => (close(), this.openMirror())}>${uiIcon("window")}</button>`
+          : nothing}
       </div>
       ${this.renderMoreMenu(close)}`;
   }
@@ -217,6 +220,7 @@ export class ToolbarPart {
                 <button role="menuitemcheckbox" aria-checked=${this._split ? "true" : "false"} class="fp3d-menu-item fp3d-more-split" @click=${() => (close(), this.toggleSplit())}>
                   ${uiIcon(this._split ? "split-on" : "split-off")} ${this.t("split_3d")}<span class="fp3d-menu-more">${this._split ? "✓" : ""}</span>
                 </button>
+                ${this.mirrorOffered() ? item("window", this.t("mirror_3d"), this._mirror ? "✓" : "", () => this.openMirror(), "fp3d-more-split") : nothing}
                 ${item("help", this.t("help_and_shortcuts"), touchOnly() ? "" : "?", () => (this._help = true))}
                 <div class="fp3d-menu-sep" role="separator"></div>
                 ${item("gear", this.t("settings_home"), "›", () => this.openSettings("general"))}

@@ -79,6 +79,7 @@ import { RadarPart } from "./editor/radar-form.ts";
 import { PersonDotsPart } from "./editor/person-dots-form.ts";
 import { IrrigationPart } from "./editor/irrigation-form.ts";
 import { renderOverlap } from "./editor/overlap.ts";
+import { MirrorPart, type MirrorPair } from "./editor/mirror.ts";
 import { ToolbarPart } from "./editor/toolbar.ts";
 import { SidePanelPart } from "./editor/side-panel.ts";
 import { RacksPart } from "./editor/racks.ts";
@@ -126,6 +127,7 @@ export class Fp3dEditor extends LitElement {
     _doc: { state: true },
     _doc3d: { state: true },
     _split: { state: true },
+    _mirror: { state: true },
     _splitRatio: { state: true },
     _backupBusy: { state: true },
     _import: { state: true },
@@ -284,6 +286,11 @@ export class Fp3dEditor extends LitElement {
   doc3dTimer: ReturnType<typeof setTimeout> | undefined;
   /** The live 3D pane next to the plan (remembered per browser). */
   declare _split: boolean;
+  /** "3D in its own window" (#643) is open and paired: the 3D view is over there (editor/mirror.ts). */
+  declare _mirror: boolean;
+  mirrorPair: MirrorPair | null = null;
+  /** Counts the library lists this editor got: the 3D window loads its own again with each. */
+  packLists = 0;
   /** Share of the width the plan takes next to the 3D pane (0.2 … 0.8). */
   declare _splitRatio: number;
   declare _backupBusy: boolean;
@@ -694,6 +701,7 @@ export class Fp3dEditor extends LitElement {
       // no storage
     }
     this._split = split;
+    this._mirror = false;
     this._splitRatio = 0.55;
     try {
       const saved = Number(localStorage.getItem("home3d.editorSplit"));
@@ -799,6 +807,7 @@ export class Fp3dEditor extends LitElement {
     document.removeEventListener("visibilitychange", this.onKeysLost);
     this.watchPhone(false);
     this.resizeObserver?.disconnect();
+    this.closeMirror();
     // the thumbnail renderer holds a WebGL context: freed with the editor, made anew when a picture is next drawn (#200)
     void load3d().then((mod) => mod.releasePreviewRenderer());
   }
@@ -860,14 +869,17 @@ export class Fp3dEditor extends LitElement {
     // the editor's own plan handed back by the panel is no plan from elsewhere (#391): no pack update check for it
     const fromElsewhere = changed.has("building") && !echoedPlan(this.building, this._doc);
     // this bundle keeps its own pack registry – and its own language table, so it fetches the language itself
-    if (changed.has("packs")) setPacks(this.packs ?? []);
+    if (changed.has("packs")) {
+      setPacks(this.packs ?? []);
+      this.packLists++;
+    }
     if (changed.has("_doc")) setTerrain(this._doc);
     if (changed.has("hass") && this.hass && !languageReady(this.hass.language)) void loadLanguage(this.hass.language, this.hass).then(() => this.requestUpdate());
     // the 3D pane and the wall view's 3D both show the draft (otherwise a piece moved in the wall view jumps back)
-    if (changed.has("_doc") && (this._split || this._wallView)) this.queue3d();
-    if ((changed.has("_split") && this._split) || (changed.has("_wallView") && this._wallView)) this._doc3d = this._doc;
+    if (changed.has("_doc") && (this._split || this._wallView || this._mirror)) this.queue3d();
+    if ((changed.has("_split") && this._split) || (changed.has("_wallView") && this._wallView) || (changed.has("_mirror") && this._mirror)) this._doc3d = this._doc;
     if (changed.has("_runDraft") && this._wallView) this._doc3d = this.docWithDraft();
-    if (changed.has("_tool") && this.houseTool && !this._split && !this.narrow && !this._phone) this._split = true;
+    if (changed.has("_tool") && this.houseTool && !this._split && !this._mirror && !this.narrow && !this._phone) this._split = true;
     // entering or leaving the roof tool: the 3D half frames the whole house (or the floor) again
     if (changed.has("_tool") && (this.houseTool || changed.get("_tool") === "roof" || changed.get("_tool") === "energy")) this.reframe3d = true;
     // an armed library card (#76) belongs to the floor and home it was picked on (#126)
@@ -926,7 +938,7 @@ export class Fp3dEditor extends LitElement {
     for (const t of types) this.recipesAsked.add(t);
     void ensureRecipes(this.hass, types).then(() => {
       if (!types.some((t) => packItem(t))) return;
-      if (this._split || this._wallView) this._doc3d = { ...this.docWithDraft() };
+      if (this._split || this._wallView || this._mirror) this._doc3d = { ...this.docWithDraft() };
       // the plan's items draw their symbols again (they keep their drawing otherwise, #387)
       this.recipesDrawn++;
       this.requestUpdate();
@@ -985,6 +997,7 @@ export class Fp3dEditor extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    if (this._mirror) this.syncMirror();
     this.afterPhoneRender(changed);
     // the side panel's drag follows the aside drawn now, at this device's place (#421)
     syncSideDrag(this);
@@ -1443,8 +1456,8 @@ export class Fp3dEditor extends LitElement {
 }
 
 /** The area modules' methods (#202): one class per editor area under editor/, all on this element. */
-export interface Fp3dEditor extends Pane3dPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, PersonDotsPart, IrrigationPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
-mixParts(Fp3dEditor, [Pane3dPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, PersonDotsPart, IrrigationPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
+export interface Fp3dEditor extends Pane3dPart, MirrorPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, PersonDotsPart, IrrigationPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
+mixParts(Fp3dEditor, [Pane3dPart, MirrorPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, PersonDotsPart, IrrigationPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
 
 defineElement("fp3d-editor", Fp3dEditor);
 

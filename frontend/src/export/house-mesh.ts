@@ -6,6 +6,7 @@
 // height (kinds 1 and 3) only show while a wall is cut, so they are left out; the upper and lower parts make the wall.
 
 import type { Floor } from "../model.ts";
+import { markOf, WALL_TINT } from "../viewer/palette.ts";
 
 /** What the export reads of a three.js geometry (the view's own; no three.js here). */
 export interface GeoLike {
@@ -87,7 +88,9 @@ class Collector {
       if (a.some((q) => q.some((x) => !Number.isFinite(x)))) continue;
       for (const q of a) this.p.push(q[0], q[1], q[2]);
       for (const i of v) {
-        for (let k = 0; k < 3; k++) this.c.push(col ? Math.min(1, Math.max(0, col.array[i * col.itemSize + k])) : 0.8);
+        // an own wall, roof or floor colour is marked by an offset (viewer/palette.ts): off it comes, or it exports white (#644)
+        const mark = col ? markOf(col.array[i * col.itemSize]) * WALL_TINT : 0;
+        for (let k = 0; k < 3; k++) this.c.push(col ? Math.min(1, Math.max(0, col.array[i * col.itemSize + k] - mark)) : 0.8);
       }
     }
   }

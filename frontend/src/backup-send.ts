@@ -7,6 +7,8 @@ import type { FurniturePack, PackItem } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 import { checkFits, messageBytes, MESSAGE_ROOM, sizeError } from "./ws-size.ts";
 
+export { backupModelFiles, collectModels, MAX_BACKUP_MODEL_BYTES, restoreModels } from "./backup-models.ts";
+
 const at = (home?: string | null): { home_id?: string } => (home ? { home_id: home } : {});
 
 /** Replace plan and packs (and the custom items, when the backup has them) from a backup (pictures follow one by
@@ -22,7 +24,7 @@ export function restoreBackup(
   items?: PackItem[],
   homes?: { homes: Omit<BackupHome, "images">[]; active?: string },
   home?: string | null,
-): Promise<{ revision: number; building: Building; home_id?: string; packs: number; items?: number; skipped: { id: string; reason: string }[]; renamed?: { id: string; as: string }[] }> {
+): Promise<{ revision: number; building: Building; home_id?: string; packs: number; items?: number; skipped: { id: string; reason: string }[]; renamed?: { id: string; as: string }[]; missing_models?: string[] }> {
   return backupCall(hass, { type: "home_3d/backup/import", ...at(home), ...(building ? { building } : {}), ...(items ? { items } : {}), ...(homes ?? {}) }, packs);
 }
 

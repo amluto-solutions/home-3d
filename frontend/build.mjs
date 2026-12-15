@@ -51,7 +51,18 @@ const common = {
 const viewerConfig = { ...common, entryPoints: ["src/viewer/viewer3d.ts"], outfile: `${out}/home-3d-3d.js` };
 // own 3D models (#633): reading a GLB or glTF, its outlines and pictures is a bundle of its own (no three.js), loaded by
 // the 3D bundle only when an item drawn from an own model shows or is edited; the 3D bundle knows its hash
-const modelsConfig = { ...common, entryPoints: ["src/models/entry.ts"], outfile: `${out}/home-3d-models.js` };
+const modelsConfig = (importHash) => ({ ...common, entryPoints: ["src/models/entry.ts"], outfile: `${out}/home-3d-models.js`, define: { __FP3D_IMPORT_HASH__: JSON.stringify(importHash) } });
+// #651: what an import needs (meshoptimizer, the writer, the light version) is a worker of its own, started by the item
+// editor for a picked file only, and the Draco decoder a second file the worker loads for a Draco file only. three.js
+// ships the decoder as a plain script: it gets an export, and its WebAssembly goes into the bundle.
+const draco = {
+  name: "draco-module",
+  setup(b) {
+    b.onLoad({ filter: /[\\/]draco[\\/]gltf[\\/]draco_wasm_wrapper\.js$/ }, (args) => ({ contents: `${readFileSync(args.path, "utf8")}\nexport default DracoDecoderModule;`, loader: "js" }));
+  },
+};
+const dracoConfig = { ...common, plugins: [draco], loader: { ".wasm": "binary" }, external: ["fs", "path"], banner: { js: "/*! Draco decoder, Copyright The Draco Authors, Apache License 2.0: see NOTICE and licenses/draco-LICENSE.txt */" }, entryPoints: ["src/models/convert/draco.ts"], outfile: `${out}/home-3d-draco.js` };
+const importConfig = (dracoHash) => ({ ...common, banner: { js: "/*! meshoptimizer, Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License: see NOTICE and licenses/meshoptimizer-LICENSE.txt */" }, entryPoints: ["src/models/convert/worker.ts"], outfile: `${out}/home-3d-model-import.js`, define: { __FP3D_DRACO_HASH__: JSON.stringify(dracoHash) } });
 // the card's visual editor only loads in the dashboard's card dialog
 // Every language but English is a language pack that ships with Home 3D (#196, #217: bundled_languages/amluto.lang-*,
 // sent by Home Assistant like an installed language pack); no bundle carries one (#134), the check below makes sure
@@ -525,17 +536,45 @@ function copyFonts() {
 // 350 -> 352 / 110 -> 111 KB, 3D 1004 -> 1005 KB. Speed checked at 4x on ?big=330 against 1.13.0 (owner: speed on the
 // wall tablet comes before size), a busy PC: background long frames 16.9-120 against 160-190 ms/s, nudge 129-199
 // against 151-170 ms (not settled).
-const BUDGET = { "home-3d-printer-live.js": 2 * 1024, "home-3d-printer-card.js": 8 * 1024, "home-3d-surface-fx.js": 14 * 1024, "home-3d-export.js": 81 * 1024, "home-3d-irrigation-panel.js": 23 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-person-dots-layer.js": 16 * 1024, "home-3d-env-fx.js": 16 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 72 * 1024, "home-3d-kits.js": 248 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 192 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 13 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 352 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 1005 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 79 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 81 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024, "home-3d-models.js": 37 * 1024 };
-const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 111 * 1024, "home-3d-3d.js": 306 * 1024 }; // 10 Dec 2026: +#635 roof, facade and floor materials (colours, codes, the patterns' hook; 3d +2.4 KB, view3d +0.4 KB) // view3d gzip 104 KB: run 26 (9 Dec 2026), #616 + #618 together; 105 KB with #620; 106 KB with #621 (10 Dec 2026); 108 KB with #623
+// 15 Dec 2026 (run 29, #648): the sensing pin waves (CSS and the pin class), the card's device_actions (device-actions.ts), the blind
+// questions on sliders and the room panel's clean button hook: view3d 351.7 -> 354.4 KB (gzip 110.8 -> 111.4 KB), the 2D chunk 81.0 KB, the
+// wall tablet path 1744.5 -> 1748.1 KB (gzip 561.3 KB). Budgets raised to just above: view3d 352 -> 355 / 111 -> 112 KB, 2D 81 -> 82 KB, wall
+// tablet 1745 -> 1749 / 561 -> 562 KB. The room panel and the quick menu are lazy chunks with room left. Speed not checked at 4x.
+// 15 Dec 2026 (#644): floor colours and gables in the facade colour: 3D 1004.2 -> 1005.3 KB (gzip 306.2 KB), wall tablet
+// 1744.5 -> 1745.7 KB (gzip 561.0 KB): budgets 1005 -> 1006 / 306 -> 307 KB and
+// 1745 -> 1746 / 561 -> 562 KB; the export takes the colour mark off: 81.0 KB, budget 81 -> 82 KB.
+// #645: dormer walls as glass, the gutter cut at a bay, no snow in the openings: 3D 1005.3 -> 1007.2 KB, wall tablet 1745.7
+// -> 1747.6 KB (gzip 561.6 KB): budgets 1006 -> 1008 KB and 1746 -> 1748 KB.
+// Both together (run 29): view3d 355 / 112 KB, 3D 1008 / 307 KB, wall tablet 1752 / 563 KB.
+// 15 Dec 2026 (run 29, #643 3D view in its own window): the window's page is a lazy chunk (home-3d-mirror-page-<hash>.js,
+// 8.7 KB, a new budget of 10 KB) that loads only in that window. On the wall tablet path stay the panel's check of the
+// address and four English texts (+1.9 KB, gzip +0.8 KB). The editor's side of the pairing must open the window within the
+// click, so it is no lazy chunk: the editor first open 997.9 -> 1002.1 KB. Together with #644, #645 and #648: wall tablet
+// 1752.9 KB (gzip 563.3 KB), 3D gzip 307.0 KB, the late English table 192.1 KB, editor first open 1003.0 KB. Budgets: wall
+// tablet 1752 -> 1753 / 563 -> 564 KB, 3D gzip 307 -> 308 KB, late table 192 -> 193 KB, editor 1000 -> 1004 KB.
+// 15 Dec 2026 (#646 #647): neighbour snap in the 3D drag, "keep whole" for live parts, turned parts stretched with their item:
+// 3D +1.5 KB, wall tablet +1.8 KB (gzip +0.7 KB): budgets 3D 1008 -> 1010 KB, wall tablet 1753 -> 1755 / 564 -> 565 KB, editor
+// first open 1004.8 KB: 1004 -> 1005 KB.
+// 15 Dec 2026 (#651, own models: the import and the light version): three lazy parts, none on a path below. New:
+// home-3d-model-import.js (the import's worker with meshoptimizer's simplifier and decoder, 102.5 KB, budget 104 KB) and
+// home-3d-draco.js (the Draco decoder with its WebAssembly, 307.4 KB, budget 309 KB); both load only for a file being
+// imported. Raised: home-3d-models.js 36.3 -> 43.7 KB (the detail choice and the import's client in the item editor's
+// model section, reading packed files), budget 37 -> 44 KB; home-3d-items.js 78.8 -> 79.6 KB, 79 -> 80 KB; the late
+// English table 191.4 -> 192.2 KB (its 13 new texts), 192 -> 193 KB.
+// 15 Dec 2026 (#652, own models in their file's colours): home-3d-models.js 43.7 -> 47.9 KB (reading the pictures'
+// average colours, glass, the choice in the editor), budget 44 -> 48 KB; it still loads only with an own model.
+// All of run 29 together (#643-#653): editor first open 1005.4 KB (the own models' new fields), budget 1005 -> 1006 KB; the late English table 193.6 KB, 193 -> 194 KB.
+const BUDGET = { "home-3d-draco.js": 309 * 1024, "home-3d-model-import.js": 104 * 1024, "home-3d-mirror-page.js": 10 * 1024, "home-3d-printer-live.js": 2 * 1024, "home-3d-printer-card.js": 8 * 1024, "home-3d-surface-fx.js": 14 * 1024, "home-3d-export.js": 82 * 1024, "home-3d-irrigation-panel.js": 23 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-person-dots-layer.js": 16 * 1024, "home-3d-env-fx.js": 16 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 72 * 1024, "home-3d-kits.js": 248 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 194 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 13 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 355 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 1010 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 80 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 82 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024, "home-3d-models.js": 48 * 1024 };
+const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 112 * 1024, "home-3d-3d.js": 308 * 1024 }; // 10 Dec 2026: +#635 roof, facade and floor materials (colours, codes, the patterns' hook; 3d +2.4 KB, view3d +0.4 KB) // view3d gzip 104 KB: run 26 (9 Dec 2026), #616 + #618 together; 105 KB with #620; 106 KB with #621 (10 Dec 2026); 108 KB with #623
 
 // What is loaded before something shows, raw and as sent (gzip), with everything those files import (#179): a module
 // moved from one bundle to another does not slip through. Every page of Home Assistant loads the main bundle; a wall
 // tablet showing the house (the panel or a card) loads the 3D view and the 3D bundle on top.
 const PATHS = {
   "every page": { files: ["home-3d.js", "home-3d-app.js"], raw: 425 * 1024, gzip: 146 * 1024 },
-  "wall tablet": { files: ["home-3d.js", "home-3d-app.js", "home-3d-view3d.js", "home-3d-3d.js"], raw: 1745 * 1024, gzip: 561 * 1024 } /* +#635 materials: colours, codes and the patterns' hook, +2.8 KB raw / +1.0 KB gzip; the patterns are a lazy chunk, 10 Dec 2026 */ /* +#633 own models hook 10 Dec 2026 */ /* +#636 irrigation handle 10 Dec 2026 */ /* +#637 person dots handle 10 Dec 2026 */ /* 10 Dec 2026: +#622 live effects (fans, leaks, locks, events, assist) ~11 KB; SPEED CHECK before 1.12.0 */ /* +#625 mesh handle 10 Dec 2026 */, // run 26 (10 Dec 2026): #615 #616 #618 #619 #620 #621 together, then #623; speed check before 1.12.0
+  "wall tablet": { files: ["home-3d.js", "home-3d-app.js", "home-3d-view3d.js", "home-3d-3d.js"], raw: 1755 * 1024, gzip: 565 * 1024 } /* +#635 materials: colours, codes and the patterns' hook, +2.8 KB raw / +1.0 KB gzip; the patterns are a lazy chunk, 10 Dec 2026 */ /* +#633 own models hook 10 Dec 2026 */ /* +#636 irrigation handle 10 Dec 2026 */ /* +#637 person dots handle 10 Dec 2026 */ /* 10 Dec 2026: +#622 live effects (fans, leaks, locks, events, assist) ~11 KB; SPEED CHECK before 1.12.0 */ /* +#625 mesh handle 10 Dec 2026 */, // run 26 (10 Dec 2026): #615 #616 #618 #619 #620 #621 together, then #623; speed check before 1.12.0
   // #245: the editor's entry and its shared chunks, under the editor's old budget (the lazy chunks have their own)
-  "editor first open": { files: ["home-3d-editor.js"], raw: 1000 * 1024 }, // run 12 (#406-#422, set 7 Nov 2026): 1000 KB, items 75 KB; speed checked at 4x. Before: run 7 (#363 #378 #382 #383 #384): 869.4 KB; owner: speed over size, editor open time checked live
+  "editor first open": { files: ["home-3d-editor.js"], raw: 1006 * 1024 }, // run 12 (#406-#422, set 7 Nov 2026): 1000 KB, items 75 KB; speed checked at 4x. Before: run 7 (#363 #378 #382 #383 #384): 869.4 KB; owner: speed over size, editor open time checked live
   // #245: the Settings page split the same way, under its old 95 KB
   // 2026-11-13 #435: 98 -> 102 KB: the style registry (looks.ts, 3.5 KB) comes with ha-theme.ts's shownLook (View settings)
   "settings first open": { files: ["home-3d-settings.js"], raw: 121 * 1024 }, // 9 Dec 2026 (run 26, #619): the device health rows, 118.7 -> 119.8 KB
@@ -574,15 +613,19 @@ function topInputs(metafile, file, n = 15) {
 copyFonts();
 if (watch) {
   // in watch mode the hash is not tracked; a dev reload fetches the bundle anyway
-  for (const c of [bootConfig, modelsConfig, { ...viewerConfig, define: { __FP3D_MODELS_HASH__: JSON.stringify("dev") } }, itemsConfig("dev"), kitsConfig("dev"), exportConfig, editorConfig("dev", "dev", "dev", "dev", "dev", "dev", "dev"), osmConfig, alignConfig, cardEditorConfig, timeTravelConfig, funConfig, voiceConfig, locateConfig, plan2dConfig, settingsConfig("dev"), mainConfig(Object.fromEntries(HASHED.map((name) => [name, "dev"])))]) await (await context(c)).watch();
+  for (const c of [bootConfig, dracoConfig, importConfig("dev"), modelsConfig("dev"), { ...viewerConfig, define: { __FP3D_MODELS_HASH__: JSON.stringify("dev") } }, itemsConfig("dev"), kitsConfig("dev"), exportConfig, editorConfig("dev", "dev", "dev", "dev", "dev", "dev", "dev"), osmConfig, alignConfig, cardEditorConfig, timeTravelConfig, funConfig, voiceConfig, locateConfig, plan2dConfig, settingsConfig("dev"), mainConfig(Object.fromEntries(HASHED.map((name) => [name, "dev"])))]) await (await context(c)).watch();
 } else {
   // the main bundle's chunks of an earlier build go (their names change with their content)
   for (const f of readdirSync(out)) if (CHUNK.test(f)) rmSync(`${out}/${f}`);
   const metafiles = [];
   const run = async (config) => metafiles.push((await build(config)).metafile);
   // the 3D bundle knows the build too: the geometry it keeps in the browser between loads belongs to one (run 6 speed)
-  await run(modelsConfig);
-  await run({ ...viewerConfig, define: { __FP3D_BUILD__: JSON.stringify(buildId), __FP3D_MODELS_HASH__: JSON.stringify(hashOf(modelsConfig.outfile)) } });
+  await run(dracoConfig);
+  const importer = importConfig(hashOf(dracoConfig.outfile));
+  await run(importer);
+  const models = modelsConfig(hashOf(importer.outfile));
+  await run(models);
+  await run({ ...viewerConfig, define: { __FP3D_BUILD__: JSON.stringify(buildId), __FP3D_MODELS_HASH__: JSON.stringify(hashOf(models.outfile)) } });
   await run(locateConfig);
   const items = itemsConfig(hashOf(viewerConfig.outfile));
   await run(items);

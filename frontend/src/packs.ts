@@ -3,7 +3,7 @@
 // "pack:<pack id>:<item id>". Every bundle (main, editor, 3D) keeps its own
 // registry, filled with setPacks() from the packs the backend returns.
 
-import { builtinBase, techBase, ELECTRIC_FURNITURE, type Building, FURNITURE_SIZE, LIFT_SPOTS, outdoorGround, pointInPolygon, spotDepth, surfaceHeight, WALL_LAMP_Y, type Floor, type Furniture } from "./model.ts";
+import { builtinBase, isLamp, techBase, ELECTRIC_FURNITURE, type Building, FURNITURE_SIZE, LIFT_SPOTS, outdoorGround, pointInPolygon, spotDepth, surfaceHeight, WALL_LAMP_Y, type Floor, type Furniture } from "./model.ts";
 import type { LampModel } from "./viewer/viewer3d.ts";
 import type { RackFrameSpec } from "./rack-frame.ts";
 import type { RackGearSpec } from "./rack.ts";
@@ -112,6 +112,8 @@ export interface PackPart {
  * keeps it under `file`). `up`: the file's up axis ("z": it is stood up), `turn`: degrees about the upright, `origin`
  * "file": the file's own origin is the item's (default: the middle of the model on the floor), `units` and `box` the
  * file's units and its size in them after the up fix and turn (for the editor), `triangles` its triangle count.
+ * `colors` "file" (#652): drawn in the file's own colours in every look; absent: in the look's item colours.
+ * `light` (#651): its light version, a second stored file of about 3,000 triangles that the Tablet quality draws.
  */
 export interface ModelSpec {
   file: string;
@@ -122,6 +124,8 @@ export interface ModelSpec {
   box?: [number, number, number];
   triangles?: number;
   name?: string;
+  colors?: "file";
+  light?: { file: string; triangles?: number };
 }
 
 export type PackSymbol =
@@ -752,6 +756,22 @@ export function mountBase(floor: Floor, f: MountItem): number {
   const y = mountBaseNow(floor, f);
   perItem.set(f, { v: version, sig, y });
   return y;
+}
+
+/** The pieces a dragged one sits flush against: those standing at its height (no rug under it, no lamp above it). */
+export function neighbourPieces(floor: Floor, f: Furniture): Furniture[] {
+  const y0 = mountBase(floor, f);
+  const y1 = y0 + f.h;
+  return floor.furniture.filter((o) => {
+    if (o.id === f.id || isLamp(o.type) || o.h < 0.05) return false;
+    const b = mountBase(floor, o);
+    return b < y1 - 0.01 && b + o.h > y0 + 0.01;
+  });
+}
+
+/** A piece reaching above its floor's cut height (what the cut view folds away with the walls): it can be set to stay whole. */
+export function tallerThanCut(floor: Floor, f: Furniture): boolean {
+  return !isLamp(f.type) && !packItem(f.type)?.vehicle && mountBase(floor, f) + f.h > Math.min(floor.cut_height, floor.height) + 0.05;
 }
 
 function mountBaseNow(floor: Floor, f: MountItem): number {

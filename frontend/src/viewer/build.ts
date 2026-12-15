@@ -25,24 +25,12 @@ import type { RoofFace } from "../solar.ts";
 import { cutAbove, cutLinesAbove, FURN_OFFSET, ALWAYS, CAP_OFFSET, CUT_OFFSET, EDGE_BASE, EDGE_CUT, EDGE_SOFT, EDGE_TOP, GeoBuffer, LineBuffer, type GeoSlice, type LineSlice, LOWER_OFFSET, pushPrism, triangulate } from "./geo.ts";
 import { runAll } from "./slices.ts";
 import type { StoredFloor } from "./piece-store.ts";
-import { cutTopColor, facadeColor, hexColor, palette, paletteKey, wallTinting } from "./palette.ts";
-import { FACADE_COLOURS, facadeOf } from "../surface-materials.ts";
+import { cutTopColor, facadeColor, FLOOR_MARK, hexColor, naturalPalette, palette, paletteKey, WALL_TINT, wallTinting } from "./palette.ts";
+import { FACADE_COLOURS, facadeOf, FLOOR_REAL, PATTERN_FLOORS } from "../surface-materials.ts";
+
+export { FLOOR_REAL } from "../surface-materials.ts";
 
 export { ALWAYS, CUT_OFFSET, FURN_OFFSET, GeoBuffer, LineBuffer, pushPrism, shade } from "./geo.ts";
-
-/** The floor materials in the realistic look (#39) and the homely styles (#436): dark wood, light oak, pale tiles, a beige carpet, stone and concrete. */
-export const FLOOR_REAL: Record<string, number> = {
-  wood: 0x8a5a36,
-  oak: 0xc4a274,
-  tiles: 0xcfcfca,
-  carpet: 0xaea593,
-  stone: 0xa9a49c,
-  concrete: 0x9d9d9a,
-  // #635: herringbone parquet, large porcelain tiles, vinyl planks (their patterns: surface-fx.ts)
-  herringbone: 0xa97b50,
-  large_tiles: 0xd9d5cd,
-  vinyl: 0xb39a7c,
-};
 
 /** The house's colours: neon, or natural materials while a homely style is on (palette.ts, #436). */
 export const NEON = palette(
@@ -67,6 +55,47 @@ const floorLook = (colors: Record<string, number>) => Object.fromEntries(Object.
 /** Floor tint and pattern tile (column, row in the pattern atlas) per floor material; the homely styles' are the real materials. */
 export const FLOOR_LOOK: Record<string, { color: number; tile: [number, number] }> = palette(floorLook(NEON_FLOOR), floorLook(FLOOR_REAL));
 
+/**
+ * The structure an own floor colour keeps from its material (#644): what the styles' shader reads from the material's own
+ * colour (theme.ts FLOOR_STRUCTURE, the same rule).
+ */
+export function floorMark(material: string): number {
+  if ((PATTERN_FLOORS as readonly string[]).includes(material)) return FLOOR_MARK.own;
+  const c = new Color(FLOOR_REAL[material] ?? FLOOR_REAL.wood);
+  const mx = Math.max(c.r, c.g, c.b);
+  const sat = (mx - Math.min(c.r, c.g, c.b)) / mx;
+  return c.r - c.b > 0.16 && sat > 0.2 ? FLOOR_MARK.planks : sat < 0.12 && mx > 0.55 ? FLOOR_MARK.joints : FLOOR_MARK.grain;
+}
+
+/** A room's floor top: its material's colour as built and, where own colours are built in, the room's own (#644). */
+export interface RoomTop {
+  color: number;
+  /** `mark`: the structure (FLOOR_MARK). `natural`: built in natural materials (a Homely style), not for Realistic. */
+  own?: { color: number; mark: number; natural: boolean };
+}
+
+/** The floor's highlight when its room is selected. */
+const ACTIVE_FLOOR = new Color(0x1a2a4d);
+/** The light of motion in a room on its floor (linear: a warm white). */
+const MOTION_LIGHT = new Color(1, 0.84, 0.5);
+
+/**
+ * The colour a room's floor top is drawn in: its own or its material's, under the heatmap's tint, the light of motion and
+ * the selection. The heatmap covers own colours (its scale must read alike in every room); so does the selection in
+ * Realistic, whose highlight is made from the neon colours. Otherwise an own colour keeps its mark.
+ */
+export function roomTopColor(top: RoomTop, s: { tint?: readonly [number, number, number]; glow?: boolean; active?: boolean } = {}): Color {
+  const own = top.own && !s.tint && (!s.active || top.own.natural) ? top.own : null;
+  const c = new Color(own ? own.color : top.color);
+  // heatmap: a clear, saturated floor colour (the room light is dimmed meanwhile)
+  if (s.tint) c.lerp(new Color(...s.tint).multiplyScalar(0.6), 0.9);
+  // motion lights the room: a warm light on its floor (a warning's colour wins)
+  else if (s.glow) c.lerp(MOTION_LIGHT, 0.6);
+  if (s.active) c.lerp(ACTIVE_FLOOR, s.tint ? 0.3 : 0.75);
+  const up = own ? own.mark * WALL_TINT : 0;
+  return c.setRGB(c.r + up, c.g + up, c.b + up);
+}
+
 /** Opening resolved onto its wall, as needed for frames, sashes and blinds. */
 export interface OpeningInfo {
   opening: Opening;
@@ -90,8 +119,8 @@ export interface OpeningInfo {
 
 export interface FloorGeometry {
   floor: BufferGeometry;
-  /** Triangle ranges of room tops (for picking and highlighting) with their base colour. */
-  roomTris: { roomId: string; start: number; end: number; color: number }[];
+  /** Triangle ranges of room tops (for picking and highlighting) with their colours. */
+  roomTris: ({ roomId: string; start: number; end: number } & RoomTop)[];
   /** First floor triangle that is the top of an outdoor area on a room (#566): a tap goes through it. */
   areaTops: number;
   /** Openings cut into the floor (stairwells, galleries): the light surface leaves them out. */
@@ -323,7 +352,10 @@ export function* floorGeometrySteps(
     if (room.points.length < 3) continue;
     const poly = ccw(room.points);
     const look = FLOOR_LOOK[room.floor_material] ?? FLOOR_LOOK.wood;
-    const top = new Color(look.color);
+    // the room's own floor colour over its material (#644, from NeonPlan 3D 4.3.0, MIT, Mastershort), where wall colours show
+    const tint = wallTinting() ? hexColor(room.floor_color) : null;
+    const colours: RoomTop = { color: look.color, ...(tint === null ? {} : { own: { color: tint, mark: floorMark(room.floor_material), natural: naturalPalette() } }) };
+    const top = roomTopColor(colours);
     // an opening snapped to the room's edge is still cut, a few millimetres in from it
     // an opening across a room line is cut in every room it covers: here, the part inside this room (#353)
     // the openings are clipped one by one and only then merged: an opening joined with the stairs' own hole before
@@ -344,7 +376,7 @@ export function* floorGeometrySteps(
       const c = all[l];
       floorBuf.tri([a[0], 0, a[1]], [c[0], 0, c[1]], [b[0], 0, b[1]], top, top, top, [a[0], a[1], c[0], c[1], b[0], b[1]], ALWAYS, look.tile);
     }
-    roomTris.push({ roomId: room.id, start, end: floorBuf.count, color: look.color });
+    roomTris.push({ roomId: room.id, start, end: floorBuf.count, ...colours });
     const slab = new Color(NEON.slab);
     const sides = (ring: Vec2[]) => {
       for (let i = 0; i < ring.length; i++) {
@@ -761,7 +793,7 @@ export function* floorGeometrySteps(
       pushFurniture(wallBuf, lines, shadow, f, base, false, !gear);
       // a wardrobe or a stair reaching above the cut height is cut with the walls, so it hides nothing behind it; a
       // vehicle stays whole: cut, it is an open shell with its pillars standing up out of it (#242)
-      if (base + f.h > cut + 0.05 && !packItem(f.type)?.vehicle) {
+      if (base + f.h > cut + 0.05 && !packItem(f.type)?.vehicle && !f.uncut) {
         cutAbove(wallBuf, t0, cut, FURN_OFFSET);
         cutLinesAbove(lines, l0, cut, FURN_OFFSET);
       }
@@ -904,7 +936,7 @@ export function buildRackGear(floor: Floor, at: RackGearAt, detail: boolean): { 
   const lines = new LineBuffer();
   pushRackGear(buf, lines, at.f, at.base, detail);
   const cut = Math.min(floor.cut_height, floor.height);
-  if (at.base + at.f.h > cut + 0.05) {
+  if (at.base + at.f.h > cut + 0.05 && !at.f.uncut) {
     cutAbove(buf, 0, cut, FURN_OFFSET);
     cutLinesAbove(lines, 0, cut, FURN_OFFSET);
   }
@@ -1231,7 +1263,15 @@ export function packStairHole(f: Furniture, item: PackItem): Vec2[][] {
     const r = p.rot ? (p.rot * Math.PI) / 180 : 0;
     const rc = Math.cos(r);
     const rs = Math.sin(r);
-    const turn = (x: number, z: number): Vec2 => (r ? tf(cx + (x - cx) * rc - (z - cz) * rs, cz + (x - cx) * rs + (z - cz) * rc) : tf(x, z));
+    // (turned in the item's own size and stretched with it, as the model draws it; a part with a fixed measure turns as it is)
+    const kx = p.fix ? 1 : item.size[0] / f.w || 1;
+    const kz = p.fix ? 1 : item.size[1] / f.d || 1;
+    const turn = (x: number, z: number): Vec2 => {
+      if (!r) return tf(x, z);
+      const dx = (x - cx) * kx;
+      const dz = (z - cz) * kz;
+      return tf(cx + (dx * rc - dz * rs) / kx, cz + (dx * rs + dz * rc) / kz);
+    };
     const ring = [turn(x0, z0), turn(x1, z0), turn(x1, z1), turn(x0, z1)];
     out.push(f.mirror ? ring.reverse() : ring);
   }

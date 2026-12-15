@@ -387,3 +387,40 @@ test("more wall directions than buckets: the closest are merged, at most 16 buck
   assert.equal(facingGroups([{ out: [1, 0], len: 2 }, { out: [Math.cos(0.01), Math.sin(0.01)], len: 2 }, { out: [0, 1], len: 1 }], 15).normals.length, 2);
   assert.equal(facingGroups(Array.from({ length: 24 }, (_, i) => ({ out: [Math.cos(i / 4), Math.sin(i / 4)] as Vec2, len: 1 })), 15).normals.length, 15);
 });
+
+test("a piece taller than the cut height is cut with the walls, unless it is set to stay whole", async () => {
+  const { setPacks } = await import("../packs.ts");
+  const tall = (extra: Partial<Furniture>): Furniture => ({ id: "t", type: "wardrobe", x: 2, z: 1.5, rotation: 0, w: 1, d: 0.6, h: 2.2, variant: null, ...extra });
+  const folded = (f: Furniture) => {
+    const g = buildFloorGeometry(floorWith([rect("a", 0, 0, 4, 3)], [], [f]), EXT, INT);
+    const t = g.furnitureTris.find((x) => x.id === f.id)!;
+    const fold = g.walls.getAttribute("fold");
+    let n = 0;
+    for (let v = t.start * 3; v < t.end * 3; v++) if (fold.getX(v) > 0) n++;
+    return n;
+  };
+  assert.ok(folded(tall({})) > 0, "cut with the walls");
+  assert.equal(folded(tall({ uncut: true })), 0, "whole");
+  // a pack item the same way
+  setPacks([{ id: "t", name: "T", items: [{ id: "tower", name: { en: "Tower" }, size: [1, 0.6, 2.2], parts: [{ shape: "box", x: 0, z: 0, w: 1, d: 0.6, y: 0, h: 2.2, color: "wood" }] }] } as never]);
+  try {
+    assert.ok(folded(tall({ type: "pack:t:tower" })) > 0, "pack cut");
+    assert.equal(folded(tall({ type: "pack:t:tower", uncut: true })), 0, "pack whole");
+  } finally {
+    setPacks([]);
+  }
+});
+
+test("a turned tread of a stretched pack stair opens the floor above inside the stair's box (NeonPlan 3D #1462)", () => {
+  const item = { id: "w", name: { en: "W" }, size: [2.1, 2.12, 2.9], hole: true, parts: [{ shape: "box" as const, x: 0.2, z: 0.2, w: 0.58, d: 0.14, y: 0.3, h: 0.02, color: "wood", rot: 45 }] } as unknown as PackItem;
+  const stair = (w: number, d: number) => ({ id: "s", type: "pack:w", x: 0, z: 0, w, d, h: 2.9, rotation: 0 }) as unknown as Furniture;
+  const reach = (w: number, d: number): [number, number] => {
+    const pts = packStairHole(stair(w, d), item).flat();
+    return [Math.max(...pts.map((p) => Math.abs(p[0]))), Math.max(...pts.map((p) => Math.abs(p[1])))];
+  };
+  const [x0, z0] = reach(2.1, 2.12);
+  const [x1, z1] = reach(2.54, 1.25);
+  assert.ok(x1 <= 1.27 + 0.011 && z1 <= 0.625 + 0.011, `inside the box: ${x1}, ${z1}`);
+  // stretched in x, squeezed in z, with the stair (turned as a rigid piece it stayed as wide as before in both)
+  assert.ok(x1 > x0 * 1.1 && z1 < z0 * 0.7, `${x0},${z0} -> ${x1},${z1}`);
+});

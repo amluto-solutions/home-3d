@@ -39,8 +39,9 @@ function shipped(): URL[] {
   return [
     ...files(SRC, (n) => /\.(ts|js|mjs|json|css|html)$/.test(n) && !/\.(test|fixture)\.|fixture/.test(n)),
     // the built bundles in frontend/ are made from the source above
+    // (licenses/ holds the licence texts of bundled libraries, nothing that runs)
     // (the item packs are shapes and colours, 16 MB of them: packs.test.ts and the pack schema check what they hold)
-    ...files(BACKEND, (n) => /\.(py|json|yaml|js|html|md|txt)$/.test(n), (d) => d === "frontend" || d === "__pycache__" || d === "bundled_packs"),
+    ...files(BACKEND, (n) => /\.(py|json|yaml|js|html|md|txt)$/.test(n), (d) => d === "frontend" || d === "licenses" || d === "__pycache__" || d === "bundled_packs"),
   ];
 }
 

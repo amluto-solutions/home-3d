@@ -4,14 +4,14 @@ import { html, nothing } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { defaultHeight, entityName, kindOf } from "../../devices.ts";
 import { formatImperial, unitLabel } from "../../units.ts";
-import { clampIntoRoom, keepInRoom, snapToWall } from "../../geometry/snap.ts";
+import { clampIntoRoom, keepInRoom, NEIGHBOUR_SNAP, snapToNeighbours, snapToWall } from "../../geometry/snap.ts";
 import { clampField, fieldFace, roofFaces, wallFaces, windowAsField, onFace, onField, rayOnFace, type RoofFace } from "../../solar.ts";
 import type { SurfaceRay } from "../../viewer/viewer3d.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { ENERGY_DEVICES, canLift, type LampMount, type SolarField } from "../../model.ts";
 import type { WallMode } from "../../viewer/viewer3d.ts";
 import { furnitureName } from "../../furniture-names.ts";
-import { mountBase } from "../../packs.ts";
+import { mountBase, neighbourPieces } from "../../packs.ts";
 import { MAX_MOUNT_Y, round } from "./helpers.ts";
 import { EDITOR_SYNC_MS } from "../../viewer/pace.ts";
 import { hasWallColours } from "../../viewer/palette.ts";
@@ -52,6 +52,8 @@ export class Pane3dPart {
   }
 
   toggleSplit(this: Fp3dEditor): void {
+    // chosen by hand while the 3D window is open (#643): it stays so when the window closes
+    if (this.mirrorPair) this.mirrorPair.split = null;
     this._split = !this._split;
     // on a phone the 3D view opens full screen over the plan (#263): asked for each time, not remembered
     if (this._phone) return;
@@ -75,16 +77,33 @@ export class Pane3dPart {
    * An item tapped or grabbed in the 3D pane. One of a multi selection keeps the selection: grabbing it moves them
    * all, as in the plan (selecting it alone dropped the others, and only the grabbed item moved).
    */
-  onFurnitureSelected3d(this: Fp3dEditor, e: CustomEvent<{ id: string | null }>): void {
+  onFurnitureSelected3d(this: Fp3dEditor, e: { detail: { id: string | null } }): void {
     const id = e.detail.id;
     if (id && this._multi.length > 1 && this._multi.includes(id)) return;
     if (id) this.selectFrom3d("furniture", id);
     else if (this._furnitureId) this.selectFrom3d("furniture", null);
   }
 
+  /** A device tapped or grabbed in 3D. */
+  onDeviceSelected3d(this: Fp3dEditor, e: { detail: { id: string | null } }): void {
+    if (e.detail.id) this.selectFrom3d("device", e.detail.id);
+    else if (this._deviceId) this.selectFrom3d("device", null);
+  }
+
+  onFloorTap3d(this: Fp3dEditor, e: { detail: { floorId: string | null } }): void {
+    if (e.detail.floorId) this._floorId = e.detail.floorId;
+    this._sideOpen = false;
+  }
+
+  onRoomTap3d(this: Fp3dEditor, e: { detail: { floorId: string | null; roomId: string | null } }): void {
+    if (e.detail.floorId) this._floorId = e.detail.floorId;
+    if (e.detail.roomId) this.selectFrom3d("room", e.detail.roomId);
+    else this._sideOpen = false;
+  }
+
   /** Furnishing in the 3D pane: the item moved there is moved in the draft (undoable, saved with the plan). */
-  onFurnitureMoved3d(this: Fp3dEditor, e: CustomEvent<{ id: string; x: number; z: number }>): void {
-    const { id, x, z } = e.detail;
+  onFurnitureMoved3d(this: Fp3dEditor, e: { detail: { id: string; x: number; z: number; free?: boolean } }): void {
+    const { id, x, z, free } = e.detail;
     const wall = this._doc.settings.wall_interior;
     // a part of a block (or of a multi selection) takes the others along by the same step
     const sel = this._wallView ? this.wallSelection() : this._furnitureId ? this.selection() : [];
@@ -112,12 +131,21 @@ export class Pane3dPart {
         Object.assign(f, { x: nx, z: nz });
         const snap = snapToWall(floor, f, wall);
         // pulled away from the wall (a fridge 15 cm forward): it stays where it was put instead of snapping back
-        if (snap && Math.hypot(snap.x - nx, snap.z - nz) <= gapBefore + 0.01) Object.assign(f, snap);
+        let wallSet = { x: false, z: false };
+        if (snap && Math.hypot(snap.x - nx, snap.z - nz) <= gapBefore + 0.01) {
+          wallSet = { x: Math.abs(snap.x - nx) > 0.0005, z: Math.abs(snap.z - nz) > 0.0005 };
+          Object.assign(f, snap);
+        }
+        // and flush against the pieces beside it, on the axes the wall left alone (Alt: dropped freely)
+        if (!free && (!wallSet.x || !wallSet.z)) {
+          const [sx, sz] = snapToNeighbours(f, f.x, f.z, neighbourPieces(floor, f), Math.max(NEIGHBOUR_SNAP, doc.settings.grid / 2), { x: !wallSet.x, z: !wallSet.z });
+          Object.assign(f, { x: sx, z: sz });
+        }
       }
     });
   }
 
-  onDeviceMoved3d(this: Fp3dEditor, e: CustomEvent<{ id: string; x: number; z: number }>): void {
+  onDeviceMoved3d(this: Fp3dEditor, e: { detail: { id: string; x: number; z: number } }): void {
     const { id, x, z } = e.detail;
     this.change((doc) => {
       for (const floor of doc.floors) {
@@ -315,20 +343,10 @@ export class Pane3dPart {
         @furniture-select=${this.onFurnitureSelected3d}
         @furniture-move=${this.onFurnitureMoved3d}
         @plan-change=${this.onPlanChange3d}
-        @device-select=${(e: CustomEvent<{ id: string | null }>) => {
-          if (e.detail.id) this.selectFrom3d("device", e.detail.id);
-          else if (this._deviceId) this.selectFrom3d("device", null);
-        }}
+        @device-select=${this.onDeviceSelected3d}
         @device-move=${this.onDeviceMoved3d}
-        @floor-tap=${(e: CustomEvent<{ floorId: string | null }>) => {
-          if (e.detail.floorId) this._floorId = e.detail.floorId;
-          this._sideOpen = false;
-        }}
-        @room-tap=${(e: CustomEvent<{ floorId: string; roomId: string | null }>) => {
-          if (e.detail.floorId) this._floorId = e.detail.floorId;
-          if (e.detail.roomId) this.selectFrom3d("room", e.detail.roomId);
-          else this._sideOpen = false;
-        }}
+        @floor-tap=${this.onFloorTap3d}
+        @room-tap=${this.onRoomTap3d}
       ></fp3d-view3d>
     </div>`;
   }

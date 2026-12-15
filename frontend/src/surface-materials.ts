@@ -14,6 +14,20 @@ export type FacadeMaterial = (typeof FACADE_MATERIALS)[number];
 /** The floor finishes drawn with a pattern of their own (the older ones keep the neon atlas and the styles' structure). */
 export const PATTERN_FLOORS = ["herringbone", "large_tiles", "vinyl"] as const;
 
+/** The floor materials in the realistic look (#39) and the homely styles (#436): dark wood, light oak, pale tiles, a beige carpet, stone and concrete. */
+export const FLOOR_REAL: Record<string, number> = {
+  wood: 0x8a5a36,
+  oak: 0xc4a274,
+  tiles: 0xcfcfca,
+  carpet: 0xaea593,
+  stone: 0xa9a49c,
+  concrete: 0x9d9d9a,
+  // #635: herringbone parquet, large porcelain tiles, vinyl planks (their patterns: surface-fx.ts)
+  herringbone: 0xa97b50,
+  large_tiles: 0xd9d5cd,
+  vinyl: 0xb39a7c,
+};
+
 /** Natural colours (the Homely styles, Realistic and Day): a roof's or a facade's own colour replaces them. */
 export const ROOF_COLOURS: Record<RoofMaterial, number> = { tile: 0x8f4c37, slate: 0x4b5059, metal: 0x3f4852, green: 0x667a3a };
 export const FACADE_COLOURS: Record<FacadeMaterial, number> = { brick: 0x9b5b45, render: 0xe8e3d8, timber: 0x8e6b4b, stone: 0xb9ae9b };

@@ -107,6 +107,7 @@ export const PLAN_CONTRACT = {
             "#c0392b"
           ],
           "wall_color": "#d9c7a3",
+          "floor_color": "#d9c7a3",
           "facades": [
             "brick"
           ],
@@ -285,6 +286,7 @@ export const PLAN_CONTRACT = {
           "temp_sensor": "text",
           "fan": "text",
           "mirror": true,
+          "uncut": true,
           "stair_open": true,
           "stair_turn": "left",
           "stair_landing": 15,
@@ -965,6 +967,7 @@ export const PLAN_CONTRACT = {
           "window": "text",
           "name": "text",
           "locked": true,
+          "confirm": true,
           "float": true
         }
       ],

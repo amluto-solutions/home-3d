@@ -340,6 +340,10 @@ export interface BackupFile {
   /** The household's own items (#13); missing in backups from before them. */
   items?: PackItem[];
   images?: Record<string, string>;
+  /** The own 3D models' files (#653), base64 by their stored name; missing in backups from before them. */
+  models?: Record<string, string>;
+  /** The names of items whose model file was left out (the backup's limit, or the file was gone). */
+  models_left_out?: string[];
 }
 
 export function fetchBackup(hass: HomeAssistant): Promise<Pick<BackupFile, "format" | "version" | "building" | "homes" | "active" | "packs" | "items">> {

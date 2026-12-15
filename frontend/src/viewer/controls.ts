@@ -405,6 +405,13 @@ export class OrbitControls {
     return [e.clientX - rect.left, e.clientY - rect.top];
   }
 
+  /** A pointer that went down on an element over the picture is used as if it went down on the picture: a device's pin
+   *  is dragged (#643; the pins are no children of the canvas, so its own listener never sees them). */
+  take(e: PointerEvent): void {
+    this.guests.delete(e.pointerId);
+    this.onDown(e);
+  }
+
   private onDown(e: PointerEvent): void {
     // a second finger must not take over (or end) a furniture drag
     if (this.grabbing) return;

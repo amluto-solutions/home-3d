@@ -3,7 +3,9 @@ import { test } from "node:test";
 import { contrast } from "../scheme.ts";
 import { STAGE } from "../themes.ts";
 import { FLOOR_LOOK } from "./build.ts";
-import { DAY_LINE, dayFloor, daySurface, neonSurface } from "./theme.ts";
+import { MeshBasicMaterial } from "three";
+import { NEON_OWN, neonOwn } from "../look-surface.ts";
+import { DAY_LINE, dayFloor, daySurface, neonSurface, themed } from "./theme.ts";
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 const rgbHex = (c: number[]) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("")}`;
@@ -41,6 +43,22 @@ test("Neon lifts items a notch above the floor they stand on; signal colours and
   assert.ok(contrast(rgbHex(neonSurface(unit(WALL))), hex(FLOOR_LOOK.wood.color)) >= 1.15, "walls stand out of the floor");
   // a lit lamp's yellow is a signal colour
   assert.equal(rgbHex(neonSurface(unit(0xffd36b))), "#ffd36b");
+});
+
+test("an own model in its file's colours: toned down in Neon, as it is in Day, on the high contrast fills in High contrast (#652)", () => {
+  // a white sofa stays duller than Neon's outlines, a black one keeps off the floor, and a hue stays a hue
+  const white = neonOwn([1, 1, 1]);
+  assert.ok(Math.max(...white) < 0.5 && Math.min(...white) > 0.3);
+  assert.deepEqual(neonOwn([0, 0, 0]), [...NEON_OWN.base]);
+  const red = neonOwn([0.8, 0.05, 0.05]);
+  assert.ok(red[0] > 4 * red[1] && red[0] > 4 * red[2]);
+  const m = themed(new MeshBasicMaterial({ vertexColors: true }), { value: 0 });
+  const shader = { uniforms: {}, vertexShader: "", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
+  m.onBeforeCompile(shader as never, null as never);
+  const f = shader.fragmentShader;
+  // the mark is taken off first, then each look; only High contrast passes a vivid file colour on to its fills
+  const order = ["c -= vec3(own * ", "if (uTheme == 0) {", `if (tint) return c * ${NEON_OWN.gain.toFixed(2)}`, "!(tint && uTheme == 1)) return c;", "if (tint) return c;"].map((s) => f.indexOf(s));
+  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), order.join());
 });
 
 // ---- the contrast standard of the looks (#194, A11Y-5) ----

@@ -126,6 +126,8 @@ test("every control of the desktop toolbar and its menus is reachable on a phone
   const keys = new Set([...body.matchAll(/this\.t\("([a-z0-9_]+)"/g)].map((m) => m[1]!));
   // tooltips and the group's own name repeat a label that is checked
   for (const k of ["tools", "fit_hint", "split_3d_hint", "wall_view_open"]) keys.delete(k);
+  // a window for a second screen (#643) is not offered on a phone, which has none
+  for (const k of ["mirror_3d", "mirror_3d_hint"]) keys.delete(k);
   assert.ok(keys.size >= 14, `${keys.size} toolbar labels`);
   for (const k of keys) assert.ok(phone.includes(en[k]!), `${k} ("${en[k]}") is reachable on a phone`);
   // the floor menu: every floor, Add floor (from Home Assistant or empty), Floor settings

@@ -112,7 +112,7 @@ test("on a phone 3D beside covers the plan, its button goes back to 2D, Back clo
   const phone = src("./components/editor/phone.ts");
   assert.match(phone, /this\.backLayers\.sync\("3d", this\._phone && this\._split, \(\) => \(this\._split = false\), \(\) => \(this\._split = true\)\);/);
   assert.match(phone, /if \(this\._phone && !was\) this\._split = false;/);
-  assert.match(src("./components/editor.ts"), /this\.houseTool && !this\._split && !this\.narrow && !this\._phone\) this\._split = true;/);
+  assert.match(src("./components/editor.ts"), /this\.houseTool && !this\._split && !this\._mirror && !this\.narrow && !this\._phone\) this\._split = true;/);
 });
 
 // 7. Add floor never offers a floor the plan has; floors link to HA floors by name

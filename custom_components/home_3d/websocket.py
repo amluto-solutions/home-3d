@@ -17,7 +17,7 @@ import voluptuous as vol
 from voluptuous.humanize import humanize_error
 
 from . import frontend_build
-from .backup_restore import StagedPacks, resolve_backup_items
+from .backup_restore import StagedPacks, backup_model_files, resolve_backup_items
 from .const import (
     DATA_ASK,
     DATA_EDITORS,
@@ -36,10 +36,11 @@ from .custom_items import not_reserved
 from .editors import Editors, EditorsError, action_owner, can_edit, performed_actions
 from .locate.recorder import ws_locate_rec
 from .locate.ws import COMMANDS as LOCATE_COMMANDS
-from .models import model_file
+from .models import async_missing_models, model_files
 from .pack_github import checked_origin, fetch_pack
 from .pack_updates import SETTINGS_FIELDS, PackUpdates
 from .packs import (
+    LANGUAGE_CODE,
     MAX_ITEMS,
     MAX_PACK_SIZE,
     PackError,
@@ -655,7 +656,7 @@ async def ws_packs_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
     {
         vol.Required("type"): "home_3d/languages/get",
         # a base language code, as Home Assistant's language starts ("de" of "de-AT")
-        vol.Required("language"): vol.All(str, vol.Match(r"^[a-z]{2,3}$")),
+        vol.Required("language"): vol.All(str, vol.Match(LANGUAGE_CODE)),
         # the hash of the texts the page already has: when they are still the same, they are not sent again
         vol.Optional("hash"): vol.All(str, vol.Length(max=80)),
     }
@@ -813,7 +814,7 @@ async def ws_items_save(hass: HomeAssistant, connection: websocket_api.ActiveCon
     # placed copies of the item follow the change (#26)
     await data.async_follow_custom_items()
     # a model the item no longer uses goes, unless a placed copy still shows it (#633)
-    await data.async_prune_models((model_file(before),))
+    await data.async_prune_models(model_files(before))
     connection.send_result(msg["id"], {"item": item})
 
 
@@ -831,7 +832,7 @@ async def ws_items_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
         connection.send_error(msg["id"], "not_found", "Item not found")
         return
     # its own 3D model goes with it, unless a placed copy still shows it (#633)
-    await data.async_prune_models((model_file(before),))
+    await data.async_prune_models(model_files(before))
     connection.send_result(msg["id"])
 
 
@@ -981,6 +982,12 @@ async def ws_backup_import(
     }
     if "items" in msg:
         result["items"] = len(items)
+    # model files (#653) the restored items and plans name that are not here (left out of the backup, or refused)
+    restored = [building] if building is not None else []
+    if missing := await async_missing_models(
+        hass, backup_model_files(items, [*restored, *(h["building"] for h in homes)])
+    ):
+        result["missing_models"] = missing
     connection.send_result(msg["id"], result)
 
 

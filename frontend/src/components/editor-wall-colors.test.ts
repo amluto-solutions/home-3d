@@ -98,3 +98,20 @@ test("a free wall has a colour of its own on both sides; a reset clears it (#460
   ed.undo();
   assert.equal(wall().color, "#c0392b");
 });
+
+test("a room's floor colour sits under its material with a reset; the first one says where floor colours show (#644)", async () => {
+  const ed = await makeEditor([square("r", 0, 0, 4, 3)]);
+  ed._roomId = "r";
+  ed._notice = null;
+  const form = flat(ed.renderRoomForm(roomOf(ed), []));
+  assert.ok(form.indexOf(ed.t("floor_colour")) > form.indexOf(ed.t("material")));
+  ed.setFloorColour(roomOf(ed), "#27303f");
+  assert.equal(roomOf(ed).floor_color, "#27303f");
+  assert.equal(ed._notice, ed.t("floor_colour_shown"));
+  ed.updateRoom({ floor_material: "tiles" });
+  assert.equal(roomOf(ed).floor_color, "#27303f", "another material keeps the colour");
+  ed.setFloorColour(roomOf(ed), null);
+  assert.equal("floor_color" in roomOf(ed), false);
+  ed.undo();
+  assert.equal(roomOf(ed).floor_color, "#27303f");
+});

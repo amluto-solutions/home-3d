@@ -45,6 +45,29 @@ test("a second finger neither moves nor drops a furniture drag (#174)", async ()
   assert.deepEqual(log, ["drag20", "drop"]);
 });
 
+test("a press on a pin is handed to the controls: it grabs, drags and drops like one on the picture (#643)", async () => {
+  const { OrbitControls } = await import("./controls.ts");
+  const handlers: Record<string, (e: unknown) => void> = {};
+  const captured: number[] = [];
+  const el = {
+    addEventListener: (t: string, fn: (e: unknown) => void) => (handlers[t] = fn),
+    removeEventListener: () => {},
+    setPointerCapture: (id: number) => captured.push(id),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    clientHeight: 100,
+  };
+  const log: string[] = [];
+  const events = { tap: () => log.push("tap"), doubleTap() {}, hold() {}, change() {}, grab: (x: number) => (log.push(`grab${x}`), true), drag: (x: number) => log.push(`drag${x}`), drop: () => log.push("drop") };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const c = new OrbitControls(el as any, {} as any, events as any);
+  const ev = (x: number) => ({ pointerId: 4, button: 0, clientX: x, clientY: 5, pointerType: "mouse", timeStamp: performance.now(), altKey: false, shiftKey: false });
+  c.take(ev(10) as unknown as PointerEvent);
+  assert.deepEqual(captured, [4], "the picture gets the moves that follow");
+  handlers.pointermove(ev(20));
+  handlers.pointerup(ev(20));
+  assert.deepEqual(log, ["grab10", "drag20", "drop"]);
+});
+
 test("a furniture drag passes on one move per frame, the last one before the drop, and ends when capture is lost", async () => {
   const { OrbitControls } = await import("./controls.ts");
   const g = globalThis as Record<string, unknown>;

@@ -18,8 +18,9 @@ import { extensionAnchor } from "./settings/extension-anchor.ts";
 import { loadLocate } from "./load-locate.ts";
 import { loadView, readyView } from "./load-view.ts";
 import { preload3d } from "./load3d.ts";
-import { loadFind, loadHomeSwitcher, loadPhoneShell, loadRoomPanel, loadRoomsPicker, loadStylesDialog, loadViewPanel } from "./load-parts.ts";
+import { loadFind, loadHomeSwitcher, loadMirrorPage, loadPhoneShell, loadRoomPanel, loadRoomsPicker, loadStylesDialog, loadViewPanel } from "./load-parts.ts";
 import { need } from "./lazy-part.ts";
+import { mirrorId } from "./mirror-link.ts";
 import { setTimeFormat } from "./time-format.ts";
 import { formatDateTime, timeStyleOf } from "./time-text.ts";
 import { formatNumber, languageReady, loadLanguage, setChosenLanguage, translate, uiLanguage, type I18nKey } from "./i18n.ts";
@@ -330,6 +331,13 @@ export class Floorplan3dPanel extends LitElement {
   /** The 3D view as it was when the view tab was left: the Settings page's "start view" takes it. */
   private lastView: StartView | null = null;
 
+  /**
+   * "3D in its own window" (#643, ?mirror=<id>): this panel only shows the editor's 3D view from another window
+   * (components/mirror-page.ts). It loads no plan of its own and none of its modes apply: no tablet or phone view, no
+   * pages, no remembered home, no keys.
+   */
+  private readonly mirror = typeof location === "undefined" ? null : mirrorId(location.search);
+
   private readonly data = new BuildingController(this);
   /** The editor's undo history (#66): kept here, as the editor element goes whenever another tab opens. */
   private readonly undoHistory = new UndoHistory();
@@ -461,7 +469,7 @@ export class Floorplan3dPanel extends LitElement {
     const old = changed.get("hass") as HomeAssistant | undefined;
     const hass = this.rawHass;
     // while travelling in time the session follows the live states and may move the replay: every update renders
-    if (changed.size !== 1 || !changed.has("hass") || !old || !hass || this.tt.active || this.hassWatch.matters(old, hass)) return true;
+    if (this.mirror || changed.size !== 1 || !changed.has("hass") || !old || !hass || this.tt.active || this.hassWatch.matters(old, hass)) return true;
     this.takeHass(hass);
     const shown = this.shownHass;
     const next = shown && this.viewHass(hass, this.data.building);
@@ -500,9 +508,10 @@ export class Floorplan3dPanel extends LitElement {
   protected willUpdate(changed: PropertyValues): void {
     // another room (or none): its panel opens again (#354)
     if (changed.has("_roomId") && this._shutRoom !== this._roomId) this._shutRoom = null;
-    if (changed.has("hass") && this.rawHass) this.takeHass(this.rawHass);
+    if (changed.has("hass") && this.rawHass && !this.mirror) this.takeHass(this.rawHass);
     // a language other than English: its texts are loaded first, then everything renders
     if (changed.has("hass") && this.hass && !languageReady(this.hass.language)) void loadLanguage(this.hass.language, this.hass).then(() => this.requestUpdate());
+    if (this.mirror) return;
     const b = this.data.building;
     this.followTablet(b);
     // someone not (or no longer) on the editors list has no home switcher to leave a remembered home with (#160)
@@ -1125,6 +1134,7 @@ export class Floorplan3dPanel extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    if (this.mirror) return this.setAttribute("lang", uiLanguage(this.hass));
     this.announceView();
     this.syncBack(changed);
     // the floor row scrolls sideways on a phone: the chosen floor stays in view (#249), also when the Rooms button
@@ -1185,7 +1195,8 @@ export class Floorplan3dPanel extends LitElement {
     super.connectedCallback();
     // the 3D view's code is a chunk of its own (#179); what the panel asks of it waits until it is there. The 3D bundle
     // it starts is fetched alongside (run 6 speed)
-    if (!this._plan2d) preload3d();
+    if (!this._plan2d || this.mirror) preload3d();
+    if (this.mirror) return need(loadMirrorPage);
     // the browser's number formatting is set up on its first use (tens of milliseconds on a slow tablet): in a pause of
     // the load, not in the 3D view's first device sync (run 6 speed)
     if (typeof requestIdleCallback === "function") requestIdleCallback(() => [0, 1, 2].forEach((d) => formatNumber(this.hass, 0.5, d)), { timeout: 2000 });
@@ -1222,6 +1233,7 @@ export class Floorplan3dPanel extends LitElement {
 
   protected render() {
     if (this.hass && !languageReady(this.hass.language)) return nothing;
+    if (this.mirror) return html`<fp3d-mirror-page .hass=${this.rawHass} .pairId=${this.mirror} .quality=${this._quality}></fp3d-mirror-page>`;
     const b = this.data.building;
     if (this.canEdit && this.hass) need(loadHomeSwitcher);
     const notices = this.noticeList(this._clean && this._mode === "view");
@@ -1842,7 +1854,7 @@ export class Floorplan3dPanel extends LitElement {
               .room=${b.floors.flatMap((f) => zonesOf(f)).find((r) => r.id === this._roomId) ?? null}
               .floor=${b.floors.find((f) => zonesOf(f).some((r) => r.id === this._roomId)) ?? null}
               .building=${b}
-              .confirmEntities=${confirmEntities(this.hass, b.floors)}
+              .confirmEntities=${confirmEntities(this.hass, b.floors, b.settings.roof?.windows)}
               .sheets=${this._roomId ? (this.view3d()?.roomSheets(this._roomId) ?? null) : null}
               @sheet-open=${(e: CustomEvent<{ id: string }>) => this._roomId && this.view3d()?.openRoomSheet(this._roomId, e.detail.id)}
               @close=${() => (this._shutRoom = this._roomId)}

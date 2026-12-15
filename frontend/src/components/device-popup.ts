@@ -6,7 +6,7 @@ import { formatDateTime, timeStyleOf } from "../time-text.ts";
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { entityName, isUnavailable } from "../devices.ts";
-import { durationText, lightControls, popupKind, stillUrl, vacuumAreas, vacuumBusy, vacuumControls, vacuumRun } from "../device-popup-model.ts";
+import { durationText, lightControls, popupKind, stillUrl, vacuumAreasOf, vacuumBusy, vacuumControls, vacuumRun } from "../device-popup-model.ts";
 import { callServiceSafe } from "../failure.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
@@ -141,13 +141,9 @@ export class Fp3dDevicePopup extends LitElement {
     const st = this.hass?.states[id];
     if (this.areasFor === id || !st || !vacuumControls(st).cleanArea) return;
     this.areasFor = id;
-    try {
-      const entry = await this.hass.callWS<{ options?: unknown }>({ type: "config/entity_registry/get", entity_id: id });
-      if (this.entity === id) this._areas = vacuumAreas(this.hass, entry?.options);
-    } catch {
-      // not an admin, or an older Home Assistant: no room buttons
-      if (this.entity === id) this._areas = [];
-    }
+    // not an admin, or an older Home Assistant: no room buttons
+    const areas = await vacuumAreasOf(this.hass, id);
+    if (this.entity === id) this._areas = areas;
   }
 
   // --- lights ---

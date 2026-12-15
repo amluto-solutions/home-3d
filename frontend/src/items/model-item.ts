@@ -32,10 +32,11 @@ export function nameOfFile(file: string): string {
 }
 
 /** A new item drawn from an uploaded model: named after the file, sized from it in metres, standing on the floor. */
-export function modelItem(fileName: string, stored: { file: string; triangles: number }, facts: ModelFacts, taken: Iterable<string>): PackItem {
+export function modelItem(fileName: string, stored: { file: string; triangles: number; light?: ModelSpec["light"] }, facts: ModelFacts, taken: Iterable<string>): PackItem {
   const name = nameOfFile(fileName);
-  const spec: ModelSpec = { file: stored.file, units: "m", triangles: stored.triangles, name: fileName.slice(0, 120) };
+  const spec: ModelSpec = { file: stored.file, units: "m", triangles: stored.triangles, name: fileName.slice(0, 120), colors: "file" };
   spec.box = rounded(orientedSize(spec, facts.box));
+  if (stored.light) spec.light = stored.light;
   return { id: freeId(idFromName(name), taken), name: { en: name }, size: sizeFromFile(spec, facts.box), parts: [{ ...STAND_IN }], model: spec };
 }
 
@@ -139,6 +140,12 @@ export function setModel(item: PackItem, patch: Partial<Pick<ModelSpec, "up" | "
     next,
     modelLinks(item).map((p) => ({ ...p, ...boxOf(next, facts, p.node!) })),
   );
+}
+
+/** The item drawn in its file's colours in every look, or in the look's own item colours (#652). */
+export function setModelColours(item: PackItem, file: boolean): PackItem {
+  const { colors: _was, ...spec } = item.model!;
+  return { ...item, model: file ? { ...spec, colors: "file" } : spec };
 }
 
 /** The item at the size its file gives in its units. */

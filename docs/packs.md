@@ -1259,34 +1259,57 @@ a name, a library section (`group`), rooms, search words (`tags`) and an optiona
 **Import a 3D model …** in the item editor makes an item from a model file (#633). Only Home Assistant admins can
 upload one.
 
-- The file is a `.glb`, or a `.gltf` with its buffers and pictures embedded as `data:` URIs, at most 10 MB and
-  500,000 triangles (above 150,000 the editor warns that it is heavy for a wall tablet). A file that names other
-  files or web addresses, that needs Draco, meshopt or Basis compression, or that needs a glTF extension Home 3D does
-  not read is refused with the reason (`KHR_texture_transform` is read; extensions a file only uses, such as sheen,
-  specular or material variants, are left out). Nothing in the file is run: Home 3D reads its JSON and its binary
-  data only.
-- The backend (`custom_components/home_3d/models.py`) checks the file again and keeps it as
+- The file is a `.glb`, or a `.gltf` with its buffers and pictures embedded as `data:` URIs, at most 100 MB and
+  4,000,000 triangles. It may be packed with Draco or meshopt. A file that names other files or web addresses, that
+  has Basis (KTX2) pictures, or that needs a glTF extension Home 3D does not read is refused with the reason
+  (`KHR_texture_transform`, `KHR_mesh_quantization`, WebP pictures and clear glass are read; extensions a file only
+  uses, such as sheen, specular or material variants, are left out). Nothing in the file is run: Home 3D reads its
+  JSON and its binary data only.
+- The browser makes two plain files of it, in a worker of its own (`home-3d-model-import.js`, loaded only for this):
+  - the **model**, with as many triangles as the **Detail** allows (low 10,000, medium 50,000, high 150,000) and its
+    pictures no larger than 512, 1024 or 2048 px. *Original* keeps a plain file of at most 10 MB as it is. The nodes,
+    meshes and materials keep their names. The editor shows the triangles before and after, and you can pick another
+    detail until you close the item;
+  - its **light version** for the Tablet quality, about 3,000 triangles. Its pictures become colours of the surfaces
+    (their average), and everything but the live parts becomes one mesh for each kind of material, so it takes few
+    draw calls. When you add a live part, saving the item makes the light version again.
+
+  A model imported before 1.15.0 stays as it is; **Make a light version for Tablet quality** gives it one. A browser
+  without WebAssembly or module workers takes plain files of at most 10 MB only, without a light version (Tablet
+  quality then shows a box).
+- The backend (`custom_components/home_3d/models.py`) checks each file again (plain, at most 10 MB and 500,000
+  triangles, no more data claimed than there is) and keeps it as
   `.storage/home_3d_models/<content hash>.glb` (or `.gltf`), so Home Assistant's own backups include it. It is served
   only to signed-in users at `/api/home_3d/models/<file>`. A file no item uses any more (the item was removed or
-  switched to another model) is deleted; an upload never saved is deleted a day later. Home 3D's own backup file
-  carries the item but not the model file.
+  switched to another model) is deleted; an upload never saved is deleted a day later. All stored files together
+  take at most 512 MB; an upload past that is refused.
+- **Home 3D's own backup file** carries the model files as well (#653), up to 100 MB of them, the light versions first. An
+  item whose file did not fit is named when the backup is made (and in the file, `models_left_out`); Home Assistant's
+  own backups have every file. A restore, for admins only, sends each file through the same upload as the item editor, so
+  it is checked like a new one, and one that does not match its name is not used. Items without their file are named
+  after the restore and show a box. Backups from before 1.15.0 have no model files and restore as before.
 - The item gets the field `model`: `file` (the stored name), `up` (`"y"`, the glTF default, or `"z"`), `turn` (0, 90,
   180 or 270 degrees about the upright), `origin` (`"file"` keeps the file's own origin instead of standing the model
   on the floor, centred), `units` (`m`, `cm`, `mm`, `in` or `ft`, for **Use the file's size**), `box` (its size in
-  those units), `triangles` and `name` (the file's name). Only your own items may have it; a pack item with `model`
-  is refused.
+  those units), `triangles`, `name` (the file's name) and `colors` (see below) and `light` (the light version:
+  `file` and `triangles`). Only your own items may have it; a pack item with `model` is refused.
 - The item's size is the model's size in metres when it is imported (a model larger than 10 m on a side comes in at
   10 m, in proportion). Changing the size stretches the model to it;
   **Keep proportions** (on by default) changes the other sides with the one typed.
-- The item keeps one part, a box of its size: it stands for the model in the 2D plan, at the Tablet quality and while
-  the model loads.
+- The item keeps one part, a box of its size: it stands for the model in the 2D plan, while the model loads, and at
+  the Tablet quality when there is no light version.
 - **Live parts of the model** links a named node, mesh or material of the file: it opens (a door, about a hinge), slides
   (a drawer), turns (blades) or glows (a lamp shade). Each is a part with `node` and a `bind` (see Live parts above),
   with a slot of its own named after the node, linked to an entity when the item is placed.
-- In the 3D view the model is read once per page and shared by every copy placed. In the neon look and the homely
-  styles it is drawn in the item colours with outlines where its faces meet at more than 35°; in the realistic look
-  it has its own materials and pictures (larger than 2048 px made smaller). The file reader is a bundle of its own
+- In the 3D view the model is read once per page and shared by every copy placed. In every look but
+  Realistic it has outlines where its faces meet at more than 35°. In the realistic look it has its own materials and
+  pictures (larger than 2048 px made smaller). The file reader is a bundle of its own
   (`home-3d-models.js`) that loads only when a model item shows.
+- **Colours** (the field `colors`) says which colours it has in the other looks: `"file"` (**Colours of the file**, new
+  imports) or no field (**Colours of the style**, the look's item colours, as in items from before 1.15.0). The file's
+  colours are its material colours, its vertex colours and the average of its pictures where a triangle lies on them:
+  no picture is put on the screen. Neon and dark styles tone them down, Day and light styles show them as they are, High
+  contrast keeps its own fills, and glass stays see-through in all of them.
 
 ## Old single-file packs (v1)
 

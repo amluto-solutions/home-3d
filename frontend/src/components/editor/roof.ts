@@ -2,7 +2,7 @@
 
 import { html, nothing, svg } from "lit";
 import { sectionFloor, dormerParent, effectiveDormer, proposeDormer, sectionGeometry, floorOutline, polygonBox, ridgeHeight, roofSectionsFromRooms, sectionFrame, sectionTurn, turnSectionAbout, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "../../roof-sections.ts";
-import { bestFace, clampField, pointOnFace, proposeWindow, roofFaces, windowAsField, windowCorners, type RoofFace } from "../../solar.ts";
+import { bestFace, clampField, pointOnFace, proposeWindow, roofFaces, windowAsField, windowCorners, windowOnFace, type RoofFace } from "../../solar.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { uid, type Building, type RoofSection, type RoofShape, type RoofEnd, ROOF_ENDS, type RoofWindow, ROOF_SHAPES, type RoofType, type Vec2 } from "../../model.ts";
 import { turnBy, round, numberish, binaryish } from "./helpers.ts";
@@ -290,7 +290,7 @@ export class RoofPart {
             >${this.t("solar_face")}
             <select ?disabled=${!admin} @change=${(e: Event) => {
               const next = faces.find((x) => x.key === (e.target as HTMLSelectElement).value);
-              if (next) set({ ...proposeWindow(next, w.id), w: w.w, h: w.h, cover: w.cover, contact: w.contact, tilt: w.tilt, window: w.window, name: w.name, float: w.float });
+              if (next) set(windowOnFace(w, next));
             }}>
               ${faces.map((x) => html`<option value=${x.key} ?selected=${x.key === w.face}>${this.faceLabel(x)}</option>`)}
             </select></label
@@ -308,6 +308,10 @@ export class RoofPart {
             <input .value=${w.name ?? ""} ?disabled=${!admin} maxlength="64" @change=${(e: Event) => set({ name: (e.target as HTMLInputElement).value.trim() || null })}
           /></label>
         </div>
+        <label class="fp3d-check" title=${this.t("cover_confirm_hint")}
+          ><input type="checkbox" ?disabled=${!admin} .checked=${!!w.confirm} @change=${(e: Event) => set({ confirm: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("device_confirm")}</label
+        >
         <label class="fp3d-check"
           ><input type="checkbox" ?disabled=${!admin} .checked=${!!w.float} @change=${(e: Event) => set({ float: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("roof_window_float")}</label

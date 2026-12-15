@@ -5,11 +5,11 @@
 
 import { AdditiveBlending, Color, NormalBlending, Vector2, Vector3, type Material } from "three";
 import { THEMES, type Theme } from "../themes.ts";
-import { BLUEPRINT_FILL, DAY, NEON_LIFT, OWN_LIFT, PALETTE_SPREAD, blueprintSurface, daySurface, neonSurface, realisticSurface, themedSurface } from "../look-surface.ts";
+import { BLUEPRINT_FILL, DAY, NEON_LIFT, NEON_OWN, OWN_LIFT, PALETTE_SPREAD, blueprintSurface, daySurface, neonSurface, realisticSurface, themedSurface } from "../look-surface.ts";
 import type { StyleDef } from "../looks.ts";
 import { FLOOR_LOOK, FLOOR_REAL } from "./build.ts";
 import { outdoorLook } from "./outdoor.ts";
-import { WALL_TINT } from "./palette.ts";
+import { FLOOR_MARK, WALL_TINT } from "./palette.ts";
 import { PATTERN_FLOORS } from "../surface-materials.ts";
 
 export type { Theme } from "../themes.ts";
@@ -285,23 +285,27 @@ const DAY_LAWN_GLSL = `vec3 fp3dDayLawn(vec3 c) {
 
 /**
  * The floors' structure (#436): only the floor material's program carries it (it is the costly part to compile: the
- * other surfaces get a stub that leaves them as they are).
+ * other surfaces get a stub that leaves them as they are). It goes by the material's colour; an own floor colour says which
+ * structure by its mark, `own` (palette.ts FLOOR_MARK, #644).
  */
 const FLOOR_STRUCTURE = `
 float fp3dStHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // floors get their structure from the position alone: planks, tile joints or a fine grain, faded out with the
 // distance so nothing shimmers from afar
-float fp3dStyleFloor(vec3 c) {
+float fp3dStyleFloor(vec3 c, float own) {
   if (uStFloors <= 0.0 || uFloorY < -999.0 || abs(vFp3dStW.y - uFloorY) > 0.008) return 1.0;
   // the floors with a pattern of their own (#635) take none of these
-${PATTERN_FLOORS.map((k) => `  if (distance(c, ${vec3(FLOOR_REAL[k])}) < 0.0002) return 1.0;`).join("\n")}
+  if (own == 1.0) return 1.0;
+${PATTERN_FLOORS.map((k) => `  if (own == 0.0 && distance(c, ${vec3(FLOOR_REAL[k])}) < 0.0002) return 1.0;`).join("\n")}
   vec2 p = vFp3dStW.xz;
   float fade = (1.0 - smoothstep(12.0, 40.0, vFp3dStZ)) * uStFloors;
   if (fade <= 0.0) return 1.0;
   float mx = max(c.r, max(c.g, c.b));
   float sat = mx > 0.0 ? (mx - min(c.r, min(c.g, c.b))) / mx : 0.0;
+  bool planks = own == 0.0 ? c.r - c.b > 0.16 && sat > 0.2 : own == ${FLOOR_MARK.planks}.0;
+  bool joints = own == 0.0 ? sat < 0.12 && mx > 0.55 : own == ${FLOOR_MARK.joints}.0;
   float k;
-  if (c.r - c.b > 0.16 && sat > 0.2) {
+  if (planks) {
     float w = 0.19;
     float L = 1.4;
     float row = floor(p.x / w);
@@ -312,7 +316,7 @@ ${PATTERN_FLOORS.map((k) => `  if (distance(c, ${vec3(FLOOR_REAL[k])}) < 0.0002)
     float seam = smoothstep(0.0, 0.006, min(fx, w - fx)) * smoothstep(0.0, 0.006, min(fz, L - fz));
     float grain = 0.965 + 0.035 * sin(p.y * 38.0 + seed * 25.0 + sin(p.x * 11.0 + seed * 6.0) * 2.5);
     k = (0.9 + 0.17 * seed) * grain * mix(0.78, 1.0, seam);
-  } else if (sat < 0.12 && mx > 0.55) {
+  } else if (joints) {
     float s = 0.6;
     vec2 f = fract(p / s) * s;
     float seam = smoothstep(0.0, 0.006, min(min(f.x, s - f.x), min(f.y, s - f.y)));
@@ -323,7 +327,7 @@ ${PATTERN_FLOORS.map((k) => `  if (distance(c, ${vec3(FLOOR_REAL[k])}) < 0.0002)
   return mix(1.0, k, fade);
 }
 `;
-const NO_FLOOR_STRUCTURE = "float fp3dStyleFloor(vec3 c) { return 1.0; }";
+const NO_FLOOR_STRUCTURE = "float fp3dStyleFloor(vec3 c, float own) { return 1.0; }";
 
 /** Darker feet of walls and cabinets (#436): the floors' and walls' programs only (they carry the world position). */
 const WALL_FEET = `
@@ -346,7 +350,8 @@ const STYLE_SURFACE = `
 // only in the floors' and walls' programs, which alone carry the world position: every other one stays small.
 __FP3D_LEVEL__
 // the styles (#436): a palette over the neon colours, or the natural materials the house was built with, shaded
-vec3 fp3dStyled(vec3 c, bool line, float mx, float sat, bool tint) {
+vec3 fp3dStyled(vec3 c, bool line, float mx, float sat, float own) {
+  bool tint = own > 0.5;
   // written without branches (selects only): the house's programs compile faster so
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   float k = fp3dStyleLight();
@@ -359,17 +364,19 @@ vec3 fp3dStyled(vec3 c, bool line, float mx, float sat, bool tint) {
 #else
   vec3 cc = (!tint && mx < 0.2 && c.b > c.r * 2.0 && c.b > c.g * 1.5 && c.g >= c.r) ? vec3(0.32 + l * 1.4) : c;
 #endif
-  vec3 nat = cc * (k * fp3dStyleFloor(cc)) * mix(vec3(1.0), vec3(0.62, 0.52, 0.42), uStDim) * (1.0 - 0.75 * uStDim);
+  vec3 nat = cc * (k * fp3dStyleFloor(cc, own)) * mix(vec3(1.0), vec3(0.62, 0.52, 0.42), uStDim) * (1.0 - 0.75 * uStDim);
   // a palette: dark to light by the neon brightness, with some of its hue
   vec3 g = mix(uStDark, uStLight, clamp(uStLift + sqrt(l) * uStContrast, 0.0, 1.0));
   vec3 pal = mix(g, g * (c / max(mx, 0.001)), uStHue) * k;
+  // an own model in its file's colours (#652): as they are in a light palette, toned down in a dark one
+  if (tint) pal = c * k * clamp(dot(uStLight, vec3(0.45, 0.88, 0.17)), ${NEON_OWN.gain.toFixed(2)}, 1.0) + uStDark * 0.1;
   // lit lamps (their shade is a signal colour, lamp-colors.ts litShade), screens and open windows keep their colour,
   // unshaded and undimmed (upstream marks lit shades per vertex for this, #1071) – but not the green of plants
   bool signal = mx > 0.45 && sat > 0.45 && !(c.g > c.r * 1.25 && c.g > c.b * 1.25) && !tint && (uStNatural == 1 || uStSignal == 1);
   return signal ? c : uStNatural == 1 ? nat : pal;
 }
 `;
-const STYLE_LINE = `vec3 fp3dStyled(vec3 c, bool line, float mx, float sat, bool tint) { return uStLine * clamp(mx * 1.4, 0.55, 1.0); }`;
+const STYLE_LINE = `vec3 fp3dStyled(vec3 c, bool line, float mx, float sat, float own) { return uStLine * clamp(mx * 1.4, 0.55, 1.0); }`;
 
 const GLSL = `
 uniform int uTheme;
@@ -397,14 +404,18 @@ uniform float uStFloors;`;
 
 /** Mapping a colour to a look: the look index in uTheme, a style's numbers in uSt… (the zoom style has its own copy). */
 const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
-  // a wall colour (#437, geo.ts pushPrism) is marked by its offset: take it off; the natural styles and Realistic let it through
-  bool tint = !line && c.r > ${WALL_TINT - 0.5};
-  if (tint) c -= vec3(${WALL_TINT.toFixed(1)});
+  // a wall colour (#437, geo.ts pushPrism) or an own model's file colour (#652) is marked by its offset: take it off; the
+  // natural styles and Realistic let it through (no wall has one in the other looks)
+  float own = line ? 0.0 : floor(c.r / ${WALL_TINT.toFixed(1)} + 0.25);
+  bool tint = own > 0.5;
+  c -= vec3(own * ${WALL_TINT.toFixed(1)});
   float mx = max(c.r, max(c.g, c.b));
   float mn = min(c.r, min(c.g, c.b));
   float sat = mx > 0.0 ? (mx - mn) / mx : 0.0;
-  if (uTheme == ${STYLE_LOOK}) return fp3dStyled(c, line, mx, sat, tint);
+  if (uTheme == ${STYLE_LOOK}) return fp3dStyled(c, line, mx, sat, own);
   if (uTheme == 0) {
+    // an own model in its file's colours (#652)
+    if (tint) return c * ${NEON_OWN.gain.toFixed(2)} + ${glslVec(NEON_OWN.base)};
     // an own accent: every line and every cyan surface takes it, as bright as it was
     if (uAccentOn == 1 && (line || (sat > 0.35 && c.r < c.g * 0.8 && c.b > c.g * 0.85 && c.g > c.b * 0.6))) return uAccent * mx;
     // a notch more light on walls and items than on the floors (#88); signal colours and lines as built
@@ -412,8 +423,8 @@ const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
     float lift = dot(c, vec3(0.299, 0.587, 0.114));
     return c * (1.0 + clamp((lift - ${NEON_LIFT.from}) * ${NEON_LIFT.gain.toFixed(1)}, 0.0, ${NEON_LIFT.max}));
   }
-  // signal colours keep their colour
-  if (!line && mx > 0.45 && sat > 0.45) return c;
+  // signal colours keep their colour (an own model's, #652, take the high contrast fills like every surface)
+  if (!line && mx > 0.45 && sat > 0.45 && !(tint && uTheme == 1)) return c;
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   if (uTheme == 3) {
     // realistic (#39): the lights do the shading; surfaces get light, warm colours, edges are faint dark lines and
@@ -443,6 +454,7 @@ const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
   }
   // day (#86): dark navy lines; floors in their material's colour; other surfaces lighten by their neon luminance,
   // spread wide so slabs, walls and items stand apart, with a little of their hue
+  if (tint) return c;
   if (line) return vec3(${DAY_LINE.join(", ")}) * clamp(mx * 1.6, 0.75, 1.0);
   vec3 dayFloor = fp3dDayFloor(c);
   if (dayFloor.r >= 0.0) return dayFloor;

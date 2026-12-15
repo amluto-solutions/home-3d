@@ -73,6 +73,10 @@ def test_wall_colours_and_facade_colour() -> None:
     """Wall colours per side and per room, and the facade colour (#437): "#rrggbb" or None."""
     assert "wall_color" not in ROOM_SCHEMA(ROOM)
     assert "wall_colors" not in ROOM_SCHEMA(ROOM)
+    assert "floor_color" not in ROOM_SCHEMA(ROOM)
+    # the floor's colour over its material (#644)
+    assert ROOM_SCHEMA({**ROOM, "floor_color": "#27303f"})["floor_color"] == "#27303f"
+    assert ROOM_SCHEMA({**ROOM, "floor_color": None})["floor_color"] is None
     room = ROOM_SCHEMA({**ROOM, "wall_color": "#C0392B", "wall_colors": ["#00ff00", None, "#112233"]})
     assert room["wall_color"] == "#C0392B"
     assert room["wall_colors"] == ["#00ff00", None, "#112233"]
@@ -80,6 +84,8 @@ def test_wall_colours_and_facade_colour() -> None:
     for bad in (
         {"wall_color": "red"},
         {"wall_color": "#fff"},
+        {"floor_color": "red"},
+        {"floor_color": "#27303f80"},
         {"wall_colors": ["#12345g"]},
         {"wall_colors": ["#000000"] * 300},
     ):

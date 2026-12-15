@@ -6,7 +6,7 @@
 // Pure logic, no DOM: pictures come out as bytes (pictures.ts decodes them).
 
 /** Why a file is not drawn (the backend's codes; the item editor shows a text for each). */
-export type ModelErrorCode = "not_gltf" | "external" | "compressed" | "unsupported" | "too_many_triangles" | "empty" | "too_large";
+export type ModelErrorCode = "not_gltf" | "external" | "compressed" | "unsupported" | "too_many_triangles" | "empty" | "too_large" | "too_slow";
 
 export class ModelError extends Error {
   readonly code: ModelErrorCode;
@@ -20,12 +20,46 @@ export class ModelError extends Error {
 export const MAX_MODEL_BYTES = 10 * 1024 * 1024;
 export const MAX_TRIANGLES = 500_000;
 export const WARN_TRIANGLES = 150_000;
+/** The most vertices of one accessor: a claimed count past it is refused before any memory is taken for it. */
+const MAX_VERTICES = MAX_TRIANGLES * 3;
 /** Pictures larger than this (pixels on a side) are drawn smaller. */
 export const MAX_TEXTURE = 2048;
 
 /** Extensions that pack the geometry or the pictures (refused), and those a file may require that are read or ignored. */
 export const COMPRESSED = ["KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_texture_basisu"];
 export const READ_REQUIRED = ["KHR_mesh_quantization", "KHR_texture_transform", "KHR_materials_unlit", "KHR_materials_emissive_strength"];
+
+/**
+ * What the import (convert.ts, #651) reads a file with: larger limits, and the decoders of packed geometry. The 3D view
+ * and the backend read a stored file without any of it, so nothing packed is ever kept.
+ */
+export interface ReadOptions {
+  maxBytes: number;
+  maxTriangles: number;
+  unpack: Unpack;
+}
+
+/** A packed mesh's data, unpacked: its attributes by glTF name (3, 2 or 4 floats a vertex) and its triangles. */
+export interface UnpackedMesh {
+  vertices: number;
+  index: Uint32Array;
+  attributes: Record<string, { array: Float32Array; size: number } | undefined>;
+}
+
+/** The decoders (convert.ts); each throws for a file that does not unpack to what its JSON says. */
+export interface Unpack {
+  /** EXT_meshopt_compression: a buffer view's `count` elements of `stride` bytes. */
+  meshopt: ((bytes: Uint8Array, count: number, stride: number, mode: string, filter: string) => Uint8Array) | null;
+  /** KHR_draco_mesh_compression: `ids` are the file's attribute numbers by glTF name, `vertices` what the JSON claims. */
+  draco: ((bytes: Uint8Array, ids: Record<string, number>, vertices: number, indices: number) => UnpackedMesh) | null;
+}
+
+const DRACO = "KHR_draco_mesh_compression";
+const MESHOPT = ["EXT_meshopt_compression", "KHR_meshopt_compression"];
+/** What the import reads besides READ_REQUIRED: geometry it unpacks, WebP pictures, clear glass. */
+const IMPORT_REQUIRED = [DRACO, ...MESHOPT, "EXT_texture_webp", "KHR_materials_transmission"];
+/** The most bytes the packed buffer views of one file may unpack to (a small file can claim gigabytes). */
+const MAX_UNPACKED = 512 * 1024 * 1024;
 
 /** One drawn piece of a mesh: triangles in the mesh's own space. */
 export interface ModelPrimitive {
@@ -67,6 +101,8 @@ export interface ModelMaterial {
   cutoff: number;
   double: boolean;
   unlit: boolean;
+  /** KHR_materials_transmission: how much light passes (clear glass without alpha); 0 for everything else. */
+  clear: number;
   /** KHR_texture_transform of the base colour picture: [offset x, offset y, rotation, scale x, scale y], or null. */
   uvTransform: [number, number, number, number, number] | null;
 }
@@ -94,6 +130,8 @@ export interface ParsedModel {
   triangles: number;
   /** The model's bounding box in the file's own space (min x, y, z, max x, y, z). */
   box: [number, number, number, number, number, number];
+  /** A light version (#651, convert/light.ts). */
+  light: boolean;
 }
 
 const GLB = 0x46546c67;
@@ -126,8 +164,8 @@ function base64Bytes(text: string): Uint8Array {
 }
 
 /** The JSON and the binary chunk of a file (GLB, or glTF JSON with everything embedded). */
-export function splitModel(data: ArrayBuffer): { doc: Json; bin: Uint8Array | null } {
-  if (data.byteLength > MAX_MODEL_BYTES) throw new ModelError("too_large", `${data.byteLength} bytes`);
+export function splitModel(data: ArrayBuffer, maxBytes = MAX_MODEL_BYTES): { doc: Json; bin: Uint8Array | null } {
+  if (data.byteLength > maxBytes) throw new ModelError("too_large", `${data.byteLength} bytes`);
   const view = new DataView(data);
   const text = (bytes: Uint8Array): Json => {
     let doc: unknown;
@@ -158,17 +196,26 @@ export function splitModel(data: ArrayBuffer): { doc: Json; bin: Uint8Array | nu
   return { doc: text(new Uint8Array(data)), bin: null };
 }
 
+/** An object's meshopt extension (either name), if it has one. */
+function meshoptInfo(o: Json): Json | null {
+  const ext = isObj(o.extensions) ? o.extensions : {};
+  for (const name of MESHOPT) if (isObj(ext[name])) return ext[name] as Json;
+  return null;
+}
+
 /** The checks the backend makes on a model's JSON (models.py check_document): what it may name and require. */
-export function checkDocument(doc: Json, glb: boolean): void {
+export function checkDocument(doc: Json, glb: boolean, unpack = false): void {
   const asset = doc.asset;
   if (!isObj(asset) || !String(asset.version ?? "").startsWith("2")) throw new ModelError("not_gltf", "only glTF 2.0 is read");
   const required = list(doc, "extensionsRequired").map(String);
-  const packed = required.filter((e) => COMPRESSED.includes(e));
+  const packed = required.filter((e) => COMPRESSED.includes(e) && !(unpack && IMPORT_REQUIRED.includes(e)));
   if (packed.length) throw new ModelError("compressed", packed.join(", "));
-  const unknown = required.filter((e) => !READ_REQUIRED.includes(e));
+  const unknown = required.filter((e) => !READ_REQUIRED.includes(e) && !(unpack && IMPORT_REQUIRED.includes(e)));
   if (unknown.length) throw new ModelError("unsupported", unknown.join(", "));
   list(doc, "buffers").forEach((b, i) => {
     if (!isObj(b)) throw new ModelError("not_gltf", "a buffer is no object");
+    // a packed file's fallback buffer has no data: its views are unpacked from another one
+    if (unpack && b.uri === undefined && meshoptInfo(b)?.fallback === true) return;
     if (b.uri === undefined ? !(glb && i === 0) : typeof b.uri !== "string" || !DATA_BUFFER.test(b.uri)) throw new ModelError("external", "a buffer is outside the file");
   });
   for (const img of list(doc, "images")) {
@@ -181,22 +228,57 @@ const COMPONENTS: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 
 const BYTES: Record<number, number> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 
 /** The model's file read as data; throws ModelError. */
-export function parseModel(data: ArrayBuffer): ParsedModel {
-  const { doc, bin } = splitModel(data);
-  checkDocument(doc, bin !== null || data.byteLength >= 4 && new DataView(data).getUint32(0, true) === GLB);
+export function parseModel(data: ArrayBuffer, opts?: ReadOptions): ParsedModel {
+  const { doc, bin } = splitModel(data, opts?.maxBytes);
+  const maxTriangles = opts?.maxTriangles ?? MAX_TRIANGLES;
+  const maxVertices = opts ? maxTriangles * 3 : MAX_VERTICES;
+  checkDocument(doc, bin !== null || data.byteLength >= 4 && new DataView(data).getUint32(0, true) === GLB, !!opts);
   const buffers = list(doc, "buffers").map((b, i): Uint8Array => {
     const uri = (b as Json).uri;
     if (typeof uri === "string") return base64Bytes(uri.slice(uri.indexOf(",") + 1));
+    if (opts && meshoptInfo(b as Json)?.fallback === true) return new Uint8Array(0);
     if (i === 0 && bin) return bin;
     throw new ModelError("external", "a buffer is outside the file");
   });
   const views = list(doc, "bufferViews").map((v) => (isObj(v) ? v : {}));
   const accessors = list(doc, "accessors").map((a) => (isObj(a) ? a : {}));
 
+  /** A packed buffer view (meshopt) unpacked once: its claimed size is checked against what the file may take first. */
+  const unpackedViews = new Map<number, { bytes: Uint8Array; stride: number }>();
+  let unpackedBytes = 0;
+  const meshoptView = (n: number, e: Json): { bytes: Uint8Array; stride: number } => {
+    const had = unpackedViews.get(n);
+    if (had) return had;
+    const decode = opts?.unpack.meshopt;
+    if (!decode) throw new ModelError("compressed", MESHOPT[0]);
+    const buf = buffers[int(e.buffer)];
+    const off = int(e.byteOffset, 0);
+    const len = int(e.byteLength);
+    const count = int(e.count);
+    const stride = int(e.byteStride);
+    const mode = String(e.mode);
+    if (!buf || len < 0 || off + len > buf.byteLength) throw new ModelError("not_gltf", "a packed buffer view lies outside its buffer");
+    const strides = mode === "ATTRIBUTES" ? stride % 4 === 0 && stride <= 256 : (mode === "TRIANGLES" || mode === "INDICES") && (stride === 2 || stride === 4);
+    if (count < 0 || count > maxVertices || stride <= 0 || !strides || (mode === "TRIANGLES" && count % 3)) throw new ModelError("not_gltf", "a packed buffer view does not read");
+    unpackedBytes += count * stride;
+    if (unpackedBytes > MAX_UNPACKED) throw new ModelError("too_large", "the file unpacks to too much data");
+    let bytes: Uint8Array;
+    try {
+      bytes = decode(new Uint8Array(buf.buffer, buf.byteOffset + off, len), count, stride, mode, String(e.filter ?? "NONE"));
+    } catch (err) {
+      throw new ModelError("not_gltf", `a packed buffer view does not unpack: ${(err as Error)?.message ?? err}`);
+    }
+    const out = { bytes, stride: mode === "ATTRIBUTES" ? stride : 0 };
+    unpackedViews.set(n, out);
+    return out;
+  };
+
   /** The bytes of a buffer view, checked to lie inside its buffer. */
   const viewBytes = (n: number): { bytes: Uint8Array; stride: number } => {
     const v = views[n];
     if (!v) throw new ModelError("not_gltf", "a buffer view is missing");
+    const packed = opts ? meshoptInfo(v) : null;
+    if (packed) return meshoptView(n, packed);
     const buf = buffers[int(v.buffer)];
     const off = int(v.byteOffset, 0);
     const len = int(v.byteLength);
@@ -204,6 +286,7 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
     return { bytes: new Uint8Array(buf.buffer, buf.byteOffset + off, len), stride: int(v.byteStride, 0) };
   };
 
+  let zeros = 0;
   /** An accessor's values as floats (normalized integers scaled to 0..1 or -1..1), `size` per element. */
   const floats = (n: number): { array: Float32Array; size: number; count: number } => {
     const a = accessors[n];
@@ -214,12 +297,18 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
     const bytes = BYTES[type];
     const count = int(a.count);
     if (!size || !bytes || count < 0) throw new ModelError("not_gltf", "an accessor does not read");
-    const out = new Float32Array(count * size);
-    if (a.bufferView === undefined) return { array: out, size, count };
+    if (count > maxVertices) throw new ModelError("too_many_triangles", `an accessor of ${count}`);
+    // zeros (a file may leave the data out), never many: nothing in the file stands for them
+    if (a.bufferView === undefined) {
+      zeros += count * size;
+      if (zeros > 1_000_000) throw new ModelError("not_gltf", "accessors without data");
+      return { array: new Float32Array(count * size), size, count };
+    }
     const { bytes: raw, stride } = viewBytes(int(a.bufferView));
     const step = stride || size * bytes;
     const start = int(a.byteOffset, 0);
     if (count && start + (count - 1) * step + size * bytes > raw.byteLength) throw new ModelError("not_gltf", "an accessor reads past its buffer view");
+    const out = new Float32Array(count * size);
     const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     const norm = a.normalized === true;
     for (let i = 0; i < count; i++) {
@@ -268,6 +357,29 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
     return out;
   };
 
+  /** A Draco primitive: the counts its accessors claim are checked before it is unpacked and after. */
+  const dracoPrimitive = (p: Json, attrs: Json, e: Json): UnpackedMesh => {
+    const decode = opts?.unpack.draco;
+    if (!decode) throw new ModelError("compressed", DRACO);
+    const ids = isObj(e.attributes) ? e.attributes : {};
+    const claimed = (n: unknown) => int(accessors[int(n)]?.count);
+    const vertices = claimed(attrs.POSITION);
+    const count = claimed(p.indices);
+    if (vertices < 0 || count < 0 || vertices > maxVertices || count > maxTriangles * 3) throw new ModelError("too_many_triangles", "a packed mesh");
+    const wanted: Record<string, number> = {};
+    for (const name of ["POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0"]) if (int(ids[name]) >= 0) wanted[name] = int(ids[name]);
+    if (wanted.POSITION === undefined) throw new ModelError("not_gltf", "a packed mesh has no positions");
+    let mesh: UnpackedMesh;
+    try {
+      mesh = decode(viewBytes(int(e.bufferView)).bytes, wanted, vertices, count);
+    } catch (err) {
+      if (err instanceof ModelError) throw err;
+      throw new ModelError("not_gltf", `a packed mesh does not unpack: ${(err as Error)?.message ?? err}`);
+    }
+    if (mesh.index.some((v) => v >= mesh.vertices)) throw new ModelError("not_gltf", "an index points past the vertices");
+    return mesh;
+  };
+
   let triangles = 0;
   const meshes: ModelMesh[] = list(doc, "meshes").map((m): ModelMesh => {
     const mesh = isObj(m) ? m : {};
@@ -278,6 +390,16 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
       if (mode !== 4 && mode !== 5 && mode !== 6) continue;
       const attrs = isObj(p.attributes) ? p.attributes : {};
       if (attrs.POSITION === undefined) continue;
+      const ext = opts && isObj(p.extensions) ? p.extensions[DRACO] : undefined;
+      if (isObj(ext)) {
+        const m = dracoPrimitive(p, attrs, ext);
+        if (m.index.length < 3) continue;
+        const at = (name: string, size: number) => (m.attributes[name]?.size === size ? m.attributes[name]!.array : null);
+        const rgba = at("COLOR_0", 4);
+        triangles += m.index.length / 3;
+        primitives.push({ position: at("POSITION", 3)!, normal: at("NORMAL", 3), uv: at("TEXCOORD_0", 2), color: rgba ?? at("COLOR_0", 3), colorSize: rgba ? 4 : 3, index: m.index, material: p.material === undefined ? -1 : int(p.material) });
+        continue;
+      }
       const pos = floats(int(attrs.POSITION));
       if (pos.size !== 3) throw new ModelError("not_gltf", "positions are no 3D points");
       const vertices = pos.count;
@@ -341,7 +463,7 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
     if (node.mesh !== null) {
       for (const p of meshes[node.mesh].primitives) {
         drawn += Math.floor((p.index ? p.index.length : p.position.length / 3) / 3);
-        if (drawn > MAX_TRIANGLES) throw new ModelError("too_many_triangles", `more than ${MAX_TRIANGLES}`);
+        if (drawn > maxTriangles) throw new ModelError("too_many_triangles", `more than ${maxTriangles}`);
         growBox(box, p.position, world);
       }
     }
@@ -367,7 +489,9 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
     const tex = isObj(t) ? t : {};
     const sampler = tex.sampler === undefined ? {} : (samplers[int(tex.sampler)] ?? {});
     // 33071: clamp to the edge
-    return { image: tex.source === undefined ? -1 : int(tex.source), repeat: sampler.wrapS !== 33071 || sampler.wrapT !== 33071 };
+    const webp = opts && isObj(tex.extensions) && isObj(tex.extensions.EXT_texture_webp) ? tex.extensions.EXT_texture_webp.source : undefined;
+    const source = webp ?? tex.source;
+    return { image: source === undefined ? -1 : int(source), repeat: sampler.wrapS !== 33071 || sampler.wrapT !== 33071 };
   });
   // KHR_texture_transform on the base colour picture: offset, rotation and scale of the uvs (baked in below)
   const uvTransform = (info: unknown): [number, number, number, number, number] | null => {
@@ -405,6 +529,7 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
       cutoff: typeof m.alphaCutoff === "number" ? m.alphaCutoff : 0.5,
       double: m.doubleSided === true,
       unlit: isObj(ext.KHR_materials_unlit),
+      clear: isObj(ext.KHR_materials_transmission) && typeof ext.KHR_materials_transmission.transmissionFactor === "number" ? Math.max(0, Math.min(1, ext.KHR_materials_transmission.transmissionFactor)) : 0,
       uvTransform: uvTransform(pbr.baseColorTexture),
     };
   });
@@ -423,7 +548,10 @@ export function parseModel(data: ArrayBuffer): ParsedModel {
         p.uv[i + 1] = -sn * u + c * v + oy;
       }
     }
-  return { nodes, roots, meshes, materials, textures, images, triangles: drawn, box };
+  // a light version (light.ts) names the box of the model it stands for, so both stand and scale alike in an item
+  const extras = isObj(doc.asset) && isObj(doc.asset.extras) ? doc.asset.extras.home3d_box : undefined;
+  const given = Array.isArray(extras) && extras.length === 6 && extras.every((v) => typeof v === "number" && Number.isFinite(v)) && [0, 1, 2].every((k) => extras[k] <= extras[k + 3]) ? (extras as typeof box) : null;
+  return { nodes, roots, meshes, materials, textures, images, triangles: drawn, box: given ?? box, light: !!given };
 }
 
 /** The 4x4 identity, column-major. */

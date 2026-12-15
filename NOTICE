@@ -10,6 +10,11 @@ License 1.1; their licence files are kept next to them:
 - Figtree (figtree-LICENSE.txt)
 - Bricolage Grotesque (bricolage-grotesque-LICENSE.txt)
 
+The import of own 3D models (custom_components/home_3d/frontend/home-3d-model-import.js and home-3d-draco.js) bundles two
+libraries as they ship with three.js; their licence texts are in custom_components/home_3d/licenses/:
+- meshoptimizer, Copyright (c) 2016-2026 Arseny Kapoulkine, MIT License (meshoptimizer-LICENSE.txt)
+- Draco 3D data compression (decoder), Copyright The Draco Authors (Google), Apache License 2.0 (draco-LICENSE.txt)
+
 IKEA is a trademark of Inter IKEA Systems B.V. The IKEA UK pack
 (custom_components/home_3d/bundled_packs/amluto.ikea-uk/) names IKEA products only so they can be found;
 its models are our own work, built from simple shapes. Home 3D is not affiliated with, sponsored by or endorsed by

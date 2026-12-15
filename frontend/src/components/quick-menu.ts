@@ -133,6 +133,16 @@ export class Fp3dQuickMenu extends LitElement {
     if (await this.ask()) act();
   }
 
+  /** A slider of a blind that asks first: the move is sent after a yes, the slider goes back to where it was after a no (#648). */
+  private moveSlider(e: Event, was: number, send: (value: number) => unknown): void {
+    const input = e.target as HTMLInputElement;
+    const value = Number(input.value);
+    void this.ask().then((yes) => {
+      if (yes) send(value);
+      else input.value = String(was);
+    });
+  }
+
   /** A yes / no question in the app's own dialog (#59). */
   private question(text: string): Promise<boolean> {
     return askConfirm(text, { ok: this.t("action_confirm_ok"), cancel: this.t("cancel") });
@@ -235,7 +245,7 @@ export class Fp3dQuickMenu extends LitElement {
             max="100"
             .value=${String(pos ?? 0)}
             aria-label=${this.t("position")}
-            @change=${(e: Event) => this.call("cover", "set_cover_position", { position: Number((e.target as HTMLInputElement).value) })}
+            @change=${(e: Event) => this.moveSlider(e, pos ?? 0, (v) => this.call("cover", "set_cover_position", { position: v }))}
           />`
         : nothing}
       ${this.renderTilt(st)}`;
@@ -256,12 +266,12 @@ export class Fp3dQuickMenu extends LitElement {
           max="100"
           .value=${String(tilt)}
           aria-label=${this.t("cover_tilt")}
-          @change=${(e: Event) => this.call("cover", "set_cover_tilt_position", { tilt_position: raw(Number((e.target as HTMLInputElement).value)) })}
+          @change=${(e: Event) => this.moveSlider(e, tilt, (v) => this.call("cover", "set_cover_tilt_position", { tilt_position: raw(v) }))}
       /></label>`;
     if (coverTiltButtons(st))
       return html`<div class="qm-tilt-buttons">
-        ${features & COVER_OPEN_TILT ? html`<button class="qm-swatch qm-slot" @click=${() => this.call("cover", "open_cover_tilt")}>${this.t("cover_tilt_open")}</button>` : nothing}
-        ${features & COVER_CLOSE_TILT ? html`<button class="qm-swatch qm-slot" @click=${() => this.call("cover", "close_cover_tilt")}>${this.t("cover_tilt_close")}</button>` : nothing}
+        ${features & COVER_OPEN_TILT ? html`<button class="qm-swatch qm-slot" @click=${() => void this.guarded(() => this.call("cover", "open_cover_tilt"))}>${this.t("cover_tilt_open")}</button>` : nothing}
+        ${features & COVER_CLOSE_TILT ? html`<button class="qm-swatch qm-slot" @click=${() => void this.guarded(() => this.call("cover", "close_cover_tilt"))}>${this.t("cover_tilt_close")}</button>` : nothing}
       </div>`;
     return nothing;
   }

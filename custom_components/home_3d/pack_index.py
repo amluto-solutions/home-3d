@@ -23,7 +23,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
 from .pack_github import _get, parse_url
-from .packs import OFFICIAL_OWNER, PackError, verify_item
+from .packs import LANGUAGE_CODE, OFFICIAL_OWNER, PackError, verify_item
 
 DEFAULT_INDEX_URL = "https://raw.githubusercontent.com/amluto-solutions/home-3d-packs/main/index.json"
 INDEX_FORMAT = "home3d-pack-index"
@@ -49,7 +49,7 @@ ENTRY_SCHEMA = vol.Schema(
         vol.Optional("release_note"): vol.All(str, vol.Length(max=200)),
         vol.Optional("source", default="community"): vol.In(["official", "community"]),
         vol.Optional("kind", default="furniture"): vol.In(["furniture", "language"]),
-        vol.Optional("language"): vol.All(str, vol.Match(r"^[a-z]{2,3}$")),
+        vol.Optional("language"): vol.All(str, vol.Match(LANGUAGE_CODE)),
         vol.Optional("items", default=0): _COUNT,
         vol.Optional("texts"): _COUNT,
         # item group -> how many items of it (the Browse tab's categories)

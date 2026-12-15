@@ -99,6 +99,8 @@ export interface Room {
   wall_colors?: (string | null)[] | null;
   /** Colour of every wall of the room on its own side, unless the wall has its own (null = the style's own wall colour). */
   wall_color?: string | null;
+  /** Colour of the room's floor over its material ("#rrggbb", null = the material's own), shown where wall colours show (#644). */
+  floor_color?: string | null;
   /**
    * Split points on each edge (index = edge): distances in metres from points[i] where the wall is cut
    * into parts of their own (each with its own height), e.g. a 2.5 m wall next to a 1.7 m one in line.
@@ -443,6 +445,8 @@ export interface Furniture {
   temp_sensor?: EntityRef;
   /** Mirrored (left-right) – an L-sofa the other way round, a cabinet with its door on the other side. */
   mirror?: boolean;
+  /** A piece taller than the floor's cut height stays whole in the cut view instead of being cut with the walls (default: cut). */
+  uncut?: boolean;
   /** LED strip: tilt about its length (°; 0 = lying flat, 90 = its face points sideways, e.g. along a roof slope). */
   tilt?: number;
   /** LED strip: rising along its length (°; up the stairs, a handrail; D539); its height above the floor is its middle. */
@@ -824,6 +828,8 @@ export interface RoofWindow {
   name?: string | null;
   /** Fixed: cannot be moved by accident. */
   locked?: boolean;
+  /** Its blind asks before it is moved, like a wall window's (#648). */
+  confirm?: boolean;
   /**
    * Stays over its room when the roof fades out (zooming in on a floor or a room), open or shut, the blind down or
    * up (#482). Off (the default): the window shows in the roof only and fades out with it.

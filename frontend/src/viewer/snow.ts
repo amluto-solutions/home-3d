@@ -5,7 +5,7 @@
 // windows and solar modules.
 import { BufferAttribute, BufferGeometry, CanvasTexture } from "three";
 import { fieldModules, pointOnFace, windowAsField, type RoofFace } from "../solar.ts";
-import type { SolarField, RoofWindow } from "../model.ts";
+import type { SolarField, RoofWindow, Vec2 } from "../model.ts";
 
 type V3 = [number, number, number];
 
@@ -120,9 +120,10 @@ function faceCoords(f: RoofFace, p: V3): [number, number] {
 
 /**
  * The places on each face the snow keeps off: every solar module and roof window (by face key), each as its outline
- * on the face plus a few centimetres, so the panels and the glass stay in sight.
+ * on the face plus a few centimetres, so the panels and the glass stay in sight; and the openings of the slopes under their
+ * dormers (roof.ts dormerOpenings), where the snow crossed the room behind the dormer's glass front (#645).
  */
-export function snowHoles(faces: readonly RoofFace[], solar: readonly SolarField[] = [], windows: readonly RoofWindow[] = []): Map<string, FaceHole[]> {
+export function snowHoles(faces: readonly RoofFace[], solar: readonly SolarField[] = [], windows: readonly RoofWindow[] = [], openings: readonly { section: string; corners: readonly Vec2[] }[] = []): Map<string, FaceHole[]> {
   const byKey = new Map(faces.map((f) => [f.key, f]));
   const out = new Map<string, FaceHole[]>();
   const add = (f: RoofFace, corners: readonly V3[]) => {
@@ -139,6 +140,18 @@ export function snowHoles(faces: readonly RoofFace[], solar: readonly SolarField
     const f = byKey.get(w.face);
     if (f) for (const m of fieldModules(f, windowAsField(w))) add(f, m.corners);
   }
+  for (const { section, corners } of openings)
+    for (const f of faces) {
+      if (f.section !== section || f.wall) continue;
+      // straight down onto the face: its eave and slope directions are square to each other in the plan too
+      const along = (d: readonly number[]) => {
+        const t = corners.map(([x, z]) => ((x - f.o[0]) * d[0] + (z - f.o[2]) * d[2]) / (d[0] * d[0] + d[2] * d[2]));
+        return [Math.min(...t), Math.max(...t)];
+      };
+      const [u0, u1] = along(f.eu);
+      const [s0, s1] = along(f.es);
+      if (s1 > 0 && s0 < f.ls) out.set(f.key, [...(out.get(f.key) ?? []), { u0, u1, s0, s1 }]);
+    }
   return out;
 }
 

@@ -1321,9 +1321,16 @@ export function hasScreen(type: string): boolean {
   return isMediaFurniture(type) || type === "desk" || type === "fridge_smart";
 }
 
-/** Entities that ask before they are switched: placed devices and furniture links marked "confirm". */
-export function confirmEntities(hass: HomeAssistant, floors: readonly Floor[]): Set<string> {
+/** A sensor that senses someone (motion, occupancy, presence): its pin sends out waves instead of glowing like a lamp (#648). */
+export function sensesPresence(st: { entity_id: string; attributes?: Record<string, unknown> } | undefined): boolean {
+  return !!st && st.entity_id.startsWith("binary_sensor.") && ["motion", "occupancy", "presence"].includes(String(st.attributes?.device_class));
+}
+
+/** Entities that ask before they are switched: placed devices, furniture links and roof window blinds marked "confirm". */
+export function confirmEntities(hass: HomeAssistant, floors: readonly Floor[], roofWindows: readonly RoofWindow[] = []): Set<string> {
   const out = new Set<string>();
+  // a roof window's blind marked "ask first" (#648)
+  for (const w of roofWindows) if (w.confirm && w.cover && w.cover !== "none") out.add(w.cover);
   const links = furnitureEntities(hass, floors);
   const openings = floors.some((f) => f.openings.some((o) => o.confirm)) ? openingEntities(hass, floors) : null;
   for (const floor of floors) {

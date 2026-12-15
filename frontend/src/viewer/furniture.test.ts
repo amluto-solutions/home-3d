@@ -4,7 +4,7 @@ import type { Furniture } from "../model.ts";
 import { mountBase, setPacks, type FurniturePack } from "../packs.ts";
 import { FURNITURE_SIZE, FURNITURE_TYPES, isLamp, newFloor } from "../model.ts";
 import { COLOUR_ROLES, itemColourRoles } from "../colour-roles.ts";
-import { hasFixedColors, hasOwnColours, packGlowCentre, packMotionParts, pushAwning, pushFridgeDoors, pushFurniture, pushPackLamp, pushPackMotion, screenPictureSize, screenRect, setLightLook } from "./furniture.ts";
+import { hasFixedColors, hasOwnColours, packGlowCentre, packMotionParts, pushAwning, pushFridgeDoors, pushFurniture, pushPackGlow, pushPackLamp, pushPackMotion, screenPictureSize, screenRect, setLightLook } from "./furniture.ts";
 import { packMotion, type PackItem } from "../packs.ts";
 import { GeoBuffer, LineBuffer, pushPrism } from "./geo.ts";
 
@@ -784,4 +784,89 @@ test("a poly part is one closed piece, turned outwards, as big as its outline: a
   setPacks([{ id: "t.e", name: { en: "E" }, items: [item("plate", [part({ shape: "poly", edges: true, pts: [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]] })]), item("side", [part({ shape: "poly", axis: "z", edges: true, pts: [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] })])] } as unknown as FurniturePack]);
   assert.equal(volume("pack:t.e:plate").lines, 6);
   assert.equal(volume("pack:t.e:side").lines, 12);
+});
+
+test("a turned part of a pack item stays inside a footprint of another shape (NeonPlan 3D #1462)", () => {
+  // a winder tread across the corner of a 2.1 × 2.12 m stair, placed at 2.54 × 1.25 m
+  const item: PackItem = {
+    id: "winder",
+    name: { en: "Winder" },
+    size: [2.1, 2.12, 2.9],
+    parts: [{ shape: "box", x: 0.2, z: 0.2, w: 0.58, d: 0.14, y: 0.3, h: 0.02, color: "wood", rot: 45 }],
+  } as PackItem;
+  setPacks([{ id: "t", name: "T", items: [item] } as unknown as FurniturePack]);
+  const reach = (w: number, d: number): [number, number] => {
+    const f: Furniture = { id: "f", type: "pack:t:winder", x: 0, z: 0, rotation: 0, w, d, h: 2.9, variant: null, entity: null, power: null };
+    const b = new GeoBuffer();
+    pushFurniture(b, new LineBuffer(), new GeoBuffer(), f, 0, true);
+    let mx = 0;
+    let mz = 0;
+    for (let i = 0; i < b.p.length; i += 3) {
+      mx = Math.max(mx, Math.abs(b.p[i]));
+      mz = Math.max(mz, Math.abs(b.p[i + 2]));
+    }
+    return [mx, mz];
+  };
+  // at its own size the tread reaches the corner and no further
+  const [x0, z0] = reach(2.1, 2.12);
+  assert.ok(x0 <= 1.05 + 1e-6 && z0 <= 1.06 + 1e-6, `own size: ${x0}, ${z0}`);
+  // stretched in x and squeezed in z it is stretched and squeezed with the stair
+  const [x1, z1] = reach(2.54, 1.25);
+  assert.ok(Math.abs(x1 - (x0 * 2.54) / 2.1) < 1e-6, `x ${x1}`);
+  assert.ok(Math.abs(z1 - (z0 * 1.25) / 2.12) < 1e-6, `z ${z1}`);
+  assert.ok(z1 <= 0.625 + 1e-6);
+  setPacks([]);
+});
+
+test("every drawing of a turned pack part follows the item's stretch: glow, lamp and live parts; fixed parts keep their shape", async () => {
+  const { pushPackLive } = await import("./furniture.ts");
+  const part = (extra: object) => ({ shape: "box", x: 0, z: 0, w: 0.5, d: 0.1, y: 0, h: 0.5, color: "wood", rot: 45, ...extra });
+  const item = (id: string, extra: object): PackItem => ({ id, name: { en: id }, size: [2, 2, 1], parts: [part(extra)] }) as PackItem;
+  const items = [item("glow", { glow: true }), item("live", { bind: { kind: "level", slot: "x" } }), item("fixed", { fix: "wd", glow: true })];
+  setPacks([{ id: "t", name: "T", items } as unknown as FurniturePack]);
+  const extent = (buf: GeoBuffer): [number, number] => {
+    let mx = 0;
+    let mz = 0;
+    for (let i = 0; i < buf.p.length; i += 3) {
+      mx = Math.max(mx, Math.abs(buf.p[i]));
+      mz = Math.max(mz, Math.abs(buf.p[i + 2]));
+    }
+    return [mx, mz];
+  };
+  const f = (w: number, d: number) => ({ x: 0, z: 0, rotation: 0, w, d, h: 1, mirror: false });
+  const glow = (it: PackItem, w: number, d: number) => {
+    const b = new GeoBuffer();
+    pushPackGlow(b, it, f(w, d), 0, 0xffffff);
+    return extent(b);
+  };
+  // 1 × 0.2 m turned by 45° in the item's own 2 × 2 m: 0.4243 each way; stretched to 4 × 1 m with the item: ×2 and ×0.5
+  const k = ((0.5 * 2 * Math.SQRT1_2 + 0.1 * 2 * Math.SQRT1_2) / 2);
+  const [gx, gz] = glow(items[0], 4, 1);
+  assert.ok(Math.abs(gx - k * 2) < 0.02 && Math.abs(gz - k * 0.5) < 0.02, `glow ${gx}, ${gz}`);
+  // a live part (the viewer moves it as a model of its own)
+  const { liveKey } = await import("../live-parts.ts");
+  const key = liveKey({ slot: "x", kind: "level" } as never);
+  const lb = new GeoBuffer();
+  assert.ok(pushPackLive(lb, new LineBuffer(), items[1], { ...f(4, 1), type: "pack:t:live" } as never, key), "a live model");
+  const [lx, lz] = extent(lb);
+  assert.ok(lx > lz * 2, `a live part is stretched with the item: ${lx}, ${lz}`);
+  // a part with a fixed measure turns as it is, whatever the stretch
+  const [fx, fz] = glow(items[2], 4, 1);
+  assert.ok(Math.abs(fx - fz) < 0.02, `a fixed part keeps its shape: ${fx}, ${fz}`);
+  setPacks([]);
+});
+
+test("the water of a bath and a washbasin stands a few millimetres above the surface beside it (no flicker, NeonPlan 3D #1465)", () => {
+  const ys = (type: string, w: number, d: number, h: number) => {
+    const b = new GeoBuffer();
+    pushFurniture(b, new LineBuffer(), new GeoBuffer(), { id: "f", type, x: 0, z: 0, rotation: 0, w, d, h, variant: null } as Furniture, 0);
+    const out = new Set<number>();
+    for (let i = 1; i < b.p.length; i += 3) out.add(Math.round(b.p[i] * 1000) / 1000);
+    return out;
+  };
+  const bath = ys("bathtub", 1.7, 0.75, 0.55);
+  assert.ok(bath.has(0.536), "the water's top 6 mm above the tub's own top inside the rim (0.53)");
+  assert.ok(bath.has(0.53));
+  const basin = ys("washbasin", 0.6, 0.45, 0.85);
+  assert.ok(basin.has(0.856), "the basin's water 6 mm above its top");
 });

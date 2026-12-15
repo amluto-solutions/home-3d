@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyBuilding, newFloor, type Building, type Floor, type Furniture, type Opening, type Room } from "../model.ts";
 import { generateWalls } from "../geometry/walls.ts";
+import { Color } from "three";
 import { buildFloorGeometry } from "../viewer/build.ts";
+import { setWallTints } from "../viewer/palette.ts";
 import { readGltf, readStl } from "../import/mesh.ts";
 import { chainLengths, chainStops, chooseScale, facades, floorBox, paperSize, planSheet, rectSides, type PlanSheetOptions } from "./plan-sheet.ts";
 import { sheetsToSvg } from "./svg.ts";
@@ -300,4 +302,25 @@ test("file names and the dialog's texts", () => {
   const keys = [...src.matchAll(/t\("(export_[a-z0-9_]+)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 20);
   for (const k of keys) assert.ok(k in lateEnglish, k);
+});
+
+test("own wall and floor colours export as they are, without the mark the 3D view stores them with (#644)", () => {
+  const b = home();
+  Object.assign(b.floors[0].rooms[0], { floor_color: "#27303f", wall_color: "#c0392b" });
+  setWallTints(true);
+  try {
+    const geo = buildFloorGeometry(b.floors[0], b.settings.wall_exterior, b.settings.wall_interior);
+    const parts = houseParts({ floors: [{ floor: b.floors[0], geo }] } as unknown as ViewerParts, { floors: null, furniture: false, roof: false, roofName: "Roof" });
+    const has = (kind: string, ok: (r: number, g: number, b: number) => boolean) => {
+      const c = parts.find((p) => p.kind === kind)!.colors;
+      for (let i = 0; i < c.length; i += 3) if (ok(c[i], c[i + 1], c[i + 2])) return true;
+      return false;
+    };
+    const want = new Color(0x27303f);
+    assert.ok(has("floors", (r, g, bl) => Math.hypot(r - want.r, g - want.g, bl - want.b) < 1e-4));
+    assert.ok(has("walls", (r, g, bl) => r > 0.2 && g < r / 3 && bl < r / 3));
+    for (const kind of ["floors", "walls"]) assert.ok(!has(kind, (r, g, bl) => r === 1 && g === 1 && bl === 1), `${kind}: nothing turns white`);
+  } finally {
+    setWallTints(false);
+  }
 });

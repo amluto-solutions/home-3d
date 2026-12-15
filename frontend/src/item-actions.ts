@@ -119,6 +119,11 @@ function plan(action: ItemAction, itemEntity: string | null, env: ActionEnv): ((
   }
 }
 
+/** Whether an action could run at all (a target it needs is there and valid); "none" and "default" do nothing by design. */
+export function actionRuns(action: ItemAction, itemEntity: string | null): boolean {
+  return plan(action, itemEntity, null as unknown as ActionEnv) !== null;
+}
+
 export type Gesture = "tap" | "hold" | "double_tap";
 export const GESTURES: readonly Gesture[] = ["tap", "hold", "double_tap"];
 

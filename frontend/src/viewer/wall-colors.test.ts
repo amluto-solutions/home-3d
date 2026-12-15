@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import type { BufferGeometry } from "three";
+import { Color, type BufferGeometry } from "three";
 import type { Floor, FreeWall, Room } from "../model.ts";
 import { newFloor } from "../model.ts";
-import { buildFloorGeometry } from "./build.ts";
-import { hasWallColours, hexColor, paletteKey, setWallTints, WALL_TINT } from "./palette.ts";
+import { buildFloorGeometry, FLOOR_LOOK, floorMark, roomTopColor } from "./build.ts";
+import { FLOOR_MARK, hasWallColours, hexColor, markOf, paletteKey, setNaturalPalette, setWallTints, WALL_TINT } from "./palette.ts";
+import { FLOOR_MATERIALS } from "../model.ts";
+import { floorTriangles, type SurfaceFloor } from "./surface-fx.ts";
 
-afterEach(() => setWallTints(false));
+afterEach(() => {
+  setWallTints(false);
+  setNaturalPalette(false);
+});
 
 const room = (id: string, x0: number, x1: number, extra: Partial<Room> = {}): Room => ({ id, name: id, area_id: null, points: [[x0, 0], [x1, 0], [x1, 4], [x0, 4]], floor_material: "wood", ...extra });
 const floorOf = (rooms: Room[]): Floor => ({ ...newFloor("f", "Floor", 0), rooms });
@@ -99,4 +104,57 @@ test("an own wall colour counts as a wall colour of the home (#460)", () => {
   assert.equal(hasWallColours(plain), false);
   assert.equal(hasWallColours({ floors: [{ rooms: [room("a", 0, 4)], walls: [{ color: "#c0392b" }] }] }), true);
   assert.equal(hasWallColours({ floors: [{ rooms: [], walls: [{ color: "red" }] }] }), false);
+});
+
+test("a room's floor colour is built in only where wall colours show, with its material's structure in the mark (#644)", () => {
+  assert.equal(hasWallColours({ floors: [{ rooms: [room("a", 0, 4, { floor_color: "#27303f" })] }] }), true);
+  const build = (floor_material: string, floor_color: string | null) => buildFloorGeometry(floorOf([room("a", 0, 4, { floor_material, floor_color })]), 0.24, 0.12);
+  const at = (geo: ReturnType<typeof build>, name: string) => geo.floor.getAttribute(name);
+  const kinds = { wood: "planks", oak: "planks", tiles: "joints", carpet: "grain", stone: "grain", concrete: "grain", herringbone: "own", large_tiles: "own", vinyl: "own" } as const;
+  for (const m of FLOOR_MATERIALS) {
+    // Neon and the other looks: the floor as it was
+    setNaturalPalette(false);
+    setWallTints(false);
+    assert.deepEqual(at(build(m, "#27303f"), "color").array, at(build(m, null), "color").array, m);
+    // the Homely styles and Realistic: the own colour, marked with the structure of the material
+    for (const natural of [true, false]) {
+      setNaturalPalette(natural);
+      setWallTints(true);
+      const geo = build(m, "#27303f");
+      const v = geo.roomTris[0].start * 3;
+      const c = at(geo, "color");
+      const mark = FLOOR_MARK[kinds[m as keyof typeof kinds]];
+      assert.equal(markOf(c.getX(v)), mark, m);
+      const own = new Color(0x27303f);
+      for (const [got, want] of [[c.getX(v), own.r], [c.getY(v), own.g], [c.getZ(v), own.b]]) assert.ok(Math.abs(got - mark * WALL_TINT - want) < 1e-5);
+      // the neon atlas' pattern and the patterns' overlay do not depend on the colour
+      const plain = build(m, null);
+      assert.deepEqual(at(geo, "tile").array, at(plain, "tile").array);
+      const overlay = (g: typeof geo) => floorTriangles({ floor: floorOf([room("a", 0, 4, { floor_material: m })]), geo: g } as unknown as SurfaceFloor).pos.length;
+      assert.equal(overlay(geo), overlay(plain));
+      assert.equal(overlay(geo) > 0, kinds[m as keyof typeof kinds] === "own");
+    }
+  }
+  assert.equal(floorMark("unknown"), FLOOR_MARK.planks, "an unknown material is drawn as wood");
+});
+
+test("a mark never mixes with the colour it carries: black and white come back for every structure (#644)", () => {
+  assert.equal(markOf(0), 0);
+  assert.equal(markOf(1), 0);
+  for (const m of Object.values(FLOOR_MARK)) for (const v of [0, 0.5, 1]) assert.equal(markOf(m * WALL_TINT + v), m);
+});
+
+test("heatmap, selection and motion on a floor with a colour of its own (#644)", () => {
+  const plain = { color: FLOOR_LOOK.wood.color };
+  const own = (natural: boolean) => ({ ...plain, own: { color: 0xc9b458, mark: FLOOR_MARK.planks, natural } });
+  // the heatmap reads alike in every room, whatever its floor colour
+  for (const natural of [true, false]) for (const active of [true, false]) assert.deepEqual(roomTopColor(own(natural), { tint: [1, 0.3, 0.1], active }), roomTopColor(plain, { tint: [1, 0.3, 0.1], active }));
+  // Realistic makes its highlight from the neon colours: the same in every room
+  assert.deepEqual(roomTopColor(own(false), { active: true }), roomTopColor(plain, { active: true }));
+  // the Homely styles darken the own colour and keep the planks
+  const sel = roomTopColor(own(true), { active: true });
+  assert.equal(markOf(sel.r), FLOOR_MARK.planks);
+  assert.ok(sel.r < roomTopColor(own(true)).r);
+  assert.equal(markOf(roomTopColor(own(true), { glow: true }).r), FLOOR_MARK.planks);
+  assert.equal(markOf(roomTopColor(plain).r), 0);
 });

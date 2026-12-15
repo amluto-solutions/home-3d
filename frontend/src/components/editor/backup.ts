@@ -74,8 +74,12 @@ export class BackupPart {
         homes.push(home.id === base.active ? home : { ...home, images: await this.storedImages(home.building, home.id) });
       }
       const day = new Date().toISOString().slice(0, 10);
-      const file = { ...base, ...(base.homes ? { homes } : {}), exported_at: new Date().toISOString(), images };
+      // the own 3D models' files (#653), as many as fit
+      const { collectModels, MAX_BACKUP_MODEL_BYTES } = await import("../../backup-send.ts");
+      const { models, left } = await collectModels(this.hass, base);
+      const file = { ...base, ...(base.homes ? { homes } : {}), exported_at: new Date().toISOString(), images, ...(Object.keys(models).length ? { models } : {}), ...(left.length ? { models_left_out: left } : {}) };
       download(`home-3d-${this.t("export_name_full")}-${day}.json`, JSON.stringify(file));
+      if (left.length) await this.tell(this.t("backup_models_left_out", { items: left.join(", "), max: bytesText(MAX_BACKUP_MODEL_BYTES, this.hass.language) }));
     } catch (err) {
       await this.tell(this.t("backup_import_error", { error: String((err as { message?: string })?.message ?? err) }));
     } finally {
@@ -103,7 +107,7 @@ export class BackupPart {
     this._backupBusy = true;
     try {
       // a lazy chunk of its own (#375): the parts and sizes of a large backup
-      const { checkBackup, restoreBackup } = await import("../../backup-send.ts");
+      const { backupModelFiles, checkBackup, restoreBackup, restoreModels } = await import("../../backup-send.ts");
       // several homes (#53): one restore per home keeps each message small (a plan can be megabytes); a file from
       // before them restores its one plan onto the home being edited
       const homes = data.homes?.length ? data.homes : null;
@@ -118,6 +122,10 @@ export class BackupPart {
         return [part.home ? null : data.building, last ? data.packs : undefined, last ? data.items : undefined, one, part.home ? undefined : this.home] as const;
       };
       for (const [i, part] of parts.entries()) await checkBackup(this.hass, ...message(part, i));
+      // the own 3D models' files go first (#653), so the items find them; a refused one only leaves its item a box
+      const { failed: refused } = await restoreModels(this.hass, data);
+      const modelItems = backupModelFiles(data);
+      const modelLess = new Set(refused.keys());
       let res: Awaited<ReturnType<typeof restoreBackup>> | null = null;
       let pictures = 0;
       let full = false;
@@ -142,6 +150,7 @@ export class BackupPart {
           continue;
         }
         if (part.home) done.push(part.home.name);
+        for (const f of res.missing_models ?? []) modelLess.add(modelItems.get(f) ?? f);
         for (const r of res.renamed ?? []) renamed.add(`${r.id} → ${r.as}`);
         for (const [id, picture] of Object.entries(part.images)) {
           try {
@@ -167,7 +176,8 @@ export class BackupPart {
       const skipped = packsSkipped.length ? ` ${this.t("backup_full_skipped", { packs: packsSkipped.map((s) => s.id).join(", ") })}` : "";
       const homesSkipped = unreadableHomes.length ? ` ${this.t("backup_homes_skipped", { homes: unreadableHomes.join(", ") })}` : "";
       const moved = renamed.size ? ` ${this.t("backup_items_renamed", { items: [...renamed].join(", ") })}` : "";
-      this._notice = this.t("backup_full_restored", { packs: res.packs, pictures }) + skipped + homesSkipped + moved;
+      const noModel = modelLess.size ? ` ${this.t("backup_models_missing", { items: [...modelLess].join(", ") })}` : "";
+      this._notice = this.t("backup_full_restored", { packs: res.packs, pictures }) + skipped + homesSkipped + moved + noModel;
     } catch (err) {
       // a lost connection comes as the whole result message ({ error: { code, message } }), e.g. when the backup is
       // larger than Home Assistant takes in one message

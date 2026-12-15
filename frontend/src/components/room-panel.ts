@@ -15,6 +15,7 @@ import { iconPath } from "../icons.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import type { Building, Floor, Room } from "../model.ts";
 import { roofWindowsOver } from "../solar.ts";
+import { cleanRoomCall, roomCleaner } from "../room-cleaning.ts";
 import { arrangePanel, groupOrder, type ArrangedPanel, type PanelGroup } from "../panel-layout.ts";
 import { controls, tokens } from "../styles.ts";
 import { FloatResize, SheetResize, type Edge } from "../float-panel.ts";
@@ -63,6 +64,7 @@ export class Fp3dRoomPanel extends LitElement {
     compact: { type: Boolean, reflect: true },
     _showAll: { state: true },
     _editing: { state: true },
+    _cleaner: { state: true },
     _tick: { state: true },
   };
 
@@ -92,6 +94,9 @@ export class Fp3dRoomPanel extends LitElement {
   declare compact: boolean;
   /** "Edit list" is open (#229); true once its lazy chunk has loaded. */
   private declare _editing: boolean;
+  /** The robot that cleans this room by its Home Assistant area (#648): null until known, and when there is none. */
+  private declare _cleaner: string | null;
+  private cleanerKey = "";
   /** Show the other devices of the area as well (their main entities). */
   private declare _showAll: boolean;
   /** Bumped every few seconds while the panel is open, so camera snapshots refresh. */
@@ -112,6 +117,7 @@ export class Fp3dRoomPanel extends LitElement {
     this.collapsible = false;
     this.compact = false;
     this._editing = false;
+    this._cleaner = null;
     this._showAll = false;
     this._tick = 0;
   }
@@ -165,6 +171,14 @@ export class Fp3dRoomPanel extends LitElement {
     return !this.confirmEntities?.has(id) || (await askConfirm(this.t("confirm_switch", { name: this.name(id) }), { ok: this.t("action_confirm_ok"), cancel: this.t("cancel") }));
   }
 
+  /** A blind's slider let go: a blind marked "ask first" asks before it moves, after a no the slider goes back (#648). */
+  private async moveSlider(e: Event, id: string, was: number, send: (to: number) => void): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const to = Number(input.value);
+    if (await this.askFor(id)) send(to);
+    else input.value = String(was);
+  }
+
   /** The group buttons ("All on", "All open" …) ask first once when any of the devices does (#162). */
   private async callAll(domain: string, service: string, ids: string[]): Promise<void> {
     if (this.readOnly) return;
@@ -210,6 +224,38 @@ export class Fp3dRoomPanel extends LitElement {
     // a new room opens folded in the phone view
     if (this.collapsible && (changed.has("room") || changed.has("collapsible")) && (changed.get("room") as Room | null | undefined)?.id !== this.room?.id) this.compact = true;
     if (!this.collapsible && this.compact) this.compact = false;
+    this.findCleaner();
+  }
+
+  /** Looks for the robot that cleans this room (when the room, the registry or the lock changes); never in time travel or on a card that only looks. */
+  private findCleaner(): void {
+    const area = this.room?.area_id ?? null;
+    const hass = this.hass;
+    const locked = this.readOnly;
+    const key = `${area ?? ""}|${locked}`;
+    if (!hass || (key === this.cleanerKey && this.cleanerEntities === hass.entities)) return;
+    this.cleanerKey = key;
+    this.cleanerEntities = hass.entities;
+    // never the last room's robot while this one's is looked up
+    this._cleaner = null;
+    if (locked || !area) return;
+    void roomCleaner(hass, area, locked).then((robot) => {
+      if (this.cleanerKey === key) this._cleaner = robot;
+    });
+  }
+  private cleanerEntities: HomeAssistant["entities"];
+
+  /** "Clean this room": sends the robot to the room's area (the same call as the robot's device popup). */
+  private renderClean(room: Room) {
+    const robot = this._cleaner;
+    const area = room.area_id;
+    if (!robot || !area || this.readOnly || !this.hass.states[robot]) return nothing;
+    const call = cleanRoomCall(robot, area);
+    return html`<div class="fp3d-rp-sheets">
+      <button class="fp3d-rp-sheet fp3d-rp-clean" title=${this.t("room_clean_with", { name: entityName(this.hass, robot) })} @click=${() => this.call(call.domain, call.service, call.data)}>
+        <span aria-hidden="true">🧹</span>${this.t("room_clean")}
+      </button>
+    </div>`;
   }
 
   protected render() {
@@ -276,6 +322,7 @@ export class Fp3dRoomPanel extends LitElement {
           ${facts.length ? html`<p class="fp3d-rp-facts">${facts.join(" · ")}</p>` : nothing}
           ${this.renderHere(room)}
           ${this.readOnly ? html`<p class="fp3d-rp-facts fp3d-rp-ro-note">${this.viewOnly ? `👁 ${this.t("card_view_only")}` : `⏪ ${this.t("tt_readonly")}`}</p>` : nothing}
+          ${this.renderClean(room)}
           ${this.sheets?.length && !this.readOnly
             ? html`<div class="fp3d-rp-sheets">
                 ${this.sheets.map(
@@ -541,8 +588,9 @@ export class Fp3dRoomPanel extends LitElement {
       html`<button class="fp3d-btn fp3d-rp-small" ?disabled=${na} @click=${async () => (!ask || (await this.askFor(id))) && this.call("cover", service, { entity_id: id })}>${this.t(label)}</button>`;
     // "Invert slats" on the blind's window (#453): its slats' tilt is shown and sent the other way round
     const inv = slatsInverted(this.building, id);
-    const slider = (label: I18nKey, value: number, service: string, key: string, turn: (v: number) => number = (v) => v) =>
-      html`<label class="fp3d-rp-slider"
+    const slider = (label: I18nKey, value: number, service: string, key: string, turn: (v: number) => number = (v) => v) => {
+      const was = value;
+      return html`<label class="fp3d-rp-slider"
         ><span>${this.t(label)}</span>
         <input
           type="range"
@@ -550,8 +598,9 @@ export class Fp3dRoomPanel extends LitElement {
           max="100"
           ?disabled=${na}
           .value=${String(value)}
-          @change=${(e: Event) => this.call("cover", service, { entity_id: id, [key]: turn(Number((e.target as HTMLInputElement).value)) })}
+          @change=${(e: Event) => void this.moveSlider(e, id, was, (to) => this.call("cover", service, { entity_id: id, [key]: turn(to) }))}
       /></label>`;
+    };
     return html`<div class="fp3d-rp-row">
       <span class="fp3d-rp-icon">${icon("cover")}</span>
       ${this.nameButton(id)}
@@ -562,7 +611,7 @@ export class Fp3dRoomPanel extends LitElement {
       ${c.position ? slider("position", a.current_position as number, "set_cover_position", "position") : nothing}
       ${c.tiltOpen || c.tiltStop || c.tiltClose
         ? html`<div class="fp3d-rp-buttons fp3d-rp-wide">
-            ${c.tiltOpen ? button("cover_tilt_open", "open_cover_tilt") : nothing}${c.tiltStop ? button("cover_stop", "stop_cover_tilt") : nothing}${c.tiltClose ? button("cover_tilt_close", "close_cover_tilt") : nothing}
+            ${c.tiltOpen ? button("cover_tilt_open", "open_cover_tilt", true) : nothing}${c.tiltStop ? button("cover_stop", "stop_cover_tilt") : nothing}${c.tiltClose ? button("cover_tilt_close", "close_cover_tilt", true) : nothing}
           </div>`
         : nothing}
       ${c.tiltPosition ? slider("cover_tilt", slatTilt(st, inv) ?? 0, "set_cover_tilt_position", "tilt_position", (v) => (inv ? 100 - v : v)) : nothing}

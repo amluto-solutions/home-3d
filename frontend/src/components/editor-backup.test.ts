@@ -162,3 +162,50 @@ test("a pack too large for any message is refused with a clear message before an
   assert.match(told[0], /4 MB/);
   assert.match(told[0], /a\.huge/);
 });
+
+test("a full backup carries the own 3D models' files and a restore sends them first; what has no file is named (#653)", async () => {
+  const good = `${"a".repeat(32)}.glb`;
+  const gone = `${"b".repeat(32)}.glb`;
+  const own = (id: string, file: string) => ({ id, name: { en: id }, size: [1, 1, 1], parts: [], model: { file } });
+  const ed = await makeEditor([square("r", 0, 0, 4, 4)]);
+  const steps: string[] = [];
+  const told: string[] = [];
+  ed.hass = {
+    ...ed.hass,
+    fetchWithAuth: async (path: string, init?: RequestInit) => {
+      if (init?.method === "POST") return steps.push("upload"), Response.json({ file: good });
+      return path.endsWith(good) ? new Response("glTF") : new Response(null, { status: 404 });
+    },
+    callWS: async (msg: Record<string, any>) => {
+      if (msg.type === "home_3d/backup/export") return { format: "home3d-backup", version: 1, building: plan("A"), items: [own("chair", good), own("lamp", gone)] };
+      if (msg.type === "home_3d/backup/import") {
+        steps.push(msg.check_only ? "check" : "restore");
+        return { revision: 2, building: msg.building, home_id: "home", packs: 0, skipped: [], ...(msg.check_only ? {} : { missing_models: [gone] }) };
+      }
+      throw new Error(`unexpected ${msg.type}`);
+    },
+  };
+  ed.ask = async () => true;
+  ed.tell = async (text: string) => void told.push(text);
+  ed.dispatchEvent = () => true;
+  ed.fit = () => undefined;
+  let saved: Blob | null = null;
+  const made = URL.createObjectURL;
+  const doc = globalThis.document;
+  URL.createObjectURL = (b) => ((saved = b as Blob), "blob:x");
+  (globalThis as any).document = { createElement: () => ({ click: () => undefined }) };
+  try {
+    await ed.exportBackup();
+  } finally {
+    URL.createObjectURL = made;
+    (globalThis as any).document = doc;
+  }
+  const text = await (saved as unknown as Blob).text();
+  const file = JSON.parse(text);
+  assert.deepEqual(file.models, { [good]: Buffer.from("glTF").toString("base64") });
+  assert.deepEqual(file.models_left_out, ["lamp"]);
+  assert.match(told.join(), /without the 3D model files of: lamp\. .*100 MB/);
+  await ed.importBackup({ target: { files: [{ text: async () => text }], value: "x" } });
+  assert.deepEqual(steps, ["check", "upload", "restore"]);
+  assert.match(ed._notice, /No 3D model file for: lamp\./);
+});

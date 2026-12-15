@@ -590,7 +590,9 @@ _ITEM_FIELDS = vol.Schema(
         # an own 3D model (#633, the household's own items only): the uploaded file the item is drawn from, its up axis
         # (a Z-up file stands up), a turn about the upright, "file" keeps the file's own origin (default: the middle of
         # the model on the floor), the file's units and size in them (after the up fix and turn, for the editor) and its
-        # triangle count; the parts stand in for it where the model is not drawn (a 2D plan, the Tablet quality)
+        # triangle count; the parts stand in for it where the model is not drawn (a 2D plan); `light` (#651) is a
+        # second file, its light version for the Tablet quality; `colors` "file" (#652) draws it in the file's
+        # colours in every look (absent: in the look's item colours)
         vol.Optional("model"): vol.Schema(
             {
                 vol.Required("file"): vol.All(str, vol.Match(MODEL_FILE)),
@@ -603,6 +605,13 @@ _ITEM_FIELDS = vol.Schema(
                 ),
                 vol.Optional("triangles"): vol.All(_whole, vol.Range(min=0, max=10_000_000)),
                 vol.Optional("name"): vol.All(str, vol.Length(max=120)),
+                vol.Optional("colors"): vol.In(["file"]),
+                vol.Optional("light"): vol.Schema(
+                    {
+                        vol.Required("file"): vol.All(str, vol.Match(MODEL_FILE)),
+                        vol.Optional("triangles"): vol.All(_whole, vol.Range(min=0, max=10_000_000)),
+                    }
+                ),
             }
         ),
         # the slots its live parts are bound to (#466): the item panel links an entity to each; a slot's kind names
@@ -723,6 +732,8 @@ _LINK = re.compile(r"\b(?:https?|ftp|file|data|javascript|mailto):|\bwww\.", re.
 # strings.json holds that language's texts: an object of text key -> text. A key the pack lacks shows in English.
 PACK_KINDS = ["furniture", "language"]
 LANGUAGE_KIND = "language"
+# a base language code; the Traditional script of a language has texts of its own ("zh-hant", #649)
+LANGUAGE_CODE = r"^[a-z]{2,3}(-hant)?$"
 STRINGS_FILE = "strings.json"
 # a language's texts are many short strings in one file: it may be larger than an item file
 MAX_STRINGS_SIZE = 400_000
@@ -804,8 +815,9 @@ PACK_SCHEMA_V2 = vol.Schema(
         vol.Optional("release_note"): vol.All(str, vol.Length(max=200), vol.Match(r"^[^\r\n]*$")),
         # what the pack holds (#196): furniture items (the default, left out) or the texts of one language
         vol.Optional("kind"): vol.In(PACK_KINDS),
-        # the language a language pack is for: a base language code ("de", "fr", "pt"), lower case
-        vol.Optional("language"): vol.All(str, vol.Match(r"^[a-z]{2,3}$")),
+        # the language a language pack is for: a base language code ("de", "fr", "pt"), lower case, or "zh-hant"
+        # (Traditional Chinese, whose texts are not those of "zh"; #649)
+        vol.Optional("language"): vol.All(str, vol.Match(LANGUAGE_CODE)),
     }
 )
 

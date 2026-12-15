@@ -59,9 +59,12 @@ export function english(): Table {
 /** The pref this device keeps its language choice in ("home3d.language"; absent or "auto": follow Home Assistant, #292). */
 export const LANGUAGE_PREF = "home3d.language";
 
+/** A language's code: its base code, or "zh-hant" (Traditional Chinese has texts of its own, #649). */
+const CODE = /^[a-z]{2,3}(-hant)?$/;
+
 /** Use `code` instead of Home Assistant's language on this page (null or "auto": follow Home Assistant again). */
 export function setChosenLanguage(code: string | null | undefined): void {
-  shared.chosen = code && code !== "auto" && /^[a-z]{2,3}$/i.test(code) ? code.toLowerCase() : null;
+  shared.chosen = code && code !== "auto" && CODE.test(code.toLowerCase()) ? code.toLowerCase() : null;
 }
 
 /** The language this device chose, read from its pref once; null: it follows Home Assistant. */
@@ -80,8 +83,9 @@ export function chosenLanguage(): string | null {
 export function languageCode(lang: string | undefined): string | null {
   const raw = (chosenLanguage() ?? lang ?? navigator.language ?? "en").toLowerCase();
   // plain "no" (Norwegian) reads as Bokmål
-  const code = raw.startsWith("no") ? "nb" : raw.split(/[-_]/)[0]!;
-  return code === "en" || !/^[a-z]{2,3}$/.test(code) ? null : code;
+  // Chinese in the Traditional script (Taiwan, Hong Kong, Macau) has its own texts (ported from NeonPlan 3D 4.2.0, MIT, Mastershort)
+  const code = raw.startsWith("no") ? "nb" : /^zh[-_](hant|tw|hk|mo)/.test(raw) ? "zh-hant" : raw.split(/[-_]/)[0]!;
+  return code === "en" || !CODE.test(code) ? null : code;
 }
 
 /** Whether the texts for a language are at hand (English, or already loaded). */

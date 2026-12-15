@@ -319,8 +319,11 @@ export function moduleSize(f: Pick<SolarField, "portrait" | "module_w" | "module
 
 /** Modules in each row: the layout (rows of their own length) or `cols` in every row. */
 export function rowCounts(f: Pick<SolarField, "rows" | "cols" | "layout">): number[] {
-  if (f.layout?.length) return f.layout.map((n) => Math.max(0, Math.min(60, Math.round(n))));
-  return Array.from({ length: Math.max(1, f.rows) }, () => Math.max(1, f.cols));
+  // at most 40 rows of 60, as the form allows: a plan from elsewhere with a huge field (or NaN) must not freeze the editor
+  if (f.layout?.length) return f.layout.slice(0, 40).map((n) => Math.max(0, Math.min(60, Math.round(n) || 0)));
+  const rows = Math.max(1, Math.min(40, Math.round(f.rows) || 1));
+  const cols = Math.max(1, Math.min(60, Math.round(f.cols) || 1));
+  return Array.from({ length: rows }, () => cols);
 }
 
 /** Tilt of a field's modules in radians: frames on flat ground (15° by default), away from a wall (0 by default). */
@@ -597,6 +600,11 @@ export function proposeWindow(face: RoofFace, id: string): RoofWindow {
   const h = ROOF_WINDOW_H;
   const [a, b] = face.span(face.ls / 2);
   return { id, face: face.key, u: Math.round(((a + b - w) / 2) * 100) / 100, v: Math.round(Math.max(0, Math.min(face.ls - h, face.ls * 0.45 - h / 2)) * 100) / 100, w: null, h: null, cover: null, contact: null, tilt: null };
+}
+
+/** A roof window moved to another roof face: a new place on it, everything else the window has (its entities, its name, "ask first") kept (#648). */
+export function windowOnFace(w: RoofWindow, face: RoofFace): Partial<RoofWindow> {
+  return { ...proposeWindow(face, w.id), w: w.w, h: w.h, cover: w.cover, contact: w.contact, tilt: w.tilt, window: w.window, name: w.name, float: w.float, confirm: w.confirm };
 }
 
 /**

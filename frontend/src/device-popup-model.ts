@@ -173,6 +173,30 @@ export function vacuumAreas(hass: HomeAssistant, options: unknown): [string, str
     .sort((a, b) => a[1].localeCompare(b[1]));
 }
 
+const AREA_TTL_MS = 60_000;
+// per connection (hass.callWS stays the same while Home Assistant updates its states, and differs between connections)
+const areaCache = new WeakMap<object, Map<string, { at: number; areas: Promise<[string, string][]> }>>();
+
+/**
+ * The rooms a robot cleans by Home Assistant area, from its entity registry entry (admins only: an empty list for anyone
+ * else, an older Home Assistant or a robot without the feature). Asked once a minute per robot, so the device popup and
+ * the room panel share one answer.
+ */
+export function vacuumAreasOf(hass: HomeAssistant, entityId: string): Promise<[string, string][]> {
+  const st = hass.states[entityId];
+  if (!st || !vacuumControls(st).cleanArea) return Promise.resolve([]);
+  let mine = areaCache.get(hass.callWS);
+  if (!mine) areaCache.set(hass.callWS, (mine = new Map()));
+  const hit = mine.get(entityId);
+  if (hit && Date.now() - hit.at < AREA_TTL_MS) return hit.areas;
+  const areas = Promise.resolve()
+    .then(() => hass.callWS<{ options?: unknown }>({ type: "config/entity_registry/get", entity_id: entityId }))
+    .then((entry) => vacuumAreas(hass, entry?.options))
+    .catch((): [string, string][] => []);
+  mine.set(entityId, { at: Date.now(), areas });
+  return areas;
+}
+
 /** Where a popup of `w` x `h` stands for a pin at (x, y) in a stage of `sw` x `sh`: above the pin (below near the top), kept inside the stage. */
 export function popupPosition(x: number, y: number, w: number, h: number, sw: number, sh: number): { left: number; top: number } {
   const gap = 18;

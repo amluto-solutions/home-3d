@@ -68,9 +68,10 @@ import { centroid, GANG_TYPES, groundLevel, labelPoint, outdoorZones, pointInPol
 import { placeWallPlate } from "../geometry/walls.ts";
 import { buildEarth } from "./earth.ts";
 import { clampIntoRoom } from "../geometry/snap.ts";
+import { NEIGHBOUR_SNAP, snapToNeighbours } from "../geometry/snap.ts";
 import { alignLines, halfSize, itemBox, snapPoint, SNAP_GUIDE_PX, type AlignLines, type Box } from "../geometry/snap-guides.ts";
 import { activeSections, dormerRise, roofRider, roofUnderAt, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
-import { buildFloorGeometry, buildRackGear, floorGeometrySteps, keepFurnitureOf, primeStoredPieces, SLAB, stairHoleParts, takeCollected, type FloorGeometry, type RackGearAt } from "./build.ts";
+import { buildFloorGeometry, buildRackGear, floorGeometrySteps, keepFurnitureOf, primeStoredPieces, roomTopColor, SLAB, stairHoleParts, takeCollected, type FloorGeometry, type RackGearAt, type RoomTop } from "./build.ts";
 import { nextTask, pageClock, runSliced, SLICE_MS, type SliceJob } from "./slices.ts";
 import { openStore, readFloor, writeFloor, type StoredFloor } from "./piece-store.ts";
 import { compileInSlices } from "./warm.ts";
@@ -95,13 +96,13 @@ import type { GlowTint } from "../live-parts.ts";
 export const funLib = { Group, Mesh, MeshBasicMaterial, CanvasTexture, Color, PlaneGeometry, BufferGeometry: Geometry, Float32BufferAttribute, BufferAttribute, RingGeometry, CircleGeometry, DoubleSide, AdditiveBlending, RepeatWrapping };
 
 export type { PipeTube };
-import { groundUnder, isCooktopZone, mountBase, packItem, packMotion, packsVersion, setPacks, setPlanRecipes, type FurniturePack, type PlanRecipe } from "../packs.ts";
+import { groundUnder, isCooktopZone, mountBase, neighbourPieces, packItem, packMotion, packsVersion, setPacks, setPlanRecipes, type FurniturePack, type PlanRecipe } from "../packs.ts";
 import { withVehicles } from "../parking.ts";
 import { BIN_GLIDE_MS, binGlides, cueDashes, glidePos, type BinGlide } from "./bin-move.ts";
 import { floorKeys } from "./floor-keys.ts";
 import { RebuildBatch } from "./rebuild-batch.ts";
 import { buildOrder } from "./floor-order.ts";
-import { buildRoof, type RoofGeometry, type RoofWindowState } from "./roof.ts";
+import { buildRoof, dormerOpenings, type RoofGeometry, type RoofWindowState } from "./roof.ts";
 import { SunFx, shadowWanted } from "./sun-fx.ts";
 import { boxEdgeOnScreen, outlineBox, SkyLayer, skyMode } from "./sky.ts";
 import { FlyInLayer } from "./fly-in.ts";
@@ -207,7 +208,7 @@ export interface ViewerOptions {
   onDeviceMove?: (entityId: string, x: number, z: number) => void;
   /** Furnishing in 3D: an item was selected (null: none) or dragged to a new place. */
   onFurnitureSelect?: (furnitureId: string | null) => void;
-  onFurnitureMove?: (furnitureId: string, x: number, z: number) => void;
+  onFurnitureMove?: (furnitureId: string, x: number, z: number, free?: boolean) => void;
   onStats?: (stats: ViewerStats) => void;
   /** Text for the floor labels in the house view, e.g. "5 rooms". */
   floorInfo?: (floor: Floor) => string;
@@ -235,6 +236,8 @@ export interface DeviceMarker {
   /** Short state text, e.g. "60 %" or "21,5 °C". */
   text: string;
   active: boolean;
+  /** A motion, occupancy or presence sensor: while active its pin sends out waves instead of glowing like a lamp (#648). */
+  sense?: boolean;
   /** The text shows on the floor as well (a marker set to "always"); otherwise only in its room or while active. */
   full?: boolean;
   unavailable: boolean;
@@ -701,11 +704,8 @@ interface FloorView {
 /** A position attribute, as far as hiding items touches it. */
 type PosAttr = { array: unknown; needsUpdate: boolean };
 
-/** The floor of a room motion lights (#10). */
-const MOTION_LIGHT = new Color(1, 0.84, 0.5);
 /** A camera that sees motion. */
 const CAMERA_ALERT = new Color(0.95, 0.16, 0.2);
-const ACTIVE_FLOOR = new Color(0x1a2a4d);
 
 export function isLowEnd(): boolean {
   const nav = navigator as Navigator & { deviceMemory?: number };
@@ -792,7 +792,7 @@ export class FloorplanViewer {
   private groundTexture: CanvasTexture | null = null;
   private devices: DeviceMarker[] = [];
   /** Device markers with the last written fields, so unchanged fields are not written again. */
-  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; health: string }>();
+  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; sense: boolean; unavailable: boolean; glow: string; caption: string; health: string }>();
   private readonly ground: Mesh;
   private floors: FloorView[] = [];
   private building: Building | null = null;
@@ -878,7 +878,7 @@ export class FloorplanViewer {
   private roof: {
     group: Group;
     /** low: the lowest point of the part's roof body above its base (the eaves); cheeks: a dormer's, attic: over an attic. */
-    parts: { group: Group; floorId: string; rideId: string; base: number; low: number; lift: boolean; win: Group | null; cheeks: Mesh | null; cheekFoot: number; attic: boolean }[];
+    parts: { group: Group; floorId: string; rideId: string; base: number; low: number; lift: boolean; win: Group | null; cheeks: Group | null; cheekFoot: number; attic: boolean }[];
     /** Roof windows over rooms of a lower floor: they follow that floor (#482). */
     below: { floorId: string; win: Group }[];
     solid: MeshBasicMaterial;
@@ -892,6 +892,11 @@ export class FloorplanViewer {
     winLines: LineBasicMaterial;
     winGlass: MeshBasicMaterial;
     roofWinGlass: MeshBasicMaterial;
+    /** A dormer's front and cheeks: solid, or glass where they face the camera (#645); the way each fold bucket faces. */
+    cheekMask: FoldMasks;
+    cheekSolid: MeshBasicMaterial;
+    cheekGlass: MeshBasicMaterial;
+    cheekDirs: Vec2[];
   } | null = null;
   /** The hologram's anchor: a point on the solar field (building coordinates) and the field's normal. */
   private anchors: { p: [number, number, number]; n: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; plan?: boolean }[] = [];
@@ -995,6 +1000,10 @@ export class FloorplanViewer {
     screen?: { x0: number; y0: number; fx: number; fz: number; right: [number, number]; fwd: [number, number]; perPx: number; gain: number };
     /** the editor's alignment guides (#143), gathered on the first move */
     lines?: AlignLines;
+    /** the pieces it sits flush against (gathered on the first move) */
+    near?: Furniture[];
+    /** Alt held on the last move: dropped freely, no snapping */
+    free?: boolean;
   } | null = null;
   private ghost: LineSegments | null = null;
   /** One material for every ghost: a new one per drag move compiled the line shader again each time (freeze, Intel Arc). */
@@ -1492,7 +1501,7 @@ export class FloorplanViewer {
       seen.add(d.id);
       let pin = this.devicePins.get(d.id);
       if (!pin) {
-        pin = { el: this.makeDevicePin(d.id), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "", health: "" };
+        pin = { el: this.makeDevicePin(d.id), icon: "", text: "", watt: "", label: "", active: false, sense: false, unavailable: false, glow: "", caption: "", health: "" };
         this.devicePins.set(d.id, pin);
         this.labels.append(pin.el);
       }
@@ -1525,6 +1534,11 @@ export class FloorplanViewer {
       if (pin.active !== d.active) {
         pin.active = d.active;
         el.classList.toggle("fp3d-dev-on", d.active);
+      }
+      const sense = !!d.sense;
+      if (pin.sense !== sense) {
+        pin.sense = sense;
+        el.classList.toggle("fp3d-dev-sense", sense);
       }
       if (pin.unavailable !== d.unavailable) {
         pin.unavailable = d.unavailable;
@@ -3546,8 +3560,13 @@ export class FloorplanViewer {
     let held = false;
     pin.addEventListener("pointerdown", (e) => {
       if (this.furnish) {
-        // the controls see this pointer too (no stopPropagation) and call grab(): the device is dragged
-        this.pendingDevice = entityId;
+        // handed to the controls, which call grab(): the device is dragged. A fixed one, and the pin of a furniture
+        // item, keep their click
+        const d = this.devices.find((m) => m.id === entityId);
+        if (e.button === 0 && d && !d.fixed && !d.furnitureId && !this.furnishTypes) {
+          this.pendingDevice = entityId;
+          this.controls.take(e);
+        }
         return;
       }
       e.stopPropagation();
@@ -4483,7 +4502,7 @@ export class FloorplanViewer {
       this.roof.wins.traverse((o) => ((o as Mesh).geometry as BufferGeometry | undefined)?.dispose());
       // the materials go after the next frame, as the floors' do (clear()): the new roof's use the same shader programs,
       // so a rebuild (a style switch) compiles none of them again (#436)
-      const old = [this.roof.solid, this.roof.lines, this.roof.glass, this.roof.live, this.roof.winSolid, this.roof.winLines, this.roof.winGlass, this.roof.roofWinGlass];
+      const old = [this.roof.solid, this.roof.lines, this.roof.glass, this.roof.live, this.roof.winSolid, this.roof.winLines, this.roof.winGlass, this.roof.roofWinGlass, this.roof.cheekSolid, this.roof.cheekGlass];
       for (const m of old) (this.disposed ? m.dispose() : this.retired.push(m));
       this.scene.remove(this.roof.wins);
       this.scene.remove(this.roof.group);
@@ -4512,6 +4531,12 @@ export class FloorplanViewer {
     const winGlass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }), this.themeUniform);
     const roofWinGlass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }), this.themeUniform);
     const winLines = themed(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(this.theme, this.palette.natural), depthWrite: false }), this.themeUniform, true);
+    // a dormer's front and cheeks are walls of the room below it: where they face the camera they turn into glass like
+    // the outer walls, so the room shows (#645, from NeonPlan 3D 4.2.0, MIT, Mastershort)
+    const cheekMask: FoldMasks = { standing: { value: 0xffff }, glass: { value: 0 } };
+    const cheekSolid = themed(makeFoldable(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), cheekMask, "solid"), this.themeUniform);
+    const cheekGlass = makeFoldable(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true }), cheekMask, "glass");
+    const cheekDirs = geos.find((g) => g.cheekDirs)?.cheekDirs ?? [];
     const below: { floorId: string; win: Group }[] = [];
     const parts = geos.map((geo) => {
       const part = new Group();
@@ -4544,14 +4569,19 @@ export class FloorplanViewer {
         wins.add(win);
       }
       // a dormer's cheeks: their own mesh, so the house view can lift them with the roof and the floor view keep them
-      let cheeks: Mesh | null = null;
+      let cheeks: Group | null = null;
       let cheekFoot = 0;
       if (geo.cheeks?.count) {
-        cheeks = new Mesh(geo.cheeks.geometry(), winSolid);
+        const body = geo.cheeks.geometry();
+        const glassy = new Mesh(body, cheekGlass);
+        // after everything opaque, like the floors' glass walls
+        glassy.renderOrder = 6;
+        cheeks = new Group();
+        cheeks.add(new Mesh(body, cheekSolid), glassy);
         wins.add(cheeks);
         // how far above the floor they start: a bay's walls stand on it, a dormer's hang high up on the slope
-        cheeks.geometry.computeBoundingBox();
-        cheekFoot = geo.base + (cheeks.geometry.boundingBox?.min.y ?? 0);
+        body.computeBoundingBox();
+        cheekFoot = geo.base + (body.boundingBox?.min.y ?? 0);
       }
       for (const [floorId, w] of geo.winBelow ?? []) {
         if (!w.solid.count && !w.glass.count) continue;
@@ -4573,11 +4603,11 @@ export class FloorplanViewer {
     group.renderOrder = 8;
     this.scene.add(group);
     this.scene.add(wins);
-    this.roof = { group, parts, below, solid, lines, glass, live, lives, wins, winSolid, winLines, winGlass, roofWinGlass };
+    this.roof = { group, parts, below, solid, lines, glass, live, lives, wins, winSolid, winLines, winGlass, roofWinGlass, cheekMask, cheekSolid, cheekGlass, cheekDirs };
     // festive roof (#594): the snow and the fairy lights of each part's faces, riding and fading with it
     const all = [...faces.values()];
     const festiveParts = geos.map((geo, i) => ({ group: parts[i].group, faces: all.filter((face) => (face.section ? !!geo.sections?.includes(face.section) : geo === geos[0])), dy: geo.floor.elevation + geo.base }));
-    this.festive.attach(festiveParts, all, snowHoles(all, fields, this.building!.settings.roof?.windows ?? []));
+    this.festive.attach(festiveParts, all, snowHoles(all, fields, this.building!.settings.roof?.windows ?? [], dormerOpenings(this.building!)));
     this.placeRoof();
   }
 
@@ -5836,17 +5866,13 @@ export class FloorplanViewer {
       if (this.highlighted.get(colors) === sig) continue;
       this.highlighted.set(colors, sig);
       // the zoom style's twin colours (#456) take the same tints
-      const twinColors = fv.geo.floor.userData.fp3dZoomRoomColors as number[] | undefined;
+      const twinColors = fv.geo.floor.userData.fp3dZoomRoomColors as RoomTop[] | undefined;
       const twin = twinColors ? fv.geo.floor.getAttribute(ZOOM_ATTRIBUTE) : undefined;
       fv.geo.roomTris.forEach((r, i) => {
         const tint = this.roomTint?.get(r.roomId);
-        for (const [attr, base] of [[colors, r.color], ...(twin && twin !== colors ? [[twin, twinColors![i]] as const] : [])] as const) {
-          const c = new Color(base);
-          // heatmap: a clear, saturated floor colour (the room light is dimmed meanwhile)
-          if (tint) c.lerp(new Color(...tint).multiplyScalar(0.6), 0.9);
-          // motion lights the room: a warm light on its floor (a warning's colour wins)
-          else if (this.roomGlow.has(r.roomId)) c.lerp(MOTION_LIGHT, 0.6);
-          if (r.roomId === this.roomId) c.lerp(ACTIVE_FLOOR, tint ? 0.3 : 0.75);
+        const shown = { tint, glow: this.roomGlow.has(r.roomId), active: r.roomId === this.roomId };
+        for (const [attr, top] of [[colors, r], ...(twin && twin !== colors ? [[twin, twinColors![i]] as const] : [])] as const) {
+          const c = roomTopColor(top, shown);
           for (let v = r.start * 3; v < r.end * 3; v++) attr.setXYZ(v, c.r, c.g, c.b);
         }
       });
@@ -6315,7 +6341,15 @@ export class FloorplanViewer {
     const gx = s?.x ? s.p[0] : free ? Math.round(rx * 100) / 100 : Math.round(rx / grid) * grid;
     const gz = s?.z ? s.p[1] : free ? Math.round(rz * 100) / 100 : Math.round(rz / grid) * grid;
     // the whole piece stays in its room: pushed against a wall it stops there
-    [g.x, g.z] = f ? clampIntoRoom(fv.floor, f, gx, gz, this.building?.settings.wall_interior ?? 0) : [gx, gz];
+    const wall = this.building?.settings.wall_interior ?? 0;
+    [g.x, g.z] = f ? clampIntoRoom(fv.floor, f, gx, gz, wall) : [gx, gz];
+    // flush against the pieces beside it (one piece only: a group keeps its shape), (it takes over from the guides and the grid)
+    if (f && !free && this.movingWith(f.id).length === 1) {
+      const near = (g.near ??= neighbourPieces(fv.floor, f));
+      const snapped = snapToNeighbours(f, g.x, g.z, near, Math.max(NEIGHBOUR_SNAP, grid / 2), { x: true, z: true });
+      [g.x, g.z] = clampIntoRoom(fv.floor, f, snapped[0], snapped[1], wall);
+    }
+    g.free = free;
     g.moved = true;
     // the boxes are built once; a move only shifts them (no GPU buffers made or freed per pointer move)
     this.moveGhost();
@@ -6345,7 +6379,7 @@ export class FloorplanViewer {
     if (dg?.moved) this.options.onDeviceMove?.(dg.id, Math.round(dg.x * 1000) / 1000, Math.round(dg.z * 1000) / 1000);
     const g = this.grab;
     this.grab = null;
-    if (g?.moved) this.options.onFurnitureMove?.(g.id, Math.round(g.x * 1000) / 1000, Math.round(g.z * 1000) / 1000);
+    if (g?.moved) this.options.onFurnitureMove?.(g.id, Math.round(g.x * 1000) / 1000, Math.round(g.z * 1000) / 1000, !!g.free);
     this.updateGhost();
   }
 
@@ -7172,14 +7206,16 @@ export class FloorplanViewer {
     const dx = cam.x - t.x;
     const dz = cam.z - t.z;
     const l = Math.hypot(dx, dz) || 1;
+    const facing = (n: Vec2) => (n[0] * dx) / l + (n[1] * dz) / l >= 0.25;
+    // a dormer's front and cheeks by the same rule as the outer walls (#645)
+    if (this.roof) this.roof.cheekMask.glass.value = this.wallMode === "cut" ? 0 : this.roof.cheekDirs.reduce((m, n, b) => m | (facing(n) ? 1 << b : 0), 0);
     for (const fv of this.floors) {
       // in a room, its floor's interior walls turn into glass as well
       const inRoom = this.roomId !== null && fv.floor.rooms.some((r) => r.id === this.roomId);
       const cut = this.wallMode === "cut";
       let glass = 0;
       fv.geo.buckets.forEach((normal, b) => {
-        const facing = normal ? (normal[0] * dx) / l + (normal[1] * dz) / l >= 0.25 : inRoom;
-        if (!cut && facing) glass |= 1 << b;
+        if (!cut && (normal ? facing(normal) : inRoom)) glass |= 1 << b;
       });
       fv.mask.standing.value = cut ? 0 : 0xffff;
       fv.mask.glass.value = glass;

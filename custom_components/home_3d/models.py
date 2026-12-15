@@ -3,7 +3,9 @@
 A model is data only. The file is checked before it is kept: a binary glTF (.glb, version 2) with its JSON and binary
 chunks inside the file, or a glTF JSON file whose buffers and pictures are all embedded as `data:` URIs. Nothing it
 names may be fetched from elsewhere (no external buffers or images), compressed geometry (Draco, meshopt) and Basis
-textures are refused with a clear reason, and so is a model with more triangles than a wall tablet can draw. The file is
+textures are refused with a clear reason, and so is a model with more triangles than a wall tablet can draw. The browser
+makes a compressed or a large file into a plain one before it is uploaded (#651, frontend/src/models/convert), and a
+second, light version of it for the Tablet quality: both are checked here like any file. The file is
 kept under its content hash in `.storage/home_3d_models` (so Home Assistant's backups carry it) and served to signed-in
 users only. A model no custom item and no plan uses any more is deleted with the item.
 """
@@ -20,6 +22,7 @@ import os
 from pathlib import Path
 import re
 import struct
+import threading
 import time
 from typing import Any
 
@@ -40,6 +43,9 @@ MODELS_DIR = f"{DOMAIN}_models"
 MAX_MODEL_BYTES = 10 * 1024 * 1024
 MAX_TRIANGLES = 500_000
 WARN_TRIANGLES = 150_000
+# the most all stored model files together may take (bytes): an upload past it is refused, so neither a restore (#653)
+# nor many uploads fill the disk
+MAX_STORE_BYTES = 512 * 1024 * 1024
 # a model's file name: its content hash and its kind; the item names it (`model.file`, packs.py MODEL_FILE)
 _MODEL_FILE = re.compile(MODEL_FILE)
 # an upload nobody saved an item with is removed at the next start after this long
@@ -58,6 +64,9 @@ READ_REQUIRED = frozenset(
 )
 _DATA_BUFFER = re.compile(r"^data:application/(?:octet-stream|gltf-buffer);base64,", re.IGNORECASE)
 _DATA_IMAGE = re.compile(r"^data:image/(?:png|jpeg|webp);base64,", re.IGNORECASE)
+# bytes of an accessor's values: by component type, and how many its type has
+_COMPONENTS = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+_VALUES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
 # triangles per index of a primitive's draw mode (4 triangles, 5 strip, 6 fan); points and lines have none
 _TRIANGLE_MODES = (4, 5, 6)
 
@@ -165,14 +174,59 @@ def check_document(doc: dict[str, Any], binary: int | None) -> dict[str, Any]:
     return {"triangles": count, "heavy": count > WARN_TRIANGLES}
 
 
-def _check_data_uris(doc: dict[str, Any]) -> None:
-    """The embedded buffers of a .gltf decode (a broken one would only fail in the browser)."""
+def _buffer_sizes(doc: dict[str, Any], binary: int) -> list[int]:
+    """The bytes each buffer has in the file; an embedded one must decode (a broken one would only fail in the
+    browser)."""
+    sizes = []
     for buffer in _list(doc, "buffers"):
-        uri = buffer["uri"]
+        uri = buffer.get("uri")
+        if uri is None:
+            sizes.append(binary)
+            continue
         try:
-            base64.b64decode(uri[uri.index(",") + 1 :], validate=True)
+            sizes.append(len(base64.b64decode(uri[uri.index(",") + 1 :], validate=True)))
         except (binascii.Error, ValueError) as err:
             raise ModelError("not_gltf", "an embedded buffer does not decode") from err
+    return sizes
+
+
+def check_layout(doc: dict[str, Any], sizes: list[int]) -> None:
+    """Every buffer view lies inside its buffer (`sizes`: their bytes) and every accessor inside its view (#651), so no
+    file claims more data than it has; raises ModelError."""
+    views = []
+    for view in _list(doc, "bufferViews"):
+        if not isinstance(view, dict):
+            raise ModelError("not_gltf", "a buffer view is no object")
+        buffer = view.get("buffer")
+        length = _count(view.get("byteLength", 0))
+        if isinstance(buffer, bool) or not isinstance(buffer, int) or not 0 <= buffer < len(sizes):
+            raise ModelError("not_gltf", "a buffer view names no buffer")
+        if _count(view.get("byteOffset", 0)) + length > sizes[buffer]:
+            raise ModelError("not_gltf", "a buffer view lies outside its buffer")
+        views.append((length, _count(view.get("byteStride", 0))))
+    for image in _list(doc, "images"):
+        at = image.get("bufferView")
+        if image.get("uri") is None and not 0 <= at < len(views):
+            raise ModelError("not_gltf", "a picture has no data")
+    for accessor in _list(doc, "accessors"):
+        if not isinstance(accessor, dict):
+            raise ModelError("not_gltf", "an accessor is no object")
+        count = _count(accessor.get("count", 0))
+        if count > MAX_TRIANGLES * 3:
+            raise ModelError("too_many_triangles", f"an accessor of {count}")
+        at = accessor.get("bufferView")
+        if at is None:
+            continue
+        if isinstance(at, bool) or not isinstance(at, int) or not 0 <= at < len(views):
+            raise ModelError("not_gltf", "an accessor names no buffer view")
+        component, kind = accessor.get("componentType"), accessor.get("type")
+        size = _COMPONENTS.get(component, 0) if isinstance(component, int) else 0
+        size *= _VALUES.get(kind, 0) if isinstance(kind, str) else 0
+        if not size:
+            raise ModelError("not_gltf", "an accessor has no type")
+        length, stride = views[at]
+        if count and _count(accessor.get("byteOffset", 0)) + (stride or size) * (count - 1) + size > length:
+            raise ModelError("not_gltf", "an accessor lies outside its buffer view")
 
 
 def check_model(data: bytes) -> dict[str, Any]:
@@ -199,13 +253,14 @@ def check_model(data: bytes) -> dict[str, Any]:
                 raise ModelError("not_gltf", "the GLB's second chunk is no binary chunk")
             binary = bin_len
         result = check_document(doc, binary if binary is not None else 0)
+        check_layout(doc, _buffer_sizes(doc, binary or 0))
         return {"kind": "glb", **result}
     text = data.lstrip(b"\xef\xbb\xbf \t\r\n")
     if not text.startswith(b"{"):
         raise ModelError("not_gltf", "neither a GLB nor glTF JSON")
     doc = _json_doc(text)
     result = check_document(doc, None)
-    _check_data_uris(doc)
+    check_layout(doc, _buffer_sizes(doc, 0))
     return {"kind": "gltf", **result}
 
 
@@ -214,19 +269,36 @@ def models_dir(hass: HomeAssistant) -> Path:
     return Path(hass.config.path(STORAGE_DIR, MODELS_DIR))
 
 
-def model_file(item: Any) -> str | None:
-    """The model file an item uses (its `model.file`), None for an item without a model."""
+def model_files(item: Any) -> tuple[str, ...]:
+    """The model files an item uses: its `model.file` and its light version's (#651); none without a model."""
     model = item.get("model") if isinstance(item, dict) else None
-    file = model.get("file") if isinstance(model, dict) else None
-    return file if isinstance(file, str) and _MODEL_FILE.match(file) else None
+    if not isinstance(model, dict):
+        return ()
+    light = model.get("light")
+    files = (model.get("file"), light.get("file") if isinstance(light, dict) else None)
+    return tuple(f for f in files if isinstance(f, str) and _MODEL_FILE.match(f))
+
+
+# uploads are written one at a time, so two at once cannot both take the last room (MAX_STORE_BYTES)
+_WRITING = threading.Lock()
 
 
 def _write(folder: Path, name: str, data: bytes) -> None:
-    """Write a model file whole or not at all (in the executor)."""
+    """Write a model file whole or not at all (in the executor); raises ModelError when the store is full."""
+    with _WRITING:
+        _write_locked(folder, name, data)
+
+
+def _write_locked(folder: Path, name: str, data: bytes) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / name
     if target.is_file():
+        # uploaded again: its grace starts anew (_prune), or a restore's file could go before its item is saved
+        os.utime(target)
         return
+    used = sum(path.stat().st_size for path in folder.iterdir() if path.is_file())
+    if used + len(data) > MAX_STORE_BYTES:
+        raise ModelError("store_full", f"the stored model files take {used} bytes, at most {MAX_STORE_BYTES}")
     tmp = folder / f".{name}.tmp"
     tmp.write_bytes(data)
     os.replace(tmp, target)
@@ -238,6 +310,15 @@ async def async_store_model(hass: HomeAssistant, data: bytes) -> dict[str, Any]:
     name = f"{hashlib.sha256(data).hexdigest()[:32]}.{found['kind']}"
     await hass.async_add_executor_job(_write, models_dir(hass), name, data)
     return {"file": name, "bytes": len(data), "triangles": found["triangles"], "heavy": found["heavy"]}
+
+
+def _missing(folder: Path, files: Iterable[str]) -> list[str]:
+    return sorted({f for f in files if not (folder / f).is_file()})
+
+
+async def async_missing_models(hass: HomeAssistant, files: Iterable[str]) -> list[str]:
+    """Which of these model files are not stored here (a restored item may name one its backup left out, #653)."""
+    return await hass.async_add_executor_job(_missing, models_dir(hass), list(files))
 
 
 def _prune(folder: Path, keep: set[str], grace: float, drop: set[str]) -> list[str]:
@@ -260,14 +341,12 @@ def _prune(folder: Path, keep: set[str], grace: float, drop: set[str]) -> list[s
 
 
 async def async_prune_models(
-    hass: HomeAssistant, keep: Iterable[str], grace: float = UPLOAD_GRACE_SECONDS, drop: Iterable[str | None] = ()
+    hass: HomeAssistant, keep: Iterable[str], grace: float = UPLOAD_GRACE_SECONDS, drop: Iterable[str] = ()
 ) -> list[str]:
     """Delete the model files nothing uses (`keep`: the ones in use). `grace` keeps uploads younger than that (an item
     being made in the editor is not saved yet), except those in `drop` (the model of an item just removed or
     changed)."""
-    removed = await hass.async_add_executor_job(
-        _prune, models_dir(hass), set(keep), grace, {d for d in drop if d is not None}
-    )
+    removed = await hass.async_add_executor_job(_prune, models_dir(hass), set(keep), grace, set(drop))
     if removed:
         _LOGGER.debug("Removed %d model file(s) no item uses", len(removed))
     return removed
@@ -305,7 +384,7 @@ class ModelUploadView(HomeAssistantView):
         try:
             stored = await async_store_model(hass, data)
         except ModelError as err:
-            return self.json_message(err.detail or err.code, 400, err.code)
+            return self.json_message(err.detail or err.code, 413 if err.code == "store_full" else 400, err.code)
         return self.json(stored)
 
 

@@ -51,7 +51,7 @@ test("there is no lang/*.json next to the bundles, and the build neither copies 
 test("every bundled language pack is a language pack and holds nothing but its texts", () => {
   const root = new URL("../../custom_components/home_3d/bundled_languages/", import.meta.url);
   const packs = bundledLanguages();
-  assert.ok(packs.length >= 17);
+  assert.ok(packs.length >= 18);
   for (const { folder, pack, strings } of packs) {
     assert.equal(pack.kind, "language", folder);
     assert.ok(Object.keys(strings).length > 100, `${folder}: has texts`);

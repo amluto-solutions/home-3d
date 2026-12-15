@@ -17,6 +17,8 @@ import { askConfirm } from "../../ask.ts";
 import { cornerLoss, removeCorner } from "../../geometry/room-corners.ts";
 import { type ResizeNote, round, patchItem, numberish } from "./helpers.ts";
 import { pointKeys } from "./points.ts";
+import { FLOOR_REAL } from "../../surface-materials.ts";
+import { hasWallColours } from "../../viewer/palette.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /**
@@ -628,6 +630,7 @@ export class RoomsPart {
             ${FLOOR_MATERIALS.map((m) => html`<option value=${m} ?selected=${m === room.floor_material}>${this.t(`mat_${m}` as I18nKey)}</option>`)}
           </select></label
         >
+        ${this.wallColourRow(this.t("floor_colour"), room.floor_color ?? null, (hex) => this.setFloorColour(room, hex), `#${(FLOOR_REAL[room.floor_material] ?? FLOOR_REAL.wood).toString(16).padStart(6, "0")}`, "floor_colour_hint")}
       </div>
       ${this.renderRoomSize(room, rect)}
     </section>
@@ -650,6 +653,20 @@ export class RoomsPart {
       ),
     ])}
     ${this.renderRoomMore(room)} ${this.renderModuleRoomFields(room)}`;
+  }
+
+  /**
+   * The colour of a room's floor over its material (#644, from NeonPlan 3D 4.3.0, MIT, Mastershort); null: the material's
+   * own. Like a wall colour, a home's first one switches the 3D pane to a Homely style, where it shows, and says so.
+   */
+  setFloorColour(this: Fp3dEditor, room: Room, hex: string | null): void {
+    if (hex && !hasWallColours(this._doc)) this._notice = this.t("floor_colour_shown");
+    this.change((_, f) => {
+      const r = f.rooms.find((x) => x.id === room.id);
+      if (!r) return;
+      if (hex) r.floor_color = hex;
+      else delete r.floor_color;
+    });
   }
 
   /** The devices placed in a room (pins and lamps with a light), for the closed Devices fold (#416). */

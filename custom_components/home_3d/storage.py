@@ -45,7 +45,7 @@ from .const import (
 )
 from .custom_items import CustomItems
 from .migrations import PlanTooNew, migrate_plan
-from .models import async_prune_models, model_file
+from .models import async_prune_models, model_files
 from .moves import Moves, load_moves, migrate_bases, migrate_building, moved_into
 from .off_loop import OFF_LOOP as _OFF_LOOP
 from .packs import (
@@ -937,15 +937,14 @@ class FloorplanData:
 
     def models_in_use(self) -> set[str]:
         """The own 3D model files (#633) a custom item or a placed copy in any home's plan still names."""
-        used = {model_file(item) for item in self.custom.items}
+        used = {file for item in self.custom.items for file in model_files(item)}
         for home in self.homes.values():
             for copy_ in (home.building.get("recipes") or {}).values():
-                used.add(model_file(copy_.get("recipe") if isinstance(copy_, dict) else None))
-        used.discard(None)
-        return used  # type: ignore[return-value]
+                used.update(model_files(copy_.get("recipe") if isinstance(copy_, dict) else None))
+        return used
 
-    async def async_prune_models(self, drop: tuple[str | None, ...] = ()) -> None:
-        """Delete the model files (#633) nothing uses any more: an item's model (`drop`) goes with the item at once,
+    async def async_prune_models(self, drop: tuple[str, ...] = ()) -> None:
+        """Delete the model files (#633) nothing uses any more: an item's files (`drop`) go with the item at once,
         unless a placed copy still shows it; other unused uploads once they are a day old (an item being made in the
         editor has not been saved yet)."""
         try:

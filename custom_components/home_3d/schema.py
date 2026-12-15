@@ -177,6 +177,8 @@ ROOM_SCHEMA = vol.Schema(
         # colour of the room's side of each wall ("#rrggbb", None = wall_color) and of all its walls (#437)
         vol.Optional("wall_colors"): vol.Any(None, vol.All([vol.Any(None, _HEX_COLOR)], vol.Length(max=MAX_POINTS))),
         vol.Optional("wall_color"): vol.Any(None, _HEX_COLOR),
+        # colour of the room's floor over its material (None = the material's own, #644)
+        vol.Optional("floor_color"): vol.Any(None, _HEX_COLOR),
         # finish of the outer face of each wall (aligned with the points, None = plain, #635)
         vol.Optional("facades"): vol.Any(None, vol.All([_SURFACE], vol.Length(max=MAX_POINTS))),
         # thickness of the wall on each edge in m (None = the building's exterior / interior thickness)
@@ -660,6 +662,8 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("fan"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # mirrored left-right
         vol.Optional("mirror", default=False): bool,
+        # a piece taller than the cut height stays whole in the cut view (default: cut with the walls)
+        vol.Optional("uncut"): bool,
         # straight stairs (#16): open treads, a quarter turn with winders at the bottom (entered from the left or
         # right side), that many risers of a flat bottom landing, a flat top step (m); the start height is mount_y
         vol.Optional("stair_open"): vol.Any(None, bool),
@@ -1106,6 +1110,8 @@ ROOF_WINDOW_SCHEMA = vol.Schema(
         vol.Optional("window", default=None): _ENTITY_REF,
         vol.Optional("name", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("locked", default=False): bool,
+        # ask before the blind is moved (like a wall window's)
+        vol.Optional("confirm"): bool,
         # stays over its room when the roof fades out (off: shown in the roof only)
         vol.Optional("float", default=False): bool,
     },

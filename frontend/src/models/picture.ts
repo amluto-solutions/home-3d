@@ -4,7 +4,7 @@
 
 import type { PackItem } from "../packs.ts";
 import { modelNames, namedBox, parseModel, WARN_TRIANGLES } from "./gltf.ts";
-import { buildCopy, drawPicture, modelTemplate } from "./layer.ts";
+import { buildCopy, drawPicture, modelTemplate, pictureMaterial, type Copy } from "./layer.ts";
 
 /** What the item editor shows of a model file, or why it is not taken. */
 export type ModelInspection =
@@ -43,11 +43,13 @@ export async function inspectModel(data: ArrayBuffer): Promise<ModelInspection> 
  */
 export async function modelPicture(item: PackItem, size = 320, yaw = 35, pitch = 25, light = false, zoom = 1, own = false, data?: ArrayBuffer): Promise<string> {
   const tpl = await modelTemplate(item.model!.file, data);
-  let made: ReturnType<typeof buildCopy> | null = null;
+  let made: Copy | null = null;
+  // in the file's colours (#652): a material that reads them
+  const file = !own && item.model!.colors === "file" ? pictureMaterial(light) : null;
   try {
     return drawPicture(
       (wall, lines) => {
-        made = buildCopy(tpl, item, item.size, { own, wall, lines });
+        made = buildCopy(tpl, item, item.size, { own, wall: file ?? wall, lines });
         return made.root;
       },
       size,
@@ -58,7 +60,8 @@ export async function modelPicture(item: PackItem, size = 320, yaw = 35, pitch =
       own,
     );
   } finally {
-    // the glowing meshes' materials are the copy's own
-    for (const l of (made as ReturnType<typeof buildCopy> | null)?.links ?? []) for (const m of [...(l.glow?.neon ?? []), ...(l.glow?.own ?? [])]) m.dispose();
+    // the copy's own materials (glowing meshes, glass)
+    for (const m of (made as Copy | null)?.materials ?? []) m.dispose();
+    file?.dispose();
   }
 }

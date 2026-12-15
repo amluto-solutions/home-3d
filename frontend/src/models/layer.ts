@@ -3,10 +3,11 @@
 // lent by the 3D bundle (lend), so this bundle carries no copy of them. A model file is read once per page; its meshes
 // become geometry shared by every copy placed. In the neon look and the homely styles a model is drawn like the other
 // items, in the floor's own materials (so it takes the look and fades with its floor) with outlines where its faces
-// meet at an angle (edges.ts); in the realistic look it keeps its own materials and pictures, lit by the sun and the
+// meet at an angle (edges.ts), or in the colours of its file when the item asks for them (#652, fileColours); in the realistic look it keeps its own materials and pictures, lit by the sun and the
 // sky. Its links move with their entities like live parts (#466): a node turns open, slides or spins, a mesh glows in
-// the linked light's colour. While a model loads, when it fails, and at the Tablet quality the item's own parts stand
-// in (a box of its size). Nothing per frame unless a link moves.
+// the linked light's colour. The Tablet quality draws a model's light version (#651, convert/light.ts). While a model
+// loads, when it fails, and at the Tablet quality without a light version the item's own parts stand in (a box of its
+// size). Nothing per frame unless a link moves.
 
 import type {
   Scene,
@@ -31,6 +32,10 @@ import { liveKey, type GlowTint, type PartBind } from "../live-parts.ts";
 import type { ParsedModel } from "./gltf.ts";
 import { readModel, type ReadModel } from "./read.ts";
 import { edgeLines } from "./edges.ts";
+import { pixelsOf } from "./pictures.ts";
+import { meanAlpha, surfaceAlpha, surfaceColours, type Pixels } from "./surface-colour.ts";
+import { WALL_TINT } from "../viewer/palette.ts";
+import { NEON_OWN } from "../look-surface.ts";
 
 /** The three.js classes and constants the models need, lent by the 3D bundle (its `modelLib`). */
 export type ModelLib = Pick<
@@ -120,6 +125,20 @@ export function drawPicture(build: (wall: Material, lines: Material) => Object3D
   });
 }
 
+/**
+ * The editor picture's material for the file's colours (#652): its own neon and day looks have no marked colours
+ * (theme.ts reads the mark), so it is taken off here and the colours toned as the view's neon look does.
+ */
+export function pictureMaterial(light: boolean): Material {
+  const m = new L.MeshBasicMaterial({ vertexColors: true });
+  const tone = light ? "c" : `c * ${(NEON_OWN.gain * 1.3).toFixed(3)} + vec3(${NEON_OWN.base.map((v) => v.toFixed(3)).join(", ")})`;
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `vec3 c = vColor.rgb - ${WALL_TINT.toFixed(1)};\n  diffuseColor.rgb = ${tone};`);
+  };
+  m.customProgramCacheKey = () => `fp3d-own-picture-${light}`;
+  return m;
+}
+
 /** Takes three.js and the view's helpers from the 3D bundle (each load of it lends the same). */
 export function lend(lib: ModelLib, host: ModelHost): void {
   L = lib;
@@ -145,6 +164,8 @@ interface Piece {
   own: BufferGeometry;
   edges: BufferGeometry | null;
   material: number;
+  /** In the file's colours (#652), made when a copy first asks for them; `alpha` under 1 is see-through. */
+  file?: { geometry: BufferGeometry; alpha: number };
 }
 
 /** A model read once per page: its pieces (shared by every copy), its own materials, the colours they were made in. */
@@ -155,6 +176,8 @@ export interface ModelTemplate {
   ownMaterials: Material[] | null;
   /** The palette the neon colours were made in. */
   colours: string;
+  /** The pictures made small, read for the file's colours (#652). */
+  pixels?: (Pixels | null)[];
 }
 
 const templates = new Map<string, Promise<ModelTemplate>>();
@@ -268,6 +291,46 @@ function paintNeon(tpl: ModelTemplate): void {
     }
 }
 
+/** Less than this opaque is drawn as glass. */
+const GLASS = 0.98;
+
+/**
+ * A piece in the file's colours (#652), made once and shared by every copy in every look: a colour a vertex, its pictures
+ * averaged into it, shaded by the way it faces like the other items. The colours carry the wall colours' mark
+ * (palette.ts WALL_TINT), so the looks' shader tones them (theme.ts) and nothing is painted again when the look changes
+ * or blends (the zoom style). Glass keeps plain colours: it is drawn with a see-through material of the copy's own.
+ */
+function filePiece(tpl: ModelTemplate, mesh: number, prim: number): NonNullable<Piece["file"]> {
+  const piece = tpl.pieces[mesh][prim];
+  if (piece.file) return piece.file;
+  const model = tpl.read.model;
+  const p = model.meshes[mesh].primitives[prim];
+  const m = model.materials[p.material];
+  const pixels = (tpl.pixels ??= tpl.read.pictures.map((pic) => (pic ? pixelsOf(pic) : null)));
+  const picture = (t: number | null | undefined) => (t == null ? null : (pixels[model.textures[t]?.image] ?? null));
+  const repeats = (t: number | null | undefined) => (t == null ? true : (model.textures[t]?.repeat ?? true));
+  const map = picture(m?.map);
+  const alpha = surfaceAlpha(m, m?.alpha === "blend" ? meanAlpha(map) : 1);
+  const glass = alpha < GLASS;
+  const c = surfaceColours(p, m, { map, mapRepeats: repeats(m?.map), emissive: picture(m?.emissiveMap), emissiveRepeats: repeats(m?.emissiveMap) });
+  const normal = piece.neon.getAttribute("normal");
+  for (let i = 0; i < c.length / 3; i++) {
+    const lit = m?.unlit || !normal || normal.getY(i) > 0.7 ? 1 : 0.8 + 0.14 * (-0.55 * normal.getX(i) + 0.83 * normal.getZ(i)) + 0.08 * normal.getY(i);
+    for (let k = 0; k < 3; k++) c[i * 3 + k] = c[i * 3 + k] * lit + (glass ? 0 : WALL_TINT);
+  }
+  const geometry = new L.BufferGeometry();
+  for (const name of ["position", "normal", "fold"]) if (piece.neon.getAttribute(name)) geometry.setAttribute(name, piece.neon.getAttribute(name));
+  if (piece.neon.index) geometry.setIndex(piece.neon.index);
+  geometry.setAttribute("color", new L.BufferAttribute(c, 3));
+  geometry.computeBoundingSphere();
+  return (piece.file = { geometry, alpha });
+}
+
+/** The glass of a copy in the file's colours: see-through, fading with its floor like the surfaces beside it. */
+function glassMaterial(alpha: number): Material {
+  return new L.MeshBasicMaterial({ vertexColors: true, color: 0xb4b4b4, transparent: true, opacity: alpha, depthWrite: false, side: L.DoubleSide });
+}
+
 /** The model's own materials (realistic look), made once per template. */
 function ownMaterials(tpl: ModelTemplate): Material[] {
   if (tpl.ownMaterials) return tpl.ownMaterials;
@@ -321,8 +384,15 @@ export interface CopyLook {
   lines: Material;
 }
 
+/** A copy as built: its links, and the materials made for it alone (freed with it). */
+export interface Copy {
+  root: Group;
+  links: Link[];
+  materials: Material[];
+}
+
 /** A placed copy's link: the object that moves, its tie and its value now. */
-interface Link {
+export interface Link {
   key: string;
   mover: Object3D;
   model: LiveModel;
@@ -340,11 +410,26 @@ const GLOW_REST = 0xffe2a8;
  * origin on its floor): its meshes share the template's geometry. `parts`: the item's link parts (#633), whose nodes are
  * moved or lit; `size`: [w, d, h]. Returns the copy and its links (the movers stand at rest).
  */
-export function buildCopy(tpl: ModelTemplate, item: Pick<PackItem, "model" | "parts">, size: readonly [number, number, number], look: CopyLook): { root: Group; links: Link[] } {
+export function buildCopy(tpl: ModelTemplate, item: Pick<PackItem, "model" | "parts">, size: readonly [number, number, number], look: CopyLook): Copy {
   const spec = item.model!;
   const model = tpl.read.model;
   if (!look.own) paintNeon(tpl);
   const own = look.own ? ownMaterials(tpl) : null;
+  // the file's colours in every other look (#652)
+  const file = !look.own && spec.colors === "file";
+  const materials: Material[] = [];
+  const panes = new Map<number, Material>();
+  const pane = (m: Mesh, alpha: number): void => {
+    let mat = panes.get(alpha);
+    if (!mat) {
+      panes.set(alpha, (mat = glassMaterial(alpha)));
+      materials.push(mat);
+    }
+    m.material = mat;
+    m.renderOrder = 5;
+    const glass = mat;
+    m.onBeforeRender = () => void (glass.opacity = alpha * look.wall.opacity);
+  };
   const fit = fitMatrix(spec, model.box, size);
   const root = new L.Group();
   const fitted = new L.Group();
@@ -402,6 +487,11 @@ export function buildCopy(tpl: ModelTemplate, item: Pick<PackItem, "model" | "pa
         const piece = tpl.pieces[node.mesh!][pi];
         const glowBy = [...lit, ...glowing.filter((p) => p.node === mesh.name || p.node === model.materials[prim.material]?.name)];
         const m = new L.Mesh(look.own ? piece.own : piece.neon, look.own ? own![prim.material >= 0 ? prim.material : own!.length - 1] : look.wall);
+        if (file) {
+          const own = filePiece(tpl, node.mesh!, pi);
+          m.geometry = own.geometry;
+          if (own.alpha < GLASS) pane(m, own.alpha);
+        }
         if (piece.edges && !look.own) m.add(new L.LineSegments(piece.edges, look.lines));
         obj.add(m);
         shown.push(m);
@@ -424,17 +514,19 @@ export function buildCopy(tpl: ModelTemplate, item: Pick<PackItem, "model" | "pa
         const mat = m.material.clone();
         m.material = mat;
         glow.own.push(mat);
+        materials.push(mat);
       } else if (!look.own) {
         const mat = new L.MeshBasicMaterial({ color: GLOW_REST });
         m.material = mat;
         glow.neon.push(mat);
+        materials.push(mat);
       }
     }
     const live = liveModel(p, size);
     links.push({ key: liveKey(p.bind!), mover: new L.Object3D(), model: { ...live, lit: true, rest: GLOW_REST }, glow, target: NaN, value: NaN, tint: null });
   }
   for (const m of shown) m.userData.ownModel = true;
-  return { root, links };
+  return { root, links, materials };
 }
 
 /** A link part as a live model (live-view.ts pose): its pivot from its box, like pushPackLive finds a drawn part's. */
@@ -464,10 +556,12 @@ interface Placed {
   links: Link[];
   floor: LiveFloor;
   furnitureId: string;
+  /** The item stays whole in the cut view (Furniture.uncut): shown above cut walls too. */
+  uncut: boolean;
   sig: string;
   /** Its height above the floor (left out above cut walls). */
   y: number;
-  /** A stand-in box (the model loads, failed, or the Tablet quality). */
+  /** A stand-in box (the model loads, failed, or has no light version at the Tablet quality). */
   standIn: boolean;
   dispose: () => void;
 }
@@ -506,7 +600,7 @@ export class OwnModels {
   /**
    * The copies for the floors' items with an own model: made where missing, made again when the item, its place or
    * size, the look (`own`, `look`) or the floor view changed, dropped for items that are gone. `low`: the Tablet
-   * quality (stand-in boxes only).
+   * quality (the light versions, a stand-in box for a model without one).
    */
   sync(floors: readonly LiveFloor[], own: boolean, low: boolean, look: string): void {
     const seen = new Set<string>();
@@ -518,11 +612,12 @@ export class OwnModels {
         if (!item?.model) continue;
         seen.add(f.id);
         const base = H.mountBase(fv.floor, f);
-        const tpl = low ? null : readyTemplate(item.model.file);
+        const file = low ? item.model.light?.file : item.model.file;
+        const tpl = file ? readyTemplate(file) : null;
         // loads it (once; a failed one again after a minute), and draws again when it is read
-        if (!low && !(tpl && !(tpl instanceof Error))) modelTemplate(item.model.file, undefined, this.changed).catch(() => undefined);
+        if (file && !(tpl && !(tpl instanceof Error))) modelTemplate(file, undefined, this.changed).catch(() => undefined);
         const drawn = tpl && !(tpl instanceof Error) ? tpl : null;
-        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, f.mirror ? 1 : 0, base, own ? 1 : 0, drawn ? 1 : 0, look, version, JSON.stringify(item.model), JSON.stringify(item.parts)].join("|");
+        const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, f.mirror ? 1 : 0, f.uncut ? 1 : 0, base, own ? 1 : 0, drawn ? file : 0, look, version, JSON.stringify(item.model), JSON.stringify(item.parts)].join("|");
         let p = this.placed.get(f.id);
         if (p && (p.sig !== sig || p.floor !== fv)) {
           p.dispose();
@@ -541,10 +636,9 @@ export class OwnModels {
           const copy = buildCopy(drawn, item, size, { own, wall: fv.materials.wall, lines: fv.materials.lines });
           group.add(copy.root);
           links = copy.links;
-          const mats = links.flatMap((l) => [...(l.glow?.neon ?? []), ...(l.glow?.own ?? [])]);
           dispose = () => {
             group.removeFromParent();
-            for (const m of mats) m.dispose();
+            for (const m of copy.materials) m.dispose();
           };
           if (own) group.traverse((o) => ((o as Mesh).isMesh ? ((o as Mesh).castShadow = (o as Mesh).receiveShadow = true) : undefined));
         } else {
@@ -566,7 +660,7 @@ export class OwnModels {
           l.tint = this.tints.get(`${f.id}|${l.key}`) ?? null;
           poseLink(l, 0);
         }
-        this.placed.set(f.id, { group, links, floor: fv, furnitureId: f.id, sig, y: base, standIn: !drawn, dispose });
+        this.placed.set(f.id, { group, links, floor: fv, furnitureId: f.id, uncut: !!f.uncut, sig, y: base, standIn: !drawn, dispose });
       }
     }
     for (const [id, p] of this.placed) {
@@ -591,7 +685,7 @@ export class OwnModels {
         continue;
       }
       if (p.group.parent !== fv.group) fv.group.add(p.group);
-      p.group.visible = !hidden.has(p.furnitureId) && !(cutWalls && p.y > Math.min(fv.floor.cut_height, fv.floor.height));
+      p.group.visible = !hidden.has(p.furnitureId) && !(cutWalls && !p.uncut && p.y > Math.min(fv.floor.cut_height, fv.floor.height));
       for (const l of p.links) {
         const b = l.model.bind;
         if (b.kind === "spin") {

@@ -95,11 +95,30 @@ def test_the_bundled_german_pack_is_complete_and_checks() -> None:
     assert len(german["strings"]) > 2000
 
 
-LANGUAGES = ["de", "fr", "es", "nl", "it", "hu", "da", "sv", "nb", "nn", "fi", "cs", "pl", "ro", "sl", "zh", "pt"]
+LANGUAGES = [
+    "de",
+    "fr",
+    "es",
+    "nl",
+    "it",
+    "hu",
+    "da",
+    "sv",
+    "nb",
+    "nn",
+    "fi",
+    "cs",
+    "pl",
+    "ro",
+    "sl",
+    "zh",
+    "zh-hant",
+    "pt",
+]
 
 
 def test_every_language_ships_as_a_bundled_pack_that_checks() -> None:
-    """#217: German and the 16 partial languages are bundled packs (no lang/*.json next to the bundles any more)."""
+    """#217: German and the 17 partial languages are bundled packs (no lang/*.json next to the bundles any more)."""
     bundled = packs.load_bundled(packs.BUNDLED_LANGUAGES_DIR)
     by_language = {p["language"]: p for p in bundled}
     assert sorted(by_language) == sorted(LANGUAGES)

@@ -7,7 +7,7 @@
 
 import { furnitureSize, isKitType } from "./packs.ts";
 
-export type FurnitureField = "x" | "z" | "w" | "d" | "h" | "rotation" | "mirror" | "strip" | "mount" | "name" | "show_name" | "aliases" | "type" | "floor";
+export type FurnitureField = "x" | "z" | "w" | "d" | "h" | "rotation" | "mirror" | "uncut" | "strip" | "mount" | "name" | "show_name" | "aliases" | "type" | "floor";
 
 export interface FurnitureFieldNeeds {
   /** It can be mirrored (lamps can't). */

@@ -93,10 +93,20 @@ export function daySurface(c: [number, number, number]): [number, number, number
   return c.map((v) => g * (1 - DAY.hue) + g * (v / Math.max(mx, 0.001)) * DAY.hue) as [number, number, number];
 }
 
+/**
+ * An own model in its file's colours (#652) in a dark look: toned down to the room's dim light, with a trace of its navy
+ * so a black sofa keeps off the floor; the outlines stay the brightest. A dark
+ * style's palette tones alike. `neonOwn` is the shader's mapping, for tests.
+ */
+export const NEON_OWN = { gain: 0.38, base: [0.008, 0.012, 0.024] } as const;
+
+export function neonOwn(c: [number, number, number]): [number, number, number] {
+  return c.map((v, k) => v * NEON_OWN.gain + NEON_OWN.base[k]) as [number, number, number];
+}
+
 /** Neon's contrast lift (#88): surfaces brighter than the floors (walls, then items) are lifted a notch, floors and
  * slabs stay as built, signal colours and lines are left alone. `neonSurface` is the shader's mapping, for tests. */
 export const NEON_LIFT = { from: 0.105, gain: 54, max: 0.4 };
-
 export function neonSurface(c: [number, number, number]): [number, number, number] {
   const mx = Math.max(...c);
   const mn = Math.min(...c);

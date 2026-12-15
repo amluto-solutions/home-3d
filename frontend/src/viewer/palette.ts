@@ -59,6 +59,16 @@ export function paletteKey(): string {
  */
 export const WALL_TINT = 2;
 
+/**
+ * An own floor colour (#644) carries its material's structure in the mark: so many times WALL_TINT too high. 1: none of
+ * the shader's (a pattern of its own lies on it, surface-fx.ts), 2 planks, 3 tile joints, 4 a fine grain. The shader reads
+ * it back, so a dark colour does not turn planks into carpet.
+ */
+export const FLOOR_MARK = { own: 1, planks: 2, joints: 3, grain: 4 } as const;
+
+/** How many times WALL_TINT a stored red channel carries (0: no own colour); the shader's `own` in theme.ts. */
+export const markOf = (r: number): number => Math.floor(r / WALL_TINT + 0.25);
+
 /** "#rrggbb" as a colour number, null for anything else (a wall colour, the facade colour: #437). */
 export function hexColor(hex: string | null | undefined): number | null {
   return typeof hex === "string" && /^#[0-9a-fA-F]{6}$/.test(hex) ? parseInt(hex.slice(1), 16) : null;
@@ -67,13 +77,13 @@ export function hexColor(hex: string | null | undefined): number | null {
 /** The parts of a building whose wall colours matter here (a Building, without importing it). */
 interface Tinted {
   settings?: { facade_color?: string | null; roof?: { material?: string | null; color?: string | null; sections?: { material?: string | null; color?: string | null }[] } | null };
-  floors: { rooms: { wall_color?: string | null; wall_colors?: (string | null)[] | null; facades?: (string | null)[] | null }[]; walls?: { color?: string | null }[] }[];
+  floors: { rooms: { floor_color?: string | null; wall_color?: string | null; wall_colors?: (string | null)[] | null; facades?: (string | null)[] | null }[]; walls?: { color?: string | null }[] }[];
 }
 
-/** Whether a building has a wall colour or a facade colour at all. */
+/** Whether a building has a wall, floor or facade colour at all. */
 export function hasWallColours(b: Tinted | null | undefined): boolean {
   // a roof covering or colour and a facade finish show the same way (#635)
-  return !!b && (hasDressedShell(b) || hexColor(b.settings?.facade_color) !== null || b.floors.some((f) => f.rooms.some((r) => hexColor(r.wall_color) !== null || !!r.wall_colors?.some((c) => hexColor(c) !== null)) || !!f.walls?.some((w) => hexColor(w.color) !== null)));
+  return !!b && (hasDressedShell(b) || hexColor(b.settings?.facade_color) !== null || b.floors.some((f) => f.rooms.some((r) => hexColor(r.wall_color) !== null || hexColor(r.floor_color) !== null || !!r.wall_colors?.some((c) => hexColor(c) !== null)) || !!f.walls?.some((w) => hexColor(w.color) !== null)));
 }
 
 /**

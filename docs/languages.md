@@ -43,7 +43,7 @@ It is the `pack.json` of a furniture pack (see [pack.json](packs.md#packjson): `
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `kind` | yes | `"language"`. (A furniture pack leaves it out, or says `"furniture"`.) |
-| `language` | yes | The base language code, lower case: `"fr"`, `"de"`, `"pt"`, `"nb"`. A page in a regional variant (`fr-CA`, `de-AT`, `pt-BR`) uses the pack of its base language. Norwegian `no` reads as `nb`. |
+| `language` | yes | The base language code, lower case: `"fr"`, `"de"`, `"pt"`, `"nb"`. A page in a regional variant (`fr-CA`, `de-AT`, `pt-BR`) uses the pack of its base language. Norwegian `no` reads as `nb`. Traditional Chinese has its own code, `"zh-hant"` (`zh` is Simplified Chinese). |
 
 Write `name` in the language itself ("Français", "Español"), so people find it on the list.
 
@@ -120,7 +120,7 @@ packs ([Updates](packs.md#updates)). A backup carries the installed language pac
 ## What ships
 
 The bundled packs are `amluto.lang-cs`, `-da`, `-de`, `-es`, `-fi`, `-fr`, `-hu`, `-it`, `-nb`, `-nl`, `-nn`,
-`-pl`, `-pt`, `-ro`, `-sl`, `-sv` and `-zh`. `amluto.lang-de` has every text; the others have nearly every text, and a text they lack
+`-pl`, `-pt`, `-ro`, `-sl`, `-sv`, `-zh` (Simplified Chinese) and `-zh-hant` (Traditional Chinese: Home Assistant in `zh-Hant`, or a browser in `zh-TW`, `zh-HK` or `zh-MO`). `amluto.lang-de` has every text; the others have nearly every text, and a text they lack
 shows in English, and a pack installed later (or a newer release of a bundled one) can add the missing ones.
 The language a device chose is kept by its code (`de`), not by pack id, so it stays.
 

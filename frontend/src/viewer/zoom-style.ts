@@ -7,6 +7,7 @@
 import { BufferGeometry, Float32BufferAttribute } from "three";
 import type { StyleDef } from "../looks.ts";
 import type { Vec2 } from "../model.ts";
+import type { RoomTop } from "./build.ts";
 import { applyStyleUniforms, STYLE_LOOK, themeIndex, ZOOM_ATTRIBUTE, ZOOM_POLY_MAX, type ZoomUniforms } from "./theme.ts";
 
 export { ZOOM_LATE_DEFAULT, zoomLateOf, type ZoomScope } from "../zoom-pref.ts";
@@ -119,11 +120,11 @@ export function pairColors(own: unknown, twin: unknown, depth = 0): void {
  * applyHighlight): kept on the floor geometry when the twin has as many rooms.
  */
 export function pairRoomColors(own: unknown, twin: unknown): void {
-  type Tops = { floor?: BufferGeometry; roomTris?: { color: number }[] } | null;
+  type Tops = { floor?: BufferGeometry; roomTris?: RoomTop[] } | null;
   const o = own as Tops;
   const t = twin as Tops;
   if (!o?.floor || !o.roomTris || !t?.roomTris || t.roomTris.length !== o.roomTris.length || !o.floor.userData.fp3dZoomTwin) return;
-  o.floor.userData.fp3dZoomRoomColors = t.roomTris.map((r) => r.color);
+  o.floor.userData.fp3dZoomRoomColors = t.roomTris.map((r): RoomTop => ({ color: r.color, own: r.own }));
 }
 
 /**

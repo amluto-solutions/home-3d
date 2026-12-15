@@ -43,6 +43,10 @@ To keep Home 3D out of the sidebar for everyone, open the integration's **Config
 - **WebGL:** the 3D view needs hardware WebGL. If a tablet shows a blank 3D view, check that the browser is up to date and that hardware acceleration is on (Android System WebView and Fully Kiosk Browser use the system's WebView, so update that). Old or very cheap tablets can run out of graphics memory; use the 2D plan there.
 - **Phones** can view and control the house, with a layout of their own: see [Phone view](#phone-view). Drawing works best on a computer or a tablet.
 
+## The 3D view on a second screen
+
+On a computer, the editor has a button beside **3D beside** that opens the 3D view in its own browser window (also under **More**). Put it on a second screen: every change in the plan shows there before you save, and you can select and drag items and devices in it. Close either window to get the 3D pane back. If nothing opens, allow pop-ups for your Home Assistant address in the browser.
+
 ## Phone view
 
 On a phone, Home 3D can drop the header and the floor bar and show one bar at the bottom of the screen instead. It
@@ -115,7 +119,7 @@ Switching style does not reload the 3D view, and two cards on one dashboard can 
 
 ### Wall and facade colours
 
-In the editor, a room's **Walls** fold sets one colour for all its walls. Each wall's own settings can override it for the room's side of that wall, so a wall between two rooms shows each room's colour. **Facade colour** in the Settings page colours the outside of the walls. Wall colours show in the Homely styles and in Realistic. Neon and the other classic styles ignore them. The first time you colour a wall, the 3D view beside the plan switches to Cozy so you can see the result, and tells you so.
+In the editor, a room's **Walls** fold sets one colour for all its walls. Each wall's own settings can override it for the room's side of that wall, so a wall between two rooms shows each room's colour. **Facade colour** in the Settings page colours the outside of the walls and the gables. **Floor colour**, under the floor material in the room form, colours the floor over its material; the planks, tiles or other pattern stay. Wall and floor colours show in the Homely styles and in Realistic. Neon and the other classic styles ignore them. The first time you colour a wall or a floor, the 3D view beside the plan switches to Cozy so you can see the result, and tells you so.
 
 ### Own styles
 

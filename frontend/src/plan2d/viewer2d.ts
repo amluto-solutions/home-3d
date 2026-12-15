@@ -619,7 +619,7 @@ export class Plan2dViewer implements ViewerSurface {
           const glow = d.glow ? `--fp3d-glow:rgb(${d.glow.color.map((c) => Math.round(c * 255)).join(",")});` : "";
           const flash = (this.flashing.get(d.id) ?? 0) > now ? " fp3d-p2d-flash" : "";
           return html`<button
-            class=${`fp3d-dev fp3d-p2d-pin${d.active ? " fp3d-dev-on" : ""}${d.unavailable ? " fp3d-dev-na" : ""}${d.health ? ` fp3d-dev-h-${d.health}` : ""}${mode}${flash}`}
+            class=${`fp3d-dev fp3d-p2d-pin${d.active ? " fp3d-dev-on" : ""}${d.sense ? " fp3d-dev-sense" : ""}${d.unavailable ? " fp3d-dev-na" : ""}${d.health ? ` fp3d-dev-h-${d.health}` : ""}${mode}${flash}`}
             data-pick=${d.id}
             title=${d.name}
             aria-label=${`${d.name}: ${d.text}${d.healthText ? ` (${d.healthText})` : ""}`}

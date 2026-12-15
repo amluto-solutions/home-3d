@@ -15,12 +15,54 @@ options that came with Home 3D 1.8.0. The older options are in the [guide](guide
 | `template: <id>` | Takes the options from a card template. See [Card templates](#card-templates). |
 | `view_buttons: true` / `[names]` | Shows the home's [saved views](guide.md#saved-views) as buttons under the 3D view. `true` shows all of them, and an editor can also save and manage views there. A list shows only the views named, in that order. The card form has the switch **Saved view buttons**. |
 | `start_saved_view: <name>` | The card opens with this [saved view](guide.md#saved-views) (name or id) instead of the home's own start view. |
+| `device_actions: {…}` | Sets an own tap, hold and double tap per device for this card only. See [Device actions](#device-actions). |
 | `view_only: true` | The card only looks, for a wall tablet: it shows everything and switches nothing. See [View only](#view-only). |
 | `floor_tabs: true` / `false` | How the card switches floors. Without the option, a card as narrow as a phone (600 px or less) shows the floors as tabs at the top left: **Whole house** first, then each floor from the top down. A wider card shows the small floor pictures at the side, as before. `true` shows tabs at every size, and `false` keeps the pictures on a phone too. With tabs, the name boxes of the floors over the house are left out. When the full names do not fit, the tabs show short names: **House** for the whole house, and each floor without the word that all floor names share at the end or the start (Top floor, First floor and Ground floor become **Top**, **First** and **Ground**). Screen readers still get the full names, and a floor whose short name would be empty or read like another tab keeps its full name. A row of tabs still too long for the card scrolls sideways and fades out at the end that has more. The card form has the choice under **Show**, below **Floor switcher**. A card that has no floor switcher (`floor_thumbs: false`, a start floor without the switcher, `rooms`) and the phone view are not changed. |
 
 Which icons and floating cards show is not a card option: it is a rule of the item, the same on every card and screen
 (see [Show and hide rules](show-and-hide.md)). Any dashboard card's floating cards can be
 [shown larger](card-zoom.md).
+
+## Device actions
+
+`device_actions` gives a device on this card its own tap, hold and double tap. Each key is an entity id. Each gesture
+(`tap`, `hold`, `double_tap`) takes the same action as an item in the plan (the **Taps** row in the item panel), with the same names and fields:
+
+| `action` | What it does | `target` |
+|---|---|---|
+| `none` | Nothing happens. | |
+| `default` | Puts the plan's own action aside for this card and does what the device does by its kind. | |
+| `toggle` | Switches the device. | Another entity, else the device itself. |
+| `more_info` | Opens Home Assistant's details window. | Another entity, else the device itself. |
+| `camera` | Opens the camera menu. | Another camera, else the device itself. |
+| `navigate` | Opens a dashboard path. | The path (required). |
+| `url` | Opens a link: a path on this Home Assistant, or an `https://` address (another host asks first). | The link (required). |
+| `perform_action` | Runs a Home Assistant action. | `domain.service` (required). `data` is sent with it. |
+
+Add `confirm: true` to ask first, and `confirm_text` for your own question.
+
+```yaml
+type: custom:home-3d-card
+device_actions:
+  light.hall:
+    tap:
+      action: more_info
+    hold:
+      action: perform_action
+      target: script.goodnight
+      confirm: true
+  cover.roof_window_blind:
+    tap:
+      action: none
+```
+
+How it works:
+
+- The card's setting wins over the plan's own action for that gesture on this card. The other gestures keep the plan's actions. Other cards are not changed.
+- A gesture that is not set does what it did before.
+- An action that could not run (an unknown `action`, a `navigate` without `target`, a `perform_action` that is not `domain.service`, a link that is not allowed) counts as not set. A typo in the YAML never swallows a tap.
+- A card with `view_only: true` and time travel switch nothing. A `toggle` or `perform_action` is left out there and the device does what it did before. Links and `none` still work on a card that only looks.
+- A device that asks before switching (**Ask before switching** in the plan) asks before a `toggle` or `perform_action` of the card too.
 
 ## View only
 

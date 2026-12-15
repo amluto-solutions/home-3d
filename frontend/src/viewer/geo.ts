@@ -14,6 +14,9 @@ export const EDGE_BASE = shade(0x5b7cff, 0.22);
 /** Direction the fake light comes from (x, z); faces turned towards it are slightly brighter. */
 const LIGHT: Vec2 = [-0.55, 0.83];
 
+/** How light a side facing (nx, nz) in the plan is drawn (unit normal). */
+export const sideLight = (nx: number, nz: number): number => 0.8 + 0.14 * (nx * LIGHT[0] + nz * LIGHT[1] + 1);
+
 export const ALWAYS = -1;
 /** Fold kinds (value = kind * 16 + bucket), see build.ts. */
 export const CUT_OFFSET = 16;
@@ -599,8 +602,7 @@ export function pushPrism(
       const dz = b[1] - a[1];
       const l = Math.hypot(dx, dz);
       if (l < 1e-6 || opts.skipSide?.(a, b)) continue;
-      const facing = ((dz / l) * LIGHT[0] - (dx / l) * LIGHT[1] + 1) / 2;
-      const dir = 0.8 + 0.28 * facing;
+      const dir = sideLight(dz / l, -dx / l);
       const ya = topY(a);
       const yb = topY(b);
       const own = opts.sideColor ? opts.sideColor(a, b, (ccw ? dz : -dz) / l, (ccw ? -dx : dx) / l) : null;

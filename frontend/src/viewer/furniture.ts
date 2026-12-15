@@ -72,12 +72,18 @@ class Builder {
   }
 
   /** The same buffers with the local coordinates turned by `deg` around (cx, cz): turned parts of pack items. */
-  rotated(cx: number, cz: number, deg: number): Builder {
+  rotated(cx: number, cz: number, deg: number, kx = 1, kz = 1): Builder {
     const a = deg * DEG;
     const c = Math.cos(a);
     const s = Math.sin(a);
     const tf = this.tf;
-    return new Builder(this.buf, this.lines, (x, z) => tf(cx + (x - cx) * c - (z - cz) * s, cz + (x - cx) * s + (z - cz) * c));
+    // `kx`, `kz`: what a metre here was in the item's own size. The part turns there and is stretched with the item
+    // afterwards, so a stair's turned winder treads stay inside a footprint of another shape (NeonPlan 3D #1462)
+    return new Builder(this.buf, this.lines, (x, z) => {
+      const dx = (x - cx) * kx;
+      const dz = (z - cz) * kz;
+      return tf(cx + (dx * c - dz * s) / kx, cz + (dx * s + dz * c) / kz);
+    });
   }
 
   /** The same buffers with the local coordinates moved by (dx, dz): an item drawn inside another (a rack's gear). */
@@ -1132,7 +1138,8 @@ function bathtub(b: Builder, w: number, d: number, h: number): void {
   b.box(-w / 2, w / 2, h - 0.02, h, d / 2 - rim, d / 2, C.whiteTop);
   b.box(-w / 2, -w / 2 + rim, h - 0.02, h, -d / 2 + rim, d / 2 - rim, C.whiteTop);
   b.box(w / 2 - rim, w / 2, h - 0.02, h, -d / 2 + rim, d / 2 - rim, C.whiteTop);
-  b.box(-w / 2 + rim, w / 2 - rim, h - 0.03, h - 0.02, -d / 2 + rim, d / 2 - rim, C.glass, C.glass, EDGE_GLOW);
+  // the water stands a few millimetres above the tub's own top inside the rim: level with it, the two flickered as the view turned (NeonPlan 3D #1465)
+  b.box(-w / 2 + rim, w / 2 - rim, h - 0.03, h - 0.014, -d / 2 + rim, d / 2 - rim, C.glass, C.glass, EDGE_GLOW);
   b.cyl(-w / 2 + 0.04, 0, 0.02, h, h + 0.12, C.metal, C.metal, 8);
 }
 
@@ -1163,7 +1170,8 @@ function wc(b: Builder, w: number, d: number, h: number): void {
 function washbasin(b: Builder, w: number, d: number, h: number): void {
   cabinet(b, w, d - 0.02, h - 0.12, w > 0.8 ? 2 : 1, h - 0.3);
   b.box(-w / 2, w / 2, h - 0.12, h, -d / 2, d / 2, C.white, C.whiteTop, EDGE_FURN);
-  b.box(-w / 2 + 0.07, w / 2 - 0.07, h - 0.005, h, -d / 2 + 0.12, d / 2 - 0.06, C.glass, C.glass, EDGE_GLOW);
+  // a few millimetres proud of the top, as in the tub (NeonPlan 3D #1465)
+  b.box(-w / 2 + 0.07, w / 2 - 0.07, h - 0.005, h + 0.006, -d / 2 + 0.12, d / 2 - 0.06, C.glass, C.glass, EDGE_GLOW);
   b.cyl(0, -d / 2 + 0.06, 0.018, h, h + 0.2, C.metal, C.metal, 8);
   // mirror above
   b.box(-w / 2 + 0.04, w / 2 - 0.04, h + 0.35, h + 1.0, -d / 2, -d / 2 + 0.02, C.glass, C.glass, EDGE_GLOW);
@@ -2398,6 +2406,8 @@ function packModel(
   glow: number | null,
   only: ((p: PackItem["parts"][number]) => boolean) | null = null,
   skip: ((p: PackItem["parts"][number]) => boolean) | null = null,
+  /** The item's own width and depth, for the turned parts (`item.size` unless the item is drawn at a size it was fitted to). */
+  own: readonly number[] = item.size,
 ): void {
   const onlyGlow = !!only;
   // an Advent candle's flame burns only from its Sunday on (#598)
@@ -2423,7 +2433,8 @@ function packModel(
     // "glow" lines are as bright as the wall lines, so a pack item can be drawn like the walls
     const edges = p.edges === "glow" ? EDGE_TOP : p.edges === "faint" ? EDGE_FAINT : p.edges ? EDGE_FURN : null;
     // a turned part draws through a builder whose coordinates turn around the part's centre
-    const bb = p.rot ? b.rotated(p.x * w, p.z * d, p.rot) : b;
+    // (a part that keeps its measure when the item is resized turns as it is)
+    const bb = p.rot ? (p.fix ? b.rotated(p.x * w, p.z * d, p.rot) : b.rotated(p.x * w, p.z * d, p.rot, own[0] / w || 1, own[1] / d || 1)) : b;
     if (p.shape === "poly" && (p.pts?.length ?? 0) >= 3) {
       // a polygon in the part's own box (fractions of it), pushed along its axis: up (a plate), across x or along z
       // (ported from NeonPlan 3D 4.0.7, MIT, Mastershort)
@@ -2691,7 +2702,7 @@ export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, 
   // drawn about its pivot, so shaded by its height above the floor (`base`: the item's mount height) like the item
   buf.lift = base + py;
   try {
-    withColours(buf, f, () => packModel(b, drawn, W, D, H, -py, lit ? 0xffffff : null), item);
+    withColours(buf, f, () => packModel(b, drawn, W, D, H, -py, lit ? 0xffffff : null, null, null, item.size), item);
   } finally {
     buf.lift = 0;
   }
