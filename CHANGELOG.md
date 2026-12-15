@@ -2,6 +2,16 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.17.0 (15 December 2026)
+
+- **Underfloor heating (#664):** a room has a switch *Underfloor heating* in its form. While it heats, the floor glows warm in the pattern of its pipes, and blue while it cools. The room's thermostat says when; a switch, a valve or a pump can be chosen instead. The floor warms up and cools down over a moment and then lies still, so a wall tablet draws no extra frames. The 2D plan tints the room. The layer is a chunk of its own that loads only when a floor heats.
+- **Show where it is (#665):** every floating card of a device has a target button. It opens the device's floor and flies there.
+- **Floor that opens first (#666):** Settings > General chooses the floor that the Home 3D page and its wall tablets open with. A card keeps its own `floor`.
+- **Warnings (#667):** a click on a warning of the room that is already open no longer closes that room. The button says that it shows the room.
+- **Windows with a sloped top, triangles and gable peaks (#663):** a window can have a top that slopes to the left or the right, or a peak in the middle. Set the height of the low side; 0 makes a triangle. The wall, frame, sash, glazing bars, glass wall, blind and sunlight on the floor all follow the shape, and under a roof the window's top runs along the slope. Pick it in the window's *Type* cards or with *Shape* in its form.
+- **Gable walls without notches (#663):** a wall under a sloping roof had a small notch where its top passed the height walls are cut at, and lost its point when the ridge did not fall on a step. Both are whole now.
+- **More Christmas (#427):** the Festive & Christmas pack grows from 52 to 148 items: 29 Christmas trees (flocked, blue spruce, sparse alpine, tinsel, wooden slats, light rings, a dark one, a wall tree, a 4 m outdoor pine and more) and 119 other items, such as baubles, nine more stockings, wreaths, garlands, gifts, a nutcracker, a snow globe, a train set, micro lights, Santa, an elf, penguins, a sledge, a letterbox, signs, a cushion and a rug. Everything that lights follows a linked light, switch or toggle helper. Also fixed in the pack: the net lights lie on the bush, Santa's sleigh stands on the ground with its load on board, the mantel garlands lie on the mantel, and the poinsettia's leaves point outwards from their stem.
+
 ## Home 3D 1.16.0 (15 December 2026)
 
 - **Bambu AMS slots (#657-#660):** the reels on every AMS model have the real reels' colours, get thinner as they are used and leave an empty slot empty. The printer's card lists each slot with its type and what is left; a tap on a slot shows its name, colour, weight, temperatures and more. An AMS placed on its own links to its unit and has a card too. Packs: new part fields `reel` and `rim`.

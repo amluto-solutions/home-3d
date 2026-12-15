@@ -42,7 +42,9 @@ function drawn(f: Furniture): GeoBuffer {
 test("the festive pack is MIT, has every kind of item of the ticket and unique ids", () => {
   assert.equal(meta.id, "amluto.festive");
   assert.equal(meta.licence, "MIT");
-  assert.ok(items.length >= 50, String(items.length));
+  const trees = items.filter((i) => i.tags?.includes("christmas tree"));
+  assert.ok(trees.length >= 20, `trees: ${trees.length}`);
+  assert.ok(items.length - trees.length >= 80, `other items: ${items.length - trees.length}`);
   assert.equal(new Set(items.map((i) => i.id)).size, items.length);
   const ids = items.map((i) => i.id).join(" ");
   for (const word of ["christmas_tree_150", "christmas_tree_180", "christmas_tree_210", "table_tree", "advent_wreath", "window_star", "candle_arch", "reindeer", "snowman", "present", "string_lights", "poinsettia", "nativity", "stocking", "garland", "door_wreath", "window_wreath", "icicle", "net_lights", "path_stakes", "wall_star", "sleigh", "inflatable_santa", "inflatable_snowman", "christmas_village", "centrepiece", "window_silhouette", "christmas_cactus", "gingerbread", "spruce", "pencil_tree", "white_tree"]) assert.ok(ids.includes(word), word);
@@ -89,7 +91,7 @@ test("every light-up item has a light slot, every glowing group draws, and all t
         assert.ok(made?.lit, `${item.id}: ${key}`);
       }
     }
-    assert.ok(lit >= 30, `light-up items: ${lit}`);
+    assert.ok(lit >= 50, `light-up items: ${lit}`);
     // the trees glow with their plug: warm bulbs are one group
     const tree = items.find((i) => i.id === "christmas_tree_180")!;
     assert.equal([...liveGroups(tree.parts).keys()].length, 1);

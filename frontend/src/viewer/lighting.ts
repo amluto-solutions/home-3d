@@ -10,6 +10,7 @@ import { outdoorSurface } from "./outdoor.ts";
 import { groundDrop, outdoorStanding, pointInPolygon } from "../model.ts";
 import type { Wall } from "../geometry/walls.ts";
 import type { OpeningInfo } from "./build.ts";
+import { clipWhere, headAt } from "../geometry/window-shape.ts";
 import { LOWER_OFFSET, triangulate } from "./geo.ts";
 import { clipConvex } from "../geometry/area.ts";
 import { runAll } from "./slices.ts";
@@ -45,6 +46,15 @@ export interface LightSurface {
   blockers: Blocker[];
 }
 
+/** A door's or window's opening in a wall; a shaped window (#663) is open only under its `head`. */
+interface Gap {
+  s0: number;
+  s1: number;
+  y0: number;
+  y1: number;
+  head?: Vec2[];
+}
+
 /** A wall that stops light within the rooms it borders (openings let it through). */
 export interface Blocker {
   a: Vec2;
@@ -55,7 +65,7 @@ export interface Blocker {
   ra: number;
   rb: number;
   /** Openings along the wall: s from a in metres, y from the floor. */
-  gaps: { s0: number; s1: number; y0: number; y1: number }[];
+  gaps: Gap[];
 }
 
 const LIFT = 0.012;
@@ -213,7 +223,7 @@ export function* lightSurfaceSteps(
     const marks = (vals: number[], lo: number, hi: number) =>
       [lo, hi, ...vals.filter((v) => v > lo + 0.005 && v < hi - 0.005)].sort((a, b) => a - b).filter((v, i, a) => i === 0 || v > a[i - 1] + 0.005);
     const rows = marks([c, (c + H) / 2, ...gaps.flatMap((g) => [g.y0 + 0.01, g.y1 - 0.01])], 0.02, H - 0.02);
-    const cols = marks(gaps.flatMap((g) => [g.s0, g.s1]), 0, len);
+    const cols = marks(gaps.flatMap((g) => (g.head ? g.head.map((p) => p[0]) : [g.s0, g.s1])), 0, len);
     for (const side of [1, -1] as const) {
       const roomId = side > 0 ? w.roomLeft : w.roomRight;
       // the outer face of an exterior wall belongs to the outside zone (facade lighting)
@@ -239,12 +249,20 @@ export function* lightSurfaceSteps(
             const y1 = rows[h + 1];
             if (y1 - y0 < 0.01) continue;
             const ym = (y0 + y1) / 2;
-            if (gaps.some((g) => sm > g.s0 && sm < g.s1 && ym > g.y0 && ym < g.y1)) continue;
+            const gap = gaps.find((g) => sm > g.s0 && sm < g.s1 && ym > g.y0 && ym < g.y1);
+            if (gap && !gap.head) continue;
             const f = y0 >= cut - 1e-6 ? bucket : LOWER_OFFSET + bucket;
             // under a roof slope the lit face ends where the wall does (#201)
             const topA = Math.min(y1, under(s0));
             const topB = Math.min(y1, under(s1));
             if (topA <= y0 + 0.005 && topB <= y0 + 0.005) continue;
+            if (gap) {
+              // beside a shaped window's head the wall's part of the cell is lit: its triangles, as quads with a repeated corner
+              const [ha, hb] = [headAt(gap.head!, s0), headAt(gap.head!, s1)];
+              const part = clipWhere([[s0, y0], [s1, y0], [s1, Math.max(y0, topB)], [s0, Math.max(y0, topA)]], (p) => p[1] - ha - ((hb - ha) * (p[0] - s0)) / (s1 - s0));
+              for (let i = 1; i + 1 < part.length; i++) quad(at(...part[0]), at(...part[i]), at(...part[i + 1]), at(...part[i + 1]), [n[0], 0, n[1]], ri, f);
+              continue;
+            }
             quad(at(s0, y0), at(s1, y0), at(s1, Math.max(y0, topB)), at(s0, Math.max(y0, topA)), [n[0], 0, n[1]], ri, f);
           }
         }
@@ -288,15 +306,17 @@ function withinWall(w: Wall, o: OpeningInfo): boolean {
 }
 
 /** Door and window areas on a wall, along its axis (s from wall.a) and in height. */
-function openingSpans(w: Wall, u: Vec2, len: number, openings: OpeningInfo[]): { s0: number; s1: number; y0: number; y1: number }[] {
-  const out: { s0: number; s1: number; y0: number; y1: number }[] = [];
+function openingSpans(w: Wall, u: Vec2, len: number, openings: OpeningInfo[]): Gap[] {
+  const out: Gap[] = [];
   for (const o of openings) {
     if (!onWall(w, o)) continue;
     const s = (o.start[0] - w.a[0]) * u[0] + (o.start[1] - w.a[1]) * u[1];
     const forward = o.axis[0] * u[0] + o.axis[1] * u[1] > 0;
     const s0 = forward ? s : s - o.width;
     if (s0 > len || s0 + o.width < 0) continue;
-    out.push({ s0, s1: s0 + o.width, y0: o.sill - 0.01, y1: o.top + 0.01 });
+    const gap: Gap = { s0, s1: s0 + o.width, y0: o.sill - 0.01, y1: o.top + 0.01 };
+    if (o.head) gap.head = forward ? o.head.map(([x, y]) => [s + x, y]) : o.head.map(([x, y]): Vec2 => [s - x, y]).reverse();
+    out.push(gap);
   }
   return out;
 }
@@ -610,7 +630,7 @@ export function shadowed(s: { x: number; y: number; z: number }, walls: readonly
     const y = s.y + (py - s.y) * t;
     if (y >= w.h) continue;
     const along = k * Math.hypot(ex, ez);
-    if (w.gaps.some((g) => along > g.s0 && along < g.s1 && y > g.y0 && y < g.y1)) continue;
+    if (w.gaps.some((g) => along > g.s0 && along < g.s1 && y > g.y0 && y < g.y1 && (!g.head || y < headAt(g.head, along)))) continue;
     return true;
   }
   return false;

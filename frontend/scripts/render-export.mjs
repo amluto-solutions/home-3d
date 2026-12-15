@@ -5,7 +5,7 @@
 // of the SVG's first sheet in the browser.
 //
 //   npm run build
-//   HOME3D_BROWSER=".../chrome.exe" node scripts/render-export.mjs <out-dir>
+//   HOME3D_BROWSER=".../chrome.exe" node scripts/render-export.mjs <out-dir> [--shaped]
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -23,6 +23,11 @@ mkdirSync(outDir, { recursive: true });
 
 const plan = JSON.parse(readFileSync(resolve(front, "../custom_components/home_3d/sample/sample-home.json"), "utf8"));
 plan.settings = { ...plan.settings, demo: false };
+// --shaped: the windows get sloped tops, triangles and peaks (#663), to check them in the exported files
+if (process.argv.includes("--shaped")) {
+  const shapes = [["slope_left", 0.4], ["slope_right", 0], ["peak", 0.5]];
+  plan.floors.flatMap((f) => f.openings).filter((o) => o.type === "window").forEach((o, i) => Object.assign(o, { leaves: 1, shape: shapes[i % 3][0], shape_low: shapes[i % 3][1] }));
+}
 
 const TYPES = { ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml" };
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#101418}fake-ha-panel-custom,home-3d-panel{display:block;height:100vh}</style></head><body><script type="module" src="/check/harness.js"></script></body></html>`;

@@ -38,6 +38,7 @@ export const PLAN_CONTRACT = {
             "leak": "text",
             "motion": "text"
           },
+          "floor_heating": "text",
           "id": "text",
           "name": "text",
           "aliases": [
@@ -144,6 +145,8 @@ export const PLAN_CONTRACT = {
           "leaves": 1,
           "swing": "in",
           "style": "interior",
+          "shape": "slope_left",
+          "shape_low": 0.5,
           "sidelight_hinge": true,
           "sidelight_width": 0.825,
           "sidelight_width2": 0.825,
@@ -1238,6 +1241,7 @@ export const PLAN_CONTRACT = {
     "mods": {
       "key1": {}
     },
+    "open_floor": "g",
     "editor_floor": "g",
     "surroundings_y": -1.25,
     "surroundings": {

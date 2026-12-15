@@ -14,6 +14,7 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   lock_plan: ["freeze", "unlock", "protect", "drag", "pin", "stuck"],
   // general / opening
   start_view: ["startup", "default", "landing", "initial", "launch", "first"],
+  open_floor: ["storey", "level", "first", "default", "initial", "opens", "house"],
   editor_floor: ["storey", "level", "starting", "default", "initial", "opening"],
   // scene
   sun_shadow: ["shadows", "sunrise", "sunset", "daylight", "solar", "path"],

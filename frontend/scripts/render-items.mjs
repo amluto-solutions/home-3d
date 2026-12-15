@@ -4,8 +4,9 @@
 //
 //   npm run build   (the panel is loaded from the built bundles)
 //   HOME3D_BROWSER="C:/Program Files/Google/Chrome Beta/Application/chrome.exe" \
-//     node scripts/render-items.mjs <out-dir> <pack-id> [<pack-id> …] [--looks=neon,realistic] [--times=day,night] [--only=a,b] [--cover=0..100]
+//     node scripts/render-items.mjs <out-dir> <pack-id> [<pack-id> …] [--looks=neon,realistic] [--times=day,night] [--only=a,b] [--cover=0..100] [--glow=on|off|none]
 //
+// --glow: what the light of a `glow` slot does: on (default), off, or none (nothing linked: as the item is drawn).
 // Writes <out-dir>/<pack-id>/<look>-<time>/<item>.png (and items.json: the item list in pack order with names).
 // Generic data only: no real home, no real entity ids.
 import { createRequire } from "node:module";
@@ -27,6 +28,7 @@ const [outDir, ...packIds] = args.filter((a) => !a.startsWith("--"));
 const LOOKS = opt("looks", "neon,realistic");
 const TIMES = opt("times", "day,night");
 const COVER = Number(args.find((a) => a.startsWith("--cover="))?.slice(8) ?? 100);
+const GLOW = args.find((a) => a.startsWith("--glow="))?.slice(7) ?? "on";
 const ONLY = new Set(opt("only", ""));
 if (!outDir || !packIds.length) throw new Error("usage: render-items.mjs <out-dir> <pack-id> …");
 
@@ -80,8 +82,9 @@ function links(item, n) {
     extra.binds = {};
     for (const s of item.slots) {
       const k = s.kind;
+      if (k === "glow" && GLOW === "none") continue;
       extra.binds[s.id] =
-        k === "glow" ? on("light", s.id, "on", { brightness: 255 })
+        k === "glow" ? on("light", s.id, GLOW, GLOW === "on" ? { brightness: 255 } : {})
         : k === "power" ? on("switch", s.id, "on")
         : k === "contact" || k === "drawer" ? on("binary_sensor", s.id, "on", { device_class: "door" })
         : k === "level" || k === "progress" ? on("sensor", s.id, "70", { unit_of_measurement: "%" })

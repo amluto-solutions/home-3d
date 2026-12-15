@@ -51,7 +51,7 @@ import { loadAreaSensors, carState, type CarState, heatSensorOn, roomClimateValu
   entityAreaId,
 } from "../devices.ts";
 import { linkedContactIds } from "../opening-links.ts";
-import { effectSettings, itemShade, motionRooms, tempShade } from "../room-effects.ts";
+import { effectSettings, heatedFloors, itemShade, motionRooms, tempShade, type FloorHeatState } from "../room-effects.ts";
 import type { NowInput, NowTarget } from "../now.ts";
 import type { HealthReport } from "../health.ts";
 import type { HealthPin } from "./health-panel.ts";
@@ -2999,7 +2999,10 @@ export class Fp3dView3d extends LitElement {
     if (JSON.stringify(wires) !== JSON.stringify(this._wires)) this._wires = wires;
     this.holoCount = shownCards.length;
     const wireAnchors = wires.map((w) => ({ p: [w.x, b.floors.find((f) => f.id === w.floorId)!.elevation + 0.03, w.z] as [number, number, number], n: [0, 1, 0] as [number, number, number], floorId: w.floorId, size: 1, roof: false, views: "all" as const, plan: true }));
-    v.setAnchors([...anchors.filter((_, i) => keep[i]), ...wireAnchors]);
+    const shownAnchors = anchors.filter((_, i) => keep[i]);
+    // where each card's device stands, for its "show where it is" button (#665): in the order of the cards
+    this.holoSpots = shownAnchors.map((a) => (a.roof ? null : { floorId: a.floorId, x: a.p[0], z: a.p[2], y: a.p[1] - b.floors.find((f) => f.id === a.floorId)!.elevation }));
+    v.setAnchors([...shownAnchors, ...wireAnchors]);
     if (JSON.stringify(shownCards) !== JSON.stringify(this._holos)) this._holos = shownCards;
     // the zoomed card went (a speaker stopped, the cards were switched off): its zoom view closes; its rule never takes it
     // (cardKept), and a held card's time starts again as when the view is closed by hand (#543)
@@ -3845,7 +3848,30 @@ export class Fp3dView3d extends LitElement {
     const stop = (e: Event) => e.stopPropagation();
     return this.zoomDraw
       ? nothing
-      : html`<button class="fp3d-holo-hide fp3d-holo-zoom" title=${t} aria-label=${t} @click=${(e: Event) => (stop(e), this.zoomTo(card))} @keydown=${stop}>⤢</button>`;
+      : html`${this.locateBtn(card)}<button class="fp3d-holo-hide fp3d-holo-zoom" title=${t} aria-label=${t} @click=${(e: Event) => (stop(e), this.zoomTo(card))} @keydown=${stop}>⤢</button>`;
+  }
+
+  /** Where the device of each card in `_holos` stands (#665); null: on the roof or the whole house. */
+  private holoSpots: ({ floorId: string; x: number; z: number; y: number } | null)[] = [];
+
+  /** A card's "show where it is" button (#665): the camera flies to the card's device; not while walking, or for the house's own card. */
+  private locateBtn(card: HoloCard) {
+    if (card.kind === "main" || this._walk || !this.holoSpots[this._holos.indexOf(card)]) return nothing;
+    const t = translate(this.hass, "holo_locate");
+    const stop = (e: Event) => e.stopPropagation();
+    return html`<button class="fp3d-holo-hide fp3d-holo-locate" title=${t} aria-label=${`${card.name}: ${t}`} @click=${(e: Event) => (stop(e), this.locate(card))} @keydown=${stop}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg></button>`;
+  }
+
+  private locate(card: HoloCard): void {
+    const spot = this.holoSpots[this._holos.indexOf(card)];
+    const floor = this.building?.floors.find((f) => f.id === spot?.floorId);
+    if (!spot || !floor) return;
+    // the room that is open stays open when the device stands in it; no other room's panel opens for it
+    const room = zonesOf(floor).find((r) => r.id === this.roomId);
+    const roomId = room && pointInPolygon([spot.x, spot.z], room.points) ? room.id : null;
+    this.goPlace(floor.id, roomId);
+    // the card floats above its device: aim a little below it
+    this.afterPlace(floor.id, roomId, () => this.viewer?.focus(floor.id, spot.x, spot.z, Math.max(0.2, spot.y - 0.35), null));
   }
 
   /** Opens a card in the zoom view (#541), or closes it (null); a card its rule hid meanwhile goes once it closes. */
@@ -4716,7 +4742,8 @@ export class Fp3dView3d extends LitElement {
     }
     if (this.floorId !== a.floorId) this.fire("floor-tap", { floorId: a.floorId });
     // the host switches the floor first; the room follows once it has rendered
-    if (a.roomId) setTimeout(() => this.fire("room-tap", { floorId: a.floorId, roomId: a.roomId }), 60);
+    // (a room that is open already stays open: a second tap would close it, #667)
+    if (a.roomId && a.roomId !== this.roomId) setTimeout(() => this.fire("room-tap", { floorId: a.floorId, roomId: a.roomId }), 60);
   }
 
   /** Double tap on a room: all its lights off when one is on, otherwise all on. */
@@ -4787,6 +4814,7 @@ export class Fp3dView3d extends LitElement {
       tint = new Map([...values].map(([id, value]) => [id, heatColor(mode, value)]));
     }
     this.applyHeatField(v, hass, b, mode);
+    this.applyFloorHeat(v, hass, b, mode);
     // "values": the numbers at the room names instead of coloured floors
     const info = new Map<string, string>();
     if (mode === "values") {
@@ -4828,6 +4856,23 @@ export class Fp3dView3d extends LitElement {
     this.tintSig = sig;
     v.setRoomTint(tint);
   }
+
+  /**
+   * Underfloor heating (#664): the floors that heat or cool now. A coloured floor (a heatmap, a warning) keeps its
+   * colour. The layer is a chunk of its own, loaded the first time a floor heats.
+   */
+  private applyFloorHeat(v: ViewerSurface, hass: HomeAssistant, b: Building, mode: HeatMode): void {
+    const rooms = mode === "none" || mode === "values" ? heatedFloors(hass, b) : new Map<string, FloorHeatState>();
+    if (rooms.size) for (const a of this._alerts) if (!a.quiet && a.roomId) rooms.delete(a.roomId);
+    v.setFloorHeat(rooms);
+    if (!v.floorHeatWanted() || this.warmthLoading) return;
+    this.warmthLoading = true;
+    Promise.all([guardImport(import("../viewer/floor-warmth.ts")), load3d()])
+      .then(([m, mod]) => this.viewer?.attachFloorHeat(new m.FloorWarmth(mod.funLib)))
+      .catch((err) => console.error("Home 3D: the floor heating failed to load", err))
+      .finally(() => (this.warmthLoading = false));
+  }
+  private warmthLoading = false;
 
   /**
    * The smooth heatmap (#623): per floor a small picture of the values spread between the sensors, handed to the
@@ -6678,7 +6723,7 @@ export class Fp3dView3d extends LitElement {
         const key = alertKey(a);
         const open = may && this._dismissing === key;
         return html`<span class="fp3d-alert-item ${may ? "fp3d-alert-dismissable" : ""}">
-          <button class="fp3d-alert fp3d-alert-${a.kind}" title=${alertText(this.hass, b, a)} @click=${() => this.jumpTo(a)}>${alertText(this.hass, b, a)}</button>
+          <button class="fp3d-alert fp3d-alert-${a.kind}" title=${a.roomId ? `${alertText(this.hass, b, a)} – ${t("alert_show")}` : alertText(this.hass, b, a)} @click=${() => this.jumpTo(a)}>${alertText(this.hass, b, a)}</button>
           ${may
             ? html`<button class="fp3d-alert-x" title=${t("alert_dismiss")} aria-label=${t("alert_dismiss")} aria-expanded=${open ? "true" : "false"} @click=${() => (this._dismissing = open ? null : key)}>✕</button>`
             : nothing}
@@ -11068,6 +11113,10 @@ export class Fp3dView3d extends LitElement {
         font-size: 11px;
         cursor: pointer;
         flex: none;
+      }
+      .fp3d-holo-locate {
+        display: inline-grid;
+        place-items: center;
       }
       .fp3d-holo-hide:hover {
         background: rgba(8, 16, 34, 0.85);

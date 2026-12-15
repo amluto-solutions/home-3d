@@ -1,10 +1,10 @@
 // Live room effects (#10): a wet leak sensor turns its room's floor red, motion lights a room for a short while,
 // radiators and hot-water cylinders shade from cold blue to warm red with their temperature.
 
-import { areaEntities, toCelsius, tempUnit } from "./devices.ts";
+import { areaEntities, climateWorking, isUnavailable, toCelsius, tempUnit } from "./devices.ts";
 import { isPackHeater } from "./packs.ts";
 import { inZone, type Building, type EffectSettings, type Floor, type Furniture, type Room } from "./model.ts";
-import type { HomeAssistant } from "./types.ts";
+import type { HassEntity, HomeAssistant } from "./types.ts";
 
 /** A wet leak sensor's room floor. */
 export const LEAK_COLOR: [number, number, number] = [1, 0.12, 0.1];
@@ -32,6 +32,57 @@ export function roomLiveSensors(hass: HomeAssistant, floor: Floor | null, room: 
   const here = placed.filter((p) => inRoom(p.x, p.z)).map((p) => p.entity_id);
   const elsewhere = new Set(placed.filter((p) => !inRoom(p.x, p.z)).map((p) => p.entity_id));
   return [...new Set([...areaEntities(hass, room.area_id).filter((id) => fits(id) && !elsewhere.has(id)), ...here])];
+}
+
+/** What a floor with underfloor heating does now (#664): it warms the room, or cools it (a reversible heat pump). */
+export type FloorHeatState = "heat" | "cool";
+
+/** What can say that a floor heats: a thermostat, a switch or relay, a valve, or a pump's or valve's sensor. */
+export const FLOOR_HEAT_KINDS = /^(climate|switch|input_boolean|binary_sensor|valve|sensor|number)\./;
+
+/**
+ * The entity that says when a room's floor heats: the chosen one, or with "auto" the room's thermostat (one placed in
+ * the room before one of its area, as with the leak sensors); null without floor heating or when there is none.
+ */
+export function floorHeatSource(hass: HomeAssistant, floor: Floor | null, room: Room): string | null {
+  const own = room.floor_heating;
+  if (!own || own === "none") return null;
+  if (own !== "auto") return own;
+  const inRoom = inZone(floor, room);
+  const placed = floor?.placements.filter((p) => p.entity_id.startsWith("climate.")) ?? [];
+  const here = placed.find((p) => inRoom(p.x, p.z));
+  if (here) return here.entity_id;
+  const elsewhere = new Set(placed.map((p) => p.entity_id));
+  return areaEntities(hass, room.area_id).find((id) => id.startsWith("climate.") && !elsewhere.has(id)) ?? null;
+}
+
+/** Whether an entity says the floor heats or cools now; null: neither (off, idle, not available). */
+export function floorHeatState(st: HassEntity | undefined): FloorHeatState | null {
+  if (!st || isUnavailable(st)) return null;
+  const kind = st.entity_id.split(".")[0];
+  if (kind === "climate") {
+    const action = String(st.attributes.hvac_action ?? "").toLowerCase();
+    if (action === "preheating") return "heat";
+    if (!climateWorking(st)) return null;
+    return action === "cooling" || (!action && st.state === "cool") ? "cool" : "heat";
+  }
+  // a valve's or pump's number: how far it is open, or its power
+  if (kind === "sensor" || kind === "number") return Number.parseFloat(st.state) > 0 ? "heat" : null;
+  return ["on", "open", "opening"].includes(st.state) ? "heat" : null;
+}
+
+/** The rooms whose floor heats or cools now. */
+export function heatedFloors(hass: HomeAssistant, b: Building): Map<string, FloorHeatState> {
+  const out = new Map<string, FloorHeatState>();
+  for (const floor of b.floors) {
+    for (const room of floor.rooms) {
+      if (!room.floor_heating) continue;
+      const id = floorHeatSource(hass, floor, room);
+      const state = id ? floorHeatState(hass.states[id]) : null;
+      if (state) out.set(room.id, state);
+    }
+  }
+  return out;
 }
 
 /** The settings' defaults: 30 s of light after motion, 30 s of a red camera; radiators blue at 18 °C, red at 45 °C; a cylinder 25 to 55 °C. */

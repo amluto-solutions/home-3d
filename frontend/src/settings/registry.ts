@@ -615,6 +615,22 @@ const GENERAL: Setting[] = [
     write: (env, v) => withSettings(env.building!, { start_view: (v as StartView | null) ?? null }),
   } as Setting<StartView | null>,
   {
+    id: "open_floor",
+    section: "general",
+    card: "opening",
+    scope: "house",
+    permission: "editor",
+    label: "st_start_floor",
+    hint: "st_start_floor_hint",
+    control: {
+      kind: "select",
+      options: (env) => [{ value: "", label: "st_start_floor_house" }, ...(env.building?.floors ?? []).map((f) => ({ value: f.id, label: f.name, raw: true }))],
+    },
+    default: "",
+    read: (env) => settingsOf(env).open_floor ?? "",
+    write: (env, v) => withSettings(env.building!, { open_floor: v || null }),
+  } as Setting<string>,
+  {
     id: "editor_floor",
     section: "general",
     card: "opening",

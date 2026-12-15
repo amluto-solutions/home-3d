@@ -71,6 +71,12 @@ test("a wall shared with a hidden room keeps the inner wall's thickness; the nei
   assert.ok(Math.abs(d.offset - 1.5) < 1e-9, `offset ${d.offset}`);
   assert.equal(d.hinge, "right", "seen from the other side");
   assert.equal(d.swing, "out");
+  assert.ok(!("shape" in d));
+  // a window's slope turns round with it, as its hinge does (#663)
+  const h = house();
+  Object.assign(h.floors[0].openings.find((o) => o.id === "d_kids")!, { type: "window", shape: "slope_left", shape_low: 0.3 });
+  const turned = roomsOnly(h, ["kids"]).floors[0].openings.find((o) => o.id === "d_kids")!;
+  assert.deepEqual([turned.shape, turned.shape_low], ["slope_right", 0.3]);
   // an own thickness is kept
   b.floors[0].rooms[0].wall_thickness = [null, 0.3, null, null];
   assert.equal(roomsOnly(b, ["kids"]).floors[0].rooms[0].wall_thickness?.[1], 0.3);

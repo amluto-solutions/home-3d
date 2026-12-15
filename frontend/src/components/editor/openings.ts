@@ -10,6 +10,7 @@ import { edgeReach, freeOpeningTurned, generateWalls, locateOpening, openingHost
 import { edgeStartCorner, openingTap } from "../../geometry/openings.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { signedArea, OPENING_PRESETS, openingPreset, type OpeningPreset, pointInPolygon, uid, type Floor, type Opening, type OpeningType, type Room, type Vec2, SILL_BOARDS, openingStyle, isFrontDoor, type SillBoard } from "../../model.ts";
+import { shapeLow, windowShape, type WindowShape } from "../../geometry/window-shape.ts";
 import { windowGetsWell } from "../../geometry/wells.ts";
 import { wallPeers, SNAP_PX, round, patchItem, numberish } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
@@ -23,6 +24,9 @@ const typeOpen = new WeakMap<object, string>();
 /** How far a door stands open by default in 3D, in degrees (viewer/openings.ts: 1.5 rad, half of it without a sensor). */
 const DOOR_OPEN_SENSED = Math.round((1.5 * 180) / Math.PI);
 const DOOR_OPEN_FREE = Math.round((0.75 * 180) / Math.PI);
+
+/** One choice of the window's shape: its outline, with its name for a screen reader and as a tooltip. */
+const shapePic = (d: string, name: string) => html`<svg class="fp3d-shape-pic" viewBox="0 0 24 20" width="24" height="20" role="img" aria-label=${name} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><title>${name}</title><path d=${d} /></svg>`;
 
 /** OpeningsPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class OpeningsPart {
@@ -173,7 +177,7 @@ export class OpeningsPart {
     const d = OPENING_PRESETS[preset];
     const sameWidth = openingPreset(o) === preset;
     const style = "style" in d ? d.style : null;
-    this.updateOpening({ type: d.type, leaves: d.leaves, sill: d.sill, height: d.height, style, ...(sameWidth ? {} : this.fitOpeningWidth(o, d.width)) });
+    this.updateOpening({ type: d.type, leaves: d.leaves, sill: d.sill, height: d.height, style, ...(o.shape ? { shape: null, shape_low: null } : {}), ...(sameWidth ? {} : this.fitOpeningWidth(o, d.width)) });
   }
 
   /** A new width for an opening, with the same limit as placing one: no wider than its wall, and still inside it. */
@@ -243,7 +247,7 @@ export class OpeningsPart {
   }
 
   /** Left / Right, or Inwards / Outwards: one segmented control with its label (#417). */
-  segField<V extends string>(this: Fp3dEditor, label: string, value: V, options: readonly [V, string][], pick: (v: V) => void) {
+  segField<V extends string>(this: Fp3dEditor, label: string, value: V, options: readonly [V, unknown][], pick: (v: V) => void) {
     return html`<div class="fp3d-field fp3d-wide fp3d-seg-field">
       <span class="fp3d-field-label">${label}</span>
       <div class="fp3d-seg" role="group" aria-label=${label}>
@@ -521,6 +525,26 @@ export class OpeningsPart {
         : nothing}`;
   }
 
+  /** A window's shape (#663): a rectangle, a top sloping to one side or a peak, and how high its low side is. */
+  renderShapeFields(this: Fp3dEditor, o: Opening) {
+    const shape = windowShape(o);
+    // a shaped window has one sash; its low side starts at half the height and stays when only the direction changes
+    const pick = (v: WindowShape | "") => this.updateOpening(v ? { shape: v, leaves: 1 } : { shape: null, shape_low: null });
+    return html`${this.segField<WindowShape | "">(
+        this.t("window_shape"),
+        shape ?? "",
+        [
+          ["", shapePic("M4 4H20V16H4Z", this.t("window_shape_rect"))],
+          ["slope_left", shapePic("M4 10L20 3V17H4Z", this.t("window_shape_left"))],
+          ["slope_right", shapePic("M4 3L20 10V17H4Z", this.t("window_shape_right"))],
+          ["peak", shapePic("M4 10L12 3L20 10V17H4Z", this.t("window_shape_peak"))],
+        ],
+        pick,
+      )}
+      ${shape ? this.len(this.t(shape === "peak" ? "window_low_sides" : "window_low_side"), Math.round(shapeLow(o) * 1000) / 1000, (v) => this.updateOpening({ shape_low: Math.min(o.height, Math.max(0, v)) }), 0.01, 0) : nothing}
+      ${shape ? html`<p class="fp3d-sub fp3d-wide">${this.t("window_low_hint")}</p>` : nothing}`;
+  }
+
   renderOpeningForm(this: Fp3dEditor, o: Opening) {
     const admin = this.isEditor;
     const window = o.type === "window";
@@ -625,6 +649,7 @@ export class OpeningsPart {
               ${this.len(this.t("sill"), o.sill, (v) => this.updateOpening({ sill: Math.max(0, v) }), 0.01, 0)}
             </div>`
           : nothing}
+        ${window ? this.renderShapeFields(o) : nothing}
         ${garage
           ? nothing
           : this.segField(

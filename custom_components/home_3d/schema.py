@@ -142,6 +142,9 @@ ROOM_SCHEMA = vol.Schema(
                 vol.Optional("motion", default=None): _SENSOR_REF,
             },
         ),
+        # underfloor heating (#664): the floor glows as it heats; "auto" = the room's thermostat, else the entity that
+        # says so (None or missing = no floor heating)
+        vol.Optional("floor_heating"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Required("id"): _ID,
         vol.Required("name"): _NAME,
         # further names the voice answers to
@@ -243,6 +246,12 @@ OPENING_SCHEMA = vol.Schema(
         vol.Optional("swing", default="in"): vol.In(["in", "out"]),
         # look: None = automatic (front door in an exterior wall, room door inside; plain window)
         vol.Optional("style", default=None): vol.Any(None, vol.In(_OPENING_STYLES)),
+        # windows with a sloped top or a peak (#663): "slope_left" (the low side at the left, seen from the room),
+        # "slope_right" or "peak"; None or any other word draws a rectangle. An open string on purpose, like
+        # blind_side: no closed set of choices, so no PLAN_VERSION bump, and an older release draws a rectangle.
+        # shape_low: height of the low side(s) above the sill (0 = a triangle, None = half the height)
+        vol.Optional("shape"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+        vol.Optional("shape_low"): vol.Any(None, _LENGTH),
         # front doors with sidelights: one on the hinge side, and the widths (None = automatic)
         vol.Optional("sidelight_hinge", default=False): bool,
         vol.Optional("sidelight_width", default=None): vol.Any(
@@ -1385,6 +1394,8 @@ SETTINGS_SCHEMA = vol.Schema(
         # size of the room names in 3D (None = 1, as before) (#458)
         vol.Optional("label_scale"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.5, max=2))),
         # the floor the editor opens with (None: the first) (#166: was only in model.ts)
+        # the floor the Home 3D page opens with (None = the whole house, #666)
+        vol.Optional("open_floor"): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("editor_floor"): vol.Any(None, vol.All(str, vol.Length(max=64))),
         # False for a sample or template home (#61): the editor never offers to add rooms from this install's areas
         vol.Optional("area_import", default=True): bool,

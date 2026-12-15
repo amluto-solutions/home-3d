@@ -114,3 +114,28 @@ test("a tablet goes back to the whole house after the plan's idle time; a touch 
   shown(p);
   assert.equal(listeners.get("pointerdown")?.size ?? 0, heard - 1, "its touch listener goes once tablet mode is off");
 });
+
+test("the page and an idle tablet open with the floor chosen in Settings; one that is gone means the house (#666)", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  at("?tablet");
+  const b = building([], 30);
+  b.settings.open_floor = "f1";
+  const p = panel(b);
+  shown(p);
+  p._floorId = "f0";
+  t.mock.timers.tick(30000);
+  assert.equal(p._floorId, "f1");
+  p._floorId = null;
+  p.seenHome = null;
+  p.dropStaleSelection(b);
+  assert.equal(p._floorId, "f1", "the page opens with it");
+  p._floorId = "f0";
+  p.seenHome = null;
+  p.dropStaleSelection(b);
+  assert.equal(p._floorId, "f0", "a place that is chosen already stays");
+  b.settings.open_floor = "gone";
+  p._floorId = null;
+  p.seenHome = null;
+  p.dropStaleSelection(b);
+  assert.equal(p._floorId, null);
+});

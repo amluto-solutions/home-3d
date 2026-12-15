@@ -1,0 +1,26 @@
+{
+  "id": "gift_box_red_large",
+  "name": {"en": "Large red gift box with lid and bow"},
+  "size": [0.604, 0.604, 0.683],
+  "group": "deco",
+  "room": ["living", "hall", "kids", "bedroom", "dining"],
+  "tags": ["christmas", "xmas", "festive", "gift box", "present", "red gift box", "large present", "bow", "seasonal 1 Dec - 6 Jan"],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9603, "d": 0.9603, "y": 0.0, "h": 0.7321, "color": "#b3121f"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.1344, "d": 0.9735, "y": 0.0, "h": 0.7379, "color": "#f3ecdc"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9735, "d": 0.1344, "y": 0.0, "h": 0.7408, "color": "#f3ecdc"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9868, "d": 0.9868, "y": 0.571, "h": 0.1728, "color": "#c9202e"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.1344, "d": 1, "y": 0.5673, "h": 0.1837, "color": "#f3ecdc"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.1344, "y": 0.5673, "h": 0.1867, "color": "#f3ecdc"},
+    {"shape": "sphere", "x": 0.1752, "z": 0.0355, "w": 0.3311, "d": 0.1457, "y": 0.7511, "h": 0.1991, "color": "#f3ecdc", "rot": 11.459155902616466},
+    {"shape": "sphere", "x": 0.0569, "z": 0.1695, "w": 0.3311, "d": 0.1457, "y": 0.7511, "h": 0.1991, "color": "#f3ecdc", "rot": 71.45915590261646},
+    {"shape": "sphere", "x": -0.1184, "z": 0.134, "w": 0.3311, "d": 0.1457, "y": 0.7511, "h": 0.1991, "color": "#f3ecdc", "rot": 131.45915590261646},
+    {"shape": "sphere", "x": -0.1752, "z": -0.0355, "w": 0.3311, "d": 0.1457, "y": 0.7511, "h": 0.1991, "color": "#f3ecdc", "rot": 191.4591559026165},
+    {"shape": "sphere", "x": -0.0569, "z": -0.1695, "w": 0.3311, "d": 0.1457, "y": 0.7511, "h": 0.1991, "color": "#f3ecdc", "rot": 251.45915590261646},
+    {"shape": "sphere", "x": 0.1184, "z": -0.134, "w": 0.3311, "d": 0.1457, "y": 0.7511, "h": 0.1991, "color": "#f3ecdc", "rot": 311.4591559026165},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.2119, "d": 0.2119, "y": 0.8243, "h": 0.1757, "color": "#cfc9bb"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

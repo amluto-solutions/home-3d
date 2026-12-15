@@ -1,0 +1,30 @@
+{
+  "id": "snowflake_stake_lit",
+  "name": {"en": "Light-up snowflake lawn stake"},
+  "size": [0.452, 0.12, 1.018],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace"],
+  "tags": ["christmas", "xmas", "festive", "snowflake", "lawn stake", "garden stake", "path light", "outdoor lights", "seasonal 1 Dec - 6 Jan"],
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.0354, "d": 0.1333, "y": 0.0, "h": 0.5501, "color": "#c9d0d6"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.2655, "d": 1, "y": 0.0, "h": 0.0118, "color": "#8b9298", "profile": [[1, 0], [1, 0.6], [0.3, 1], [0, 1]]},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.0531, "d": 0.1833, "y": 0.5108, "h": 0.4715, "color": "#e3f3ff", "axis": "z", "pts": [[-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [0.5, -0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.9462, "d": 0.1613, "y": 0.6185, "h": 0.2562, "color": "#e3f3ff", "axis": "z", "pts": [[0.4719, -0.5], [-0.5, 0.4203], [-0.4719, 0.5], [0.5, -0.4203]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.9462, "d": 0.1393, "y": 0.6185, "h": 0.2562, "color": "#e3f3ff", "axis": "z", "pts": [[0.5, 0.4203], [-0.4719, -0.5], [-0.5, -0.4203], [0.4719, 0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.2937, "d": 0.1283, "y": 0.8644, "h": 0.0737, "color": "#e3f3ff", "axis": "z", "pts": [[-0.5, 0.1323], [0.0, -0.5], [0.5, 0.1323], [0.5, 0.5], [0.0, -0.1323], [-0.5, 0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": -0.3385, "z": 0.0, "w": 0.2172, "d": 0.1283, "y": 0.7723, "h": 0.1265, "color": "#e3f3ff", "axis": "z", "pts": [[-0.2566, -0.5], [0.5, -0.2379], [0.4194, 0.3928], [0.1759, 0.5], [0.2566, -0.1307], [-0.5, -0.3928]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": -0.3385, "z": 0.0, "w": 0.2172, "d": 0.1283, "y": 0.5943, "h": 0.1265, "color": "#e3f3ff", "axis": "z", "pts": [[0.4194, -0.3928], [0.5, 0.2379], [-0.2566, 0.5], [-0.5, 0.3928], [0.2566, 0.1307], [0.1759, -0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": -0.0, "z": 0.0, "w": 0.2937, "d": 0.1283, "y": 0.5549, "h": 0.0737, "color": "#e3f3ff", "axis": "z", "pts": [[0.5, -0.1323], [0.0, 0.5], [-0.5, -0.1323], [-0.5, -0.5], [0.0, 0.1323], [0.5, -0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": 0.3385, "z": 0.0, "w": 0.2172, "d": 0.1283, "y": 0.5943, "h": 0.1265, "color": "#e3f3ff", "axis": "z", "pts": [[0.2566, 0.5], [-0.5, 0.2379], [-0.4194, -0.3928], [-0.1759, -0.5], [-0.2566, 0.1307], [0.5, 0.3928]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": 0.3385, "z": 0.0, "w": 0.2172, "d": 0.1283, "y": 0.7723, "h": 0.1265, "color": "#e3f3ff", "axis": "z", "pts": [[-0.4194, 0.3928], [-0.5, -0.2379], [0.2566, -0.5], [0.5, -0.3928], [-0.2566, -0.1307], [-0.1759, 0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 5}},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.3009, "d": 0.2667, "y": 0.6887, "h": 0.1157, "color": "#3d7bff", "axis": "z", "pts": [[0.5, -0.0], [0.25, 0.5], [-0.25, 0.5], [-0.5, -0.0], [-0.25, -0.5], [0.25, -0.5]], "bind": {"slot": "lights", "kind": "glow", "amount": 30}},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0796, "d": 0.3, "y": 0.9646, "h": 0.0354, "color": "#3d7bff", "bind": {"slot": "lights", "kind": "glow", "amount": 30}},
+    {"shape": "sphere", "x": -0.4598, "z": 0.0, "w": 0.0796, "d": 0.3, "y": 0.8468, "h": 0.0354, "color": "#3d7bff", "bind": {"slot": "lights", "kind": "glow", "amount": 30}},
+    {"shape": "sphere", "x": -0.4598, "z": 0.0, "w": 0.0796, "d": 0.3, "y": 0.611, "h": 0.0354, "color": "#3d7bff", "bind": {"slot": "lights", "kind": "glow", "amount": 30}},
+    {"shape": "sphere", "x": -0.0, "z": 0.0, "w": 0.0796, "d": 0.3, "y": 0.4931, "h": 0.0354, "color": "#3d7bff", "bind": {"slot": "lights", "kind": "glow", "amount": 30}},
+    {"shape": "sphere", "x": 0.4598, "z": 0.0, "w": 0.0796, "d": 0.3, "y": 0.611, "h": 0.0354, "color": "#3d7bff", "bind": {"slot": "lights", "kind": "glow", "amount": 30}},
+    {"shape": "sphere", "x": 0.4598, "z": 0.0, "w": 0.0796, "d": 0.3, "y": 0.8468, "h": 0.0354, "color": "#3d7bff", "bind": {"slot": "lights", "kind": "glow", "amount": 30}}
+  ]
+}

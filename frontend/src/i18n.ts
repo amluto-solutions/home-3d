@@ -31,6 +31,8 @@ const en = {
   holo_less: "less",
   // #541: a glass card opens near full screen
   holo_zoom: "Show larger",
+  holo_locate: "Show where it is",
+  alert_show: "Show the room",
   draft_found_old: "Unsaved changes from {time} found. They were kept by an older version that did not note their home: they are offered for the home shown on displays.",
   draft_restore: "Restore and save",
   draft_discard: "Discard",

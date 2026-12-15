@@ -4,6 +4,7 @@
 // A wall a shown room shared with a hidden one keeps the thickness of the inner wall it was, and a door or window in
 // it stays: it is filed under the shown room (seen from that side its hinge and swing are the other way round).
 import { pointInPolygon, type Building, type Floor, type Opening, type Room, type Vec2 } from "./model.ts";
+import { mirroredShape } from "./geometry/window-shape.ts";
 import { dormerParent, sectionFloor } from "./roof-sections.ts";
 
 /** How far (m) a point may lie off an edge and still be on it. */
@@ -111,7 +112,7 @@ export function roomsOnly(b: Building, ids: readonly string[]): Building {
         const edge = onEdgeOf(p, r.points);
         if (edge < 0) continue;
         const s = onSegment(p, r.points[edge], r.points[(edge + 1) % r.points.length]);
-        openings.push({ ...o, room_id: r.id, edge, offset: s.at, hinge: o.hinge === "left" ? "right" : "left", swing: o.swing === "in" ? "out" : "in" });
+        openings.push({ ...o, room_id: r.id, edge, offset: s.at, hinge: o.hinge === "left" ? "right" : "left", swing: o.swing === "in" ? "out" : "in", ...(o.shape ? { shape: mirroredShape(o.shape) } : {}) });
         break;
       }
     }

@@ -7,7 +7,7 @@
   "name": "Norsk nynorsk",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 17,
+  "release": 18,
   "description": "Norsk nynorsk texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 17: texts for Home 3D 1.16.0 (the filament slots of a Bambu Lab AMS)."
+  "release_note": "Release 18: texts for Home 3D 1.17.0 (underfloor heating, window shapes, the floor that opens first)."
 }

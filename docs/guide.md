@@ -201,7 +201,17 @@ With the card's voice option on, say a sentence with a style word and a style: "
 
 ### Windows and blinds
 
+A window can have a sloped top, a triangular shape or a peak for a gable. Open the window's **Type** row and pick **Window with a sloped top**, **Triangular window** or **Gable window with a peak**, or choose the outline under **Shape**. Left and right are as you see them from the room. **Height** is the highest point and **Height of the low side** the lowest, measured from the sill; 0 makes a triangle. In a wall under a roof the top ends below the slope, so a height that is too large simply follows the roof. A shaped window has one sash. A triangle with two sharp lower corners has no side for hinges, so its sash tips into the room when it is open.
+
 A cover that reports a slat tilt (a venetian blind) shows single slats in 3D. They turn with `current_tilt_position`, lie level when open and look like a shut shutter when closed, and the sunlight in the room follows them. If your integration reports the slats the other way round, tick **Invert slats (0 = open)** in the window's form. The 3D view, the quick menu, the room panel and the value sent all turn round. For a roller shade that hangs inside the room, set **Blind sits** to **Inside the room**; the cassette and cloth then sit on the room's side of the wall.
+
+### Underfloor heating
+
+Open a room in the editor, unfold **Underfloor heating** and tick *This room has underfloor heating*. The floor glows warm while the room's thermostat heats, and blue while it cools. If something else switches your floor, such as a relay, a valve or a pump, choose it under *Shows when it heats*.
+
+### Finding a device and a starting floor
+
+A floating card has a target button: it opens the floor of its device and flies to it. Under **Settings → General** you can choose the *Floor that opens first*. The Home 3D page and its wall tablets then open with that floor instead of the whole house. A dashboard card has its own `floor` option.
 
 ### Wall tablets: switch devices only in the opened room
 
@@ -235,7 +245,7 @@ With locating on, Home 3D creates one room sensor per tracked device. Those sens
 
 ## Furniture packs
 
-Home 3D includes 3,736 items in 19 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
+Home 3D includes 3,832 items in 19 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
 sell item packs or put models behind a payment. More community packs are optional, and you can make and share your own
 for everyone to use. You can add packs in three ways:
 

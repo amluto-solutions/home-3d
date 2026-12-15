@@ -116,3 +116,36 @@ test("the Type cards and the segments use the scheme tokens and reach 44 px on t
   assert.match(css, /\.fp3d-type-row \{[^}]*min-height: 44px/);
   assert.match(css, /pointer: coarse[^]*min-height: 44px/);
 });
+
+test("a shaped window has cards of its own, with one sash, and any other card takes the shape away (#663)", () => {
+  const card = (id: string) => OPENING_CARDS.find((c) => c.id === id)!;
+  const w = { ...DOOR, type: "window", sill: 0.9, height: 1.3, width: 1.2, leaves: 2, style: "bars" } as Opening;
+  for (const [id, shape, low] of [["window_slope", "slope_left", null], ["window_triangle", "slope_left", 0], ["window_peak", "peak", null]] as const) {
+    const o = { ...w, ...openingCardPatch(w, card(id), 2.5) } as Opening;
+    assert.deepEqual([o.type, o.leaves, o.style, o.shape, o.shape_low], ["window", 1, null, shape, low]);
+    assert.equal(openingCardOf(o).id, id);
+    assert.equal(o.height, 1.3, "its size stays");
+  }
+  // a slope that falls to the right stays so as a triangle
+  const right = { ...w, shape: "slope_right", shape_low: 0.4, leaves: 1, style: null } as Opening;
+  assert.equal(openingCardPatch(right, card("window_triangle"), 2.5).shape, "slope_right");
+  const back = { ...right, ...openingCardPatch(right, card("window_bars"), 2.5) } as Opening;
+  assert.deepEqual([back.shape, back.shape_low], [null, null]);
+  assert.ok(!("shape" in openingCardPatch(w, card("window_bars"), 2.5)), "a plain window's plan gets no new keys");
+});
+
+test("a window's form picks its shape and the low side's height; a shaped one has no second sash (#663)", async () => {
+  const w = { ...DOOR, id: "w", type: "window", sill: 0.9, height: 1.3, width: 1.2, leaves: 2, contact: "binary_sensor.a" } as Opening;
+  const ed = await editorWith(w);
+  assert.match(form(ed), /Shape \(seen from the room\)/);
+  assert.doesNotMatch(form(ed), /Height of the low side/);
+  assert.match(form(ed), /Second leaf/);
+  ed.updateOpening({ shape: "slope_right", leaves: 1 });
+  assert.match(form(ed), /Height of the low side/);
+  assert.doesNotMatch(form(ed), /Second leaf/);
+  ed.updateOpening({ shape: "peak" });
+  assert.match(form(ed), /Height of the low sides/);
+  ed.setOpeningPreset(ed.opening, "door");
+  assert.equal(ed.opening.shape, null);
+  assert.doesNotMatch(form(ed), /Shape \(seen/);
+});

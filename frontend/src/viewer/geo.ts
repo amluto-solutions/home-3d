@@ -557,13 +557,17 @@ export function pushPrism(
      * solid, #1182); null draws the side whole.
      */
     sideBands?: (a: Vec2, b: Vec2) => [number, number][] | null;
+    /** A bottom that follows a height function instead of `y0`: the wall over a window with a sloped top (#663). */
+    bottomY?: (x: number, z: number) => number;
     /** An own colour for one side (a wall colour, #437): given the side's corners and its outward unit normal in the plan. */
     sideColor?: (a: Vec2, b: Vec2, nx: number, nz: number) => number | null;
   } = {},
 ): void {
   // a top that follows a height function (a wall ending under a roof slope): planar for a wall piece
   // within one roof plane, so the top quad and the vertical sides stay flat
-  const topY = typeof y1 === "number" ? () => y1 : (p: Vec2) => Math.max(y0 + 0.002, y1(p[0], p[1]));
+  const low = opts.bottomY;
+  const botY = low ? (p: Vec2) => low(p[0], p[1]) : () => y0;
+  const topY = typeof y1 === "number" ? () => y1 : (p: Vec2) => Math.max(botY(p) + 0.002, y1(p[0], p[1]));
   const aoFrom = opts.aoFrom ?? y0;
   const fold = opts.fold ?? ALWAYS;
   const k = (y: number) => 0.5 + 0.5 * Math.min(1, Math.max(0, (y + buf.lift - aoFrom) / 1.6));
@@ -589,7 +593,7 @@ export function pushPrism(
       const a = all[i];
       const b = all[j];
       const c = all[l];
-      buf.tri([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y0, c[1]], botC, botC, botC, undefined, fold);
+      buf.tri([a[0], botY(a), a[1]], [b[0], botY(b), b[1]], [c[0], botY(c), c[1]], botC, botC, botC, undefined, fold);
     }
   }
   for (const ring of [poly, ...holes]) {
@@ -607,21 +611,22 @@ export function pushPrism(
       const yb = topY(b);
       const own = opts.sideColor ? opts.sideColor(a, b, (ccw ? dz : -dz) / l, (ccw ? -dx : dx) / l) : null;
       const col = own ?? side;
-      const face = (u: number, va: number, vb: number) => {
+      const face = (u: number, va: number, vb: number, w = u) => {
         const lo = shade(col, k(u) * dir);
+        const loB = w === u ? lo : shade(col, k(w) * dir);
         const hiA = shade(col, k(va) * dir);
         const hiB = shade(col, k(vb) * dir);
-        if (own !== null) for (const c of [lo, hiA, hiB]) c.setRGB(c.r + WALL_TINT, c.g + WALL_TINT, c.b + WALL_TINT);
+        if (own !== null) for (const c of w === u ? [lo, hiA, hiB] : [lo, loB, hiA, hiB]) c.setRGB(c.r + WALL_TINT, c.g + WALL_TINT, c.b + WALL_TINT);
         buf.tri([a[0], u, a[1]], [a[0], va, a[1]], [b[0], vb, b[1]], lo, hiA, hiB, undefined, fold);
-        buf.tri([a[0], u, a[1]], [b[0], vb, b[1]], [b[0], u, b[1]], lo, hiB, lo, undefined, fold);
+        buf.tri([a[0], u, a[1]], [b[0], vb, b[1]], [b[0], w, b[1]], lo, hiB, loB, undefined, fold);
       };
       const bands = opts.sideBands?.(a, b);
       if (!bands) {
-        face(y0, ya, yb);
+        face(botY(a), ya, yb, botY(b));
         continue;
       }
       for (const [u0, v] of bands) {
-        const u = Math.max(u0, y0);
+        const u = Math.max(u0, low ? Math.min(botY(a), botY(b)) : y0);
         const va = Math.max(u, Math.min(v, ya));
         const vb = Math.max(u, Math.min(v, yb));
         if (Math.max(va, vb) - u > 1e-4) face(u, va, vb);

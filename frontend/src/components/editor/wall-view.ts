@@ -6,6 +6,7 @@ import { ref } from "lit/directives/ref.js";
 import { modalFocus } from "../../dialog-focus.ts";
 import { clampIntoRoom, sharedEdge } from "../../geometry/snap.ts";
 import { poolNodeAt, runsOnWall } from "../../pool-runs.ts";
+import { mirroredShape, outlineOfHead, shapeHead } from "../../geometry/window-shape.ts";
 import { fromWall, furnitureOnWall, openingsOnWall, roomEdgeFrame, slideAlong, toWall, type WallFrame } from "../../geometry/wall-frame.ts";
 import { furnitureFootprint, POOL_DEVICES } from "../../model.ts";
 import { canLift, LAMP_MODEL, pointInPolygon, uid, type Building, type Floor, type Furniture, type Room, type Vec2 } from "../../model.ts";
@@ -934,7 +935,10 @@ export class WallViewPart {
             const [x, w] = span(o.s0, o.s1);
             const op = floor.openings.find((q) => q.id === o.id);
             const label = op?.type === "window" ? this.t("opening_window") : op?.type === "garage" ? this.t("opening_garage") : this.t("opening_door");
-            return svg`<rect class="fp3d-wv-hole ${op?.type === "window" ? "fp3d-wv-window" : ""}" x=${x} y=${Y(o.y1)} width=${w} height=${o.y1 - o.y0} />
+            // a window with a sloped top or a peak as this room sees it (#663): a neighbour's window is turned round
+            const head = op && shapeHead(op.room_id === room.id ? op : { ...op, shape: mirroredShape(op.shape) }, w, true);
+            const hole = `fp3d-wv-hole ${op?.type === "window" ? "fp3d-wv-window" : ""}`;
+            return svg`${head ? svg`<polygon class=${hole} points=${outlineOfHead(head, 0).map(([px, py]) => `${x + px},${Y(o.y0 + py)}`).join(" ")} />` : svg`<rect class=${hole} x=${x} y=${Y(o.y1)} width=${w} height=${o.y1 - o.y0} />`}
               ${w > fs * 3.5 ? svg`<text class="fp3d-wv-hole-label" x=${x + w / 2} y=${Y(o.y1) + fs * 1.3} style="font-size:${fs * 0.85}px">${label}</text>` : nothing}`;
           })}
           ${items.map((it) => {

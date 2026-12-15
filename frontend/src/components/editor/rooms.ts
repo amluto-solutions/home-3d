@@ -12,7 +12,7 @@ import { nameNewRoom, roomNameSuggestions } from "../../room-naming.ts";
 import { carryRectResize, strandedBy } from "../../geometry/room-resize.ts";
 import { formatNumber, type I18nKey } from "../../i18n.ts";
 import { bounds, centroid, labelPoint, FLOOR_MATERIALS, isLamp, splitAliases, FURNITURE_SIZE, isAxisRect, spotGrid, step, type Direction, inZone, polygonArea, uid, type Building, type Floor, type Furniture, type FurnitureType, type Room, type Vec2 } from "../../model.ts";
-import { roomLiveSensors, type LiveKind } from "../../room-effects.ts";
+import { FLOOR_HEAT_KINDS, floorHeatSource, roomLiveSensors, type LiveKind } from "../../room-effects.ts";
 import { askConfirm } from "../../ask.ts";
 import { cornerLoss, removeCorner } from "../../geometry/room-corners.ts";
 import { type ResizeNote, round, patchItem, numberish } from "./helpers.ts";
@@ -25,7 +25,7 @@ import type { Fp3dEditor } from "../editor.ts";
  * What ties a room to Home Assistant or to its own spot: a duplicate leaves these with the original (#186), else two
  * rooms claim one area (and its voice names, chosen sensors, entity lists, start view and module links).
  */
-const ROOM_LINKS = ["aliases", "climate", "live", "start_view", "panel", "hidden", "no_state", "mods"] as const satisfies readonly (keyof Room)[];
+const ROOM_LINKS = ["aliases", "climate", "live", "floor_heating", "start_view", "panel", "hidden", "no_state", "mods"] as const satisfies readonly (keyof Room)[];
 
 /** RoomsPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class RoomsPart {
@@ -636,7 +636,7 @@ export class RoomsPart {
     </section>
     ${this.renderEdgeHeights(room)}
     ${this.sideFold("room-devices", "", false, this.t("devices"), this.t("room_devices_n", { n: this.roomDeviceCount(room) }), 0, () => this.renderDeviceList(room, false))}
-    ${this.renderRoomClimate(room)} ${this.renderRoomLive(room)} ${this.renderRoomOpenings(room)}
+    ${this.renderRoomClimate(room)} ${this.renderRoomLive(room)} ${this.renderFloorHeating(room)} ${this.renderRoomOpenings(room)}
     ${this.renderItemsList(this.floor ? (itemsByRoom(this.floor.rooms, this.floor.furniture).get(room.id) ?? []) : [], false)}
     ${this.sideFold("corners", room.id, false, `${this.t("points")} (${room.points.length})`, "", 0, () => [
       html`<p class="fp3d-sub">${this.t("points_edit_hint")}</p>`,
@@ -839,6 +839,31 @@ export class RoomsPart {
     return this.sideFold("room-live", room.id, chosen, this.t("room_live"), picked.map((id) => this.linkName(id)).join(" · ") || this.t("fold_auto"), picked.length, () =>
       html`<div class="fp3d-form">${field("leak", this.t("room_live_leak"))} ${field("motion", this.t("room_live_motion"))}</div>
         <p class="fp3d-sub">${this.t("room_live_hint")}</p>`,
+    );
+  }
+
+  /** Underfloor heating (#664): on or off, and what says that it heats (the room's thermostat, or a chosen entity). */
+  renderFloorHeating(this: Fp3dEditor, room: Room) {
+    const hass = this.hass;
+    if (!hass) return nothing;
+    const own = room.floor_heating ?? null;
+    const auto = floorHeatSource(hass, this.floor ?? null, { ...room, floor_heating: "auto" });
+    const source = own === "auto" ? auto : own;
+    const options = () =>
+      this.entityOptions((id) => FLOOR_HEAT_KINDS.test(id) && (!id.startsWith("sensor.") || hass.states[id]?.attributes.unit_of_measurement === "%" || hass.states[id]?.attributes.device_class === "power"))
+        .map((o) => ({ ...o, rank: (entityAreaId(hass, o.id) === room.area_id ? 0 : 2) + (o.id.startsWith("climate.") ? 0 : 1) }))
+        .sort((a, b) => a.rank - b.rank)
+        .map(({ id, label }) => ({ id, label }));
+    const summary = !own ? this.t("room_floor_heating_off") : source ? this.linkName(source) : this.t("room_floor_heating_no_thermostat");
+    return this.sideFold("room-floor-heating", room.id, !!own, this.t("room_floor_heating"), summary, own ? 1 : 0, () =>
+      html`<div class="fp3d-form">
+          <label class="fp3d-check fp3d-wide"
+            ><input type="checkbox" .checked=${!!own} ?disabled=${!this.isEditor} @change=${(e: Event) => this.updateRoom({ floor_heating: (e.target as HTMLInputElement).checked ? "auto" : undefined })} />
+            ${this.t("room_floor_heating_on")}</label
+          >
+          ${own ? this.entitySelect(this.t("room_floor_heating_source"), own === "auto" ? null : own, auto, options(), (v) => this.updateRoom({ floor_heating: v === "none" ? undefined : (v ?? "auto") })) : nothing}
+        </div>
+        <p class="fp3d-sub">${this.t("room_floor_heating_hint")}</p>`,
     );
   }
 

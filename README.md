@@ -32,6 +32,8 @@ A floor plan editor and a live 3D house inside Home Assistant. Free, open source
 | ![Two 3D printers with their cards: progress, time left, the job picture, temperatures and the camera](docs/images/readme-printer-card.jpg) | ![Bambu Lab printers from the A1 mini to the H3C, each with its filament unit](docs/images/readme-printers-range.jpg) |
 | **See which filament is in each AMS slot** | **Bring your own 3D models** |
 | ![A printer with an orange, a green and a white reel in its AMS, and the card with the four slots](docs/images/readme-ams.jpg) | ![A lounge with an imported sofa, chair and toy car in their own colours](docs/images/readme-models.jpg) |
+| **Windows for every gable**<br>Slanted tops, peaks and triangles, under the slope of the roof | **Underfloor heating you can see**<br>Orange while a room is heated, blue while it is cooled |
+| ![A loft with a glass front between two sloped windows](docs/images/readme-windows.jpg) | ![A lounge and a kitchen with warm orange floors and an office with a blue floor](docs/images/readme-heating.jpg) |
 
 ## One house, many looks
 
@@ -49,12 +51,12 @@ Pick a style for each screen, change it by time of day, voice or automation, or 
 
 | | |
 |---|---|
-| ✏️ **Plan editor** | Floors, rooms, walls, doors, windows, stairs, roofs, the garden and solar fields; import plans from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps. Open the 3D view in its own window on a second screen |
+| ✏️ **Plan editor** | Floors, rooms, walls, doors, windows (sloped and triangular too), stairs, roofs, the garden and solar fields; import plans from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps. Open the 3D view in its own window on a second screen |
 | 💡 **Live 3D** | Lights glow in their colours, covers move, doors open, cameras show their picture |
 | 🖨️ **3D printers** | Progress ring, chamber light and a card with the job picture, time left, temperatures and camera. A Bambu Lab AMS shows the real reel in each slot ([printers](docs/printers.md)) |
-| 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature |
+| 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature, underfloor heating glows while it runs |
 | 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
-| 🛋️ **Furniture** | 3,736 items in 19 built-in packs, plus [packs you can make and share](docs/packs.md) and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
+| 🛋️ **Furniture** | 3,832 items in 19 built-in packs, plus [packs you can make and share](docs/packs.md) and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
 | 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows |
 | 🧩 **Dashboard card** | The whole house or one room, with [templates](docs/card-options.md) for many screens |
 | 🎙️ **Voice** | "Style cozy", or ask the house a question |

@@ -12,7 +12,7 @@ import type { HomeAssistant } from "./types.ts";
 import { weatherEntity } from "./weather.ts";
 import { householdEntities } from "./household.ts";
 import { isPrinterLike, printerWatched } from "./printer.ts";
-import { itemTempSource, roomLiveSensors } from "./room-effects.ts";
+import { floorHeatSource, itemTempSource, roomLiveSensors } from "./room-effects.ts";
 
 export interface WatchLinks {
   /** Entities of each door and window. */
@@ -54,8 +54,8 @@ export function watchedEntities(hass: HomeAssistant, b: Building, w: WatchLinks)
   const weather = weatherEntity(hass, w.weatherEntityId ?? b.settings.weather_entity);
   // 3D printers (#11, #425): status, progress, chamber light, camera and job picture on the linked entity's device
   const printers = b.floors.flatMap((f) => f.furniture.filter((m) => isPrinterLike(m.type)).flatMap((m) => printerWatched(w.furniture.get(m.id)?.entity ?? null, m.binds, w.printers)));
-  // live room effects (#10): the rooms' motion sensors, the temperatures radiators and cylinders shade with
-  const live = b.floors.flatMap((f) => [...f.rooms.flatMap((r) => roomLiveSensors(hass, f, r, "motion")), ...f.furniture.map((m) => itemTempSource(hass, m))]);
+  // live room effects (#10): the rooms' motion sensors, what says that a floor heats (#664), the temperatures radiators and cylinders shade with
+  const live = b.floors.flatMap((f) => [...f.rooms.flatMap((r) => [...roomLiveSensors(hass, f, r, "motion"), floorHeatSource(hass, f, r)]), ...f.furniture.map((m) => itemTempSource(hass, m))]);
   // rack gear's status entities and links (#119): its LEDs and details
   const racks = b.floors.flatMap((f) => f.furniture.flatMap((m) => (m.rack?.slots ?? []).flatMap(slotEntities)));
   const all = [...placed, ...racks, ...printers, ...cameraSensors, ...links, ...power, ...furniture, ...states, ...doors, ...robotRooms, ...roofWindowIds, ...solarIds, ...pictureRules, e.grid, e.solar, e.battery, e.battery_soc, e.consumption, e.tariff, e.cheap_rate, e.rate_entity, ...[e.price_peak, e.price_cheap].filter((x): x is string => typeof x === "string"), ...(e.systems ?? []).flatMap((x) => [x.grid, x.solar, x.battery, x.battery_soc]), ...presence, ...lights, ...heat, ...w.warnings, ...parking, ...motion, ...live, ...household, weather, "sun.sun"];

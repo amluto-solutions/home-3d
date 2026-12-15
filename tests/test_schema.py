@@ -737,6 +737,20 @@ def test_garage_door_keeps_its_style() -> None:
         OPENING_SCHEMA({**garage, "style": "tilt"})
 
 
+def test_window_shape_is_optional_and_open() -> None:
+    """A window keeps its shape and low side (#663); a word from a later release stays too."""
+    window = {"id": "w1", "room_id": "r1", "edge": 0, "offset": 2, "width": 1.2, "type": "window"}
+    window |= {"sill": 0.9, "height": 1.3}
+    assert "shape" not in OPENING_SCHEMA(window)
+    for shape in ("slope_left", "slope_right", "peak", "round", None):
+        assert OPENING_SCHEMA({**window, "shape": shape})["shape"] == shape
+    assert OPENING_SCHEMA({**window, "shape": "peak", "shape_low": 0})["shape_low"] == 0
+    assert OPENING_SCHEMA({**window, "shape_low": None})["shape_low"] is None
+    for bad in ({"shape": 3}, {"shape": "x" * 17}, {"shape_low": -0.1}, {"shape_low": "tall"}):
+        with pytest.raises(vol.Invalid):
+            OPENING_SCHEMA({**window, **bad})
+
+
 def test_item_keeps_when_it_shows() -> None:
     """An item keeps its entity and intervals (#15); malformed days or times are refused."""
     tree = {"id": "t1", "type": "plant", "x": 2, "z": 2, "rotation": 0, "w": 1, "d": 1, "h": 2, "variant": None}

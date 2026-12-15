@@ -51,6 +51,8 @@ export interface Room {
   climate?: RoomClimate | null;
   /** Leak and motion sensors chosen instead of the automatic pick (#10). */
   live?: RoomLive | null;
+  /** Underfloor heating (#664): "auto" = the room's thermostat says when it heats, else the entity that does (null or missing: none). */
+  floor_heating?: string | null;
   id: string;
   name: string;
   /** Further names the voice answers to ("Stube", "Lounge"). */
@@ -146,6 +148,13 @@ export interface Opening {
   swing: "in" | "out";
   /** Look of the door or window (null = automatic: a front door in an exterior wall, else a room door). */
   style?: OpeningStyle | null;
+  /**
+   * Windows: a sloped top or a peak (#663); null = a rectangle. "slope_left": the low side is at the left as seen from
+   * the room, "slope_right": at the right, "peak": low at both sides. `height` is the highest point.
+   */
+  shape?: "slope_left" | "slope_right" | "peak" | null;
+  /** Shaped windows: height of the low side(s) above the sill in m; 0 = a triangle, null = half the height. */
+  shape_low?: number | null;
   /** One sidelight: on the hinge side instead of opposite the hinge. */
   sidelight_hinge?: boolean;
   /** Width of the sidelight(s) in m (null = automatic); with two, `sidelight_width2` is the right one (seen from the room). */
@@ -1102,6 +1111,8 @@ export interface BuildingSettings {
   household?: { bin_from?: number | null; bin_until?: number | null; notes?: EntityRef; bin_next_only?: boolean | null; bin_days?: number | null; /** Calendars (calendar.*) whose entries of today stand in "Today in the household". */ calendars?: string[] | null; /** When the card "Today in the household" shows (#537; null = always); it has no sensor of its own for "this item". */ card_rule?: ShowRule | null } | null;
   /** The floor the editor opens with (null: the first of the list) (D418). */
   editor_floor?: string | null;
+  /** The floor the Home 3D page and its wall tablets open with (null or missing: the whole house, #666). A card has its own `floor`. */
+  open_floor?: string | null;
   /** Located people in 3D: a neon figure (null = default), a pin, or not shown. */
   person_look?: "figure" | "pin" | "off" | null;
   /**
@@ -2844,4 +2855,10 @@ export function syncCameraLooks(next: Building, base: Building): void {
 export function householdCalendars(chosen: unknown): string[] {
   if (!Array.isArray(chosen)) return [];
   return [...new Set(chosen.filter((c): c is string => typeof c === "string" && c.startsWith("calendar.")))].slice(0, 10);
+}
+
+/** The floor the home opens with (#666): the chosen one while it exists; null = the whole house (also with one floor, which shows anyway). */
+export function startFloorOf(b: Pick<Building, "floors" | "settings"> | null): string | null {
+  const id = b?.settings.open_floor;
+  return b && id && b.floors.length > 1 && b.floors.some((f) => f.id === id) ? id : null;
 }

@@ -62,6 +62,8 @@ import {
 } from "three";
 import type { Building, Floor, Furniture, Room, StartView, Vec2 } from "../model.ts";
 import type { HeatField } from "../heat-field.ts";
+import type { FloorHeatState } from "../room-effects.ts";
+import type { FloorWarmth } from "./floor-warmth.ts";
 import { litShade, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitShade } from "./lamp-colors.ts";
 import { clearLabels, pinSize, roomRank, type LabelBox } from "./label-clear.ts";
 import { centroid, GANG_TYPES, groundLevel, labelPoint, outdoorZones, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
@@ -131,6 +133,8 @@ export type { Theme } from "./theme.ts";
 import { ALWAYS, DEG, GeoBuffer, LineBuffer, pushPrism, triangulate } from "./geo.ts";
 import { floorsToSlice } from "./edit-slices.ts";
 import { buildLightSurface, lightSurfaceSteps, relight, roomIndexAt, type GlowCache, type LightKind, type LightSource, type LightSurface, zoneOf } from "./lighting.ts";
+import { outlineOfHead, rectInside } from "../geometry/window-shape.ts";
+import { meanHeight } from "./shaped-window.ts";
 import { buildOpeningParts, CLOSED, lightCover, type OpeningState } from "./openings.ts";
 import { circlePath, cleaningPath, crossesOutline, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { decorDelay, lowEndDevice, petDelay } from "./pace.ts";
@@ -2663,7 +2667,7 @@ export class FloorplanViewer {
         if (!light || light[3] < 0.02) continue;
         const st = fv.openings.get(info.opening.id);
         const open = 1 - lightCover(st);
-        const height = info.top - info.sill;
+        const height = meanHeight(info);
         if (open < 0.05 || height < 0.1) continue;
         const peak = Math.max(light[0], light[1], light[2], 1e-6);
         const k = 0.3 * night * Math.min(1, light[3]) * open * Math.min(1, height / 1.2);
@@ -2910,6 +2914,22 @@ export class FloorplanViewer {
   }
   attachSurfaceFx(fx: SurfaceFx): void {
     this.surfaceFx ??= fx;
+    this.invalidate();
+  }
+
+  /** Rooms whose floor heats or cools (#664) and their layer, lent by the 3D view from its lazy chunk the first time one does. */
+  private floorHeat: ReadonlyMap<string, FloorHeatState> = new Map();
+  private warmth: FloorWarmth | null = null;
+  setFloorHeat(rooms: ReadonlyMap<string, FloorHeatState>): void {
+    if (rooms.size === this.floorHeat.size && [...rooms].every(([id, s]) => this.floorHeat.get(id) === s)) return;
+    this.floorHeat = new Map(rooms);
+    this.invalidate();
+  }
+  floorHeatWanted(): boolean {
+    return !this.warmth && this.floorHeat.size > 0;
+  }
+  attachFloorHeat(w: FloorWarmth): void {
+    this.warmth ??= w;
     this.invalidate();
   }
 
@@ -3277,6 +3297,8 @@ export class FloorplanViewer {
     this.live.dispose();
     this.models.dispose();
     this.fxExtra?.dispose();
+    this.warmth?.dispose();
+    this.warmth = null;
     this.fxExtra = null;
     this.fx?.dispose();
     this.renderer.dispose();
@@ -5029,6 +5051,8 @@ export class FloorplanViewer {
         const lit = fv.floor.rooms.filter((r, i) => zones[i] === zone && r.points.length >= 3).map((r) => r.points);
         const rows = Math.max(1, Math.ceil(Math.min(7, top * reach) / 0.25));
         const cols = Math.max(1, Math.ceil(info.width / 0.3));
+        // a window with a sloped top or a peak lets the sun in only within its outline (#663)
+        const outline = info.head && outlineOfHead(info.head, info.sill);
         for (let i = 0; i < rows; i++) {
           const y0 = info.sill + ((top - info.sill) * i) / rows;
           const y1 = info.sill + ((top - info.sill) * (i + 1)) / rows;
@@ -5039,6 +5063,15 @@ export class FloorplanViewer {
           for (let j = 0; j < cols; j++) {
             const s0 = (info.width * j) / cols;
             const s1 = (info.width * (j + 1)) / cols;
+            if (outline) {
+              const part = rectInside(outline, s0, s1, y0, y1);
+              if (!part.length) continue;
+              const c = at(part.reduce((n, p) => n + p[0], 0) / part.length, part.reduce((n, p) => n + p[1], 0) / part.length);
+              if (!lit.some((pts) => pointInPolygon([c[0], c[2]], pts))) continue;
+              const tone = (y: number) => near.clone().lerp(far, (y - info.sill) / (top - info.sill));
+              for (let k = 1; k + 1 < part.length; k++) buf.tri(at(...part[0]), at(...part[k]), at(...part[k + 1]), tone(part[0][1]), tone(part[k][1]), tone(part[k + 1][1]));
+              continue;
+            }
             const m = at((s0 + s1) / 2, (y0 + y1) / 2);
             if (!lit.some((pts) => pointInPolygon([m[0], m[2]], pts))) continue;
             const a = at(s0, y0);
@@ -7068,13 +7101,16 @@ export class FloorplanViewer {
     // festive roof (#594): its fade and, but for the tablet level and reduced motion, a slow twinkle
     const still = this.lowQuality || document.hidden || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
     const festive = this.festive.active ? this.festive.step(dt, now, this.nightFactor(), this.roofO / ROOF_OPACITY, !still, this.lowQuality, this.renderer.getPixelRatio()) : { moving: false, twinkling: false };
-    const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving || zoomMoving || festive.moving;
+    // underfloor heating (#664): it warms up and cools down over a moment, then lies still and draws nothing more
+    const warming = !!this.warmth?.step(dt, this.floors, this.floorHeat, this.shownBase() === "neon" && !this.shownNatural(), still);
+    const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving || zoomMoving || warming || festive.moving;
     const busy: string[] = [];
     // a finger or the mouse turning the view draws frames too, though no inertia runs yet
     if (cameraMoving || this.controls.busy) busy.push("camera");
     if (floorsMoving) busy.push("floors");
     if (openingsMoving) busy.push("openings");
     if (flashing) busy.push("flash");
+    if (warming) busy.push("floor heating");
     if (roofMoving) busy.push("roof");
     if (this.flowActive) busy.push("flow");
     if (this.soundActive) busy.push("sound");

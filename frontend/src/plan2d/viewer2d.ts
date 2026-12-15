@@ -11,6 +11,7 @@ import { labelPoint, type Building, type Floor, type StartView, type Vec2 } from
 import { setPacks, setPlanRecipes } from "../packs.ts";
 import type { OpeningState } from "../viewer/openings.ts";
 import type { HeatField } from "../heat-field.ts";
+import type { FloorHeatState } from "../room-effects.ts";
 import { pinsShown, readPinZoom } from "../plan-pins.ts";
 import { lowEndDevice } from "../viewer/pace.ts";
 import { clearLabels, roomRank, type LabelBox } from "../viewer/label-clear.ts";
@@ -56,6 +57,8 @@ export class Plan2dViewer implements ViewerSurface {
   private roomInfo = new Map<string, string>();
   /** Rooms motion lights, and the temperature colours of radiators and cylinders (#10). */
   private roomGlow: ReadonlySet<string> = new Set();
+  /** Rooms whose floor heats or cools (#664). */
+  private floorHeat: ReadonlyMap<string, FloorHeatState> = new Map();
   private shades = new Map<string, [number, number, number]>();
   private startView: StartView | null = null;
   private anchorCb: AnchorCallback = null;
@@ -251,6 +254,17 @@ export class Plan2dViewer implements ViewerSurface {
     }
     this.draw();
   }
+
+  setFloorHeat(rooms: ReadonlyMap<string, FloorHeatState>): void {
+    if (rooms.size === this.floorHeat.size && [...rooms].every(([id, s]) => this.floorHeat.get(id) === s)) return;
+    this.floorHeat = new Map(rooms);
+    this.draw();
+  }
+  /** The plan tints the rooms itself: the 3D layer's chunk is never needed. */
+  floorHeatWanted(): boolean {
+    return false;
+  }
+  attachFloorHeat(): void {}
 
   setRoomGlow(rooms: ReadonlySet<string>): void {
     if (rooms.size === this.roomGlow.size && [...rooms].every((id) => this.roomGlow.has(id))) return;
@@ -576,7 +590,10 @@ export class Plan2dViewer implements ViewerSurface {
       const c = this.roomTint?.get(id);
       if (c) return `fill:rgba(${c.map((v) => Math.round(v * 255)).join(",")},0.45)`;
       // motion lights the room (#10)
-      return this.roomGlow.has(id) ? "fill:rgba(255,230,173,0.35)" : "";
+      if (this.roomGlow.has(id)) return "fill:rgba(255,230,173,0.35)";
+      // underfloor heating (#664)
+      const warm = this.floorHeat.get(id);
+      return warm ? `fill:rgba(${warm === "heat" ? "255,122,46" : "70,160,255"},0.3)` : "";
     };
     render(
       svg`

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyBuilding, newFloor, type Furniture } from "./model.ts";
-import { effectSettings, itemShade, motionRooms, roomLiveSensors, shadeKind, tempShade } from "./room-effects.ts";
+import { effectSettings, floorHeatSource, floorHeatState, heatedFloors, itemShade, motionRooms, roomLiveSensors, shadeKind, tempShade } from "./room-effects.ts";
 import type { HomeAssistant } from "./types.ts";
 
 const st = (entity_id: string, state: string, attributes: Record<string, unknown> = {}, last_changed?: string) => ({ entity_id, state, attributes, last_changed });
@@ -164,4 +164,57 @@ test("towel rails shade like radiators; other bathroom items don't (#140)", () =
   for (const id of ["towel_rail_800", "heated_towel_rail_500_1200", "electric_towel_rail_500_800", "radiator_type22_600_1200"])
     assert.equal(shadeKind(`pack:amluto.devices:${id}`), "radiator", id);
   assert.equal(shadeKind("pack:amluto.kitchen-bath:towel_hook"), null);
+});
+
+const climate = (id: string, state: string, attributes: Record<string, unknown> = {}) => ({ ...st(id, state, attributes) }) as never;
+
+test("underfloor heating: the room's thermostat, one placed in the room first, or the chosen entity (#664)", () => {
+  const { hass, floor } = setup();
+  const [k, bath] = floor.rooms;
+  const h = hass as unknown as { entities: Record<string, unknown>; states: Record<string, unknown> };
+  h.entities["climate.kitchen"] = { entity_id: "climate.kitchen", area_id: "kitchen" };
+  h.states["climate.kitchen"] = climate("climate.kitchen", "heat", { hvac_action: "heating" });
+  const fresh = { ...hass, entities: { ...hass.entities } } as HomeAssistant;
+  assert.equal(floorHeatSource(fresh, floor, k), null, "a room without floor heating");
+  k.floor_heating = "auto";
+  assert.equal(floorHeatSource(fresh, floor, k), "climate.kitchen");
+  bath.floor_heating = "auto";
+  assert.equal(floorHeatSource(fresh, floor, bath), null, "no thermostat there");
+  // the kitchen's thermostat stands in the bath: it counts there
+  floor.placements = [{ entity_id: "climate.kitchen", x: 5, z: 1, y: null }];
+  assert.equal(floorHeatSource(fresh, floor, bath), "climate.kitchen");
+  assert.equal(floorHeatSource(fresh, floor, k), null);
+  k.floor_heating = "switch.kitchen_pump";
+  assert.equal(floorHeatSource(fresh, floor, k), "switch.kitchen_pump");
+  k.floor_heating = "none";
+  assert.equal(floorHeatSource(fresh, floor, k), null);
+});
+
+test("what counts as heating: a thermostat's action, else its target; switches, valves and their numbers (#664)", () => {
+  const is = (id: string, state: string, attributes?: Record<string, unknown>) => floorHeatState(climate(id, state, attributes));
+  assert.equal(is("climate.a", "heat", { hvac_action: "heating" }), "heat");
+  assert.equal(is("climate.a", "heat", { hvac_action: "preheating" }), "heat");
+  assert.equal(is("climate.a", "heat", { hvac_action: "idle" }), null);
+  assert.equal(is("climate.a", "cool", { hvac_action: "cooling" }), "cool");
+  assert.equal(is("climate.a", "heat", { temperature: 21, current_temperature: 19 }), "heat", "no action: below its target");
+  assert.equal(is("climate.a", "heat", { temperature: 21, current_temperature: 22 }), null);
+  assert.equal(is("climate.a", "cool", { temperature: 21, current_temperature: 24 }), "cool");
+  assert.equal(is("climate.a", "off", { temperature: 21, current_temperature: 19 }), null);
+  assert.equal(is("switch.a", "on"), "heat");
+  assert.equal(is("switch.a", "off"), null);
+  assert.equal(is("valve.a", "open"), "heat");
+  assert.equal(is("valve.a", "closed"), null);
+  assert.equal(is("sensor.a", "35"), "heat");
+  assert.equal(is("sensor.a", "0"), null);
+  for (const gone of ["unavailable", "unknown"]) assert.equal(is("switch.a", gone), null);
+  assert.equal(floorHeatState(undefined), null);
+});
+
+test("only the rooms with floor heating that heat now are lit (#664)", () => {
+  const { hass, b, floor } = setup();
+  floor.rooms[0].floor_heating = "switch.a";
+  floor.rooms[1].floor_heating = "switch.b";
+  (hass.states as Record<string, unknown>)["switch.a"] = st("switch.a", "on");
+  (hass.states as Record<string, unknown>)["switch.b"] = st("switch.b", "off");
+  assert.deepEqual([...heatedFloors(hass, b)], [["k", "heat"]]);
 });

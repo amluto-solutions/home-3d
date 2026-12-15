@@ -44,7 +44,7 @@ import type { StylePlan } from "./looks.ts";
 import { keepInRoom, snapToWall } from "./geometry/snap.ts";
 import { furnitureName } from "./furniture-names.ts";
 import { confirmEntities, defaultHeight, entityName, kindOf } from "./devices.ts";
-import { canLift, zonesOf, type LampMount } from "./model.ts";
+import { canLift, startFloorOf, zonesOf, type LampMount } from "./model.ts";
 import { mountBase } from "./packs.ts";
 import { labOn } from "./features.ts";
 import { mountLocateLab } from "./locate-lab.ts";
@@ -565,6 +565,8 @@ export class Floorplan3dPanel extends LitElement {
       this._selFurniture = null;
       this._selDevice = null;
     }
+    // the home opens with its chosen floor (#666); a link that names a place has the last word (followLink)
+    if (home !== this.seenHome && !this._floorId) this._floorId = startFloorOf(b);
     this.seenHome = home;
     if (this._floorId && !b.floors.some((f) => f.id === this._floorId)) {
       this._floorId = null;
@@ -608,11 +610,11 @@ export class Floorplan3dPanel extends LitElement {
     }
   }
 
-  /** The tablet after its quiet spell: the whole house again, menus shut, the camera at the start view (#92). */
+  /** The tablet after its quiet spell: the whole house (or the floor chosen to open first, #666) again, menus shut, the camera at the start view (#92). */
   private returnHome(): void {
     this.tt.stop();
     this._roomId = null;
-    this._floorId = null;
+    this._floorId = startFloorOf(this.data.building ?? null);
     this._viewOpen = false;
     this._cameraWall = false;
     this.view3d()?.resetView();

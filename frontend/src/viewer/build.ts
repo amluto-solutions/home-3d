@@ -15,6 +15,7 @@ import type { Floor, Furniture, Opening, Room, SolarField, Vec2 } from "../model
 import { furnitureFootprint, GANG_TYPES, isLamp, pointInPolygon, polygonArea, STAIR_TYPES, stairsULayout } from "../model.ts";
 import { freeWallRoomLeft, generateWalls, locateOpening, openingHost, placeWallPlate, slopeTop, wallContinuation, type Wall } from "../geometry/walls.ts";
 import { clipConvex, isConvex } from "../geometry/area.ts";
+import { fitHead, headAbove, headAt, headCrossings, shapeHead } from "../geometry/window-shape.ts";
 import { holeInRoom, insetHole, mergeHoles } from "../geometry/holes.ts";
 import { currentShellDetail, furnitureLook, hasOwnColours, ownModels, pushFurniture, pushRackGear } from "./furniture.ts";
 import { mountBase, packItem, packsVersion, type PackItem } from "../packs.ts";
@@ -112,6 +113,8 @@ export interface OpeningInfo {
   faceOut: number;
   sill: number;
   top: number;
+  /** A shaped window's head (#663): points along the opening (from `start`) and their heights; a rectangle has none. */
+  head?: Vec2[];
   /** True when the sash hinge is at the start of the opening (as seen along the axis). */
   hingeAtStart: boolean;
   exterior: boolean;
@@ -218,6 +221,8 @@ interface Span {
   sill: number;
   top: number;
   info: OpeningInfo;
+  /** A shaped window's head in the wall's own measure (#663). */
+  head?: Vec2[];
   /** The part of an opening reaching into the next wall across a transition (#624): cuts it, draws no frame lines. */
   cont?: boolean;
 }
@@ -466,11 +471,15 @@ export function* floorGeometrySteps(
       : wall.exterior || wall.roomLeft === o.room_id;
     const nLeft: Vec2 = [-ax[1], ax[0]];
     const toRoom: Vec2 = roomLeft ? nLeft : [-nLeft[0], -nLeft[1]];
-    const top = Math.min(lowestTop(wall.a, ax, s0, s0 + width, wallHeight(wall, floor.height), wall) - 0.02, o.sill + o.height);
-    const sill = Math.max(0, Math.min(o.sill, top - 0.1));
+    let top = Math.min(lowestTop(wall.a, ax, s0, s0 + width, wallHeight(wall, floor.height), wall) - 0.02, o.sill + o.height);
+    let sill = Math.max(0, Math.min(o.sill, top - 0.1));
     // looking at the wall from the room, "right" is (toRoom.z, -toRoom.x)
     const right: Vec2 = [toRoom[1], -toRoom[0]];
     const startIsLeft = ax[0] * right[0] + ax[1] * right[1] > 0;
+    // a sloped top or a peak: each point of the head ends below the wall's own top there (#663)
+    const shape = shapeHead(o, width, startIsLeft);
+    const fit = shape && fitHead(shape, o.sill, (x) => topAt(wall.a[0] + ax[0] * (s0 + x), wall.a[1] + ax[1] * (s0 + x), wallHeight(wall, floor.height), wall) - 0.02);
+    if (fit) ({ top, sill } = fit);
     const info: OpeningInfo = {
       opening: o,
       bucket: wallBucket.get(wall)!,
@@ -482,13 +491,15 @@ export function* floorGeometrySteps(
       faceOut: roomLeft ? wall.right : wall.left,
       sill,
       top,
+      ...(fit ? { head: fit.head } : {}),
       hingeAtStart: (o.hinge === "left") === startIsLeft,
       exterior: wall.exterior || freeLeft !== undefined,
     };
     openings.push(info);
     let list = spans.get(wall);
     if (!list) spans.set(wall, (list = []));
-    list.push({ s0, s1: s0 + width, sill, top, info });
+    const headFrom = (at: (x: number) => number) => (fit ? { head: fit.head.map(([x, y]): Vec2 => [at(x), y]) } : {});
+    list.push({ s0, s1: s0 + width, sill, top, info, ...headFrom((x) => s0 + x) });
     for (const w of [prev, next]) {
       if (!w) continue;
       // the same stretch in the next wall's own measure
@@ -498,7 +509,7 @@ export function* floorGeometrySteps(
       if (c1 - c0 < 1e-4) continue;
       let more = spans.get(w);
       if (!more) spans.set(w, (more = []));
-      more.push({ s0: c0, s1: c1, sill, top, info, cont: true });
+      more.push({ s0: c0, s1: c1, sill, top, info, cont: true, ...headFrom((x) => t(s0 + x)) });
     }
   }
 
@@ -519,27 +530,30 @@ export function* floorGeometrySteps(
     const reach = reachOf(wall, H);
     // pieces along the axis, cut at every opening edge: each piece leaves out all the openings above it
     // (two windows one above the other, a window over a door), the wall fills what remains
-    const pieces: { t0: number; t1: number; ranges: [number, number][] }[] = [];
-    const stops = [-Infinity, ...new Set(list.flatMap((sp) => [sp.s0, sp.s1])).values(), Infinity].sort((a, b) => a - b);
+    // (over a shaped window the wall starts at its slanted head, #663: the range's third value)
+    const pieces: { t0: number; t1: number; ranges: WallRange[] }[] = [];
+    const len = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);
+    const stops = [-Infinity, ...new Set(list.flatMap((sp) => (sp.head ? headStops(sp, sp.head, cut, (t) => topAt(wall.a[0] + ax[0] * t, wall.a[1] + ax[1] * t, H, wall)) : [sp.s0, sp.s1]))).values(), Infinity].sort((a, b) => a - b);
     for (let i = 0; i + 1 < stops.length; i++) {
       const t0 = stops[i];
       const t1 = stops[i + 1];
       if (t1 - t0 < 1e-6) continue;
       const mid = Number.isFinite(t0) && Number.isFinite(t1) ? (t0 + t1) / 2 : Number.isFinite(t0) ? t0 + 1 : t1 - 1;
-      const covering = list.filter((sp) => sp.s0 < mid && sp.s1 > mid).map((sp) => [sp.sill, sp.top] as [number, number]).sort((a, b) => a[0] - b[0]);
-      const ranges: [number, number][] = [];
+      const covering = list.filter((sp) => sp.s0 < mid && sp.s1 > mid).map((sp) => [sp.sill, sp.head ? headAt(sp.head, mid) : sp.top, sp.head] as WallRange).sort((a, b) => a[0] - b[0]);
+      const ranges: WallRange[] = [];
       let y = -SLAB;
-      for (const [a, b] of covering) {
+      let over: Vec2[] | undefined;
+      for (const [a, b, head] of covering) {
         // the slab under a doorway ends just below the floor: a top at floor level fights with the room
         // floors over the gap and flickers as a strip in every passage (#290)
-        if (a > y + 1e-4) ranges.push([y, a < 1e-4 ? -DOORWAY_DROP : a]);
+        if (a > y + 1e-4) ranges.push(wallRange(y, a < 1e-4 ? -DOORWAY_DROP : a, over));
+        if (b >= y) over = head;
         y = Math.max(y, b);
       }
-      if (reach > y + 1e-4) ranges.push([y, reach]);
+      if (reach > y + 1e-4) ranges.push(wallRange(y, reach, over));
       pieces.push({ t0, t1, ranges });
     }
     // under a roof the pieces are cut into short steps, so each step's top lies in one roof plane
-    const len = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);
     // under a roof or with a sloping top of its own (D569)
     const underRoof = (roofUnder || wall.slope) && (lowestTop(wall.a, ax, 0, len, H, wall) < H - 1e-3 || reach > H + 1e-3);
     const steps = underRoof
@@ -582,7 +596,47 @@ export function* floorGeometrySteps(
         { ...piece, t0: j[1], inner0: !lowFirst },
       ];
     };
-    const kept = (underRoof ? steps.flatMap(fine).flatMap(jumps) : steps).flatMap((piece) => {
+    // a step with the ridge inside it is split at the ridge: built whole, its top ran straight below it and cut the
+    // gable's point off
+    const atRidge = (piece: (typeof steps)[number]): (typeof steps)[number][] => {
+      const top = (t: number) => topAt(wall.a[0] + ax[0] * t, wall.a[1] + ax[1] * t, H, wall);
+      const t0 = Math.max(piece.t0, 0);
+      const t1 = Math.min(piece.t1, len);
+      const d = (t1 - t0) / 50;
+      if (d < 1e-3) return [piece];
+      const [y0, y1] = [top(t0), top(t1)];
+      const up = (top(t0 + d) - y0) / d;
+      const down = (y1 - top(t1 - d)) / d;
+      if (up - down < 1e-3) return [piece];
+      // where the two slopes meet, if the roof is that high there (a jump or a second bend is none of this)
+      const t = (y1 - y0 + up * t0 - down * t1) / (up - down);
+      if (!(t > t0 + 1e-3 && t < t1 - 1e-3) || Math.abs(top(t) - (y0 + up * (t - t0))) > 2e-3) return [piece];
+      return [
+        { ...piece, t1: t, inner1: true },
+        { ...piece, t0: t, inner0: true },
+      ];
+    };
+    // a step whose top rises through the height walls are cut at is split right there: its part above that height was left
+    // out, a notch in every gable near the eaves
+    const atCut = (piece: (typeof steps)[number]): (typeof steps)[number][] => {
+      const over = (t: number) => topAt(wall.a[0] + ax[0] * t, wall.a[1] + ax[1] * t, H, wall) - cut;
+      let lo = Math.max(piece.t0, 0);
+      let hi = Math.min(piece.t1, len);
+      if (hi - lo < 1e-3) return [piece];
+      const from = over(lo);
+      const to = over(hi);
+      if (Math.abs(from) < 1e-4 || Math.abs(to) < 1e-4 || from > 0 === to > 0) return [piece];
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (over(mid) > 0 === from > 0) lo = mid;
+        else hi = mid;
+      }
+      return [
+        { ...piece, t1: lo, inner1: true },
+        { ...piece, t0: lo, inner0: true },
+      ];
+    };
+    const kept = (underRoof ? steps.flatMap(fine).flatMap(jumps).flatMap(atRidge).flatMap(atCut) : steps).flatMap((piece) => {
       const poly = clipAlong(wall.footprint, wall.a, ax, piece.t0, piece.t1);
       // an opening starting right at the wall's end leaves a piece of no area there: drawn, it stood as a thin
       // plate in the passage (#1158, NeonPlan 3D 3.4.2) – and it is no neighbour that would hide the lintel's end face
@@ -599,12 +653,24 @@ export function* floorGeometrySteps(
       // whole, they stood as strips from the floor to the top inside the see-through walls (#1182, NeonPlan 3D 3.5.0)
       const prev = i > 0 ? kept[i - 1].piece : null;
       const next = i + 1 < kept.length ? kept[i + 1].piece : null;
-      const open0 = prev && prev.ranges !== piece.ranges && Math.abs(prev.t1 - piece.t0) < 1e-6 ? wallGaps(prev.ranges) : null;
-      const open1 = next && next.ranges !== piece.ranges && Math.abs(next.t0 - piece.t1) < 1e-6 ? wallGaps(next.ranges) : null;
+      const open0 = prev && prev.ranges !== piece.ranges && Math.abs(prev.t1 - piece.t0) < 1e-6 ? wallGaps(prev.ranges, piece.t0) : null;
+      const open1 = next && next.ranges !== piece.ranges && Math.abs(next.t0 - piece.t1) < 1e-6 ? wallGaps(next.ranges, piece.t1) : null;
       const sideBands = open0 || open1 ? (p: Vec2, q: Vec2) => (open0 && on(p, piece.t0) && on(q, piece.t0) ? open0 : open1 && on(p, piece.t1) && on(q, piece.t1) ? open1 : null) : undefined;
       // the roof over this step: the lowest point of its footprint decides what is left of each range
       const roofTop = underRoof ? Math.min(...poly.map(([x, z]) => topAt(x, z, H, wall))) : H;
-      for (const [y0, y1raw] of piece.ranges) {
+      for (const [y0, y1raw, head] of piece.ranges) {
+        if (head) {
+          // over a shaped window (#663): the piece lies wholly below or above the cut height (headStops)
+          const bottomY = (x: number, z: number) => headAt(head, tOf([x, z]));
+          const topY = (x: number, z: number) => Math.max(bottomY(x, z) + 0.002, underRoof ? Math.min(y1raw, topAt(x, z, H, wall)) : y1raw);
+          const below = Math.min(...poly.map(([x, z]) => bottomY(x, z))) < cut - 1e-6;
+          const tops = poly.map(([x, z]) => topY(x, z));
+          const stands = Math.max(...tops) > cut + 1e-6 && Math.min(...tops) > cut - 1e-3;
+          const look = { sideColor, aoFrom: 0, skipSide, sideBands };
+          if (below) pushPrism(wallBuf, poly, y0, (x, z) => Math.min(cut, topY(x, z)), NEON.wall, NEON.wallTop, { ...look, bottom: true, bottomY, fold: LOWER_OFFSET + b, topFold: (stands ? CAP_OFFSET : LOWER_OFFSET) + b });
+          if (stands) pushPrism(wallBuf, poly, below ? cut : y0, topY, NEON.wall, NEON.wallTop, { ...look, fold: b, ...(below ? {} : { bottom: true, bottomY }) });
+          continue;
+        }
         const y1 = Math.min(y1raw, underRoof ? Math.max(...poly.map(([x, z]) => topAt(x, z, H, wall))) : y1raw);
         if (y1 - y0 < 1e-4 || roofTop - y0 < 0.01) continue;
         const lintel = y0 > 0.01;
@@ -616,7 +682,7 @@ export function* floorGeometrySteps(
           const capped = sloped && roofTop < cut ? (x: number, z: number) => Math.min(cut, topOf(x, z)) : Math.min(y1, cut);
           pushPrism(wallBuf, poly, y0, capped, NEON.wall, NEON.wallTop, { sideColor, aoFrom: 0, bottom: lintel, fold: LOWER_OFFSET + b, topFold, skipSide, sideBands });
         }
-        if (y1 > cut + 1e-6 && roofTop > cut + 1e-6) pushPrism(wallBuf, poly, Math.max(y0, cut), sloped ? topOf : y1, NEON.wall, NEON.wallTop, { sideColor, aoFrom: 0, fold: b, bottom: lintel && y0 >= cut, skipSide, sideBands });
+        if (y1 > cut + 1e-6 && roofTop > cut - 1e-4) pushPrism(wallBuf, poly, Math.max(y0, cut), sloped ? (x: number, z: number) => Math.max(cut, topOf(x, z)) : y1, NEON.wall, NEON.wallTop, { sideColor, aoFrom: 0, fold: b, bottom: lintel && y0 >= cut, skipSide, sideBands });
       }
     }
     yield;
@@ -657,14 +723,14 @@ export function* floorGeometrySteps(
     // base line along the floor: not across doorways
     for (const [p, q] of subtractSpans(e, spansOf(e.wall, (sp) => sp.sill <= 0.005))) lines.seg([p[0], 0.004, p[1]], [q[0], 0.004, q[1]], EDGE_BASE);
     // cut line: not where an opening crosses the cut height
-    for (const [p, q] of subtractSpans(e, spansOf(e.wall, (sp) => sp.sill < cut && sp.top > cut))) lines.seg([p[0], cut, p[1]], [q[0], cut, q[1]], EDGE_CUT, CUT_OFFSET + b);
+    for (const [p, q] of subtractSpans(e, spansOf(e.wall, (sp) => sp.sill < cut && sp.top > cut).map((sp) => openAtCut(sp, cut)))) lines.seg([p[0], cut, p[1]], [q[0], cut, q[1]], EDGE_CUT, CUT_OFFSET + b);
     // top line: not where an opening reaches the top; a wall below the cut height keeps its top line;
     // under a roof it follows the slope in short steps
     const H = wallHeight(e.wall, floor.height);
     // an opening reaches the top unless the wall rises above it under a dormer (#480)
     const eAx = unit([e.wall.b[0] - e.wall.a[0], e.wall.b[1] - e.wall.a[1]]);
     const reachesTop = (sp: Span) => {
-      if (sp.top < H - 0.021) return false;
+      if (sp.head || sp.top < H - 0.021) return false;
       const m = (sp.s0 + sp.s1) / 2;
       return !roofRise || topAt(e.wall.a[0] + eAx[0] * m, e.wall.a[1] + eAx[1] * m, H, e.wall) <= sp.top + 0.021;
     };
@@ -959,6 +1025,22 @@ function pushOpeningLines(lines: LineBuffer, sp: Span, cut: number, openAt: (p: 
     const p = at(s, n, 0);
     return openAt([p[0], p[2]]);
   };
+  if (sp.head) {
+    // a shaped window (#663): the jambs up to the head's ends, the head's slants, and the cut section where the wall
+    // at the cut height really opens
+    const head = sp.head;
+    const ends = [head[0], head[head.length - 1]].filter((p) => p[1] - bottom > 0.005);
+    for (const n of [info.faceRoom, -info.faceOut]) {
+      for (const [s, y] of ends) if (!open(s, n)) lines.segSplit(at(s, n, bottom), at(s, n, y), EDGE_SOFT, cut, b);
+      for (let i = 1; i < head.length; i++) lines.segSplit(at(head[i - 1][0], n, head[i - 1][1]), at(head[i][0], n, head[i][1]), EDGE_SOFT, cut, b);
+      if (sp.sill > 0.01) lines.seg(at(sp.s0, n, sp.sill), at(sp.s1, n, sp.sill), EDGE_SOFT, foldAt(sp.sill));
+    }
+    for (const [s, y] of head) lines.seg(at(s, info.faceRoom, y), at(s, -info.faceOut, y), EDGE_SOFT, foldAt(y));
+    if (sp.sill > 0.01) for (const [s] of ends) lines.seg(at(s, info.faceRoom, sp.sill), at(s, -info.faceOut, sp.sill), EDGE_SOFT, foldAt(sp.sill));
+    const gap = sp.sill < cut ? headAbove(head, cut) : null;
+    for (const s of gap ?? []) if (!open(s, info.faceRoom) && !open(s, -info.faceOut)) lines.seg(at(s, info.faceRoom, cut), at(s, -info.faceOut, cut), EDGE_CUT, CUT_OFFSET + b);
+    return;
+  }
   for (const n of [info.faceRoom, -info.faceOut]) {
     for (const s of [sp.s0, sp.s1]) if (!open(s, n)) lines.segSplit(at(s, n, bottom), at(s, n, sp.top), EDGE_SOFT, cut, b);
     lines.seg(at(sp.s0, n, sp.top), at(sp.s1, n, sp.top), EDGE_SOFT, foldAt(sp.top));
@@ -1127,11 +1209,36 @@ function subtractSpans(e: OutlineEdge, list: Span[]): [Vec2, Vec2][] {
   return parts.filter(([p, q]) => q - p > 1e-4).map(([p, q]) => (ta <= tb ? [at(p), at(q)] : [at(q), at(p)]));
 }
 
+/** A stretch of wall in height, from and to; over a shaped window it starts at that window's head (#663). */
+type WallRange = [number, number, Vec2[]?];
+const wallRange = (from: number, to: number, head?: Vec2[]): WallRange => (head ? [from, to, head] : [from, to]);
+
+/**
+ * Where the wall is cut along a shaped window (#663): its ends, its peak, and where its head or the wall's own sloping
+ * top passes the cut height, so each piece over it has a straight bottom and lies on one side of the cut.
+ */
+function headStops(sp: Span, head: readonly Vec2[], cut: number, wallTop: (t: number) => number): number[] {
+  const n = Math.max(2, Math.ceil((sp.s1 - sp.s0) / 0.1) + 1);
+  const tops = Array.from({ length: n }, (_, i): Vec2 => {
+    const t = sp.s0 + ((sp.s1 - sp.s0) * i) / (n - 1);
+    return [t, wallTop(t)];
+  });
+  const inside = [...head.slice(1, -1).map((p) => p[0]), ...headCrossings(head, cut), ...headCrossings(tops, cut)];
+  return [sp.s0, ...inside.filter((t) => t > sp.s0 + 1e-4 && t < sp.s1 - 1e-4), sp.s1];
+}
+
+/** A span as far as the opening is open at the cut height: a shaped window only under its head (#663). */
+function openAtCut(sp: Span, cut: number): Span {
+  const gap = sp.head && headAbove(sp.head, cut);
+  return gap ? { ...sp, s0: Math.max(sp.s0, gap[0]), s1: Math.min(sp.s1, gap[1]) } : sp;
+}
+
 /** The heights where a wall piece has no wall (its ranges run upwards): only there is its neighbour's end face seen (#1182). */
-function wallGaps(ranges: [number, number][]): [number, number][] {
+function wallGaps(ranges: WallRange[], t: number): [number, number][] {
   const out: [number, number][] = [];
   let y = -Infinity;
-  for (const [a, c] of ranges) {
+  for (const [from, c, head] of ranges) {
+    const a = head ? headAt(head, t) : from;
     if (a > y + 1e-6) out.push([y, a]);
     y = Math.max(y, c);
   }
@@ -1148,7 +1255,11 @@ function openEndSpan(e: OutlineEdge, list: Span[]): Span | undefined {
   const t = (p: Vec2) => (p[0] - e.wall.a[0]) * ax[0] + (p[1] - e.wall.a[1]) * ax[1];
   const lo = Math.min(t(e.a), t(e.b));
   const hi = Math.max(t(e.a), t(e.b));
-  return list.find((sp) => lo >= sp.s0 - 1e-4 && hi <= sp.s1 + 1e-4);
+  const sp = list.find((sp) => lo >= sp.s0 - 1e-4 && hi <= sp.s1 + 1e-4);
+  if (!sp?.head) return sp;
+  // a shaped window is as high there as its head (#663): a triangle's corner leaves the wall's end whole
+  const top = headAt(sp.head, (lo + hi) / 2);
+  return top - sp.sill > 0.01 ? { ...sp, top } : undefined;
 }
 
 /** Strips on the floor along every wall face that borders a room (not across doorways). */

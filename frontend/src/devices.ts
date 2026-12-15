@@ -688,7 +688,7 @@ export function isActive(st: HassEntity | undefined): boolean {
  * A thermostat heats or cools: by its hvac_action, or (many TRVs report none, #81) while it is in heat mode below its
  * target, in cool mode above it.
  */
-function climateWorking(st: HassEntity): boolean {
+export function climateWorking(st: HassEntity): boolean {
   const a = st.attributes;
   if (a.hvac_action !== undefined && a.hvac_action !== null) return a.hvac_action === "heating" || a.hvac_action === "cooling";
   if (typeof a.temperature !== "number" || typeof a.current_temperature !== "number") return false;

@@ -9,6 +9,7 @@ import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { ALWAYS, GeoBuffer, shade } from "./geo.ts";
 import { palette } from "./palette.ts";
+import { shapedBlind, shapedGlassWall, shapedWindow, type WindowPen } from "./shaped-window.ts";
 import { LOCK_COLOURS, type LockLook } from "../live-fx.ts";
 
 export interface OpeningState {
@@ -201,14 +202,19 @@ export function lightCover(st: Pick<OpeningState, "cover" | "slats"> | null | un
  * The slats of a venetian blind from `y1` down to `y0`, each a strip turned about its long axis: level when open
  * (1), steep when shut (0). `n` is the plane the blind hangs in; `side` 1 hangs outside (the outer edge drops),
  * −1 inside the room (the edge towards the room drops). Each strip folds away with its wall above the cut height.
- * Returns how many strips it drew.
+ * Returns how many strips it drew. `span`: a shaped window's width at a height (#663), in place of x0 … x1.
  */
-export function slatStrips(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, open: number, color: Color, cut: number, bucket: number, side = 1): number {
+export function slatStrips(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, open: number, color: Color, cut: number, bucket: number, side = 1, span?: (y: number) => [number, number] | null): number {
   const a = (1 - Math.min(1, Math.max(0, open))) * SLAT_SHUT;
   const dn = ((Math.cos(a) * SLAT_DEPTH) / 2) * side;
   const dy = (Math.sin(a) * SLAT_DEPTH) / 2;
   let count = 0;
   for (let y = y1 - SLAT_PITCH / 2; y > y0 - 1e-6; y -= SLAT_PITCH) {
+    if (span) {
+      const at = span(y);
+      if (!at) continue;
+      [x0, x1] = at;
+    }
     const fold = y <= cut + 1e-6 ? ALWAYS : bucket;
     // the low edge (away from the room outside) carries the texture's bright line
     const p = tf(x0, n - dn, y - dy);
@@ -343,6 +349,8 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     const mid = (info.faceRoom - info.faceOut) / 2;
     // highlighted while open, or while closed when the opening asks for it (and a sensor knows)
     const markClosed = info.opening.mark === "closed";
+    // a window with a sloped top or a peak (#663) is drawn cut to its shape
+    const pen: WindowPen | null = info.head ? { frames, glass, blinds, tf, cut, bucket, frame: frameC, top: frameTop, glassColor: OP.GLASS } : null;
     // a passage (wall opening without a door) shows nothing but the gap in the wall
     const passage = info.opening.type === "door" && openingStyle(info.opening, info.exterior) === "passage";
     if ((info.opening.type === "door" && !passage) || info.opening.type === "garage") {
@@ -477,6 +485,9 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       if (closed > 0.01) panel(blinds, tf, 0.02, W - 0.02, plane, bottom, T, panelC, cut, bucket, 0.5);
       const up = (1 - closed) * T;
       if (up > 0.01) flatPanel(blinds, tf, 0.02, W - 0.02, plane, plane + up, T + 0.03, panelC, bucket, 0.5);
+    } else if (pen && openingStyle(info.opening, info.exterior) === "glass_wall") {
+      shapedGlassWall(info, pen, mid, 0.04, 0.025);
+      boardsOf(info, infos, frames, tf, mid, 0.025, frameTop, cut, bucket);
     } else if (openingStyle(info.opening, info.exterior) === "glass_wall") {
       // an indoor glass wall: a slim frame, mullions about every 0.9 m, glass from the floor up, no sashes
       const fw = 0.04;
@@ -497,6 +508,31 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
         const x1 = fw + (k + 1) * pane - (k < n - 1 ? 0.02 : 0);
         panel(glass, tf, x0, x1, mid, S + 0.03, T - fw, OP.GLASS, cut, bucket);
       }
+    } else if (pen) {
+      // one sash, hinged or tilting like any other, in a frame that follows the head
+      const ajar = st.open > 0.02 || st.tilt > 0.02;
+      const alert = markClosed ? !!st.sensed && !ajar : ajar;
+      const fd = 0.035;
+      shapedWindow(
+        info,
+        pen,
+        {
+          open: st.open,
+          tilt: st.tilt,
+          out: info.opening.swing === "out",
+          side: alert ? shade(OPEN_WARM, 0.75) : new Color(OP.SASH),
+          top: alert ? shade(OPEN_WARM, 0.95) : frameTop,
+          glass: alert ? shade(OPEN_WARM, 0.16) : OP.GLASS,
+          bars: openingStyle(info.opening, info.exterior) === "bars",
+          edge: st.unlocked ? [shade(UNLOCKED, 0.85), shade(UNLOCKED, 1)] : null,
+          openAngle: OPEN_ANGLE,
+          tiltAngle: TILT_ANGLE,
+        },
+        mid,
+        0.06,
+        fd,
+      );
+      boardsOf(info, infos, frames, tf, mid, fd, frameTop, cut, bucket);
     } else {
       const fw = 0.06;
       const fd = 0.035;
@@ -563,7 +599,17 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     }
     // a venetian blind shows its slats while they stand open (they turn with its tilt); shut it is one closed panel
     const slatsOpen = typeof st.slats === "number" && st.slats > SLATS_SHUT ? st.slats : null;
-    if (st.cover !== null && blindInside(info.opening)) {
+    if (st.cover !== null && pen) {
+      const inside = blindInside(info.opening);
+      const closed = Math.min(1, Math.max(0, st.cover));
+      shapedBlind(info, pen, {
+        closed,
+        slats: slatsOpen,
+        inside,
+        box: new Color(OP.BLIND_BOX),
+        strips: (n, y0, span) => slatStrips(blinds, tf, 0, W, n, y0, T, slatsOpen ?? 1, new Color(0xffffff), cut, bucket, inside ? -1 : 1, span),
+      });
+    } else if (st.cover !== null && blindInside(info.opening)) {
       // a roller shade inside the room: a slim cassette on the wall above the opening, the cloth runs down in front
       // of the reveal onto the window board, a bar along its lower edge; plain cloth, no slat stripes
       const face = info.faceRoom;

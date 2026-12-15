@@ -1,0 +1,32 @@
+{
+  "id": "garden_bauble_lit",
+  "name": {"en": "Giant light-up garden bauble, 60 cm"},
+  "size": [0.661, 0.655, 0.736],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace"],
+  "tags": ["christmas", "xmas", "festive", "giant bauble", "garden bauble", "outdoor lights", "light up bauble", "seasonal 1 Dec - 6 Jan"],
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "lathe", "x": 0.002, "z": -0.0116, "w": 0.5144, "d": 0.5191, "y": 0.0, "h": 0.0679, "color": "#2b2f33", "profile": [[1, 0], [1, 0.5], [0.8, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.002, "z": -0.0116, "w": 0.9077, "d": 0.916, "y": 0.0272, "h": 0.8152, "color": "#ff3b30", "profile": [[0.0, 0.0], [0.309, 0.0245], [0.5878, 0.0955], [0.809, 0.2061], [0.9511, 0.3455], [1.0, 0.5], [0.9511, 0.6545], [0.809, 0.7939], [0.5878, 0.9045], [0.309, 0.9755], [0.0, 1.0]], "bind": {"slot": "lights", "kind": "glow", "amount": 10}},
+    {"shape": "lathe", "x": 0.002, "z": -0.0116, "w": 0.9349, "d": 0.9435, "y": 0.2554, "h": 0.0571, "color": "#ffd98a", "profile": [[0.898, 0.0], [0.9194, 0.3333], [0.938, 0.6667], [0.9539, 1.0]], "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "lathe", "x": 0.002, "z": -0.0116, "w": 0.9349, "d": 0.9435, "y": 0.5571, "h": 0.0571, "color": "#ffd98a", "profile": [[0.9539, 0.0], [0.938, 0.3333], [0.9194, 0.6667], [0.898, 1.0]], "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.4394, "z": 0.0779, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.28, "z": 0.3407, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.0094, "z": 0.4386, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.2935, "z": 0.3259, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.4394, "z": 0.0553, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.3787, "z": -0.2467, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": -0.1399, "z": -0.4386, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.1652, "z": -0.4308, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "sphere", "x": 0.394, "z": -0.2268, "w": 0.121, "d": 0.1221, "y": 0.3804, "h": 0.1087, "color": "#ffd98a", "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.002, "z": -0.0116, "w": 0.2269, "d": 0.229, "y": 0.822, "h": 0.1019, "color": "#d4a72c"},
+    {"shape": "box", "x": -0.0434, "z": -0.0116, "w": 0.0212, "d": 0.0214, "y": 0.9239, "h": 0.0571, "color": "#d4a72c"},
+    {"shape": "box", "x": 0.0474, "z": -0.0116, "w": 0.0212, "d": 0.0214, "y": 0.9239, "h": 0.0571, "color": "#d4a72c"},
+    {"shape": "box", "x": 0.002, "z": -0.0116, "w": 0.112, "d": 0.0214, "y": 0.981, "h": 0.019, "color": "#d4a72c"}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

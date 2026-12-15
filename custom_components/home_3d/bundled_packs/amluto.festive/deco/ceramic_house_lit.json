@@ -1,0 +1,30 @@
+{
+  "id": "ceramic_house_lit",
+  "name": {"en": "Ceramic town house tealight holder"},
+  "size": [0.122, 0.104, 0.23],
+  "group": "deco",
+  "room": ["living", "dining", "hall", "kitchen", "bedroom"],
+  "tags": ["christmas", "xmas", "festive", "ceramic house", "village house", "tealight holder", "lit house", "candle house", "seasonal 1 Dec - 6 Jan"],
+  "mount": "surface",
+  "electric": true,
+  "slots": [{"id": "lights", "kind": "glow", "name": {"en": "Lights"}}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.0348, "color": "#d9d4c8"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9016, "d": 0.8654, "y": 0.0348, "h": 0.6174, "color": "#f2efe8"},
+    {"shape": "poly", "x": 0.0, "z": -0.3942, "w": 0.918, "d": 0.1154, "y": 0.6087, "h": 0.3913, "color": "#fbf9f4", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, -0.1667], [0.3571, -0.1667], [0.3571, 0.0778], [0.2321, 0.0778], [0.2321, 0.3], [0.1071, 0.3], [0.1071, 0.5], [-0.1071, 0.5], [-0.1071, 0.3], [-0.2321, 0.3], [-0.2321, 0.0778], [-0.3571, 0.0778], [-0.3571, -0.1667], [-0.5, -0.1667]]},
+    {"shape": "poly", "x": 0.0, "z": 0.3942, "w": 0.918, "d": 0.1154, "y": 0.6087, "h": 0.3913, "color": "#fbf9f4", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, -0.1667], [0.3571, -0.1667], [0.3571, 0.0778], [0.2321, 0.0778], [0.2321, 0.3], [0.1071, 0.3], [0.1071, 0.5], [-0.1071, 0.5], [-0.1071, 0.3], [-0.2321, 0.3], [-0.2321, 0.0778], [-0.3571, 0.0778], [-0.3571, -0.1667], [-0.5, -0.1667]]},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.8197, "d": 0.6923, "y": 0.6435, "h": 0.2478, "color": "#a9a497", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.0, 0.5]]},
+    {"shape": "box", "x": 0.2131, "z": -0.1154, "w": 0.1475, "d": 0.1731, "y": 0.7174, "h": 0.2261, "color": "#f2efe8"},
+    {"shape": "box", "x": -0.2459, "z": 0.4375, "w": 0.1803, "d": 0.0385, "y": 0.413, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.0, "z": 0.4375, "w": 0.1803, "d": 0.0385, "y": 0.413, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.2459, "z": 0.4375, "w": 0.1803, "d": 0.0385, "y": 0.413, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": -0.2787, "z": 0.4375, "w": 0.1803, "d": 0.0385, "y": 0.1739, "h": 0.1565, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.2787, "z": 0.4375, "w": 0.1803, "d": 0.0385, "y": 0.1739, "h": 0.1565, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.0, "z": 0.4567, "w": 0.1475, "d": 0.0385, "y": 0.6957, "h": 0.113, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": -0.4549, "z": 0.0, "w": 0.0328, "d": 0.25, "y": 0.1739, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": -0.4549, "z": 0.0, "w": 0.0328, "d": 0.25, "y": 0.413, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.4549, "z": 0.0, "w": 0.0328, "d": 0.25, "y": 0.1739, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.4549, "z": 0.0, "w": 0.0328, "d": 0.25, "y": 0.413, "h": 0.1478, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 80, "flicker": true}},
+    {"shape": "box", "x": 0.0, "z": 0.4423, "w": 0.2131, "d": 0.0577, "y": 0.0348, "h": 0.2174, "color": "#8d867a"}
+  ]
+}
