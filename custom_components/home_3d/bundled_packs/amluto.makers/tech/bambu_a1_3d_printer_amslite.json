@@ -457,7 +457,8 @@
       "y": 0.0558,
       "h": 0.4093,
       "color": "#e9e9e4",
-      "axis": "z"
+      "axis": "z",
+      "reel": 1
     },
     {
       "shape": "cyl",
@@ -468,7 +469,9 @@
       "y": 0.0326,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 1,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -479,7 +482,9 @@
       "y": 0.0326,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 1,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -490,7 +495,9 @@
       "y": 0.2186,
       "h": 0.0837,
       "color": "#9a9da1",
-      "axis": "z"
+      "axis": "z",
+      "reel": 1,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -501,7 +508,8 @@
       "y": 0.0558,
       "h": 0.4093,
       "color": "#2f62b5",
-      "axis": "z"
+      "axis": "z",
+      "reel": 2
     },
     {
       "shape": "cyl",
@@ -512,7 +520,9 @@
       "y": 0.0326,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 2,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -523,7 +533,9 @@
       "y": 0.0326,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 2,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -534,7 +546,9 @@
       "y": 0.2186,
       "h": 0.0837,
       "color": "#9a9da1",
-      "axis": "z"
+      "axis": "z",
+      "reel": 2,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -545,7 +559,8 @@
       "y": 0.3535,
       "h": 0.4093,
       "color": "#3c9a52",
-      "axis": "z"
+      "axis": "z",
+      "reel": 3
     },
     {
       "shape": "cyl",
@@ -556,7 +571,9 @@
       "y": 0.3302,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 3,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -567,7 +584,9 @@
       "y": 0.3302,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 3,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -578,7 +597,9 @@
       "y": 0.5163,
       "h": 0.0837,
       "color": "#9a9da1",
-      "axis": "z"
+      "axis": "z",
+      "reel": 3,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -589,7 +610,8 @@
       "y": 0.3535,
       "h": 0.4093,
       "color": "#d4442e",
-      "axis": "z"
+      "axis": "z",
+      "reel": 4
     },
     {
       "shape": "cyl",
@@ -600,7 +622,9 @@
       "y": 0.3302,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 4,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -611,7 +635,9 @@
       "y": 0.3302,
       "h": 0.4558,
       "color": "#eceded",
-      "axis": "z"
+      "axis": "z",
+      "reel": 4,
+      "rim": true
     },
     {
       "shape": "cyl",
@@ -622,7 +648,9 @@
       "y": 0.5163,
       "h": 0.0837,
       "color": "#9a9da1",
-      "axis": "z"
+      "axis": "z",
+      "reel": 4,
+      "rim": true
     }
   ],
   "symbol": [

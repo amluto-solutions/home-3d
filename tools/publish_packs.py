@@ -14,7 +14,7 @@ the checkout yourself; see docs/packs.md ("Publishing the packs").
 Every field that older Home 3D versions refuse (HELD_FIELDS and the other HELD_ tables) has the version that first
 reads it. The packs repository supports MIN_HOME3D_VERSION and later only, so a pack is held back only when it uses a
 field newer than that: it is then left out of the checkout, README and index until the constant is raised, and
-listed as held. Today no field is newer, so nothing is held.
+listed as held. Today `reel` and `rim` (1.16.0) are newer: the makers pack is held.
 """
 
 from __future__ import annotations
@@ -44,7 +44,8 @@ MIN_HOME3D_VERSION = "1.13.0"
 # Item fields: `role_names` (#411) came in 1.2.0; live parts (#466) with `slots` in 1.6.0.
 HELD_FIELDS = {"role_names": "1.2.0", "slots": "1.6.0"}
 # Part fields: `bind` and `spin` (#466, 1.6.0); `finish` (1.7.0, #478); `pts` of a poly part (1.10.0, #585); `advent`
-# (1.11.0, #598); `sweep` of a fan head (1.12.0, #622).
+# (1.11.0, #598); `sweep` of a fan head (1.12.0, #622); `reel` and `rim` of a
+# filament unit (1.16.0, #658).
 HELD_PART_FIELDS = {
     "bind": "1.6.0",
     "spin": "1.6.0",
@@ -52,6 +53,8 @@ HELD_PART_FIELDS = {
     "pts": "1.10.0",
     "advent": "1.11.0",
     "sweep": "1.12.0",
+    "reel": "1.16.0",
+    "rim": "1.16.0",
 }
 # The door and drawer front role `front` (1.7.0, #478), in a part's `color` or `top`, an item's `colors` or
 # `role_names`.

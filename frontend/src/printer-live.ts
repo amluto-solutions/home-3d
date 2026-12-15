@@ -7,6 +7,7 @@
 // printer section has its own copy. Monitoring only: nothing here starts, pauses or stops a print.
 
 import { isStatusSensor, isUnavailable, isWorkingState, lightGlow } from "./devices.ts";
+import { activeSlot, amsEntities, amsUnits, reelLooks, type AmsUnit, type ReelLook } from "./printer-ams.ts";
 import { LOOK_ROLES, PRINTER_ROLES, printerBind, printerCardOn, type PrinterCardInfo, type PrinterEntities, type PrinterRole, type PrintPhase } from "./printer.ts";
 import type { I18nKey } from "./i18n.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
@@ -425,6 +426,10 @@ export function printerCardInfo(hass: HomeAssistant, id: string, e: PrinterEntit
     picture: s.picture,
     pictureUrl: s.picture ? entityPicture(st(s.picture)) : null,
     entities: e,
+    linked: null,
+    binds: null,
+    ams: [],
+    unit: false,
   };
 }
 
@@ -549,6 +554,8 @@ export class PrinterLive {
   readonly taps = new Map<string, { item: string; camera: string | null; card: boolean }>();
   /** The cards' data of the printers that have one (on unless switched off, with a status), by item id. */
   readonly cards = new Map<string, PrinterCardInfo>();
+  /** How the reels of each printer's or AMS's model look (#658), by item id; the last known ones while it is away. */
+  readonly reels = new Map<string, (ReelLook | null)[]>();
   private seen = new Set<string>();
   private raf = 0;
   private screens: Map<string, ScreenState> | null = null;
@@ -558,6 +565,39 @@ export class PrinterLive {
   entities(hass: HomeAssistant, linked: string | null, binds: Record<string, string> | null | undefined): Partial<PrinterEntities> {
     const e = printerEntities(hass, linked, binds);
     return Object.fromEntries(LOOK_ROLES.map((r) => [r, e[r]]));
+  }
+
+  /** Every entity the view watches for an item: the printer's look and its filament slots (#657). */
+  watched(hass: HomeAssistant, linked: string | null, binds: Record<string, string> | null | undefined): (string | null)[] {
+    // not the units' temperatures and humidity: the card follows those itself
+    return [...Object.values(this.entities(hass, linked, binds)), ...amsUnits(hass, linked, binds).flatMap((u) => u.slots.map((s) => s.id))];
+  }
+
+  /** The model's reels from its units; what is unknown (the printer is away) keeps its last look. */
+  private setReels(id: string, units: readonly AmsUnit[]): void {
+    if (!units.length) return void this.reels.delete(id);
+    const was = this.reels.get(id);
+    this.reels.set(id, reelLooks(units).map((r, i) => r ?? was?.[i] ?? null));
+  }
+
+  /**
+   * A filament unit placed on its own (#660) in the sync: its reels and card are noted; its pin names the filament in
+   * use, else how many of its slots hold a reel.
+   */
+  unit(hass: HomeAssistant, tap: string, f: { id: string; binds?: Record<string, string> | null }, linked: string | null, t: (key: I18nKey) => string): PrinterPin {
+    const units = amsUnits(hass, linked, f.binds);
+    this.seen.add(f.id);
+    this.setReels(f.id, units);
+    if (!units.length) return { text: "", printing: false };
+    const slots = units.flatMap((u) => u.slots);
+    const away = slots.every((s) => s.state === "offline");
+    const now = activeSlot(units);
+    const text = away ? t("printer_offline") : now ? `${now.slot.number} · ${now.slot.type || now.slot.name || t("ams_unknown")}` : `${slots.filter((s) => s.state === "loaded").length} / ${slots.length}`;
+    if (printerCardOn(f.binds)) {
+      this.taps.set(tap, { item: f.id, camera: null, card: true });
+      this.cards.set(f.id, { ...printerCardInfo(hass, f.id, NONE, t), phase: away ? "offline" : "idle", status: text, linked, binds: f.binds ?? null, ams: amsEntities(units), unit: true });
+    }
+    return { text, printing: false };
   }
 
   /** A sync starts. */
@@ -575,6 +615,8 @@ export class PrinterLive {
     const e = printerEntities(hass, linked, f.binds);
     const s = printerStateOf(hass, e);
     this.seen.add(f.id);
+    const units = amsUnits(hass, linked, f.binds);
+    this.setReels(f.id, units);
     const target = printerLook(s);
     // a printer seen first shows its state at once (no fade on the first paint); later changes ease
     const look = { shown: this.looks.get(f.id)?.shown ?? target, target, base: screens.get(f.id) };
@@ -584,7 +626,7 @@ export class PrinterLive {
     // the card (#426) is there for a printer with a status to tell, unless its item switched it off
     const card = printerCardOn(f.binds) && !!e.status;
     if (s.camera || card) this.taps.set(tap, { item: f.id, camera: s.camera, card });
-    if (card) this.cards.set(f.id, printerCardInfo(hass, f.id, e, t));
+    if (card) this.cards.set(f.id, { ...printerCardInfo(hass, f.id, e, t), linked, binds: f.binds ?? null, ams: amsEntities(units) });
     const st = e.status ? hass.states[e.status] : undefined;
     return { text: [printerStatusText(st, t), s.progress !== null ? `${Math.round(s.progress * 100)} %` : ""].filter(Boolean).join(" · "), printing: s.printing };
   }
@@ -592,6 +634,7 @@ export class PrinterLive {
   /** The sync ends: printers that went leave; the ones still on their way ease on the screens the viewer was given. */
   end(screens: Map<string, ScreenState>, show: (screens: Map<string, ScreenState>) => void): void {
     for (const id of this.looks.keys()) if (!this.seen.has(id)) this.looks.delete(id);
+    for (const id of this.reels.keys()) if (!this.seen.has(id)) this.reels.delete(id);
     this.screens = screens;
     this.show = show;
     if (this.raf || [...this.looks.values()].every((l) => lookSettled(l.shown, l.target))) return;

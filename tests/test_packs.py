@@ -795,6 +795,20 @@ def test_bad_tilts_are_refused(bind: dict, why: str) -> None:
     assert err.value.code == "invalid_content", why
 
 
+def test_a_filament_reel_names_its_slot_and_does_nothing_else() -> None:
+    """The reels of a printer's filament unit (#658): `reel` is a slot, `rim` a spool's side with one."""
+    item = copy.deepcopy(PAYLOAD["items"][0])
+    part = item["parts"][0]
+    part["reel"], part["rim"] = 2, True
+    read = packs.validate_payload({**PAYLOAD, "items": [item]})["items"][0]["parts"][0]
+    assert (read["reel"], read["rim"]) == (2, True)
+    for fields in ({"reel": 0}, {"reel": 25}, {"reel": True}, {"rim": True}, {"reel": 1, "spin": "y"}):
+        bad = copy.deepcopy(PAYLOAD["items"][0])
+        bad["parts"][0].update(fields)
+        with pytest.raises(packs.PackError):
+            packs.validate_payload({**PAYLOAD, "items": [bad]})
+
+
 def test_a_part_is_bound_or_spins_not_both() -> None:
     item = _live_cabinet()
     item["parts"][1]["spin"] = "y"

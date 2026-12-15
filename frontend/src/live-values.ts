@@ -6,8 +6,9 @@
 import { isActive, lightTint } from "./devices.ts";
 import { fanSweeps, fanTurn } from "./live-fx.ts";
 import type { Floor } from "./model.ts";
+import type { ReelLook } from "./printer-ams.ts";
 import { packItem } from "./packs.ts";
-import { FAN_SLOT, hasLiveParts, liveGroups, slotDomains, slotEntity, type BindKind, type GlowTint } from "./live-parts.ts";
+import { AMS_SLOT, FAN_SLOT, hasLiveParts, liveGroups, slotDomains, slotEntity, type BindKind, type GlowTint } from "./live-parts.ts";
 import type { HassEntity } from "./types.ts";
 
 const ON = /^(on|open|opening|true|home|playing|heat|cool|heat_cool|auto|dry|fan_only|cleaning|printing|running|charging|active|ok|online|connected|detected|washing|drying|rinsing|spinning)$/i;
@@ -93,9 +94,9 @@ export function sweepValue(fan: string | null | undefined, own: string | null, s
  * The values of the plan's live parts, by "<furniture id>|<group key>" (live-parts.ts liveKey): 0–1, -1 for a status
  * light's fault, NaN where no entity is linked (the part stands as drawn). Empty when nothing in the plan lives.
  * `tints` (#616), when given, gets the colour and level of each glowing group whose slot is a light that is on; every
- * group of the slot follows the same light.
+ * group of the slot follows the same light. `reels` (#658): how the reels of each printer or AMS look, by item id.
  */
-export function liveValues(floors: readonly Floor[], states: Record<string, HassEntity>, own: (furnitureId: string) => string | null, tints?: Map<string, GlowTint>): Map<string, number> {
+export function liveValues(floors: readonly Floor[], states: Record<string, HassEntity>, own: (furnitureId: string) => string | null, tints?: Map<string, GlowTint>, reels?: ReadonlyMap<string, readonly (ReelLook | null)[]>): Map<string, number> {
   const out = new Map<string, number>();
   for (const floor of floors) {
     for (const f of floor.furniture) {
@@ -106,6 +107,13 @@ export function liveValues(floors: readonly Floor[], states: Record<string, Hass
       for (const [key, g] of liveGroups(item.parts)) {
         if (g.bind.slot === FAN_SLOT) {
           out.set(`${f.id}|${key}`, g.bind.kind === "sweep" ? sweepValue(f.fan, mine, states) : spinValue(f.fan, mine, states));
+          continue;
+        }
+        if (g.bind.slot === AMS_SLOT) {
+          const reel = reels?.get(f.id)?.[(g.bind.piece ?? 1) - 1];
+          out.set(`${f.id}|${key}`, !reel ? NaN : g.bind.amount === 0 ? (reel.fill > 0 ? 1 : 0) : reel.fill);
+          const c = reel?.color ? Number.parseInt(reel.color.slice(1), 16) : null;
+          if (tints && c !== null && g.bind.amount !== 0) tints.set(`${f.id}|${key}`, { color: [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], level: 1 });
           continue;
         }
         const slot = item.slots?.find((s) => s.id === g.bind.slot);

@@ -12,7 +12,7 @@ import { hasScreen } from "./devices.ts";
 import { isCameraItem, isHeaterItem, isSensorItem, isThermostatItem, isVehicleItem } from "./furniture-links.ts";
 import { ENERGY_DEVICES, GANG_TYPES, isLamp, TECH_TYPES } from "./model.ts";
 import { energyRole, isElectric, isPictureFrame, packInfo } from "./packs.ts";
-import { isPrinter } from "./printer.ts";
+import { isPrinterLike } from "./printer.ts";
 import type { HassEntity } from "./types.ts";
 
 /** What an item is, as far as its panel is concerned. */
@@ -109,7 +109,7 @@ function kindOf(type: string): ItemKind {
   if (isLamp(type)) return "lamp";
   if ((ENERGY_DEVICES as readonly string[]).includes(type) || energyRole(type) !== null) return "energy";
   // the kinds that are no plain "Device" (#414, WORD-7), before the screen test: a thermostat's display is no TV
-  if (isPrinter(type)) return "printer";
+  if (isPrinterLike(type)) return "printer";
   if (isCameraItem(type)) return "camera";
   if (type === "ac_unit" || isThermostatItem(type) || isHeaterItem(type)) return "heating";
   if (isSensorItem(type)) return "sensor";

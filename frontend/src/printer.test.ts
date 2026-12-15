@@ -347,6 +347,10 @@ test("the printer card's data: status, progress, light, the camera and the job's
   const info = printerCardInfo(hass, "p1", e, (k: string) => k.toUpperCase());
   assert.deepEqual(info, {
     entities: e,
+    linked: null,
+    binds: null,
+    ams: [],
+    unit: false,
     id: "p1",
     phase: "printing",
     status: "PRINTER_PRINTING",

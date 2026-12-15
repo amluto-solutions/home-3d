@@ -24,7 +24,7 @@
   "variant": {
     "en": "AMS HT"
   },
-  "electric": false,
+  "electric": true,
   "mount": "surface",
   "parts": [
     {
@@ -300,7 +300,8 @@
       "y": 0.1347,
       "h": 0.8163,
       "color": "#2f62b5",
-      "axis": "x"
+      "axis": "x",
+      "reel": 1
     }
   ],
   "symbol": [

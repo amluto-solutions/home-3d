@@ -13,7 +13,7 @@ export type SeasonEffect = "halloween" | "lanterns" | "fireworks" | "sparkles" |
 export interface Season {
   id: SeasonId;
   effect: SeasonEffect;
-  /** The glow laid over the view, as a CSS colour. */
+  /** The glow laid over the view's edges, as a CSS colour ("transparent": none). */
   tint: string;
   /** The greeting: its text key and variables (the Advent count, the New Year's Eve countdown, the year). */
   key: string;
@@ -31,7 +31,8 @@ export function seasonEffectMs(mode: SeasonEffectMode | null | undefined): numbe
 function argb(v: number): string {
   return `rgba(${(v >> 16) & 255}, ${(v >> 8) & 255}, ${v & 255}, ${(((v >>> 24) & 255) / 255).toFixed(2)})`;
 }
-const RED = argb(0x55c8102e);
+/** No glow: Christmas has its snow and greeting only (a red one at the edges looked like a fault). */
+const NO_GLOW = "transparent";
 const GOLD = argb(0x4dffc94d);
 const BLUE = argb(0x3384a9ff);
 
@@ -230,14 +231,14 @@ function describe(id: SeasonId, y: number, hour: number, minute: number, month: 
       return { ...plain("confetti", GOLD), vars: { year: y } };
     case "christmas_eve":
     case "christmas":
-      return plain("snow_sleigh", RED);
+      return plain("snow_sleigh", NO_GLOW);
     case "boxing_day":
-      return plain("snow", RED);
+      return plain("snow", NO_GLOW);
     case "twixmas":
       return plain("snow_light", BLUE);
     case "advent": {
       // the sleeps to Christmas Day (24 December is Christmas Eve, so there are two or more with the usual dates)
-      return { ...plain("snow", RED), vars: { n: Math.max(1, Math.round((Date.UTC(y, 11, 25) - Date.UTC(y, month - 1, day)) / 864e5)) } };
+      return { ...plain("snow", NO_GLOW), vars: { n: Math.max(1, Math.round((Date.UTC(y, 11, 25) - Date.UTC(y, month - 1, day)) / 864e5)) } };
     }
     case "bonfire":
       return plain("fireworks", argb(0x4dff7a1a));

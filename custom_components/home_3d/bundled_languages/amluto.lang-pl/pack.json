@@ -7,7 +7,7 @@
   "name": "Polski",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 16,
+  "release": 17,
   "description": "Polski texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 16: texts for Home 3D 1.15.0 (the 3D view in its own window, floor colours, cleaning a room, pieces kept whole in the cut view, larger and lighter own 3D models)."
+  "release_note": "Release 17: texts for Home 3D 1.16.0 (the filament slots of a Bambu Lab AMS)."
 }

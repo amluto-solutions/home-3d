@@ -25,7 +25,7 @@
   "variant": {
     "en": "AMS 2 Pro"
   },
-  "electric": false,
+  "electric": true,
   "mount": "surface",
   "parts": [
     {
@@ -401,7 +401,8 @@
       "y": 0.0265,
       "h": 0.9115,
       "color": "#e9e9e4",
-      "axis": "x"
+      "axis": "x",
+      "reel": 1
     },
     {
       "shape": "cyl",
@@ -412,7 +413,8 @@
       "y": 0.0265,
       "h": 0.9115,
       "color": "#2f62b5",
-      "axis": "x"
+      "axis": "x",
+      "reel": 2
     },
     {
       "shape": "cyl",
@@ -423,7 +425,8 @@
       "y": 0.0265,
       "h": 0.9115,
       "color": "#3c9a52",
-      "axis": "x"
+      "axis": "x",
+      "reel": 3
     },
     {
       "shape": "cyl",
@@ -434,7 +437,8 @@
       "y": 0.0265,
       "h": 0.9115,
       "color": "#d4442e",
-      "axis": "x"
+      "axis": "x",
+      "reel": 4
     }
   ],
   "symbol": [

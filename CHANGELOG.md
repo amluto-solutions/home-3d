@@ -2,6 +2,11 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.16.0 (15 December 2026)
+
+- **Bambu AMS slots (#657-#660):** the reels on every AMS model have the real reels' colours, get thinner as they are used and leave an empty slot empty. The printer's card lists each slot with its type and what is left; a tap on a slot shows its name, colour, weight, temperatures and more. An AMS placed on its own links to its unit and has a card too. Packs: new part fields `reel` and `rim`.
+- **No red edges at Christmas:** from Advent to Boxing Day the 3D view has its snow and greeting, without the red glow at its edges.
+
 ## Home 3D 1.15.0 (15 December 2026)
 
 - **Traditional Chinese (#649):** Home 3D speaks Traditional Chinese (`zh-Hant`; `zh-TW`, `zh-HK` and `zh-MO` too) with texts of its own instead of the Simplified ones, and it is in the language list in Settings. Partly from NeonPlan 3D 4.2.0 (MIT, Mastershort), the rest converted from our Simplified texts with OpenCC.

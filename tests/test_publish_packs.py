@@ -198,12 +198,12 @@ def test_the_real_bundled_packs_publish(tmp_path: Path) -> None:
     publish_packs.publish(tmp_path, BUNDLED)
 
     published = {p.name for p in tmp_path.iterdir() if (p / "pack.json").exists()}
-    # the packs repository supports 1.13.0 and later, so nothing the bundled packs use is held back
-    assert published == {pack["id"] for _folder, pack in publish_packs._checked(BUNDLED)}
+    # the packs repository supports 1.13.0 and later: only the makers pack (filament reels, 1.16.0) is held back
+    assert published == {pack["id"] for _folder, pack in publish_packs._checked(BUNDLED)} - {"amluto.makers"}
     assert {"amluto.it", "amluto.unifi", "amluto.outdoor-plants", "amluto.outdoor-hardscape"} <= published
     assert "amluto.core" not in published  # retired
     assert {"amluto.decor", "amluto.household", "amluto.living", "amluto.office", "amluto.devices"} <= published
-    assert {"amluto.bedroom", "amluto.ikea-uk", "amluto.kitchen-bath", "amluto.makers"} <= published
+    assert {"amluto.bedroom", "amluto.ikea-uk", "amluto.kitchen-bath"} <= published
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert "tree/main/amluto.unifi" in readme
     assert "tree/main/amluto.decor" in readme
@@ -361,10 +361,10 @@ def test_only_a_field_newer_than_the_minimum_version_holds_a_pack(monkeypatch: p
     """The packs repository supports MIN_HOME3D_VERSION and later: a field that came in that version or before holds
     nothing; a field of a newer version holds the pack until the minimum is raised."""
     assert publish_packs.MIN_HOME3D_VERSION == "1.13.0"
-    # every field known today came in 1.12.0 or before
+    # every field known today came in 1.12.0 or before, but for the filament reels (1.16.0, #658)
     versions = [
         *publish_packs.HELD_FIELDS.values(),
-        *publish_packs.HELD_PART_FIELDS.values(),
+        *(v for k, v in publish_packs.HELD_PART_FIELDS.items() if k not in ("reel", "rim")),
         *publish_packs.HELD_BIND_KINDS.values(),
         *publish_packs.HELD_BIND_FIELDS.values(),
         publish_packs.HELD_ROLE_VERSION,

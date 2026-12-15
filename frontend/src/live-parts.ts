@@ -12,7 +12,7 @@
  * louvre), or travel along a straight line or a path by its entity's share (1.11.0, #607: a stairlift's carriage on
  * its rail, a through-floor lift's car; #613: round the turn of an L or U stair).
  */
-export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel" | "sweep";
+export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel" | "sweep" | "reel";
 /** The kinds a pack writes in a part's `bind`; "sweep" (#622) is a fan head's, marked with `"sweep": true` instead. */
 export const BIND_KINDS: readonly BindKind[] = ["open", "slide", "spin", "level", "blink", "glow", "tilt", "travel"];
 
@@ -208,16 +208,18 @@ export interface PackSlot {
   domains?: string[];
 }
 
-/** What marks a part as live: a bind, fan blades (`spin`) or a fan's head that sweeps (`sweep`, #622). */
-type LiveMarks = { bind?: PartBind; spin?: "y" | "z"; sweep?: number };
+/** What marks a part as live: a bind, fan blades (`spin`), a fan's head that sweeps (`sweep`, #622) or a filament reel (`reel`, #658). */
+type LiveMarks = { bind?: PartBind; spin?: "y" | "z"; sweep?: number; reel?: number; rim?: boolean; axis?: "x" | "y" | "z" };
 
 /** The parts the house model leaves out for the viewer to draw on their own (live, turning and sweeping parts). */
 export function isLivePart(p: LiveMarks): boolean {
-  return !!p.bind || p.spin === "y" || p.spin === "z" || typeof p.sweep === "number";
+  return !!p.bind || p.spin === "y" || p.spin === "z" || typeof p.sweep === "number" || !!p.reel;
 }
 
 /** The tie a turning part (fan blades, #1084) counts as: the item's fan, about its axis. */
 export const FAN_SLOT = "~fan";
+/** The tie a filament reel counts as: the slot of the printer's AMS with the number in `piece` (#658). */
+export const AMS_SLOT = "~ams";
 
 /**
  * The tie a part stands for: its own bind, the item's fan for a `spin` part, the fan's oscillation for a `sweep` part
@@ -228,6 +230,8 @@ export function partBind(p: LiveMarks): PartBind | null {
   if (p.spin === "y" || p.spin === "z") return { slot: FAN_SLOT, kind: "spin", axis: p.spin };
   // its pivot's depth share rides in `amount`: the parts of one head share it
   if (typeof p.sweep === "number") return { slot: FAN_SLOT, kind: "sweep", amount: p.sweep };
+  // `amount` 0: a spool's side or core, which does not get thinner
+  if (p.reel) return { slot: AMS_SLOT, kind: "reel", axis: p.axis ?? "y", piece: p.reel, ...(p.rim ? { amount: 0 } : {}) };
   return null;
 }
 

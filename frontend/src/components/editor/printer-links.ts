@@ -7,7 +7,8 @@
 import { html, nothing } from "lit";
 import type { I18nKey } from "../../i18n.ts";
 import type { Furniture } from "../../model.ts";
-import { PRINTER_CARD_BIND, PRINTER_ROLES, printerBind, printerCardOn, isPrinter, type PrinterRole } from "../../printer.ts";
+import { PRINTER_CARD_BIND, PRINTER_ROLES, printerBind, printerCardOn, isAms, isPrinterLike, type PrinterRole } from "../../printer.ts";
+import { amsUnits, PRINTER_AMS_BIND } from "../../printer-ams.ts";
 import { printerFound } from "../../printer-live.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
@@ -56,22 +57,41 @@ export function withBind(binds: Record<string, string> | null | undefined, key: 
   return Object.keys(next).length ? next : null;
 }
 
-/** The section; nothing for an item that is no 3D printer. */
+/** The section; nothing for an item that is no 3D printer or filament unit (which has no parts to pick, #660). */
 export function renderPrinterLinks(ed: Fp3dEditor, f: Furniture) {
   const hass = ed.hass;
-  if (!hass || !isPrinter(f.type)) return nothing;
+  if (!hass || !isPrinterLike(f.type)) return nothing;
   const linked = f.entity === "none" ? null : (f.entity ?? ed.autoFurnitureLink(f, "entity"));
   const found = printerFound(hass, linked);
+  const unit = isAms(f.type);
+  // found even when switched off, so the panel can say what there is to show
+  const units = amsUnits(hass, linked).map((u) => (u.external ? ed.t("ams_external") : `${ed.t("ams_unit", { n: u.number })}${/^ams$/i.test(u.model) || !u.model ? "" : ` (${u.model})`}`));
   return html`<section class="fp3d-link-block fp3d-printer-links" aria-labelledby="fp3d-printer-h">
     <div class="fp3d-h3row"><h3 id="fp3d-printer-h"><span aria-hidden="true">🖨</span> ${ed.t("printer_title")}</h3></div>
     <div class="fp3d-form fp3d-links">
-      ${PRINTER_ROLES.map((role) => {
+      ${(unit ? [] : PRINTER_ROLES).map((role) => {
         const domains = PRINTER_DOMAINS[role];
         const options = ed.entityOptions((id: string) => domains.includes(id.slice(0, id.indexOf("."))), domains.join(","));
         // automatic: what was found on the device (or none); a pick or "none" is the item's own
         return ed.entitySelect(ed.t(LABELS[role]), f.binds?.[printerBind(role)] ?? null, found[role], options, (v) => ed.updateFurniture({ binds: withBind(f.binds, printerBind(role), v) }), domains);
       })}
-      <p class="fp3d-sub fp3d-wide">${ed.t("printer_hint")}</p>
+      ${unit ? nothing : html`<p class="fp3d-sub fp3d-wide">${ed.t("printer_hint")}</p>`}
+      ${linked && (unit || units.length)
+        ? html`${ed.withInfo(
+              html`<label class="fp3d-check fp3d-wide"
+                ><input
+                  type="checkbox"
+                  .checked=${f.binds?.[PRINTER_AMS_BIND] !== "off"}
+                  ?disabled=${!ed.isEditor}
+                  @change=${(ev: Event) => ed.updateFurniture({ binds: withBind(f.binds, PRINTER_AMS_BIND, (ev.target as HTMLInputElement).checked ? null : "off") })}
+                />
+                ${ed.t("ams_show")}</label
+              >`,
+              "ams_show_hint",
+              ed.t("ams_show"),
+            )}
+            <p class="fp3d-sub fp3d-wide">${units.length ? ed.t("ams_found", { list: units.join(", ") }) : ed.t("ams_none")}</p>`
+        : nothing}
       ${ed.withInfo(
         html`<label class="fp3d-check fp3d-wide"
           ><input

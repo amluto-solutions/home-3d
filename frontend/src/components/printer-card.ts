@@ -17,6 +17,7 @@ import { html, LitElement, nothing, type PropertyValues } from "lit";
 import { translate, type I18nKey } from "../i18n.ts";
 import { activateKey } from "../activate-key.ts";
 import type { PrinterCardInfo } from "../printer.ts";
+import { amsUnits, type AmsSlot, type AmsUnit } from "../printer-ams.ts";
 import { durationShort, entityPicture, printerDetails, progressShare } from "../printer-live.ts";
 import { formatTime, timeStyleOf } from "../time-text.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -49,11 +50,36 @@ const STYLE = html`<style>
   fp3d-printer-card .p-swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6); vertical-align: -1px; }
   fp3d-printer-card[zoom] figure.p-inset { width: 32%; }
   fp3d-printer-card[zoom] .p-track b { white-space: normal; overflow-wrap: anywhere; }
+  fp3d-printer-card .p-ams { margin-top: 8px; min-width: 0; }
+  fp3d-printer-card .p-ams-h { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+  fp3d-printer-card .p-ams-h span:last-child { text-transform: none; letter-spacing: 0; white-space: nowrap; }
+  fp3d-printer-card .p-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+  fp3d-printer-card .p-slot { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 5px 2px 4px; border: 1px solid rgba(160, 240, 255, 0.22); border-radius: 8px; background: rgba(8, 16, 34, 0.4); color: inherit; font: inherit; font-size: 10px; line-height: 1.2; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease; }
+  fp3d-printer-card .p-slot[aria-expanded="true"] { background: rgba(60, 130, 190, 0.35); border-color: rgba(160, 240, 255, 0.7); }
+  fp3d-printer-card .p-slot.now { border-color: #4dff80; }
+  fp3d-printer-card .p-slot:focus-visible { outline: 2px solid #8ff0ff; outline-offset: 2px; }
+  fp3d-printer-card .p-slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  fp3d-printer-card .p-reel { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
+  fp3d-printer-card .p-reel i { display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; background: #0b1626; color: #fff; font-size: 8px; font-style: normal; font-weight: 700; }
+  fp3d-printer-card .p-reel.empty { border-style: dashed; border-color: rgba(160, 240, 255, 0.5); box-shadow: none; }
+  fp3d-printer-card .p-reel.empty i { background: none; }
+  fp3d-printer-card .p-slot-d { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(8, 16, 34, 0.5); font-size: 11px; }
+  fp3d-printer-card .p-slot-d > b { display: block; font-size: 12px; overflow-wrap: anywhere; }
+  fp3d-printer-card .p-slot-d .fp3d-holo-plants { margin-top: 4px; }
+  fp3d-printer-card .p-open { margin-top: 6px; min-height: 32px; padding: 4px 10px; border: 1px solid rgba(160, 240, 255, 0.4); border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
   .fp3d-printer-phase-paused { color: #ffb833; }
   .fp3d-printer-phase-error { color: #ff6a5a; }
   .fp3d-printer-phase-idle, .fp3d-printer-phase-offline, .fp3d-printer-phase-finished { color: #aee9ff; }
   @media (prefers-reduced-motion: reduce) { fp3d-printer-card .fp3d-holo-car-bar i { transition: none; } }
 </style>`;
+
+/** A reel's face: its colour, or equal slices of a multi-colour filament's. */
+export function reelPaint(colors: readonly string[]): string {
+  if (!colors.length) return "repeating-linear-gradient(45deg, #5b6470 0 3px, #39414f 3px 6px)";
+  if (colors.length === 1) return colors[0];
+  const step = 360 / colors.length;
+  return `conic-gradient(${colors.map((c, i) => `${c} ${Math.round(i * step)}deg ${Math.round((i + 1) * step)}deg`).join(", ")})`;
+}
 
 export class Fp3dPrinterCard extends LitElement {
   static properties = {
@@ -65,6 +91,7 @@ export class Fp3dPrinterCard extends LitElement {
     zoom: { type: Boolean, reflect: true },
     _tick: { state: true },
     _failed: { state: true },
+    _slot: { state: true },
   };
   declare hass: HomeAssistant | undefined;
   declare info: PrinterCardInfo | null;
@@ -78,11 +105,14 @@ export class Fp3dPrinterCard extends LitElement {
   private declare _tick: number;
   /** Picture addresses that failed to load (left out until their address changes). */
   private declare _failed: ReadonlySet<string>;
+  /** The filament slot whose details show (its entity). */
+  private declare _slot: string | null;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
     super();
     this.info = null;
+    this._slot = null;
     this.name = "";
     this.ro = false;
     this.open = true;
@@ -113,12 +143,12 @@ export class Fp3dPrinterCard extends LitElement {
   protected shouldUpdate(changed: PropertyValues<this>): boolean {
     if (changed.size !== 1 || !changed.has("hass")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
-    const ids = Object.values(this.info?.entities ?? {});
+    const ids = [...Object.values(this.info?.entities ?? {}), ...(this.info?.ams ?? [])];
     return !old || ids.some((id) => id && old.states[id] !== this.hass?.states[id]);
   }
 
-  private t(key: I18nKey): string {
-    return translate(this.hass, key);
+  private t(key: I18nKey, vars?: Record<string, string | number>): string {
+    return translate(this.hass, key, vars);
   }
 
   private failed(url: string): void {
@@ -135,6 +165,63 @@ export class Fp3dPrinterCard extends LitElement {
     return html`<button type="button" class="p-pic" title=${label} aria-label=${label} @click=${(e: Event) => (stop(e), act())} @keydown=${stop}>
       <img class="fp3d-holo-cover" src=${url} alt="" @error=${() => this.failed(base)} />
     </button>`;
+  }
+
+  /** A filament unit (#659): its name, humidity and temperature, a reel per slot and the details of the opened one. */
+  private renderUnit(u: AmsUnit) {
+    const read = (id: string | null) => {
+      const st = id ? this.hass!.states[id] : undefined;
+      return st && st.state !== "unavailable" && st.state !== "unknown" ? st : undefined;
+    };
+    const unitText = (id: string | null) => {
+      const st = read(id);
+      if (!st) return "";
+      const n = Number(st.state);
+      return `${Number.isFinite(n) ? Math.round(n) : st.state} ${String(st.attributes.unit_of_measurement ?? "")}`.trim();
+    };
+    const damp = unitText(u.humidity) || (read(u.humidityIndex) ? `${read(u.humidityIndex)!.state} / 5` : "");
+    const dries = read(u.drying)?.state === "on";
+    const left = dries ? unitText(u.dryingLeft) : "";
+    const facts = [damp ? `💧 ${damp}` : "", unitText(u.temperature), dries ? `${this.t("ams_drying")}${left ? ` ${left}` : ""}` : ""].filter(Boolean).join(" · ");
+    const open = u.slots.find((s) => s.id === this._slot);
+    return html`<div class="p-ams">
+      <div class="p-ams-h"><span>${u.external ? this.t("ams_external") : `${this.t("ams_unit", { n: u.number })}${!u.model || /^ams$/i.test(u.model) ? "" : ` · ${u.model}`}`}</span><span>${facts}</span></div>
+      <div class="p-slots">${u.slots.map((s) => this.renderSlot(s, !!u.external && u.slots.length === 1))}</div>
+      ${open ? this.renderSlotDetails(open, !!u.external && u.slots.length === 1) : nothing}
+    </div>`;
+  }
+
+  private renderSlot(s: AmsSlot, alone = false) {
+    const what = s.state === "offline" ? this.t("printer_offline") : s.state === "empty" ? this.t("ams_empty") : s.type || s.name || this.t("ams_unknown");
+    const label = [alone ? this.t("ams_external") : this.t("ams_slot", { n: s.number }), s.state === "loaded" ? s.name || what : what, s.remain !== null ? `${s.remain} %` : "", s.active ? this.t("ams_active") : ""].filter(Boolean).join(", ");
+    const toggle = (e: Event) => {
+      e.stopPropagation();
+      this._slot = this._slot === s.id ? null : s.id;
+    };
+    return html`<button type="button" class="p-slot ${s.active ? "now" : ""}" title=${label} aria-label=${label} aria-expanded=${this._slot === s.id ? "true" : "false"} @click=${toggle} @keydown=${(e: Event) => e.stopPropagation()}>
+      <span class="p-reel ${s.state === "loaded" ? "" : "empty"}" style=${s.state === "loaded" ? `background:${reelPaint(s.colors)}` : ""}>${alone ? nothing : html`<i>${s.number}</i>`}</span>
+      <span>${what}</span>${s.remain !== null ? html`<span>${s.remain} %</span>` : nothing}
+    </button>`;
+  }
+
+  private renderSlotDetails(s: AmsSlot, alone = false) {
+    const gone = s.state === "offline" ? this.t("printer_offline") : s.state === "empty" ? this.t("ams_empty") : null;
+    const rows: [I18nKey, unknown][] = gone
+      ? []
+      : [
+          ["ams_left", s.remain === null && s.grams === null ? this.t("ams_no_amount") : [s.remain !== null ? `${s.remain} %` : "", s.grams !== null ? `${s.grams} g` : ""].filter(Boolean).join(" · ")],
+          ["ams_colour", s.colors.length || s.colorName ? html`${s.colors.map((c) => html`<i class="p-swatch" style="background:${c}"></i>`)}${s.colorName || s.colors.map((c) => c.toUpperCase()).join(", ")}` : null],
+          ["printer_nozzle", s.nozzle ? `${s.nozzle[0]}–${s.nozzle[1]} °C` : null],
+          ["ams_dry", s.dry ? `${s.dry.temp} °C · ${s.dry.hours} h` : null],
+          ["ams_k", s.k !== null ? String(Math.round(s.k * 1000) / 1000) : null],
+          ["ams_diameter", s.diameter !== null ? `${s.diameter} mm` : null],
+        ];
+    return html`<div class="p-slot-d">
+      <b>${alone ? this.t("ams_external") : this.t("ams_slot", { n: s.number })} · ${gone ?? (s.name || s.type || this.t("ams_unknown"))}</b>
+      ${s.active || s.loaded ? html`<span>● ${this.t(s.active ? "ams_active" : "ams_loaded")}</span>` : nothing}
+      ${rows.length ? html`<div class="fp3d-holo-plants">${rows.filter(([, v]) => v !== null).map(([k, v]) => html`<span>${this.t(k)}</span><b>${v}</b>`)}</div>` : nothing}
+      <button type="button" class="p-open" @click=${(e: Event) => (e.stopPropagation(), this.send("printer-camera", s.id))} @keydown=${(e: Event) => e.stopPropagation()}>${this.t("ams_open")}</button>
+    </div>`;
   }
 
   protected render() {
@@ -160,13 +247,15 @@ export class Fp3dPrinterCard extends LitElement {
     const lightSt = e.light ? hass.states[e.light] : undefined;
     const light = lightSt && lightSt.state !== "unavailable" && lightSt.state !== "unknown" ? lightSt.state === "on" : null;
     const temp = (v: { value: number; unit: string } | null) => (v ? `${Math.round(v.value)} ${v.unit}` : null);
+    const units = amsUnits(hass, p.linked, p.binds);
     const rows: [I18nKey, unknown][] = [
       ["printer_elapsed", d.elapsed !== null ? durationShort(d.elapsed) : null],
       ["printer_finish", d.finishAt !== null ? at(d.finishAt) : null],
       ["printer_nozzle", temp(d.nozzle)],
       ["printer_bed", temp(d.bed)],
       ["printer_chamber_temp", temp(d.chamber)],
-      ["printer_filament", d.filament ? html`${d.filament.color ? html`<i class="p-swatch" style="background:${d.filament.color}"></i>` : nothing}${d.filament.name || d.filament.color}` : null],
+      // each slot says its filament itself
+      ["printer_filament", d.filament && !units.some((u) => u.slots.some((s) => s.active)) ? html`${d.filament.color ? html`<i class="p-swatch" style="background:${d.filament.color}"></i>` : nothing}${d.filament.name || d.filament.color}` : null],
       ["printer_light", light === null ? null : this.t(light ? "state_on" : "state_off")],
     ];
     const shown = rows.filter(([, v]) => v !== null);
@@ -179,7 +268,7 @@ export class Fp3dPrinterCard extends LitElement {
       <div class="fp3d-holo-scan"></div>
       <div class="fp3d-holo-body">
       <div class="fp3d-holo-head" role="button" tabindex="0" aria-expanded=${this.open ? "true" : "false"} @click=${fold} @keydown=${activateKey(fold)}>
-        <span class="fp3d-holo-htext"><span title=${this.name}>🖨 ${this.name}</span><span class="fp3d-holo-live fp3d-printer-phase-${p.phase}">${busy ? "● " : ""}${p.status || this.t("printer_no_status")}</span></span>${this.ro ? nothing : btn("fp3d-holo-hide", this.t("printer_hide"), "✕", () => this.send("printer-hide"))}${this.zoom ? nothing : btn("fp3d-holo-hide fp3d-holo-zoom", this.t("holo_zoom"), "⤢", () => this.send("printer-zoom"))}
+        <span class="fp3d-holo-htext"><span title=${this.name}>${p.unit ? "🧵" : "🖨"} ${this.name}</span><span class="fp3d-holo-live fp3d-printer-phase-${p.phase}">${busy ? "● " : ""}${p.status || this.t("printer_no_status")}</span></span>${this.ro ? nothing : btn("fp3d-holo-hide", this.t("printer_hide"), "✕", () => this.send("printer-hide"))}${this.zoom ? nothing : btn("fp3d-holo-hide fp3d-holo-zoom", this.t("holo_zoom"), "⤢", () => this.send("printer-zoom"))}
       </div>
       ${busy
         ? html`<div class="fp3d-holo-car-main">
@@ -199,7 +288,8 @@ export class Fp3dPrinterCard extends LitElement {
                 ${cam ? html`<figure class=${pic ? "p-inset" : ""}>${this.pic(this.t("printer_camera_open"), freshPicture(cam, this._tick), () => this.send("printer-camera", e.camera!), cam)}<figcaption>● ${this.t("printer_camera")}</figcaption></figure>` : nothing}
               </div>`
             : nothing}
-          ${shown.length ? html`<div class="fp3d-holo-plants">${shown.map(([k, v]) => html`<span>${this.t(k)}</span><b>${v}</b>`)}</div>` : nothing}`
+          ${shown.length ? html`<div class="fp3d-holo-plants">${shown.map(([k, v]) => html`<span>${this.t(k)}</span><b>${v}</b>`)}</div>` : nothing}
+          ${units.map((u) => this.renderUnit(u))}`
         : nothing}
       </div>`;
   }

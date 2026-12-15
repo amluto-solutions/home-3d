@@ -43,6 +43,8 @@ export interface HassDevice {
   /** The maker and the model the integration reports ("Ubiquiti", "G4 Pro"). */
   manufacturer?: string | null;
   model?: string | null;
+  /** The device it is connected through (an AMS: its printer). */
+  via_device_id?: string | null;
 }
 
 export interface HassEntity {

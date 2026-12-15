@@ -11,7 +11,7 @@ import { trailSources } from "./trail.ts";
 import type { HomeAssistant } from "./types.ts";
 import { weatherEntity } from "./weather.ts";
 import { householdEntities } from "./household.ts";
-import { isPrinter, printerWatched } from "./printer.ts";
+import { isPrinterLike, printerWatched } from "./printer.ts";
 import { itemTempSource, roomLiveSensors } from "./room-effects.ts";
 
 export interface WatchLinks {
@@ -53,7 +53,7 @@ export function watchedEntities(hass: HomeAssistant, b: Building, w: WatchLinks)
   const household = [...b.floors.flatMap((f) => f.furniture.flatMap(householdEntities)), b.settings.household?.notes ?? null].filter((id): id is string => !!id && id !== "none");
   const weather = weatherEntity(hass, w.weatherEntityId ?? b.settings.weather_entity);
   // 3D printers (#11, #425): status, progress, chamber light, camera and job picture on the linked entity's device
-  const printers = b.floors.flatMap((f) => f.furniture.filter((m) => isPrinter(m.type)).flatMap((m) => printerWatched(w.furniture.get(m.id)?.entity ?? null, m.binds, w.printers)));
+  const printers = b.floors.flatMap((f) => f.furniture.filter((m) => isPrinterLike(m.type)).flatMap((m) => printerWatched(w.furniture.get(m.id)?.entity ?? null, m.binds, w.printers)));
   // live room effects (#10): the rooms' motion sensors, the temperatures radiators and cylinders shade with
   const live = b.floors.flatMap((f) => [...f.rooms.flatMap((r) => roomLiveSensors(hass, f, r, "motion")), ...f.furniture.map((m) => itemTempSource(hass, m))]);
   // rack gear's status entities and links (#119): its LEDs and details

@@ -5,7 +5,7 @@
 import { isStatusSensor } from "./devices.ts";
 import { isLamp, type Floor } from "./model.ts";
 import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isPictureFrame, isRobotMower, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
-import { isPrinter } from "./printer.ts";
+import { isAms, isPrinterLike } from "./printer.ts";
 import { isMediaFurniture } from "./devices.ts";
 import { boardSource, isBoardItem } from "./board.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -94,7 +94,7 @@ export interface LinkField {
     | "furn_entity_car"
     | "furn_entity_printer"
     | "furn_entity_rack"
-    | "furn_entity_battery"
+    | "furn_entity_battery" | "furn_entity_ams"
     | "furn_entity_board";
   domains: string[];
 }
@@ -114,7 +114,8 @@ export function linkField(type: string): LinkField {
   if (isSensorItem(type)) return { label: "furn_entity_sensor", domains: ["sensor", "binary_sensor"] };
   if (isVehicleItem(type)) return { label: "furn_entity_car", domains: ["device_tracker", "binary_sensor", "sensor"] };
   // the kind's own link names (#414, WORD-6): a printer, a rack's gear, a home battery
-  if (isPrinter(type)) return { label: "furn_entity_printer", domains: ["sensor", "binary_sensor"] };
+  if (isAms(type)) return { label: "furn_entity_ams", domains: ["sensor", "binary_sensor"] };
+  if (isPrinterLike(type)) return { label: "furn_entity_printer", domains: ["sensor", "binary_sensor"] };
   if (packInfo(type)?.rack_frame || packInfo(type)?.family === "network_rack") return { label: "furn_entity_rack", domains: ["switch", "sensor", "binary_sensor"] };
   if (type === "home_battery" || packInfo(type)?.family === "home_battery") return { label: "furn_entity_battery", domains: ["sensor"] };
   // a TV or a wall tablet also shows a calendar, a to-do list, an image or a camera (#628)
@@ -154,7 +155,7 @@ export function mainLinkAccepts(hass: HomeAssistant, type: string, id: string): 
     // a pack's sensor model (motion, presence, contact, leak …): any sensor, with or without a class (#810), an own
     // smoke alarm or water meter too (#132); a 3D printer (#11): any of its sensors (OctoPrint reports printing as a
     // binary sensor); a car (#132): its charging and battery sensors
-    ((isSensorItem(type) || isPrinter(type) || isVehicleItem(type)) && /^(binary_sensor|sensor)\./.test(id)) ||
+    ((isSensorItem(type) || isPrinterLike(type) || isVehicleItem(type)) && /^(binary_sensor|sensor)\./.test(id)) ||
     // a car: where it is (its own integration's tracker)
     (isVehicleItem(type) && id.startsWith("device_tracker.")) ||
     isStatusSensor(hass.states[id]) ||

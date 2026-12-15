@@ -221,6 +221,7 @@ All measures of a part are **fractions of the item's size**:
   is `frontend/src/advent.ts`, ported from NeonPlan 3D 4.1.2, MIT, Mastershort).
 - `spin` (optional): fan blades, `"y"` (about the upright axis, a ceiling fan) or `"z"` (about the front axis, a desk
   fan). They turn while the item's fan runs. See [Live parts](#live-parts).
+- `reel` and `rim` (optional, 1.16.0): a filament reel of a printer's filament unit. See [Filament reels](#filament-reels-reel).
 - `sweep` (optional, 1.12.0): a fan's head, which sweeps from side to side while the fan oscillates; the number is the
   share of the item's depth from its middle where it turns (its stand's pole). See [Fan heads](#fan-heads-sweep).
 
@@ -708,6 +709,17 @@ middle where it turns, the stand's pole (`-0.5` to `0.5`, `0` for the middle), e
 40° to either side and back in about 12 seconds, slowing at either end like a pendulum; turned off, it stops where it
 is. The item's `spin` parts sweep with it. A part has `sweep` or `spin` or `bind`, only one of them. Home 3D before
 1.12.0 asks for an update for an item that uses it, and `tools/publish_packs.py` holds such a pack back.
+
+#### Filament reels: `reel`
+
+The reels of a printer's filament unit (a Bambu Lab AMS) follow the real ones (1.16.0). Mark the wound filament of each
+reel with `"reel"` and its slot, 1 to 24 in the order of the units (`"reel": 1` for the first slot of the first unit).
+It takes the real reel's colour and gets thinner about its `axis` as the filament is used; an empty slot shows no reel.
+Mark the sides and the core of an open spool with the same `"reel"` and `"rim": true`: they come and go with the reel
+but keep their size and colour. The item needs no slots: it is a printer (its id contains `3d_printer`) or one of the
+`bambu_ams` units, linked to the printer or to the unit. Without a link the reels stay as drawn. A part has `reel` or
+`spin` or `sweep` or `bind`, only one of them. Home 3D before 1.16.0 refuses an item that uses it, and
+`tools/publish_packs.py` holds such a pack back. `tools/live_ams.py` marks the reels of our own models.
 
 #### Our own cabinets
 

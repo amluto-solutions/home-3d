@@ -47,6 +47,30 @@ The ring fills and the light fades smoothly. With reduced motion turned on in th
 Several printers each show their own device. Entities that are hidden in Home Assistant
 are used only when nothing else fits.
 
+## Filament slots (Bambu Lab AMS)
+
+A printer with one or more AMS units shows what is in each slot. Home 3D finds the units through the printer's device
+in Home Assistant, so there is nothing to set up. It works with AMS, AMS 2 Pro, AMS HT and AMS lite, with several units
+on one printer, and with the external spool. It was checked with a real P1S and AMS on the Bambu Lab integration
+(ha-bambulab).
+
+**On the model:** the reels of the AMS have the colours of the real ones. An empty slot shows no reel, and a reel gets
+thinner as its filament is used. While the printer is off, the model keeps the last reels it knew.
+
+**On the card:** a row of reels for each unit, with the slot's number, the type of filament and how much is left. The
+slot in use has a green edge. The unit's humidity, temperature and drying show above them.
+
+**More details:** select a slot to see the filament's full name, colour, per cent and grams left, nozzle temperatures,
+drying advice and K value. **Open in Home Assistant** shows everything the integration reports.
+
+Only reels with a Bambu tag report how much is left. For other reels the card says that it is not known.
+
+**An AMS on its own:** place an AMS from the makers pack and set **Filament unit (AMS)** to any entity of that unit in
+Home Assistant. It gets a card with its own slots. This also suits a printer with more than one AMS: link each model to
+its own unit.
+
+To leave the slots out, turn off **Show the filament slots (AMS)** in **Printer monitoring**.
+
 ## The printer card
 
 Every printer with a status has a glass card over it, made like the TV and car cards. It is on by default. Turn off

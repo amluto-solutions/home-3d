@@ -206,3 +206,12 @@ test("the usual days of every holiday give a window in the year (#287)", () => {
   assert.deepEqual(range("easter"), ["04-03", "04-06"]);
   assert.deepEqual(range("advent"), ["12-01", "12-23"]);
 });
+
+test("Christmas has snow and a greeting but no glow at the edges; other holidays keep theirs", () => {
+  for (const day of [new Date(2026, 11, 15, 12), new Date(2026, 11, 24, 12), new Date(2026, 11, 25, 12), new Date(2026, 11, 26, 12)]) {
+    const s = seasonAt(day);
+    assert.match(s?.effect ?? "", /^snow/);
+    assert.equal(s?.tint, "transparent");
+  }
+  assert.match(seasonAt(new Date(2026, 9, 31, 12))?.tint ?? "", /^rgba/);
+});

@@ -50,6 +50,8 @@ interface LivePart {
   yaw: number;
   /** The item's sweeping head, which the item's fan blades turn with (#622); null for parts that do not sweep. */
   head: LivePart | null;
+  /** A filament reel's colour (#658); null: as drawn. */
+  paint: string | null;
 }
 
 /** About a second from closed to open. */
@@ -60,6 +62,8 @@ export class LiveParts {
   private values = new Map<string, number>();
   private tints = new Map<string, GlowTint>();
   private last = 0;
+  /** The last sync once more, for a filament reel of another colour (#658): only that reel is built again. */
+  private again: (() => void) | null = null;
   /** The sweeping fan heads (#622), stepped first so their blades follow them in the same frame. */
   private heads: LivePart[] = [];
 
@@ -76,6 +80,12 @@ export class LiveParts {
     this.values = values;
     this.tints = tints;
     for (const [id, p] of this.parts) {
+      if (p.model.bind.kind === "reel" && reelPaint(tints.get(id)) !== p.paint && (values.get(id) ?? NaN) !== 0) {
+        this.again?.();
+        break;
+      }
+    }
+    for (const [id, p] of this.parts) {
       p.target = values.get(id) ?? NaN;
       // a light turning off fades out in its own colour: its last tint stays until it is dim (at off the tint is moot)
       p.tint = tints.get(id) ?? (p.target <= 0 ? p.tint : null);
@@ -90,6 +100,7 @@ export class LiveParts {
    * so under a zoom style the view builds them in the near palette, not the far one (#1259).
    */
   sync(floors: readonly LiveFloor[], look: string, build: <T>(make: () => T) => T = (make) => make()): void {
+    this.again = () => this.sync(floors, look, build);
     const seen = new Set<string>();
     const version = packsVersion();
     for (const fv of floors) {
@@ -100,13 +111,15 @@ export class LiveParts {
         if (!item || !hasLiveParts(item) || item.model) continue;
         const base = mountBase(fv.floor, f);
         const sig = [f.x, f.z, f.rotation, f.w, f.d, f.h, f.mirror ? 1 : 0, f.uncut ? 1 : 0, base, look, version, JSON.stringify(f.colors ?? null), JSON.stringify(f.materials ?? null)].join("|");
-        for (const key of liveGroups(item.parts).keys()) {
+        for (const [key, { bind }] of liveGroups(item.parts)) {
           const id = `${f.id}|${key}`;
           seen.add(id);
           let part = this.parts.get(id);
           // a rebuilt fan keeps its blades' speed and its head's swing (#622): a new look is no jump
           const was = part;
-          if (part && (part.sig !== sig || part.floor !== fv)) {
+          // a reel has its filament's colour (#658); an emptied one keeps its last while it goes
+          const paint = bind.kind !== "reel" ? null : part && this.values.get(id) === 0 ? part.paint : reelPaint(this.tints.get(id));
+          if (part && (part.sig !== sig || part.floor !== fv || part.paint !== paint)) {
             this.drop(part);
             this.parts.delete(id);
             part = undefined;
@@ -114,7 +127,7 @@ export class LiveParts {
           if (!part) {
             const buf = new GeoBuffer();
             const lines = new LineBuffer();
-            const model = build(() => pushPackLive(buf, lines, item, f, key, base));
+            const model = build(() => pushPackLive(buf, lines, item, f, key, base, paint));
             if (!model) continue;
             const mat = model.lit ? new MeshBasicMaterial({ vertexColors: true }) : null;
             const mesh = new Mesh(buf.geometry(), mat ?? fv.materials.wall);
@@ -130,12 +143,13 @@ export class LiveParts {
             const target = this.values.get(id) ?? NaN;
             // a new part shows where its entity is at once, it does not swing there
             const sweeps = model.bind.kind === "sweep";
-            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, uncut: !!f.uncut, sig, target, value: target, speed: 0, tint: this.tints.get(id) ?? null, rot: group.rotation.y, cx: f.x, cz: f.z, swing: sweeps ? { phase: 0, rate: 0 } : null, yaw: 0, head: null };
+            part = { group, mesh, edges, mat, model, floor: fv, y: base + model.pivot[1], furnitureId: f.id, uncut: !!f.uncut, sig, target, value: target, speed: 0, tint: this.tints.get(id) ?? null, rot: group.rotation.y, cx: f.x, cz: f.z, swing: sweeps ? { phase: 0, rate: 0 } : null, yaw: 0, head: null, paint };
             if (was && was.model.bind.kind === model.bind.kind && (model.bind.kind === "spin" || model.bind.kind === "sweep")) {
               part.value = was.value;
               part.swing = was.swing;
               part.yaw = was.yaw;
             }
+            if (was && bind.kind === "reel") part.value = was.value;
             this.parts.set(id, part);
             pose(part, 0);
           }
@@ -214,7 +228,7 @@ export class LiveParts {
       }
       if (Number.isNaN(p.target) !== Number.isNaN(p.value)) {
         // linked or unlinked: straight to rest (closed, full) or to its value from there
-        p.value = Number.isNaN(p.target) ? NaN : b.kind === "level" ? 1 : 0;
+        p.value = Number.isNaN(p.target) ? NaN : b.kind === "level" || b.kind === "reel" ? 1 : 0;
         moving = true;
       }
       if ((b.kind === "travel" || b.kind === "open") && !Number.isNaN(p.target) && (p.value !== p.target || p.speed !== 0)) {
@@ -253,6 +267,11 @@ export class LiveParts {
     p.edges?.geometry.dispose();
     p.mat?.dispose();
   }
+}
+
+/** A reel's colour from the tint its slot gives it (live-values.ts), as "#rrggbb"; null without one. */
+function reelPaint(t: GlowTint | undefined): string | null {
+  return t?.color ? `#${t.color.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}` : null;
 }
 
 /** The colour of a status light at its value (live-values.ts bindValue): green, grey, red (steady or, for a fault, pulsing) or amber. */
@@ -295,7 +314,8 @@ export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value"> & { t
     if (b.kind !== "spin") m.rotation.set(0, 0, 0);
     m.position.set(0, 0, 0);
     if (p.model.track) travelAlong(m, p.model, 0);
-    m.scale.y = 1;
+    m.scale.set(1, 1, 1);
+    m.visible = true;
     p.mat?.color.setHex(rest);
     return;
   }
@@ -337,6 +357,13 @@ export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value"> & { t
     case "level":
       m.scale.y = Math.max(0.02, Math.min(1, v));
       break;
+    case "reel": {
+      // a filament reel (#658): as thick about its axis as it is full; an empty slot shows none
+      const s = Math.max(0.01, Math.min(1, v));
+      m.visible = v > 0.01;
+      m.scale.set(b.axis === "x" ? 1 : s, b.axis === "y" || !b.axis ? 1 : s, b.axis === "z" ? 1 : s);
+      break;
+    }
     case "blink": {
       // fine: green; off: a dim grey; a fault: red, pulsing; armed away: steady red; armed at home or unlocked: amber (#606)
       p.mat?.color.setHex(blinkColour(v));

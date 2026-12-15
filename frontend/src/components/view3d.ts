@@ -307,7 +307,7 @@ import { lawnFor, mowerMode } from "../viewer/robot.ts";
 import { wallLayout } from "../camera-wall.ts";
 import type { Grip, WallWindow } from "../float-window.ts";
 import { watchedEntities } from "../watched.ts";
-import { isPrinter, type PrinterCardInfo } from "../printer.ts";
+import { isPrinter, isPrinterLike, type PrinterCardInfo } from "../printer.ts";
 type PrinterLive = InstanceType<typeof import("../printer-live.ts").PrinterLive>;
 import type { NavAction } from "./view-nav.ts";
 import { swipeValue, swipeWasTap } from "../swipe-slack.ts";
@@ -2399,7 +2399,7 @@ export class Fp3dView3d extends LitElement {
         heat: this.heat() !== "none" || this.roomLabels,
         warnings: this.alertSrc ? alertEntities(this.alertSrc) : [],
         weatherEntityId: this.weatherEntityId,
-        printers: this.printers ? (linked, binds) => Object.values(this.printers!.entities(hass, linked, binds)) : undefined,
+        printers: this.printers ? (linked, binds) => this.printers!.watched(hass, linked, binds) : undefined,
       });
       if (anyModule()) this.watched = [...new Set([...this.watched, ...moduleWatched(this.sceneHost(hass, b))])];
       // the helper that picks the style: its change alone redraws the house (#484)
@@ -2584,7 +2584,7 @@ export class Fp3dView3d extends LitElement {
     // live parts of pack items (#466) and pack fan blades (#1084): doors, drawers, drums, levels, status lights
     // glowing parts linked to a light take its colour and brightness (#616)
     const glowTints = new Map<string, GlowTint>();
-    v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null, glowTints), glowTints);
+    v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null, glowTints, this.printers?.reels), glowTints);
     // linked rack gear's status LEDs (#119): only colours change in 3D, never the racks' geometry
     v.setRackLeds(rackLedStates(hass, b.floors));
     v.setAwnings(awningStates(hass, b.floors, this.furnitureLinks));
@@ -5266,8 +5266,8 @@ export class Fp3dView3d extends LitElement {
         // a 3D printer (#11, #425): its progress ring and chamber light, eased towards its state (printer-live.ts); a tap
         // opens its card (#426) when that is switched on, else its camera; its pin tells the status and the per cents
         // (eased and remembered by the printers' layer: worked out every sync, #393)
-        const printer = isPrinter(f.type) ? this.printerItem(hass, id, f, link.entity, screens) : null;
-        if (isPrinter(f.type)) v = true;
+        const printer = isPrinterLike(f.type) ? this.printerItem(hass, id, f, link.entity, screens) : null;
+        if (isPrinterLike(f.type)) v = true;
         const printText = printer?.text ?? null;
         if (asks(1, id)) return v;
         add(0, id);
@@ -8712,7 +8712,8 @@ export class Fp3dView3d extends LitElement {
    * the chunk loads (it loads now, once, and the view syncs again when it is there).
    */
   private printerItem(hass: HomeAssistant, tap: string, f: Furniture, linked: string | null, screens: Map<string, ScreenState>): { text: string; printing: boolean } | null {
-    if (this.printers) return this.printers.item(hass, tap, f, linked, screens, (key) => translate(hass, key));
+    const t = (key: I18nKey) => translate(hass, key);
+    if (this.printers) return isPrinter(f.type) ? this.printers.item(hass, tap, f, linked, screens, t) : this.printers.unit(hass, tap, f, linked, t);
     if (!this.printersLoading) {
       this.printersLoading = true;
       guardImport(import("../printer-live.ts"))

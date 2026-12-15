@@ -287,6 +287,11 @@ _PART_FIELDS = vol.Schema(
         # a fan's head (#622): sweeps from side to side while its fan oscillates, about the upright line through the
         # item's middle across and this share of its depth from its middle (where its stand's pole is, -0.5 to 0.5)
         vol.Optional("sweep"): vol.All(_not_bool, vol.Coerce(float), vol.Range(min=-0.5, max=0.5)),
+        # a filament reel (#658, 1.16.0): the slot of the printer's filament unit it stands in; it has the real reel's
+        # colour and gets thinner about its `axis` as it is used, an empty slot shows none. `rim`: the spool's sides or
+        # core, which come and go with the reel but keep their size and colour
+        vol.Optional("reel"): vol.All(_not_bool, vol.Coerce(int), vol.Range(min=1, max=24)),
+        vol.Optional("rim"): bool,
         # an Advent candle's flame (#598): drawn only from the n-th Sunday of Advent (1 to 4) until 6 January
         vol.Optional("advent"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
         # an own model's node or mesh this part stands for (#633): its `bind` moves or lights that node of the model;
@@ -343,6 +348,10 @@ def _bind_fields(part: dict[str, Any]) -> dict[str, Any]:
         raise vol.Invalid(
             "a fan's head (sweep) is neither its blades (spin) nor bound to a slot (bind)", path=["sweep"]
         )
+    if "reel" in part and ("spin" in part or "sweep" in part or bind is not None):
+        raise vol.Invalid("a filament reel (reel) neither turns (spin, sweep) nor is bound (bind)", path=["reel"])
+    if part.get("rim") and "reel" not in part:
+        raise vol.Invalid("a spool's side (rim) names its slot (reel)", path=["rim"])
     if bind is None:
         return part
     if "spin" in part:

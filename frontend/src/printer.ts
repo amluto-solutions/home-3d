@@ -10,6 +10,16 @@ export function isPrinter(type: string): boolean {
   return isPackType(type) && /:(?:[a-z0-9_.-]*_)?3d_printer(?:_[a-z0-9_.-]*)?$/.test(type);
 }
 
+/** A filament unit placed on its own (#660): "bambu_ams", "bambu_ams_2_pro", "bambu_ams_ht", "bambu_ams_lite". */
+export function isAms(type: string): boolean {
+  return isPackType(type) && /:bambu_ams(?:_[a-z0-9_]*)?$/.test(type);
+}
+
+/** An item with a printer's card, pin and watch list: a 3D printer, or a filament unit on its own. */
+export function isPrinterLike(type: string): boolean {
+  return isPrinter(type) || isAms(type);
+}
+
 /**
  * What a printer's entities stand for. "picture": the picture of the job (the model being printed), not the camera. The
  * first five make its look in 3D and its pin; the others are only on its card (#426): the time left, the finish time
@@ -72,4 +82,10 @@ export interface PrinterCardInfo {
   pictureUrl: string | null;
   /** All its entities (#426): the card reads the times, layers, temperatures and filament from them itself. */
   entities: PrinterEntities;
+  /** The item's link and own picks, from which the card reads the filament units (#659); the units' entities. */
+  linked: string | null;
+  binds: Record<string, string> | null;
+  ams: string[];
+  /** A filament unit on its own (#660), no printer. */
+  unit: boolean;
 }

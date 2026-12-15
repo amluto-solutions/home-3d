@@ -5,7 +5,7 @@
   "name": "Makers",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 6,
+  "release": 7,
   "description": "3D printers (FDM and resin), wash and cure stations and workshop kit for makers, modelled for Home 3D from simple shapes. Printers show their progress, chamber light and camera when linked to a printer entity. Ships with the app and works offline.",
-  "release_note": "Release 6: Bambu Lab P3C and H3C tool changers, each with its AMS on top; the other Bambu Lab printers and AMS units restyled after the official photos (run28)."
+  "release_note": "Release 7: the filament reels of every AMS model follow the real ones: colour, how much is left, and no reel in an empty slot."
 }

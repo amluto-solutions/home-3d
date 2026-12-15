@@ -99,6 +99,13 @@ export interface PackPart {
    * this share of its depth from its middle (where the stand's pole is, -0.5 to 0.5).
    */
   sweep?: number;
+  /**
+   * A reel of a filament unit (#658): the slot it stands in (1 to 24, in unit order). It has the colour of the real reel
+   * and gets thinner as it is used (about `axis`); an empty slot shows none. `rim`: the spool's sides or core, which
+   * come and go with the reel but keep their size and colour.
+   */
+  reel?: number;
+  rim?: boolean;
   /** An Advent candle's flame: drawn only from the n-th Sunday of Advent (1-4) until 6 January (advent.ts, #598). */
   advent?: number;
   /** A live part (#466): moves or lights with the entity linked to one of the item's slots (live-parts.ts). */

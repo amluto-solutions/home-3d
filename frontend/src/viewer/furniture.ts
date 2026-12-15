@@ -2658,14 +2658,14 @@ export interface LiveModel {
  * #411) and their edges go to `lines`; status lights and glowing parts are drawn white for the viewer to tint. Null when
  * the item has no such group. `base`: where the item stands above the floor (its mount height, m).
  */
-export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, f: Pick<Furniture, "w" | "d" | "h" | "mirror" | "type" | "colors" | "materials">, key: string, base = 0): LiveModel | null {
+export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, f: Pick<Furniture, "w" | "d" | "h" | "mirror" | "type" | "colors" | "materials">, key: string, base = 0, paint: string | null = null): LiveModel | null {
   const W = Math.max(MIN_SIZE, f.w);
   const D = Math.max(MIN_SIZE, f.d);
   const H = Math.max(0.005, f.h);
   const parts = fitParts(item, W, D, H).filter((p) => {
     const b = partBind(p);
     return !!b && liveKey(b) === key;
-  });
+  }).map((p) => (paint ? { ...p, color: paint, top: undefined } : p));
   if (!parts.length) return null;
   const bind = partBind(parts[0])!;
   const x0 = Math.min(...parts.map((p) => (p.x - p.w / 2) * W));
