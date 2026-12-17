@@ -6,7 +6,7 @@
 import { Color } from "three";
 import type { Furniture, Vec2 } from "../model.ts";
 import { builtinBase, gangsOf, stairPlan, stairsULayout, STAIR_WINDERS, POOL_VALVE_Y } from "../model.ts";
-import { frameWindow, isDockedRobot, isPackType, isPictureFrame, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
+import { frameWindow, heatFront, isDockedRobot, isPackType, isPictureFrame, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
 import { fitParts } from "../pack-scale.ts";
 import { adventCandles } from "../advent.ts";
 import { isLivePart, liveKey, partBind, pathTrack, type PartBind, type PathTrack } from "../live-parts.ts";
@@ -1786,7 +1786,7 @@ function screenRectUnmirrored(f: Furniture, floor?: Floor): { x0: number; x1: nu
   const w = Math.max(MIN_SIZE, f.w);
   const d = Math.max(MIN_SIZE, f.d);
   const h = Math.max(0.005, f.h);
-  const part = packScreen(f.type);
+  const part = packScreen(f.type) ?? heatFront(f.type);
   if (part) {
     // the screen part's front face, at the item's mount height
     const base = floor ? mountBase(floor, f) : 0;

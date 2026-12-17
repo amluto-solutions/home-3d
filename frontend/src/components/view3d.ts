@@ -72,6 +72,7 @@ type EnvFx = InstanceType<typeof import("../env-fx.ts").EnvFx>;
 /** The alarm map's layer (#626), from its chunk: the report, the drawing and the card to arm and disarm. */
 type AlarmLayer = InstanceType<typeof import("./alarm-panel.ts").AlarmLayer>;
 import { roomTiles } from "../room-tiles.ts";
+import { leadsOutside } from "../geometry/outside.ts";
 import { alertEntities, alertKey, alertSources, alertText, alertTint, clearedSnoozes, dismissAlert, findAlerts, HOUSE_ALERTS, isOutage, mayIgnoreAlert, shownAlerts, snoozeKey, type Alert, type AlertSources } from "../alerts.ts";
 import { iconSvg, mdiIcon } from "../icons.ts";
 import { chipViews, energyChipsHidden, TOP_CONTROLS_SELECTOR } from "../energy-chips.ts";
@@ -261,7 +262,7 @@ import { need } from "../lazy-part.ts";
 import { liveValues } from "../live-values.ts";
 import { packSpinAxis, type GlowTint } from "../live-parts.ts";
 import { assistStage, envKind, eventAt, eventColour, EVENT_RECENT, fanTurn, leakWet, lockWarns, type FxSpec } from "../live-fx.ts";
-import { energyRole, getPacks, getPlanRecipes, isPackCooktop, isPackHeater, isPackType, isPictureFrame, isRobotMower, isRobotVacuum, isThermostatItem, mountBase, packAmbilight, packInfo, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
+import { energyRole, getPacks, getPlanRecipes, heatGlow, isPackCooktop, isPackHeater, isPackType, isPictureFrame, isPlainTowelRail, isRobotMower, isRobotVacuum, mountBase, packAmbilight, packInfo, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
 import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
@@ -3202,7 +3203,8 @@ export class Fp3dView3d extends LitElement {
     const me = userId ? persons.find((st) => st.attributes.user_id === userId) : undefined;
     return {
       alerts: this._alerts.map((a) => ({ text: alertText(hass, b, a), entity: a.entity, floorId: a.floorId, roomId: a.roomId })),
-      openings: this.spokenOpenings(hass, b),
+      // the way outside only: an open door between two rooms is no reason to look (#679)
+      openings: this.spokenOpenings(hass, b, true),
       unlocked: this.lockMarkers(hass, b)
         .filter((m) => m.active)
         .map((m) => ({ name: entityName(hass, m.id), entity: m.id, floorId: m.floorId, roomId: m.roomId })),
@@ -5310,24 +5312,29 @@ export class Fp3dView3d extends LitElement {
           }
           if (faces.length) screens.set(`${f.id}:vehicle`, { color: faces[0].color, level: faces[0].level, faces });
         }
+        // a towel rail glows on the wall behind it, between its bars (#524, #675)
+        const onWall = (color: [number, number, number], level: number) => (heatGlow(f.type) === "wall" ? { faces: [{ part: "all" as const, color, level }] } : {});
+        const thermostat = !!st && kindOf(st.entity_id) === "climate";
         if (shade?.kind === "radiator") {
           // brighter while it heats
           const a = st && kindOf(st.entity_id) === "climate" ? st.attributes : null;
           const heating = heatSensorOn(hass, f.heat_sensor) ?? (!!a && isActive(st) && a.hvac_action !== "cooling"); // a TRV without hvac_action: below its target (#81)
-          screens.set(f.id, { color: shade.color, level: heating ? 0.9 : 0.55, shade: true });
+          const level = heating ? 0.9 : 0.55;
+          screens.set(f.id, { color: shade.color, level, shade: true, ...onWall(shade.color, level) });
         } else if (shade?.kind === "tank") {
           // warm above, cooler below, like the water in it
           const s = effectSettings(b);
           const below = tempShade(shade.celsius - 0.3 * (s.tank_hot - s.tank_cold), s.tank_cold, s.tank_hot);
           screens.set(f.id, { color: below, level: 0.8, shade: true, faces: [{ part: "strata", color: below, top: shade.color, level: 0.8 }] });
-        } else if (isThermostatItem(f.type) && ((st && kindOf(st.entity_id) === "climate") || f.heat_sensor)) {
+        } else if (heatGlow(f.type) && (thermostat || f.heat_sensor)) {
           // glows while it heats; brighter the further the room is below its target. A thermostat that does not tell
           // (Tuya's valves report a "work state" sensor instead) is asked through the radiator's own sensor (D637)
           const a = st && kindOf(st.entity_id) === "climate" ? st.attributes : null;
           const heating = heatSensorOn(hass, f.heat_sensor) ?? (!!a && isActive(st) && a.hvac_action !== "cooling"); // a TRV without hvac_action: below its target (#81)
           if (heating) {
             const gap = a && typeof a.temperature === "number" && typeof a.current_temperature === "number" ? a.temperature - a.current_temperature : 1;
-            screens.set(f.id, { color: [1, 0.42, 0.1], level: Math.min(1, 0.45 + 0.25 * Math.max(0, gap)) });
+            const level = Math.min(1, 0.45 + 0.25 * Math.max(0, gap));
+            screens.set(f.id, { color: [1, 0.42, 0.1], level, ...onWall([1, 0.42, 0.1], level) });
           } else if (glows.has(f.id)) screens.delete(f.id); // its own thermostat says it does not heat: a module's glow does not overrule it
         } else if (f.type === "ac_unit" && st && kindOf(st.entity_id) === "climate") {
           const glow = climateModeGlow(st);
@@ -5346,9 +5353,9 @@ export class Fp3dView3d extends LitElement {
           const vol = typeof st.attributes.volume_level === "number" ? st.attributes.volume_level : 0.5;
           screens.set(f.id, { color: appColor(st) ?? [0.22, 0.88, 1], level: 0.5 + 0.5 * vol, ring: true, plain: true });
         }
-        // a pack's towel radiator on a switch or thermostat alone (no "state from"): it glows warm on the wall behind
-        // it while that is on - it has no screen or lamp to light (#524)
-        if (st && !faces.length && packed?.family?.startsWith("radiator_towel") && isActive(st)) {
+        // a pack's towel rail on a switch alone (no "state from"): it glows warm on the wall behind it while that is
+        // on - it has no screen or lamp to light (#524)
+        if (st && !thermostat && !faces.length && isPlainTowelRail(f.type) && isActive(st)) {
           screens.set(f.id, { color: [1, 0.55, 0.25], level: 0.85, faces: [{ part: "all", color: [1, 0.55, 0.25], level: 0.85 }] });
         }
         // a roll-down screen driven by a cover moves (pushPackMotion) instead of lighting up while it is "open" (#511)
@@ -7883,15 +7890,16 @@ export class Fp3dView3d extends LitElement {
     stage?.removeEventListener("pointerdown", stop);
   }
 
-  /** The plan's doors, windows, garage doors and roof windows by their entities, each with its room's name. */
-  private spokenOpenings(hass: HomeAssistant, b: Building): SpokenOpening[] {
+  /** The plan's doors, windows, garage doors and roof windows by their entities, each with its room's name (`outside`: only
+   * those that lead out of the house). */
+  private spokenOpenings(hass: HomeAssistant, b: Building, outside = false): SpokenOpening[] {
     const out: SpokenOpening[] = [];
     const t = (k: Parameters<typeof translate>[1]) => translate(hass, k);
     for (const floor of b.floors) {
       const rooms = new Map(zonesOf(floor).map((r) => [r.id, r.name] as const));
       for (const o of floor.openings) {
         const e = this.openingLinks?.get(o.id);
-        if (!e) continue;
+        if (!e || (outside && !leadsOutside(floor, o))) continue;
         const kind = o.type === "garage" ? "garage" : o.type === "door" ? "door" : "window";
         // open as the 3D view shows it: the sash or door turned, a garage door up; tilted on its own
         const s = openingState(hass, e, o.type);

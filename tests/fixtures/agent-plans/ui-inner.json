@@ -1,0 +1,84 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "none"
+  },
+  "rooms_at": "inner",
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "height": 2.5,
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        4.88,
+        0
+       ],
+       [
+        4.88,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ]
+     },
+     {
+      "at": [
+       4.94,
+       2.5
+      ]
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.8
+     }
+    ]
+   }
+  ]
+ },
+ "codes": []
+}

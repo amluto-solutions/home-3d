@@ -65,18 +65,6 @@ export function ringArea2(ring: readonly P2[]): number {
   return a;
 }
 
-/** The ring grown by `by` metres outwards from its centre (a convex outline stays convex). */
-export function growRing(ring: readonly P2[], by: number): P2[] {
-  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
-  const cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-  return ring.map(([x, z]) => {
-    const dx = x - cx;
-    const dz = z - cz;
-    const l = Math.hypot(dx, dz) || 1;
-    return [x + (dx / l) * by, z + (dz / l) * by];
-  });
-}
-
 /** Points on a circle (centre, radius, from angle a0 to a1 in radians, `n` steps). Angle 0 points to +x, π/2 to +z. */
 export function arc(c: P2, r: number, a0: number, a1: number, n: number): P2[] {
   const out: P2[] = [];

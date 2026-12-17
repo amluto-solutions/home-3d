@@ -1,13 +1,13 @@
 // Kit items that follow the floor height (#613). A kit stair is built for one rise; the floor it stands on may later get
 // another floor-to-floor height (a floor's elevation changed, the one above moved). The built-in stairs follow the floor
-// at once; a kit item is a shared recipe that several placed copies draw, maybe on floors of different heights, so it
+// at once (stairsFollow); a kit item is a shared recipe that several placed copies draw, maybe on floors of different heights, so it
 // is never rebuilt behind the user's back: the item panel says the copy no longer fits and offers one tap to rebuild
 // it. The rebuild changes the item itself only when every placed copy stands on a floor of the new height; otherwise
 // it makes a copy of the item for the copies on floors of that height and leaves the others as they are. Pure logic,
 // no DOM: the editor (main bundle) finds the copies that no longer fit, the kits bundle does the rebuild.
 
 import { CUSTOM_PACK_ID } from "../custom-items.ts";
-import type { Building } from "../model.ts";
+import { STAIR_TYPES, stairOptionPatch, type Building } from "../model.ts";
 import { packType, type KitRef } from "../packs.ts";
 import type { KitContext } from "./kit.ts";
 import { KIT_LIST } from "./kit-list.ts";
@@ -51,6 +51,23 @@ export function kitHeightOff(building: Pick<Building, "floors"> | null | undefin
   if (typeof built !== "number" || !Number.isFinite(built)) return null;
   const floor = kitContext(building, floorId).floorToFloor;
   return Math.abs(built - floor) > FOLLOW_TOLERANCE ? { built, floor } : null;
+}
+
+/**
+ * The stairs that are no kit item (the built-in ones and the packs' that open the floor above) and reach exactly to the
+ * next floor up, with the floor height they were placed for: called before a floor's height changes, the function it
+ * gives makes those stairs as high as the floors now lie apart. A stair of another height stays as it is.
+ */
+export function stairsFollow(building: Pick<Building, "floors">, isStair: (type: string) => boolean): (after: Pick<Building, "floors">) => void {
+  const rise = (b: Pick<Building, "floors">, floorId: string, mount: number | null | undefined) => Math.round((kitContext({ floors: b.floors }, floorId).floorToFloor - (mount ?? 0)) * 1000) / 1000;
+  const fits = new Set(building.floors.flatMap((f) => f.furniture.filter((s) => isStair(s.type) && Math.abs(s.h - rise(building, f.id, s.mount_y)) < 0.02).map((s) => s.id)));
+  return (after) => {
+    for (const f of after.floors)
+      for (const s of f.furniture) {
+        const h = fits.has(s.id) ? rise(after, f.id, s.mount_y) : 0;
+        if (h > 0 && h !== s.h) Object.assign(s, { h }, STAIR_TYPES.has(s.type) ? stairOptionPatch({ ...s, h }, {}) : {});
+      }
+  };
 }
 
 /** A placed copy of an item: on which floor, which furniture, and that floor's floor-to-floor height. */

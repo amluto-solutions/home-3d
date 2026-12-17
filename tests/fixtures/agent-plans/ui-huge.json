@@ -1,0 +1,47 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": [
+     {
+      "name": "Hall",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        30,
+        0
+       ],
+       [
+        30,
+        10
+       ],
+       [
+        0,
+        10
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       5,
+       0
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "size_odd"
+ ]
+}

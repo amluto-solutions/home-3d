@@ -15,7 +15,9 @@ sensor.
 from __future__ import annotations
 
 import math
+import sys
 
+import gen_gym
 from pack_builder import Item as _Item, write_pack
 
 
@@ -275,7 +277,7 @@ def punching_bags() -> None:
     cylv(it, 0, 0, 0.30, 0.0, 0.05, shade(RED, 0.7))
     cylv(it, 0, 0, 0.32, 1.17, 0.04, DARK)
     it.box(0, 0.171, 0.14, 0.004, 0.65, 0.3, "white")  # label strip
-    reg(it, ["gym", "hobby", "garage", "utility"], ["punching bag", "boxing", "heavy bag", "hanging", "mma", "gym", "ceiling", "fitness"], "punching_bag", "Hanging", mount="ceiling")
+    reg(it, ["gym", "hobby", "garage", "utility"], ["punching bag", "punch bag", "boxing", "heavy bag", "hanging", "mma", "gym", "ceiling", "fitness"], "punching_bag", "Hanging", mount="ceiling")
 
     it = Item("punching_bag_freestanding", "Freestanding punching bag", (0.7, 0.7, 1.75), "sport")
     lathe(it, 0, 0, 0.7, 0, 0.3, DARK, [[0, 0], [0.9, 0], [1, 0.25], [0.95, 0.9], [0.4, 1], [0, 1]])
@@ -285,7 +287,7 @@ def punching_bags() -> None:
     cylv(it, 0, 0, 0.36, 1.6, 0.05, RED)
     sph(it, 0, 0, 0.34, 1.5, BLACK, dh=0.25)
     it.box(0, 0.172, 0.16, 0.004, 0.85, 0.35, "white")
-    reg(it, ["gym", "hobby", "garage", "utility"], ["punching bag", "boxing", "free standing", "water base", "gym", "mma", "fitness"], "punching_bag", "Freestanding")
+    reg(it, ["gym", "hobby", "garage", "utility"], ["punching bag", "punch bag", "boxing", "free standing", "water base", "gym", "mma", "fitness"], "punching_bag", "Freestanding")
 
 
 def wall_bars() -> None:
@@ -957,7 +959,7 @@ def table_football() -> None:
                 z = (j - 0.5) * 0.24
             it.box(x, z, 0.03, 0.025, 0.85, 0.09, c)
     sph(it, 0.0, 0.1, 0.034, 0.842, "white")
-    reg(it, ["games", "hobby", "kids", "playroom", "living", "cellar"], ["table football", "foosball", "babyfoot", "football table", "pub", "games room", "kicker", "arcade"], "table_football", "140 × 75 cm")
+    reg(it, ["games", "hobby", "kids", "playroom", "living", "cellar"], ["table football", "foosball", "foosball table", "fussball", "babyfoot", "football table", "pub", "games room", "kicker", "arcade"], "table_football", "140 × 75 cm")
 
 
 def table_tennis() -> None:
@@ -977,7 +979,7 @@ def table_tennis() -> None:
     it.box(0, 0, 0.008, Wd, 0.78, 0.1525, "#2a2a2e", edges="faint")  # net
     for sz in (-1, 1):
         it.box(0, sz * (Wd / 2 - 0.015), 0.03, 0.03, 0.76, 0.16, "#2a2a2e")
-    reg(it, ["games", "hobby", "garage", "playroom", "cellar"], ["table tennis", "ping pong", "tennis table", "games room", "sport", "net", "family"], "table_tennis", "Full size, open", surface=False)
+    reg(it, ["games", "hobby", "garage", "playroom", "cellar"], ["table tennis", "ping pong", "pingpong", "ping pong table", "tennis table", "games room", "sport", "net", "family"], "table_tennis", "Full size, open", surface=False)
 
     it = Item("table_tennis_folded", "Table tennis table, folded", (Wd, 0.6, 1.7), "table")
     for sz in (-1, 1):
@@ -989,7 +991,7 @@ def table_tennis() -> None:
         it.box(sx * 0.7, 0.0, 0.05, 0.5, 0.0, 0.06, "#3a3d42")
         cylx(it, sx * 0.7, 0.2, 0.04, 0.1, 0.0, RUBBER)
         cylx(it, sx * 0.7, -0.2, 0.04, 0.1, 0.0, RUBBER)
-    reg(it, ["games", "hobby", "garage", "playroom", "cellar"], ["table tennis", "ping pong", "folded", "storage", "games room", "castors", "sport"], "table_tennis", "Folded on castors")
+    reg(it, ["games", "hobby", "garage", "playroom", "cellar"], ["table tennis", "ping pong", "pingpong", "folded", "storage", "games room", "castors", "sport"], "table_tennis", "Folded on castors")
 
 
 def dart_discs(it: Item, x: float, yc: float, back: float, scale: float = 1.0) -> None:
@@ -1245,6 +1247,7 @@ def build() -> None:
     aquarium("aquarium_nano_30", "Nano aquarium", 0.3, 0.25, 0.3, 0.0, "30 cm desktop tank", small=True)
     terrarium()
     telescopes()
+    gen_gym.build(sys.modules[__name__])
 
 
 def main() -> None:
@@ -1254,8 +1257,8 @@ def main() -> None:
         "Hobby & fitness",
         "Fitness kit, saunas, music, crafts, games and hobby items in true UK sizes, modelled for Home 3D from simple shapes. Saunas and the infrared cabin take a light, a heater and a door contact; aquariums a light, a pump and a water level; the cross trainer, smart mirror and DJ laptop show a media player. Ships with the app and works offline.",
         ITEMS,
-        release=2,
-        release_note="Visual review (#611): tilted telescope tubes, dartboard segments, the pool table light's middle shade hangs from a bar, no part pushed into its item any more.",
+        release=3,
+        release_note="44 new gym, boxing and climbing items: punch bags, a boxing ring, treadmill, bikes, rowers, benches, racks and a climbing wall. Amps, drums, exercise balls, pool and card tables take your colours.",
     )
 
 

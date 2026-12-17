@@ -1,0 +1,142 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "units": "m",
+  "rooms_at": "centre",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "height": 2.5,
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 0.9,
+      "hinge": [
+       5.55,
+       4
+      ],
+      "opens_into": "Hall"
+     },
+     {
+      "at": [
+       5,
+       2
+      ],
+      "width": 1.2,
+      "kind": "opening"
+     },
+     {
+      "at": [
+       2.5,
+       4
+      ],
+      "width": 2.4,
+      "kind": "patio",
+      "opens_into": "Living room"
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 0.8,
+      "hinge": [
+       2.1,
+       0
+      ]
+     }
+    ],
+    "furniture": [
+     {
+      "type": "table",
+      "name": "Garden table",
+      "at": [
+       2.5,
+       5.6
+      ],
+      "width": 1.6,
+      "depth": 0.9
+     }
+    ],
+    "outdoor": [
+     {
+      "type": "terrace",
+      "name": "Terrace",
+      "points": [
+       [
+        0,
+        4.2
+       ],
+       [
+        5,
+        4.2
+       ],
+       [
+        5,
+        7
+       ],
+       [
+        0,
+        7
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "codes": []
+}

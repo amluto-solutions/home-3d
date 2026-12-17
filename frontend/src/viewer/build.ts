@@ -308,6 +308,8 @@ export function* floorGeometrySteps(
    * top). The roof above still cuts it (#480, NeonPlan 3D 3.4.2). Left out without dormers.
    */
   roofRise?: (x: number, z: number, top: number) => number | null,
+  /** The roof's underside over the items, also where no slope starts on this floor: they end under it (#686). */
+  itemRoof: ((x: number, z: number) => number | null) | undefined = roofUnder,
 ): Generator<void, FloorGeometry, void> {
   const { walls, open: openRooms } = generateWalls(floor.rooms, { exterior: wallExterior, interior: wallInterior }, floor.walls ?? []);
   // the top of a wall at a point: its own height (a sloping wall's at that point; under a dormer up to where the
@@ -845,7 +847,8 @@ export function* floorGeometrySteps(
     // a rack's gear is drawn on its own by the viewer (#121)
     const gear = !!f.rack?.slots?.length && !!packItem(f.type)?.rack_frame;
     const own = hasOwnColours(f);
-    const drawn = `|${base}|${JSON.stringify(f)}`;
+    const slope = itemRoof ? slopeOver(floor, f, base, itemRoof) : "";
+    const drawn = `|${base}|${JSON.stringify(f)}${slope}`;
     const key = `${own ? lookOf : ""}${drawn}`;
     const sk = collect ? `${keptLook}|${key}|${packSignature(f.type)}` : "";
     const piece = had?.get(key) ?? stored?.pieces.get(sk);
@@ -857,6 +860,10 @@ export function* floorGeometrySteps(
     } else {
       const s0 = shadow.p.length / 9;
       pushFurniture(wallBuf, lines, shadow, f, base, false, !gear);
+      if (slope) {
+        endUnder(wallBuf.p, t0 * 9, base, itemRoof!);
+        endUnder(lines.p, l0 * 6, base, itemRoof!);
+      }
       // a wardrobe or a stair reaching above the cut height is cut with the walls, so it hides nothing behind it; a
       // vehicle stays whole: cut, it is an open shell with its pillars standing up out of it (#242)
       if (base + f.h > cut + 0.05 && !packItem(f.type)?.vehicle && !f.uncut) {
@@ -903,6 +910,37 @@ export function* floorGeometrySteps(
     racks,
     roofUnder,
   };
+}
+
+/** Items made to go through the roof. */
+const THROUGH_ROOF = /chimney|flue|antenna|aerial/;
+
+/**
+ * The roof's underside over an item in a room that reaches up to it, as text for the item's key; empty for one that
+ * stays below. Not for vehicles, what stands on the roof or outdoors, and what is made to go through it (#686).
+ */
+function slopeOver(floor: Floor, f: Furniture, base: number, under: (x: number, z: number) => number | null): string {
+  if (f.uncut || THROUGH_ROOF.test(f.type) || packItem(f.type)?.vehicle) return "";
+  const mid = under(f.x, f.z);
+  if (mid !== null && base > mid - 0.15) return "";
+  const a = (f.rotation * Math.PI) / 180;
+  const at: (number | null)[] = [];
+  for (let i = -2; i <= 2; i++)
+    for (let j = -2; j <= 2; j++) {
+      const [u, v] = [(i * f.w) / 4, (j * f.d) / 4];
+      const y = under(f.x + u * Math.cos(a) - v * Math.sin(a), f.z + u * Math.sin(a) + v * Math.cos(a));
+      at.push(y === null ? null : Math.round(y * 1000) / 1000);
+    }
+  if (!at.some((y) => y !== null && y < base + f.h)) return "";
+  return floor.rooms.some((r) => !r.outdoor && r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points)) ? `|${at}` : "";
+}
+
+/** Points (x, y, z in a row, from index `i`) above the roof come down to just under it: the shape stays closed. */
+function endUnder(p: number[], i: number, base: number, under: (x: number, z: number) => number | null): void {
+  for (; i < p.length; i += 3) {
+    const y = under(p[i], p[i + 2]);
+    if (y !== null && p[i + 1] > y - 0.005) p[i + 1] = Math.max(Math.min(base, p[i + 1]), y - 0.005);
+  }
 }
 
 /** An item's triangles, edges and contact shadow as one floor build drew them (#131). */

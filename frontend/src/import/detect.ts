@@ -32,6 +32,8 @@ export interface ReadResult {
   layers?: DxfLayer[];
   dxfUnit?: number;
   mesh?: MeshInfo;
+  /** The import format's data as written, for the checks (plan-check.ts). */
+  draft?: unknown;
 }
 
 const ext = (name: string) => name.toLowerCase().split(".").pop() ?? "";
@@ -70,6 +72,6 @@ export async function readFile(name: string, bytes: Uint8Array, options: ReadOpt
   if (isRoomPlan(data)) return { kind: "roomplan", raw: readRoomPlan(data), building: null, warnings: [] };
   if (isValetudo(data)) return { kind: "valetudo", raw: readValetudo(data), building: null, warnings: [] };
   if (isFloorplanner(data)) return { kind: "floorplanner", raw: readFloorplanner(data), building: null, warnings: [] };
-  if (isSimple(data)) return { kind: "simple", raw: readSimple(data), building: null, warnings: [] };
+  if (isSimple(data)) return { kind: "simple", raw: readSimple(data), building: null, warnings: [], draft: data };
   throw new Error("unknown_format");
 }

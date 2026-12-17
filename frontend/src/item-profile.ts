@@ -11,7 +11,7 @@
 import { hasScreen } from "./devices.ts";
 import { isCameraItem, isHeaterItem, isSensorItem, isThermostatItem, isVehicleItem } from "./furniture-links.ts";
 import { ENERGY_DEVICES, GANG_TYPES, isLamp, TECH_TYPES } from "./model.ts";
-import { energyRole, isElectric, isPictureFrame, packInfo } from "./packs.ts";
+import { energyRole, isElectric, isPictureFrame, isPlainTowelRail, packInfo } from "./packs.ts";
 import { isPrinterLike } from "./printer.ts";
 import type { HassEntity } from "./types.ts";
 
@@ -182,7 +182,8 @@ export function itemProfile(type: string): ItemProfile {
   const kind = kindOf(type);
   const furnitureLike = kind === "bed" || kind === "seating" || kind === "furniture";
   // a radiator with a TRV, a smart valve or a wall thermostat: no power sensor, nothing to switch (#414, MANY-8)
-  const controlOnly = kind === "heating" && isThermostatItem(type);
+  // (an electric towel rail on a smart plug has both, #675)
+  const controlOnly = kind === "heating" && isThermostatItem(type) && !(isPlainTowelRail(type) && packInfo(type)?.electric);
   const folds = FOLDS[kind].filter((f) => !(f === "glow" && kind === "furniture" && NO_GLOW.has(type)) && !(f === "energy" && controlOnly));
   const profile: ItemProfile = {
     kind,

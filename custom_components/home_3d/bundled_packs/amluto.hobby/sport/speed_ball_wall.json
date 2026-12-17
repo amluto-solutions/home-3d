@@ -1,0 +1,23 @@
+{
+  "id": "speed_ball_wall",
+  "name": {"en": "Speed ball platform, wall"},
+  "size": [0.62, 0.68, 0.62],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["speed ball", "speed bag", "boxing", "punch bag", "gym", "wall mounted", "fitness"],
+  "family": "punching_bag",
+  "variant": {"en": "Speed ball, on the wall"},
+  "mount": "wall",
+  "wall_y": 1.5,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4706, "w": 0.6452, "d": 0.0588, "y": 0.3226, "h": 0.6774, "color": "#2c2f33"},
+    {"shape": "box", "x": -0.2581, "z": -0.0882, "w": 0.0645, "d": 0.7353, "y": 0.6129, "h": 0.0645, "color": "#2c2f33"},
+    {"shape": "poly", "x": -0.2581, "z": -0.1029, "w": 0.0484, "d": 0.6765, "y": 0.3226, "h": 0.2903, "color": "#2c2f33", "pts": [[-0.5, -0.5], [-0.5, -0.2778], [0.3913, 0.5], [0.5, 0.5]], "axis": "x"},
+    {"shape": "box", "x": 0.2581, "z": -0.0882, "w": 0.0645, "d": 0.7353, "y": 0.6129, "h": 0.0645, "color": "#2c2f33"},
+    {"shape": "poly", "x": 0.2581, "z": -0.1029, "w": 0.0484, "d": 0.6765, "y": 0.3226, "h": 0.2903, "color": "#2c2f33", "pts": [[-0.5, -0.5], [-0.5, -0.2778], [0.3913, 0.5], [0.5, 0.5]], "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0441, "w": 0.9677, "d": 0.8824, "y": 0.5323, "h": 0.0806, "color": "#c99a5b", "edges": "faint", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0441, "w": 0.129, "d": 0.1176, "y": 0.5, "h": 0.0323, "color": "#b9bdc2"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0441, "w": 0.3065, "d": 0.2794, "y": 0.0, "h": 0.5, "color": "#c1272d", "profile": [[0, 0], [0.6, 0.05], [1, 0.3], [0.85, 0.6], [0.35, 0.9], [0.2, 1]], "finish": "accent"}
+  ]
+}

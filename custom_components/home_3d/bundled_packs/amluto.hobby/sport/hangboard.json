@@ -1,0 +1,22 @@
+{
+  "id": "hangboard",
+  "name": {"en": "Climbing hangboard"},
+  "size": [0.62, 0.07, 0.18],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["hangboard", "fingerboard", "climbing", "bouldering", "pull up", "training", "gym"],
+  "family": "climbing_wall",
+  "variant": {"en": "Hangboard, above a door"},
+  "mount": "wall",
+  "wall_y": 2.1,
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.8571, "y": 0.0, "h": 1, "color": "#c99a5b", "round": 0.2, "finish": "body"},
+    {"shape": "box", "x": -0.3226, "z": 0.4143, "w": 0.1935, "d": 0.0857, "y": 0.1667, "h": 0.1556, "color": "#2c2f33"},
+    {"shape": "box", "x": -0.3226, "z": 0.4143, "w": 0.1935, "d": 0.0857, "y": 0.5, "h": 0.1556, "color": "#2c2f33"},
+    {"shape": "box", "x": -0.1129, "z": 0.4143, "w": 0.0968, "d": 0.0857, "y": 0.1667, "h": 0.1333, "color": "#2c2f33"},
+    {"shape": "box", "x": 0.3226, "z": 0.4143, "w": 0.1935, "d": 0.0857, "y": 0.1667, "h": 0.1556, "color": "#2c2f33"},
+    {"shape": "box", "x": 0.3226, "z": 0.4143, "w": 0.1935, "d": 0.0857, "y": 0.5, "h": 0.1556, "color": "#2c2f33"},
+    {"shape": "box", "x": 0.1129, "z": 0.4143, "w": 0.0968, "d": 0.0857, "y": 0.1667, "h": 0.1333, "color": "#2c2f33"}
+  ]
+}

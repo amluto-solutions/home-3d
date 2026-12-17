@@ -5,9 +5,10 @@
   "group": "table",
   "room": ["dining", "kitchen", "garden", "kids", "living"],
   "tags": ["birthday", "party table", "kids party", "paper plates", "party hats", "birthday", "celebration"],
+  "role_names": {"fabric": "fabric"},
   "parts": [
     {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.978, "d": 0.9487, "y": 0.7772, "h": 0.0272, "color": "#f4f4f2"},
-    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.6087, "h": 0.1957, "color": "#f7c6d4"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.6087, "h": 0.1957, "color": "#f7c6d4", "finish": "fabric"},
     {"shape": "box", "x": -0.4396, "z": -0.3846, "w": 0.022, "d": 0.0513, "y": 0, "h": 0.6087, "color": "#d8d6d0"},
     {"shape": "box", "x": -0.4396, "z": 0.3846, "w": 0.022, "d": 0.0513, "y": 0, "h": 0.6087, "color": "#d8d6d0"},
     {"shape": "box", "x": 0.4396, "z": -0.3846, "w": 0.022, "d": 0.0513, "y": 0, "h": 0.6087, "color": "#d8d6d0"},

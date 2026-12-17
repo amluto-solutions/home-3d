@@ -85,10 +85,14 @@
         "description": "Où Home 3D apparaît. Le lien du panneau et la carte du tableau de bord fonctionnent dans les deux cas, et tu peux toujours masquer l'entrée pour toi dans les paramètres de la barre latérale de Home Assistant.",
         "data": {
           "show_in_sidebar": "Afficher dans la barre latérale",
-          "restore_picture_days": "Conserver les images des points de restauration (jours)"
+          "restore_picture_days": "Conserver les images des points de restauration (jours)",
+          "agent_access": "Laisser les agents IA préparer un plan",
+          "agent_devices": "Laisser les agents IA lire les noms des appareils et des zones"
         },
         "data_description": {
-          "restore_picture_days": "Une image d'arrière-plan ou d'écran qu'un point de restauration plus ancien est seul à utiliser est conservée ce nombre de jours après la création de ce point, puis supprimée au prochain démarrage. Un point de restauration dont l'image a disparu se restaure sans elle. 0 supprime immédiatement ces images."
+          "restore_picture_days": "Une image d'arrière-plan ou d'écran qu'un point de restauration plus ancien est seul à utiliser est conservée ce nombre de jours après la création de ce point, puis supprimée au prochain démarrage. Un point de restauration dont l'image a disparu se restaure sans elle. 0 supprime immédiatement ces images.",
+          "agent_access": "Un agent IA comme Claude Code peut se connecter à Home 3D avec le jeton d'accès d'un utilisateur autorisé à modifier le plan. Il peut lire le plan et préparer un brouillon. Il ne peut ni enregistrer le plan, ni commander les appareils, ni lire leur état : un éditeur vérifie le brouillon et l'importe. Quand cette option est désactivée, la connexion n'existe pas.",
+          "agent_devices": "L'agent peut alors suggérer quelle lampe, quel capteur de porte ou quelle serrure correspond à quel élément. Il voit les noms, les identifiants d'entité et les zones, mais jamais les états, les caméras ni les personnes. Cela nécessite l'option ci-dessus."
         }
       }
     }

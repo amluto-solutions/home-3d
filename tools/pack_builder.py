@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 import shutil
 
+from colour_rows import recolour
+
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
 LICENCE_SOURCE = BUNDLED / "amluto.outdoor" / "LICENSE"
@@ -142,11 +144,45 @@ class Item:
         return out
 
 
+#: Colours that stay as they are: rubber, black fittings, chrome.
+_FITTINGS = {"#2c2f33", "#1b1c1f", "#25262a", "#4a4d52", "#b9bdc2", "#17181b", "#2a2c30", "#0c0d0f", "#eef4f8"}
+
+
+def let_recolour(item: Item, roles: dict[str, set[str]] | None = None, names: dict[str, str] | None = None) -> None:
+    """Let the item panel change the item's own colours (a part's `finish`, see docs/packs.md).
+
+    `roles` gives the colours that follow a role. Without it the colour with the largest surface is the item's main
+    colour and the next one its second colour; black fittings, metal, glass, screens and lit parts stay as they are.
+    """
+    if roles is None:
+        area: dict[str, float] = {}
+        for part, _shape, _cx, _cz, w, d, _y, h, *_ in item._raw:
+            c = part["color"]
+            if c.startswith("#") and not (part.get("glow") or part.get("screen") or part.get("bind")):
+                area[c] = area.get(c, 0) + w * d + w * h + d * h
+        by_area = sorted(area, key=lambda c: -area[c])
+        ranked = [c for c in by_area if c not in _FITTINGS]
+        dark = next((c for c in by_area if c in _FITTINGS and c not in ("#b9bdc2", "#eef4f8")), None)
+        if dark and (not ranked or area[dark] > 3 * area[ranked[0]]):  # a black bag with a red band is black
+            ranked.insert(0, dark)
+        ranked = [c for c in (ranked or by_area[:1]) if area[c] >= 0.04 * area[(ranked or by_area)[0]]]  # a tiny part is no second colour
+        roles, names = {}, {}
+        for role, word, c in zip(("body", "accent"), ("main", "second"), ranked):
+            roles[role], names[role] = {c}, word
+    for part in item.parts:
+        for role, colours in roles.items():
+            if part["color"] in colours and not part.get("glow"):
+                part["finish"] = role
+    if names:
+        item.meta["role_names"] = names
+
+
 def _compact(obj) -> str:
     return json.dumps(obj, separators=(", ", ": "), ensure_ascii=False)
 
 
 def dump_item(data: dict) -> str:
+    recolour(data["id"], data["parts"], data)  # the colour rows of items in fixed colours (#677)
     lines = ["{"]
     keys = [k for k in data if k not in ("parts", "symbol")]
     for k in keys:

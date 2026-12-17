@@ -4,7 +4,7 @@
   "size": [0.36, 0.36, 1.45],
   "group": "sport",
   "room": ["gym", "hobby", "garage", "utility"],
-  "tags": ["punching bag", "boxing", "heavy bag", "hanging", "mma", "gym", "ceiling", "fitness"],
+  "tags": ["punching bag", "punch bag", "boxing", "heavy bag", "hanging", "mma", "gym", "ceiling", "fitness"],
   "family": "punching_bag",
   "variant": {"en": "Hanging"},
   "mount": "ceiling",

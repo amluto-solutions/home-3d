@@ -85,10 +85,14 @@
         "description": "Dónde aparece Home 3D. El enlace del panel y la tarjeta del panel de control funcionan de cualquier forma, y aun así puedes ocultar la entrada para ti en los ajustes de la barra lateral de Home Assistant.",
         "data": {
           "show_in_sidebar": "Mostrar en la barra lateral",
-          "restore_picture_days": "Conservar imágenes de los puntos de restauración (días)"
+          "restore_picture_days": "Conservar imágenes de los puntos de restauración (días)",
+          "agent_access": "Permitir que los agentes de IA preparen un plano",
+          "agent_devices": "Permitir que los agentes de IA lean los nombres de dispositivos y áreas"
         },
         "data_description": {
-          "restore_picture_days": "Una imagen de fondo o de pantalla que solo usa un punto de restauración antiguo se conserva este número de días después de crearse ese punto, y luego se elimina en el siguiente inicio. Un punto de restauración cuya imagen ya no existe se restaura sin ella. 0 elimina estas imágenes de inmediato."
+          "restore_picture_days": "Una imagen de fondo o de pantalla que solo usa un punto de restauración antiguo se conserva este número de días después de crearse ese punto, y luego se elimina en el siguiente inicio. Un punto de restauración cuya imagen ya no existe se restaura sin ella. 0 elimina estas imágenes de inmediato.",
+          "agent_access": "Un agente de IA, como Claude Code, puede conectarse a Home 3D con el token de acceso de un usuario que puede editar el plano. Puede leer el plano y preparar un borrador. No puede guardar el plano, controlar dispositivos ni leer sus estados: un editor revisa el borrador y lo importa. Cuando esta opción está desactivada, la conexión no existe.",
+          "agent_devices": "El agente puede entonces sugerir qué lámpara, sensor de puerta o cerradura pertenece a cada elemento. Ve nombres, IDs de entidad y áreas, pero nunca estados, cámaras ni personas. Esto requiere la opción de arriba."
         }
       }
     }

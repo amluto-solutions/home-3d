@@ -401,3 +401,75 @@ test("a card put up anew on the same page shows the plan the page had at once, b
   await tick();
   e.hostDisconnected();
 });
+
+test("a plan larger than one WebSocket message (4 MiB) is saved, not lost with the connection", async () => {
+  const LIMIT = 4 * 1024 * 1024;
+  const host = { addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true) };
+  const c = new BuildingController(host);
+  let largest = 0;
+  const parts: string[] = [];
+  const saved: Record<string, unknown>[] = [];
+  const hass = {
+    user: { is_admin: true },
+    callWS: async (msg: { type: string }) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(msg)).length;
+      largest = Math.max(largest, bytes);
+      // Home Assistant closes the connection on a larger message; the frontend reports code 3
+      if (bytes > LIMIT) throw { code: 3, message: "Connection lost" };
+      if (msg.type === "home_3d/building/stage") {
+        parts.push((msg as { part?: string }).part!);
+        return { token: "t1" };
+      }
+      if (msg.type === "home_3d/building/save") saved.push(msg as Record<string, unknown>);
+      if (msg.type === "home_3d/building/get") return { building: { version: 1, settings: {}, floors: [] }, revision: 3, can_edit: true };
+      if (msg.type === "home_3d/packs/list") return { packs: [] };
+      return { revision: 4 };
+    },
+    connection: { subscribeMessage: async () => async () => undefined },
+  } as unknown as HomeAssistant;
+  c.setHass(hass);
+  c.hostConnected();
+  await new Promise((r) => setTimeout(r, 0));
+  const big = structuredClone(c.building!);
+  // what copies of many placed own items and their shapes add up to
+  big.settings = { ...big.settings, sample_filler: "x".repeat(LIMIT) } as never;
+  c.edit(big);
+  await c.flush();
+  c.hostDisconnected();
+  assert.ok(largest <= LIMIT, `the largest message had ${largest} bytes`);
+  assert.equal(c.saveState, "saved");
+  // the parts are the plan, and the save names them with the revision it started from, as a small one does
+  assert.deepEqual(JSON.parse(parts.join("")), JSON.parse(JSON.stringify(big)));
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].staged, "t1");
+  assert.equal(saved[0].building, undefined);
+  assert.equal(saved[0].base_revision, 3);
+});
+
+test("a plan over the size limit fails once with its size and is not sent again when the connection is back (#674)", async () => {
+  const { MAX_PLAN_BYTES } = await import("./ws-size.ts");
+  const host = { addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true) };
+  const c = new BuildingController(host);
+  const sent: string[] = [];
+  const hass = {
+    user: { is_admin: true },
+    callWS: async (msg: { type: string }) => {
+      sent.push(msg.type);
+      if (msg.type === "home_3d/building/get") return { building: { version: 1, settings: {}, floors: [] }, revision: 3, can_edit: true };
+      return { packs: [], revision: 4 };
+    },
+    connection: { subscribeMessage: async () => async () => undefined },
+  } as unknown as HomeAssistant;
+  c.setHass(hass);
+  c.hostConnected();
+  await new Promise((r) => setTimeout(r, 0));
+  const big = structuredClone(c.building!);
+  big.settings = { ...big.settings, sample_filler: "x".repeat(MAX_PLAN_BYTES) } as never;
+  c.edit(big);
+  await c.flush();
+  assert.equal(c.saveState, "error");
+  assert.match(c.saveError!, /at most/);
+  await (c as unknown as { caughtUp(): Promise<void> }).caughtUp();
+  c.hostDisconnected();
+  assert.deepEqual(sent.filter((t) => /stage|save/.test(t)), []);
+});

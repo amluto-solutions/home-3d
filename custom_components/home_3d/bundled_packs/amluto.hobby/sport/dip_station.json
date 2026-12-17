@@ -1,0 +1,29 @@
+{
+  "id": "dip_station",
+  "name": {"en": "Power tower with dip bars"},
+  "size": [1.0, 1.2, 2.2],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["dip station", "power tower", "pull up bar", "chin up", "calisthenics", "strength", "gym", "fitness"],
+  "family": "pull_up_bar",
+  "variant": {"en": "Power tower"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "box", "x": -0.42, "z": 0.0, "w": 0.07, "d": 1, "y": 0.0, "h": 0.0273, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": -0.32, "z": -0.2083, "w": 0.07, "d": 0.0583, "y": 0.0273, "h": 0.9545, "color": "#2c2f33", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": -0.32, "z": 0.0833, "w": 0.06, "d": 0.5417, "y": 0.5, "h": 0.0273, "color": "#2c2f33", "finish": "body"},
+    {"shape": "rbox", "x": -0.32, "z": 0.0, "w": 0.11, "d": 0.25, "y": 0.5273, "h": 0.0273, "color": "#1b1c1f", "round": 0.4},
+    {"shape": "cyl", "x": -0.32, "z": 0.3333, "w": 0.035, "d": 0.0292, "y": 0.5182, "h": 0.0591, "color": "#25262a"},
+    {"shape": "box", "x": -0.38, "z": -0.2083, "w": 0.14, "d": 0.05, "y": 0.0091, "h": 0.0227, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": 0.42, "z": 0.0, "w": 0.07, "d": 1, "y": 0.0, "h": 0.0273, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": 0.32, "z": -0.2083, "w": 0.07, "d": 0.0583, "y": 0.0273, "h": 0.9545, "color": "#2c2f33", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.32, "z": 0.0833, "w": 0.06, "d": 0.5417, "y": 0.5, "h": 0.0273, "color": "#2c2f33", "finish": "body"},
+    {"shape": "rbox", "x": 0.32, "z": 0.0, "w": 0.11, "d": 0.25, "y": 0.5273, "h": 0.0273, "color": "#1b1c1f", "round": 0.4},
+    {"shape": "cyl", "x": 0.32, "z": 0.3333, "w": 0.035, "d": 0.0292, "y": 0.5182, "h": 0.0591, "color": "#25262a"},
+    {"shape": "box", "x": 0.38, "z": -0.2083, "w": 0.14, "d": 0.05, "y": 0.0091, "h": 0.0227, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.2083, "w": 0.64, "d": 0.05, "y": 0.2273, "h": 0.0273, "color": "#2c2f33", "finish": "body"},
+    {"shape": "rbox", "x": 0.0, "z": -0.15, "w": 0.28, "d": 0.0583, "y": 0.5, "h": 0.2273, "color": "#1b1c1f", "round": 0.3},
+    {"shape": "box", "x": 0.0, "z": -0.2083, "w": 0.64, "d": 0.0417, "y": 0.5909, "h": 0.0273, "color": "#2c2f33", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": -0.2083, "w": 1, "d": 0.0292, "y": 0.9727, "h": 0.0159, "color": "#25262a", "axis": "x"}
+  ]
+}

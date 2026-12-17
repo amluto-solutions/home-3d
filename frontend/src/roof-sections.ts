@@ -688,7 +688,10 @@ export function effectiveDormer(parent: RoofSection, d: RoofSection): RoofSectio
  * parent's frame. The slope stays where it rises above the dormer's roof.
  */
 export function dormerHoles(parent: RoofSection, d: RoofSection): { u0: number; u1: number; v0: number; v1: number }[] {
-  const eff = effectiveDormer(parent, d);
+  // a flat roof has no ridge of its own: its axis only follows its longer side, but its depth runs up the slope. Cut
+  // across it, a bay wider than deep opened the slope over its whole length, behind the line where the two meet (#689)
+  const flat = d.shape === "flat" || d.shape === "parapet";
+  const eff = flat ? { ...d, axis: parent.axis === "x" ? ("z" as const) : ("x" as const) } : effectiveDormer(parent, d);
   const fr = sectionFrame(eff);
   const dpr = sectionProfile(eff);
   const pg = sectionGeometry(parent, { u0: 0, u1: 0, a: 0, b: 0 });
@@ -893,6 +896,26 @@ export function roofSectionsFromRooms(b: Building, makeId: (i: number) => string
     above.push(...rooms);
   }
   return out;
+}
+
+/**
+ * The single flat or gable roof as a section that looks the same: over the top floor's rooms, the same ridge, slopes,
+ * eaves and overhang. Null for a building without one.
+ */
+export function singleRoofSection(b: Building, id: string): RoofSection | null {
+  const roof = b.settings.roof;
+  if (!roof || (roof.type !== "flat" && roof.type !== "gable")) return null;
+  const floor = b.floors.filter((f) => f.rooms.some((r) => r.points.length >= 3)).sort((p, q) => q.elevation - p.elevation)[0];
+  if (!floor) return null;
+  const box = polygonBox(floor.rooms.flatMap((r) => r.points));
+  const ext = b.settings.wall_exterior;
+  const round = (v: number) => Math.round(v * 1000) / 1000;
+  const [x0, z0, x1, z1] = [box.x0 - ext, box.z0 - ext, box.x1 + ext, box.z1 + ext].map(round);
+  const base = round(floor.elevation + floor.height);
+  const longX = x1 - x0 >= z1 - z0;
+  // the single gable roof starts at the wall tops at the outer edge of its overhang, a section above its walls
+  const eave = roof.type === "gable" ? round(base + roof.overhang * Math.tan(roof.pitch * DEG)) : base;
+  return { id, x0, z0, x1, z1, shape: roof.type, axis: (roof.type === "gable" && roof.ridge === "short" ? !longX : longX) ? "x" : "z", eave_a: eave, eave_b: eave, pitch_a: roof.pitch, pitch_b: roof.pitch, base, overhang: null };
 }
 
 /**
@@ -1194,6 +1217,50 @@ export function sectionCovers(s: RoofSection, faces: readonly Q[][]): RoofCover[
     for (const rest of cutHole(f, { u0: fr.u0, u1: fr.u1, v0: 0, v1: fr.w })) out.push({ poly: toPlan(rest), depth: ROOF_THICK });
   }
   return out;
+}
+
+/**
+ * The covers of a roof a storey or more above another one (#683): everything below it is hidden only where its house
+ * stands under it (`house`: its rooms with their walls, as convex outlines). Where it passes its walls – drawn too far, or over
+ * a corner where the wall steps back – it is a slab over the open, and the lower roof runs on below it to the wall.
+ */
+export function storeyCovers(covers: readonly RoofCover[], house: readonly Vec2[][]): RoofCover[] {
+  const lid = house.map((poly): LocalCover => ({ poly: poly.map(([x, z]): Q => [x, z, 0]), depth: Infinity }));
+  return covers.flatMap((c) => {
+    if (Number.isFinite(c.depth)) return [c];
+    const open = cutUnder(c.poly.map(([x, z]): Q => [x, z, -1]), lid).reduce((sum, p) => sum + areaOf(p), 0);
+    if (open < 0.05) return [c];
+    const over = lid.map(({ poly }) => insideOf(poly).reduce<Q[]>((p, h) => clipHalf(p, h), c.poly)).filter((p) => p.length >= 3 && areaOf(p) > 1e-6);
+    return [...over.map((poly): RoofCover => ({ poly, depth: Infinity })), { poly: c.poly, depth: ROOF_THICK }];
+  });
+}
+
+/**
+ * The overhang of a sloped roof along a taller part of the house that takes up only part of an edge (#683): sectionOverhang
+ * leaves it out along the whole edge. `ov` has it again on an edge that runs on past the house by half a metre or more,
+ * `taller` are the floors whose rooms then hide it where they stand. Null where nothing changes.
+ */
+export function freeOverhang(b: Building, s: RoofSection, own: SectionOverhang, overhang: number): { ov: SectionOverhang; taller: Building["floors"] } | null {
+  const floor = sectionFloor(b, s);
+  const taller = b.floors.filter((f) => f !== floor && f.elevation + f.height > s.base + 0.05);
+  const inFloor = (p: Vec2, f: Building["floors"][number]) => f.rooms.some((r) => r.points.length >= 3 && pointInPolygon(p, r.points));
+  const fr = sectionFrame(s);
+  const d = 0.35;
+  const ov = { ...own };
+  const edges: [keyof SectionOverhang, number, (t: number) => Vec2][] = [
+    ["a", fr.u1 - fr.u0, (t) => fr.at(fr.u0 + t, -d)],
+    ["b", fr.u1 - fr.u0, (t) => fr.at(fr.u0 + t, fr.w + d)],
+    ["u0", fr.w, (t) => fr.at(fr.u0 - d, t)],
+    ["u1", fr.w, (t) => fr.at(fr.u1 + d, t)],
+  ];
+  for (const [edge, len, at] of edges) {
+    const high = (p: Vec2) => taller.some((f) => inFloor(p, f));
+    // (rooms of its own storey go on there, under a roof of their own: none over them)
+    if (own[edge] > 0 || (floor && Array.from({ length: 20 }, (_, i) => at((len * (i + 0.5)) / 20)).some((p) => inFloor(p, floor) && !high(p)))) continue;
+    const free = (from: number, to: number) => to <= len && [0, 1, 2, 3, 4].every((i) => !high(at(from + ((to - from) * i) / 4)));
+    if (free(0, 0.5) || free(len - 0.5, len)) ov[edge] = overhang;
+  }
+  return edges.some(([edge]) => ov[edge] !== own[edge]) ? { ov, taller } : null;
 }
 
 /** Covers in a section's own frame (u, v, height). */

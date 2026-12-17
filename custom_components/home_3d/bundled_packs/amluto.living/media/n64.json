@@ -10,9 +10,10 @@
   "electric": true,
   "mount": "surface",
   "watts": 7,
+  "role_names": {"body": "case"},
   "parts": [
-    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1.0, "d": 0.9, "y": 0.0, "h": 0.55, "color": "#6b6e74"},
-    {"shape": "box", "x": 0.0, "z": -0.05, "w": 0.62, "d": 0.7, "y": 0.55, "h": 0.35, "color": "#6b6e74"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1.0, "d": 0.9, "y": 0.0, "h": 0.55, "color": "#6b6e74", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.05, "w": 0.62, "d": 0.7, "y": 0.55, "h": 0.35, "color": "#6b6e74", "finish": "body"},
     {"shape": "box", "x": 0.0, "z": 0.2, "w": 0.5, "d": 0.4, "y": 0.85, "h": 0.15, "color": "#1a1b1e"},
     {"shape": "box", "x": -0.3, "z": 0.42, "w": 0.12, "d": 0.04, "y": 0.2, "h": 0.1, "color": "#8a1f1f"},
     {"shape": "cyl", "x": 0.35, "z": 0.44, "w": 0.0462, "d": 0.0526, "y": 0.2, "h": 0.1644, "color": "metal", "axis": "z"}

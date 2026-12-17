@@ -1,0 +1,19 @@
+{
+  "id": "step_platform",
+  "name": {"en": "Aerobic step"},
+  "size": [1.1, 0.42, 0.203],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "bedroom", "living"],
+  "tags": ["aerobic step", "step", "stepper", "aerobics", "cardio", "gym", "fitness"],
+  "family": "step_platform",
+  "variant": {"en": "110 cm, raised"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9524, "y": 0.5911, "h": 0.3941, "color": "#2a9a9a", "round": 0.3, "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8636, "d": 0.7619, "y": 0.9803, "h": 0.0197, "color": "#1b1c1f"},
+    {"shape": "rbox", "x": -0.3636, "z": 0.0, "w": 0.2545, "d": 1, "y": 0.2956, "h": 0.2956, "color": "#4a4d52", "round": 0.2},
+    {"shape": "rbox", "x": -0.3636, "z": 0.0, "w": 0.2727, "d": 1, "y": 0.0, "h": 0.2956, "color": "#4a4d52", "round": 0.2},
+    {"shape": "rbox", "x": 0.3636, "z": 0.0, "w": 0.2545, "d": 1, "y": 0.2956, "h": 0.2956, "color": "#4a4d52", "round": 0.2},
+    {"shape": "rbox", "x": 0.3636, "z": 0.0, "w": 0.2727, "d": 1, "y": 0.0, "h": 0.2956, "color": "#4a4d52", "round": 0.2}
+  ]
+}

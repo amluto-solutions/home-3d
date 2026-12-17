@@ -1,0 +1,158 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "gable"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 1
+     },
+     {
+      "at": [
+       5,
+       2
+      ],
+      "width": 0.9
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.6
+     }
+    ],
+    "furniture": [
+     {
+      "type": "sofa",
+      "name": "Sofa",
+      "at": [
+       2.5,
+       3.85
+      ],
+      "width": 2.1,
+      "depth": 0.9
+     },
+     {
+      "type": "bed",
+      "name": "Bed",
+      "at": [
+       0.8,
+       1.5
+      ],
+      "width": 1.6,
+      "depth": 2.0,
+      "rotation": 90
+     },
+     {
+      "type": "rug",
+      "at": [
+       2.5,
+       2
+      ],
+      "width": 6,
+      "depth": 5
+     },
+     {
+      "type": "stairs",
+      "at": [
+       6.5,
+       1.5
+      ],
+      "width": 1.0,
+      "depth": 3.4
+     },
+     {
+      "type": "kitchen_wall",
+      "at": [
+       4.6,
+       2.5
+      ],
+      "width": 1.2,
+      "depth": 0.9,
+      "elevation": 1.5
+     },
+     {
+      "type": "tv_board",
+      "name": "TV unit",
+      "at": [
+       2.5,
+       0.35
+      ],
+      "width": 1.8,
+      "depth": 0.9
+     },
+     {
+      "type": "plant",
+      "name": "Plant",
+      "at": [
+       4.7,
+       0.2
+      ],
+      "width": 0.5,
+      "depth": 0.5,
+      "height": 1.2
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "item_through_wall",
+  "item_through_wall"
+ ]
+}

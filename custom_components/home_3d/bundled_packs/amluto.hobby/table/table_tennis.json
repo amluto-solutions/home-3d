@@ -4,7 +4,7 @@
   "size": [2.74, 1.525, 0.932],
   "group": "table",
   "room": ["games", "hobby", "garage", "playroom", "cellar"],
-  "tags": ["table tennis", "ping pong", "tennis table", "games room", "sport", "net", "family"],
+  "tags": ["table tennis", "ping pong", "pingpong", "ping pong table", "tennis table", "games room", "sport", "net", "family"],
   "family": "table_tennis",
   "variant": {"en": "Full size, open"},
   "surface": false,

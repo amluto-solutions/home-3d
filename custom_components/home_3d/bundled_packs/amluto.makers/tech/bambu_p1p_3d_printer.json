@@ -30,6 +30,18 @@
   },
   "electric": true,
   "mount": "surface",
+  "symbol": [
+    {
+      "shape": "rect",
+      "x": 0.0,
+      "z": 0.0,
+      "w": 1.0,
+      "d": 1.0
+    }
+  ],
+  "role_names": {
+    "body": "case"
+  },
   "parts": [
     {
       "shape": "box",
@@ -49,7 +61,8 @@
       "d": 1.0,
       "y": 0.0175,
       "h": 0.1223,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -59,7 +72,8 @@
       "d": 0.0617,
       "y": 0.1397,
       "h": 0.7598,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -69,7 +83,8 @@
       "d": 0.0617,
       "y": 0.1397,
       "h": 0.7598,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -79,7 +94,8 @@
       "d": 0.0617,
       "y": 0.1397,
       "h": 0.7598,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -89,7 +105,8 @@
       "d": 0.0617,
       "y": 0.1397,
       "h": 0.7598,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -99,7 +116,8 @@
       "d": 0.0617,
       "y": 0.8996,
       "h": 0.0873,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -109,7 +127,8 @@
       "d": 0.0617,
       "y": 0.8996,
       "h": 0.0873,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -119,7 +138,8 @@
       "d": 0.8766,
       "y": 0.8996,
       "h": 0.0873,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -129,7 +149,8 @@
       "d": 0.8766,
       "y": 0.8996,
       "h": 0.0873,
-      "color": "#2b2d31"
+      "color": "#2b2d31",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -160,7 +181,8 @@
       "d": 0.6,
       "y": 0.3729,
       "h": 0.0218,
-      "color": "#26282b"
+      "color": "#26282b",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -170,7 +192,8 @@
       "d": 0.56,
       "y": 0.3948,
       "h": 0.0066,
-      "color": "#2e3033"
+      "color": "#2e3033",
+      "finish": "body"
     },
     {
       "shape": "box",
@@ -245,15 +268,6 @@
       "y": 0.9869,
       "h": 0.0131,
       "color": "#c9ccd0"
-    }
-  ],
-  "symbol": [
-    {
-      "shape": "rect",
-      "x": 0.0,
-      "z": 0.0,
-      "w": 1.0,
-      "d": 1.0
     }
   ]
 }

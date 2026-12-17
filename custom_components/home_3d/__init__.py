@@ -19,6 +19,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.typing import ConfigType
 
+from .agent import AgentView, async_options_changed, async_remove_agent, async_setup_agent
 from .card_resource import (
     LOADER_FILE,
     LOADER_URL,
@@ -164,6 +165,8 @@ async def _async_register_static(hass: HomeAssistant) -> None:
     # own 3D models (#633): uploaded by admins, served to signed-in users
     hass.http.register_view(ModelUploadView())
     hass.http.register_view(ModelFileView())
+    # AI agents (#696): answers 404 until the owner switches it on
+    hass.http.register_view(AgentView())
     hass.data[_STATIC_REGISTERED] = True
 
 
@@ -194,6 +197,8 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     of restore points are kept (#154) counts from the next clean-up, at the next start."""
     if (data := hass.data.get(DOMAIN)) is not None:
         data.picture_days = entry.options.get(CONF_RESTORE_PICTURE_DAYS, DEFAULT_RESTORE_PICTURE_DAYS)
+    # whether AI agents may connect (#697) is read from the options at each request; the open editors hear of it
+    async_options_changed(hass)
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
     await _async_register_panel(hass, entry, _bundle_urls()[0])
 
@@ -246,6 +251,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(routines.start())
     hass.data[DATA_PETS] = routines
 
+    # the drafts AI agents prepared (#696)
+    await async_setup_agent(hass, entry)
+
     # Assist asks the house: service, intent and the sentences Assist understands (with the names locating knows)
     entry.async_on_unload(partial(async_unload_voice, hass))
     await async_setup_voice(hass)
@@ -294,3 +302,5 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     with contextlib.suppress(OSError):
         await async_remove_sentences(hass)
     await async_remove_recordings(hass)
+    # drafts of AI agents nobody imported (#697)
+    await async_remove_agent(hass)

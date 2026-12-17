@@ -85,10 +85,14 @@
         "description": "Hvor Home 3D vises. Panellinket og dashboardkortet virker begge veje, og du kan stadig skjule indgangen for dig selv i Home Assistants egne sidepanelindstillinger.",
         "data": {
           "show_in_sidebar": "Vis i sidepanel",
-          "restore_picture_days": "Behold billeder af gendannelsespunkter (dage)"
+          "restore_picture_days": "Behold billeder af gendannelsespunkter (dage)",
+          "agent_access": "Lad AI-agenter forberede en plan",
+          "agent_devices": "Lad AI-agenter læse navnene på enheder og områder"
         },
         "data_description": {
-          "restore_picture_days": "Et baggrunds- eller skærmbillede, som kun et ældre gendannelsespunkt stadig bruger, gemmes så mange dage efter, at gendannelsespunktet blev oprettet, og fjernes så ved næste start. Et gendannelsespunkt, hvis billede er væk, gendannes uden det. 0 fjerner sådanne billeder med det samme."
+          "restore_picture_days": "Et baggrunds- eller skærmbillede, som kun et ældre gendannelsespunkt stadig bruger, gemmes så mange dage efter, at gendannelsespunktet blev oprettet, og fjernes så ved næste start. Et gendannelsespunkt, hvis billede er væk, gendannes uden det. 0 fjerner sådanne billeder med det samme.",
+          "agent_access": "En AI-agent såsom Claude Code kan oprette forbindelse til Home 3D med adgangstokenet fra en bruger, der må redigere planen. Den kan læse planen og forberede et udkast. Den kan ikke gemme planen, styre enheder eller læse deres tilstande: En redaktør kontrollerer udkastet og importerer det. Når dette er slået fra, findes forbindelsen ikke.",
+          "agent_devices": "Agenten kan så foreslå, hvilken lampe, dørsensor eller lås der hører til hvilket element. Den ser navne, entitets-ID'er og områder, men aldrig tilstande, kameraer eller personer. Dette kræver indstillingen ovenfor."
         }
       }
     }

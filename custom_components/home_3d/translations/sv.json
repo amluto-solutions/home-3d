@@ -85,10 +85,14 @@
         "description": "Var Home 3D visas. Panellänken och dashboardkortet fungerar oavsett, och du kan fortfarande dölja posten för dig själv i Home Assistants egna sidopanelsinställningar.",
         "data": {
           "show_in_sidebar": "Visa i sidopanelen",
-          "restore_picture_days": "Behåll bilder för återställningspunkter (dagar)"
+          "restore_picture_days": "Behåll bilder för återställningspunkter (dagar)",
+          "agent_access": "Låt AI-agenter förbereda en plan",
+          "agent_devices": "Låt AI-agenter läsa namnen på enheter och områden"
         },
         "data_description": {
-          "restore_picture_days": "En bakgrunds- eller skärmbild som bara en äldre återställningspunkt använder behålls så många dagar efter att återställningspunkten skapades och tas sedan bort vid nästa start. En återställningspunkt vars bild har försvunnit återställs utan den. 0 tar bort sådana bilder direkt."
+          "restore_picture_days": "En bakgrunds- eller skärmbild som bara en äldre återställningspunkt använder behålls så många dagar efter att återställningspunkten skapades och tas sedan bort vid nästa start. En återställningspunkt vars bild har försvunnit återställs utan den. 0 tar bort sådana bilder direkt.",
+          "agent_access": "En AI-agent som Claude Code kan ansluta till Home 3D med åtkomsttoken för en användare som får redigera planen. Den kan läsa planen och förbereda ett utkast. Den kan inte spara planen, styra enheter eller läsa deras tillstånd: en person som får redigera kontrollerar utkastet och importerar det. När detta är avstängt finns ingen anslutning.",
+          "agent_devices": "Agenten kan sedan föreslå vilken lampa, dörrsensor eller lås som hör till vilket objekt. Den ser namn, entitets-ID:n och områden, men aldrig tillstånd, kameror eller personer. Det här kräver alternativet ovan."
         }
       }
     }

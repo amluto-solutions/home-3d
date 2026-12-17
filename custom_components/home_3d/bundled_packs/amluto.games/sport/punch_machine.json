@@ -1,0 +1,28 @@
+{
+  "id": "punch_machine",
+  "name": {"en": "Boxing punch machine"},
+  "size": [0.75, 1.21, 2.2],
+  "group": "sport",
+  "room": ["games", "hobby", "living", "garage", "cellar"],
+  "tags": ["punch machine", "boxing machine", "punching bag", "strength tester", "arcade", "boxing", "pub", "arcade machine"],
+  "family": "punch_machine",
+  "variant": {"en": "With score display"},
+  "electric": true,
+  "watts": 150,
+  "slots": [{"id": "lights", "kind": "glow"}],
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2273, "w": 1, "d": 0.4959, "y": 0.0, "h": 0.4091, "color": "#b3202a", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.3099, "w": 0.9333, "d": 0.2975, "y": 0.4091, "h": 0.4545, "color": "#1b1c1f", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.1562, "w": 0.8, "d": 0.0099, "y": 0.4455, "h": 0.2273, "color": "#e8d9a0", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": -0.1496, "w": 0.48, "d": 0.0083, "y": 0.5455, "h": 0.0818, "color": "#c1272d", "glow": true, "bind": {"slot": "lights", "kind": "glow"}},
+    {"shape": "rbox", "x": 0.0, "z": -0.062, "w": 1, "d": 0.8264, "y": 0.8545, "h": 0.1364, "color": "#b3202a", "round": 0.15, "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.3554, "w": 0.88, "d": 0.0099, "y": 0.8773, "h": 0.0909, "color": "#ffd24a", "glow": true, "bind": {"slot": "lights", "kind": "glow"}, "edges": "glow"},
+    {"shape": "cyl", "x": 0.0, "z": 0.1694, "w": 0.0667, "d": 0.0413, "y": 0.7909, "h": 0.0682, "color": "#b9bdc2"},
+    {"shape": "lathe", "x": 0.0, "z": 0.1694, "w": 0.3467, "d": 0.2149, "y": 0.6273, "h": 0.1727, "color": "#c1272d", "profile": [[0, 0], [0.6, 0.06], [1, 0.3], [0.95, 0.55], [0.55, 0.9], [0.2, 1]]},
+    {"shape": "box", "x": 0.0, "z": 0.1694, "w": 1, "d": 0.6612, "y": 0.0, "h": 0.0273, "color": "#2c2f33"},
+    {"shape": "box", "x": -0.4667, "z": 0.0372, "w": 0.04, "d": 0.0661, "y": 0.4091, "h": 0.4545, "color": "#b9bdc2"},
+    {"shape": "box", "x": 0.4667, "z": 0.0372, "w": 0.04, "d": 0.0661, "y": 0.4091, "h": 0.4545, "color": "#b9bdc2"},
+    {"shape": "box", "x": 0.2667, "z": 0.0256, "w": 0.1867, "d": 0.0099, "y": 0.25, "h": 0.0909, "color": "#2a2c30"}
+  ]
+}

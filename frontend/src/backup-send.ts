@@ -5,7 +5,7 @@ import type { BackupHome } from "./api.ts";
 import type { Building } from "./model.ts";
 import type { FurniturePack, PackItem } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
-import { checkFits, messageBytes, MESSAGE_ROOM, sizeError } from "./ws-size.ts";
+import { checkFits, messageBytes, MESSAGE_ROOM, sizeError, stagePlan } from "./ws-size.ts";
 
 export { backupModelFiles, collectModels, MAX_BACKUP_MODEL_BYTES, restoreModels } from "./backup-models.ts";
 
@@ -43,7 +43,8 @@ export function checkBackup(
 /**
  * A backup import with its packs (#375). The backend checks a pack again from its source alone, so only the id and the
  * source are sent. When they don't fit in one message with the rest, they go ahead in parts (`backup/stage`) and the
- * import names them; a single pack or a plan too large for a message is refused ("backup_too_large").
+ * import names them; a plan too large for a message goes ahead in parts too (#674). A single pack too
+ * large for a message is refused ("backup_too_large").
  */
 async function backupCall<T>(hass: HomeAssistant, msg: Record<string, unknown>, packs?: FurniturePack[]): Promise<T> {
   const sent = packs?.map((p) => ({ id: p.id, source: (p as { source?: unknown }).source }));
@@ -54,6 +55,13 @@ async function backupCall<T>(hass: HomeAssistant, msg: Record<string, unknown>, 
     let token: string | undefined;
     for (const part of split.parts) token = (await hass.callWS<{ token: string }>({ type: "home_3d/backup/stage", packs: part, ...(token ? { token } : {}) })).token;
     message = { ...msg, staged: token };
+  }
+  // the plan too large for a message goes ahead in parts as well (#674): the one of the only home, or the single one
+  const homes = msg.homes as { building: Building }[] | undefined;
+  const plan = homes ? (homes.length === 1 ? homes[0].building : undefined) : (msg.building as Building | undefined);
+  if (plan && messageBytes(message) > MESSAGE_ROOM) {
+    const { building: _, ...rest } = message;
+    message = { ...rest, ...(homes ? { homes: [{ ...homes[0], building: {} }] } : {}), staged_plan: await stagePlan(hass, plan, "backup_too_large") };
   }
   checkFits(message, "backup_too_large");
   return hass.callWS<T>(message);

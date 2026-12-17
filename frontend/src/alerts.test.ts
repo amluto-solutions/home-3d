@@ -188,3 +188,14 @@ test("a wet leak sensor turns its room red until it is dry, wherever it is place
   hass.states["binary_sensor.leak"].state = "off";
   assert.deepEqual(findAlerts(hass, b, alertSources(hass, b), links), []);
 });
+
+test("rain warns only of windows to the outside, not of a sliding door between two rooms", () => {
+  const { hass, b, links } = setup();
+  hass.states["weather.home"].state = "rainy";
+  const floor = b.floors[0];
+  // the window in the kitchen's outer wall warns
+  assert.deepEqual(findAlerts(hass, b, alertSources(hass, b), links).map((a) => a.kind), ["window_rain"]);
+  // the same one in the wall the kitchen shares with the bathroom (a glazed sliding door to a conservatory) does not
+  floor.openings[0] = { ...floor.openings[0], edge: 1, offset: 1.5, sill: 0, height: 2.1 };
+  assert.deepEqual(findAlerts(hass, b, alertSources(hass, b), links).map((a) => a.kind), []);
+});

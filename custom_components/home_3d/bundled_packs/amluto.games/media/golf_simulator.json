@@ -1,0 +1,30 @@
+{
+  "id": "golf_simulator",
+  "name": {"en": "Golf simulator"},
+  "size": [3.6, 4.2, 2.8],
+  "group": "media",
+  "room": ["games", "hobby", "living", "garage", "cellar", "gym"],
+  "tags": ["golf simulator", "golf", "impact screen", "projector", "launch monitor", "golf net", "games room"],
+  "family": "golf",
+  "variant": {"en": "Bay with screen, 3.6 m"},
+  "electric": true,
+  "watts": 400,
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": -0.4917, "z": -0.2619, "w": 0.0111, "d": 0.4762, "y": 0.0, "h": 1, "color": "#1b1c1f"},
+    {"shape": "box", "x": -0.4917, "z": -0.0238, "w": 0.0167, "d": 0.0143, "y": 0.0, "h": 1, "color": "#2c2f33", "edges": "faint"},
+    {"shape": "box", "x": 0.4917, "z": -0.2619, "w": 0.0111, "d": 0.4762, "y": 0.0, "h": 1, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.4917, "z": -0.0238, "w": 0.0167, "d": 0.0143, "y": 0.0, "h": 1, "color": "#2c2f33", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": -0.2619, "w": 0.9722, "d": 0.4762, "y": 0.9821, "h": 0.0179, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": -0.4881, "w": 0.9722, "d": 0.0095, "y": 0.0, "h": 0.9821, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": -0.4286, "w": 0.9167, "d": 0.0048, "y": 0.0714, "h": 0.875, "color": "#f4f4f0", "screen": true},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.0043, "color": "#2f7a3e", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.2619, "w": 0.4167, "d": 0.3571, "y": 0.0043, "h": 0.0071, "color": "#3a9a4a", "edges": "faint", "finish": "accent"},
+    {"shape": "box", "x": 0.0972, "z": 0.2619, "w": 0.0833, "d": 0.1429, "y": 0.0114, "h": 0.0021, "color": "#25262a"},
+    {"shape": "sphere", "x": 0.0972, "z": 0.2619, "w": 0.0119, "d": 0.0102, "y": 0.0179, "h": 0.0154, "color": "#f1efe8"},
+    {"shape": "cyl", "x": 0.0972, "z": 0.2619, "w": 0.0033, "d": 0.0029, "y": 0.0136, "h": 0.005, "color": "#d9692a"},
+    {"shape": "box", "x": 0.0972, "z": 0.0952, "w": 0.0556, "d": 0.0286, "y": 0.0107, "h": 0.0429, "color": "#2c2f33"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0476, "w": 0.0833, "d": 0.0714, "y": 0.9357, "h": 0.0429, "color": "#f1efe8", "round": 0.2}
+  ]
+}

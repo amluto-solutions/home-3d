@@ -183,5 +183,5 @@ test("every message this frontend sends has only fields its command takes, and t
 
 test("the message reader sees spreads, helpers and shorthand fields", () => {
   const keys = messages().find((m) => m.path === "api.ts" && m.type === "home_3d/building/save")?.keys ?? [];
-  assert.deepEqual([...keys].sort(), ["base_revision", "building", "home_id", "recipe_bases"]);
+  assert.deepEqual([...keys].sort(), ["base_revision", "building", "home_id", "recipe_bases", "staged"]);
 });

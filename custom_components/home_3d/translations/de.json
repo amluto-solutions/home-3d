@@ -85,10 +85,14 @@
         "description": "Wo Home 3D erscheint. Der Panel-Link und die Dashboard-Karte funktionieren so oder so, und den Eintrag kannst du in den Seitenleisten-Einstellungen von Home Assistant trotzdem für dich ausblenden.",
         "data": {
           "show_in_sidebar": "In Seitenleiste anzeigen",
-          "restore_picture_days": "Bilder von Wiederherstellungspunkten behalten (Tage)"
+          "restore_picture_days": "Bilder von Wiederherstellungspunkten behalten (Tage)",
+          "agent_access": "KI-Agenten einen Plan vorbereiten lassen",
+          "agent_devices": "KI-Agenten die Namen von Geräten und Bereichen lesen lassen"
         },
         "data_description": {
-          "restore_picture_days": "Ein Hintergrund- oder Bildschirmbild, das nur ein älterer Wiederherstellungspunkt noch verwendet, wird so viele Tage nach dessen Erstellung behalten und beim nächsten Start entfernt. Ein Wiederherstellungspunkt, dessen Bild fehlt, wird ohne Bild wiederhergestellt. 0 entfernt solche Bilder sofort."
+          "restore_picture_days": "Ein Hintergrund- oder Bildschirmbild, das nur ein älterer Wiederherstellungspunkt noch verwendet, wird so viele Tage nach dessen Erstellung behalten und beim nächsten Start entfernt. Ein Wiederherstellungspunkt, dessen Bild fehlt, wird ohne Bild wiederhergestellt. 0 entfernt solche Bilder sofort.",
+          "agent_access": "Ein KI-Agent wie Claude Code kann sich mit dem Zugriffstoken eines Benutzers, der den Plan bearbeiten darf, mit Home 3D verbinden. Er kann den Plan lesen und einen Entwurf vorbereiten. Speichern, Geräte schalten oder deren Zustände lesen kann er nicht: Ein Bearbeiter prüft den Entwurf und importiert ihn. Ist diese Option aus, gibt es keine Verbindung.",
+          "agent_devices": "Der Agent kann dann vorschlagen, welche Lampe, welcher Türsensor oder welches Schloss zu welchem Element gehört. Er sieht Namen, Entitäts-IDs und Bereiche, aber nie Zustände, Kameras oder Personen. Dafür muss die Option oben aktiviert sein."
         }
       }
     }

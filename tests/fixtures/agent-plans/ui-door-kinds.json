@@ -1,0 +1,114 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "gable"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 1,
+      "hinge": [
+       5.55,
+       4
+      ],
+      "opens_into": "Hall"
+     },
+     {
+      "at": [
+       5,
+       2
+      ],
+      "width": 0.9,
+      "hinge": [
+       5,
+       1.6
+      ],
+      "opens_into": "Living room"
+     },
+     {
+      "at": [
+       2.5,
+       4
+      ],
+      "width": 2.4,
+      "kind": "patio",
+      "opens_into": "outside"
+     },
+     {
+      "at": [
+       6,
+       0
+      ],
+      "width": 1.2,
+      "kind": "opening"
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.6,
+      "hinge": [
+       1.75,
+       0
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "codes": []
+}

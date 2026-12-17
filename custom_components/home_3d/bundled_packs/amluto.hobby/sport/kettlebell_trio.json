@@ -1,0 +1,25 @@
+{
+  "id": "kettlebell_trio",
+  "name": {"en": "Three kettlebells"},
+  "size": [0.75, 0.25, 0.3],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "bedroom", "living"],
+  "tags": ["kettlebell", "kettlebells", "weights", "strength", "crossfit", "gym", "fitness"],
+  "family": "kettlebell",
+  "variant": {"en": "Three sizes"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "sphere", "x": -0.3333, "z": 0.0, "w": 0.2267, "d": 0.68, "y": 0.0, "h": 0.5383, "color": "#e0b83a"},
+    {"shape": "loft", "x": -0.4149, "z": 0.0, "w": 0.0347, "d": 0.12, "y": 0.408, "h": 0.2833, "color": "#2c2f33", "tx": -0.4013, "tz": 0.0, "tw": 0.0347, "td": 0.12},
+    {"shape": "loft", "x": -0.2517, "z": 0.0, "w": 0.0347, "d": 0.12, "y": 0.408, "h": 0.2833, "color": "#2c2f33", "tx": -0.2653, "tz": 0.0, "tw": 0.0347, "td": 0.12},
+    {"shape": "cyl", "x": -0.3333, "z": 0.0, "w": 0.1496, "d": 0.128, "y": 0.663, "h": 0.1067, "color": "#2c2f33", "axis": "x"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.2533, "d": 0.76, "y": 0.0, "h": 0.6017, "color": "#2a62c8", "finish": "accent"},
+    {"shape": "loft", "x": -0.0912, "z": 0.0, "w": 0.0347, "d": 0.12, "y": 0.456, "h": 0.3167, "color": "#2c2f33", "tx": -0.076, "tz": 0.0, "tw": 0.0347, "td": 0.12},
+    {"shape": "loft", "x": 0.0912, "z": 0.0, "w": 0.0347, "d": 0.12, "y": 0.456, "h": 0.3167, "color": "#2c2f33", "tx": 0.076, "tz": 0.0, "tw": 0.0347, "td": 0.12},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.1672, "d": 0.128, "y": 0.741, "h": 0.1067, "color": "#2c2f33", "axis": "x"},
+    {"shape": "sphere", "x": 0.3467, "z": 0.0, "w": 0.2933, "d": 0.88, "y": 0.0, "h": 0.6967, "color": "#c1272d", "finish": "body"},
+    {"shape": "loft", "x": 0.2411, "z": 0.0, "w": 0.0347, "d": 0.12, "y": 0.528, "h": 0.3667, "color": "#2c2f33", "tx": 0.2587, "tz": 0.0, "tw": 0.0347, "td": 0.12},
+    {"shape": "loft", "x": 0.4523, "z": 0.0, "w": 0.0347, "d": 0.12, "y": 0.528, "h": 0.3667, "color": "#2c2f33", "tx": 0.4347, "tz": 0.0, "tw": 0.0347, "td": 0.12},
+    {"shape": "cyl", "x": 0.3467, "z": 0.0, "w": 0.1936, "d": 0.128, "y": 0.858, "h": 0.1067, "color": "#2c2f33", "axis": "x"}
+  ]
+}

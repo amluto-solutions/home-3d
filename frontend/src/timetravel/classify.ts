@@ -4,6 +4,7 @@ import type { Building, Floor, Furniture, Opening } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
 import type { HistorySpec } from "./types.ts";
 import { cameraMotionSensors } from "../markers.ts";
+import { FRONT_STYLES, leadsOutside } from "../geometry/outside.ts";
 
 /** Never replayed: people and their trackers (presence stays private), and what has no past worth showing. */
 const EXCLUDED = new Set(["person", "device_tracker", "zone", "camera", "scene", "script", "button", "input_button", "update", "event", "image", "tts", "stt", "notify", "conversation", "automation", "calendar", "todo"]);
@@ -129,38 +130,12 @@ export function historyRequest(
 export type Role = "door" | "garage" | "lock" | "alarm" | "smoke" | "gas" | "co" | "water" | "window" | "window_more" | "motion" | "camera" | "robot" | "washer" | "weather";
 
 const SAFETY: Record<string, Role> = { smoke: "smoke", gas: "gas", carbon_monoxide: "co", moisture: "water" };
-const FRONT_STYLES = new Set(["front", "front_glass", "sidelight", "sidelights"]);
 const APPLIANCES = new Set(["washer", "dryer", "dishwasher"]);
-
-function inside(p: [number, number], poly: readonly [number, number][]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i];
-    const [xj, zj] = poly[j];
-    if (zi > p[1] !== zj > p[1] && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) hit = !hit;
-  }
-  return hit;
-}
 
 /** A door in an outer wall: a front door look, or no other room behind it. */
 export function exteriorDoor(floor: Floor, o: Opening): boolean {
-  if (o.type !== "door" || o.wall) return false;
-  if (o.style && FRONT_STYLES.has(o.style)) return true;
-  if (o.style) return false;
-  const room = floor.rooms.find((r) => r.id === o.room_id);
-  if (!room || room.points.length < 3) return false;
-  const a = room.points[o.edge];
-  const b = room.points[(o.edge + 1) % room.points.length];
-  if (!a || !b) return false;
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (len < 1e-6) return false;
-  const ux = (b[0] - a[0]) / len;
-  const uz = (b[1] - a[1]) / len;
-  const mid: [number, number] = [a[0] + ux * o.offset, a[1] + uz * o.offset];
-  // the side away from the room's inside
-  const probe = (s: number): [number, number] => [mid[0] - uz * s, mid[1] + ux * s];
-  const out = inside(probe(0.3), room.points) ? probe(-0.4) : probe(0.4);
-  return !floor.rooms.some((r) => r.id !== room.id && r.points.length >= 3 && inside(out, r.points));
+  if (o.type !== "door" || o.wall || (o.style && !FRONT_STYLES.has(o.style))) return false;
+  return (!!o.style || floor.rooms.some((r) => r.id === o.room_id)) && leadsOutside(floor, o);
 }
 
 /**

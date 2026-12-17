@@ -4,7 +4,7 @@
   "size": [1.525, 0.6, 1.7],
   "group": "table",
   "room": ["games", "hobby", "garage", "playroom", "cellar"],
-  "tags": ["table tennis", "ping pong", "folded", "storage", "games room", "castors", "sport"],
+  "tags": ["table tennis", "ping pong", "pingpong", "folded", "storage", "games room", "castors", "sport"],
   "family": "table_tennis",
   "variant": {"en": "Folded on castors"},
   "parts": [

@@ -85,10 +85,14 @@
         "description": "Hvor Home 3D vises. Panellenken og dashbordkortet fungerer uansett, og du kan fortsatt skjule oppføringen for deg selv i Home Assistants egne sidepanelinnstillinger.",
         "data": {
           "show_in_sidebar": "Vis i sidepanelet",
-          "restore_picture_days": "Behold bilder av gjenopprettingspunkter (dager)"
+          "restore_picture_days": "Behold bilder av gjenopprettingspunkter (dager)",
+          "agent_access": "La KI-agenter forberede en plan",
+          "agent_devices": "La KI-agenter lese navnene på enheter og områder"
         },
         "data_description": {
-          "restore_picture_days": "Et bakgrunns- eller skjermbilde som bare et eldre gjenopprettingspunkt bruker, beholdes så mange dager etter at gjenopprettingspunktet ble laget, og fjernes så ved neste start. Et gjenopprettingspunkt der bildet er borte, gjenopprettes uten det. 0 fjerner slike bilder med en gang."
+          "restore_picture_days": "Et bakgrunns- eller skjermbilde som bare et eldre gjenopprettingspunkt bruker, beholdes så mange dager etter at gjenopprettingspunktet ble laget, og fjernes så ved neste start. Et gjenopprettingspunkt der bildet er borte, gjenopprettes uten det. 0 fjerner slike bilder med en gang.",
+          "agent_access": "En KI-agent, for eksempel Claude Code, kan koble seg til Home 3D med tilgangstokenet til en bruker som har lov til å redigere planen. Den kan lese planen og forberede et utkast. Den kan ikke lagre planen, styre enheter eller lese tilstandene deres: en som kan redigere, sjekker utkastet og importerer det. Når dette er av, finnes ikke tilkoblingen.",
+          "agent_devices": "Agenten kan da foreslå hvilken lampe, dørsensor eller lås som hører til hvilket element. Den ser navn, entitets-ID-er og områder, men aldri tilstander, kameraer eller personer. Dette krever alternativet over."
         }
       }
     }

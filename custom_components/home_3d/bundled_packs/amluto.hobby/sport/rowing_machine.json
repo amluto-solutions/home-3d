@@ -1,0 +1,30 @@
+{
+  "id": "rowing_machine",
+  "name": {"en": "Rowing machine"},
+  "size": [0.6, 2.45, 1.05],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["rowing machine", "rower", "rowing", "indoor rower", "cardio", "gym", "home gym", "fitness"],
+  "family": "rowing_machine",
+  "variant": {"en": "Air rower, 245 cm"},
+  "electric": true,
+  "watts": 20,
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.102, "w": 0.1333, "d": 0.7755, "y": 0.3048, "h": 0.0667, "color": "#b9bdc2"},
+    {"shape": "box", "x": 0.0, "z": 0.4694, "w": 0.75, "d": 0.0245, "y": 0.0, "h": 0.0381, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.4694, "w": 0.1167, "d": 0.0245, "y": 0.0381, "h": 0.2857, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.4184, "w": 1, "d": 0.0245, "y": 0.0, "h": 0.0381, "color": "#2c2f33", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.4184, "w": 0.1167, "d": 0.0245, "y": 0.0381, "h": 0.2857, "color": "#2c2f33", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3776, "w": 0.3333, "d": 0.2367, "y": 0.1143, "h": 0.5524, "color": "#2c2f33", "axis": "x", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3776, "w": 0.3417, "d": 0.1959, "y": 0.1619, "h": 0.4571, "color": "#4a4d52", "axis": "x"},
+    {"shape": "loft", "x": -0.2333, "z": -0.1816, "w": 0.2, "d": 0.0204, "y": 0.2095, "h": 0.2476, "color": "#25262a", "tx": -0.2333, "tz": -0.2469, "tw": 0.2, "td": 0.0204},
+    {"shape": "loft", "x": 0.2333, "z": -0.1816, "w": 0.2, "d": 0.0204, "y": 0.2095, "h": 0.2476, "color": "#25262a", "tx": 0.2333, "tz": -0.2469, "tw": 0.2, "td": 0.0204},
+    {"shape": "rbox", "x": 0.0, "z": 0.1837, "w": 0.5333, "d": 0.1061, "y": 0.4095, "h": 0.0476, "color": "#1b1c1f", "round": 0.5},
+    {"shape": "box", "x": 0.0, "z": 0.1837, "w": 0.2333, "d": 0.0816, "y": 0.3714, "h": 0.0381, "color": "#4a4d52"},
+    {"shape": "cyl", "x": 0.0, "z": -0.2061, "w": 0.8333, "d": 0.0122, "y": 0.5333, "h": 0.0286, "color": "#c99a5b", "axis": "x"},
+    {"shape": "loft", "x": 0.0, "z": -0.3694, "w": 0.0667, "d": 0.0163, "y": 0.619, "h": 0.2095, "color": "#2c2f33", "tx": 0.0, "tz": -0.2959, "tw": 0.0667, "td": 0.0163, "finish": "body"},
+    {"shape": "rbox", "x": 0.0, "z": -0.2959, "w": 0.4, "d": 0.0163, "y": 0.8, "h": 0.1905, "color": "#1b1c1f", "round": 0.2},
+    {"shape": "box", "x": 0.0, "z": -0.2865, "w": 0.3333, "d": 0.0024, "y": 0.819, "h": 0.1524, "color": "glass", "screen": true}
+  ]
+}

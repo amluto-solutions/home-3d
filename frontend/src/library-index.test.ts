@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
-import { basicTypes, buildIndex, cardsOf, classify, familyLabel, familyOf, filterEntries, KINDS, searchLibrary, ROOMS, roomKindOf, sizeText, variantLabel, type LibraryEntry } from "./library-index.ts";
+import { fileURLToPath } from "node:url";
+import { basicTypes, buildIndex, cardsOf, classify, familyLabel, familyOf, filterEntries, KINDS, searchLibrary, singular, ROOMS, roomKindOf, sizeText, variantLabel, type LibraryEntry } from "./library-index.ts";
 import { furnitureName } from "./furniture-names.ts";
 import { translate } from "./i18n.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -65,6 +67,10 @@ test("families: the size suffix of the id, the numbers of the name as the chip, 
   assert.equal(familyLabel("2-seater sofa"), "Sofa");
   assert.equal(familyLabel("Sofa 2-seater"), "Sofa");
   assert.equal(familyLabel("3-door wardrobe"), "Wardrobe");
+  assert.equal(familyLabel("Pool table, 6 ft"), "Pool table");
+  assert.equal(familyLabel("Pool table, 7 ft, blue"), "Pool table, blue");
+  assert.equal(familyLabel("Corner sofa, 5-seat"), "Corner sofa");
+  assert.equal(familyLabel("Planter 60 large"), "Planter large");
   assert.equal(familyLabel("Smart display 15″ (wall)"), "Smart display (wall)");
   assert.equal(variantLabel("Bed 160 × 200"), "160 × 200");
   assert.equal(variantLabel("2-seater sofa"), "2");
@@ -353,4 +359,30 @@ test("a lingering toggle chip still filters, but the matches it hides are counte
   assert.equal(found.hiddenByChips, 3, "the three stools that do not light up");
   assert.equal(searchLibrary(entries, { ...none, query: "stool" }).hiddenByChips, 0);
   assert.equal(searchLibrary(entries, { ...none, light: true }).hiddenByChips, 0, "browsing without a query counts nothing");
+});
+
+test("everyday words find the items of every built-in pack, the thing itself first (#691)", () => {
+  const root = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+  const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : n.endsWith(".json") && n !== "pack.json" ? [join(dir, n)] : []));
+  const packs = readdirSync(root).map((id) => ({ ...JSON.parse(readFileSync(join(root, id, "pack.json"), "utf8")), bundled: true, items: files(join(root, id)).map((f) => JSON.parse(readFileSync(f, "utf8"))) })) as FurniturePack[];
+  const all = buildIndex({ packs, basics: [], language: "en", basicName: (t) => t, basicNameEn: (t) => t, kindName: (k) => k, size: () => [1, 1, 1] });
+  assert.deepEqual(packs.flatMap((p) => p.items.filter((i) => !i.tags?.length).map((i) => i.id)), [], "every item has tags");
+  const want: [string, RegExp][] = [
+    ["table soccer", /^Table football/], ["basketball goal", /^Basketball hoop/], ["heavy bag", /punch/i], ["elliptical", /^Cross trainer/], ["crash mat", /^Gymnastics mat/], ["jacuzzi", /^Hot tub/],
+    ["telly", /TV/], ["couch", /sofa/], ["closet", /^Wardrobe/], ["sectional", /corner sofa/i], ["quilt", /^Bed throw/], ["stroller", /^Pushchair/], ["crib", /^Cot/], ["teddy bear", /^Soft toy/],
+    ["grass cutter", /mower/], ["breaker panel", /^Consumer unit/], ["furnace", /boiler/], ["sconce", /wall (lamp|light)/i], ["recessed light", /spotlight/], ["track lighting", /^LED ceiling track/], ["dimmer", /^Switch marker/],
+    ["outlet", /^Smart plug/], ["photocopier", /printer/], ["headphones", /^Headset/], ["faucet", /tap/], ["restroom", /^(Toilet|Raised toilet)/], ["wet room", /^Walk-in shower/], ["towel rack", /^Towel/],
+    ["jungle gym", /^Climbing frame/], ["sandbox", /^Sand/], ["park bench", /^Garden bench/], ["bird house", /^Nest box/], ["camper", /caravan/], ["elevator", /lift/], ["skylight", /^Roof window/], ["baseboard", /^Skirting/],
+    ["curb", /kerb/i], ["speed bump", /^Speed hump/], ["asphalt", /^Tarmac/], ["shop vac", /^Workshop vacuum/], ["tire rack", /^Tyre rack/], ["tombstone", /^Gravestone/], ["father christmas", /santa/i], ["drums", /drum kit/], ["gun safe", /^Home safe/], ["desk", /^Desk \d/], ["bed", /bed$/i], ["fan", /fan$/], ["study table", /^Desk \d/], ["pull ups", /^Pull-up bar/],
+  ];
+  for (const [query, name] of want) {
+    const hits = searchLibrary(all, { query, room: null, electric: false, light: false, outdoor: false }).hits.map((e) => e.label);
+    assert.match(hits[0] ?? "", name, `"${query}": ${hits.slice(0, 4).join(" / ")}`);
+  }
+  const santa = searchLibrary(all, { query: "father christmas", room: null, electric: false, light: false, outdoor: false }).hits;
+  assert.ok(!santa.some((e) => e.kind === "vehicle"), "no car named Santa Fe");
+});
+
+test("a plural finds the one", () => {
+  for (const [many, one] of [["blinds", "blind"], ["batteries", "battery"], ["benches", "bench"], ["boxes", "box"], ["shelves", "shelf"], ["glass", null], ["bus", null], ["iris", null]] as const) assert.equal(singular(many), one);
 });

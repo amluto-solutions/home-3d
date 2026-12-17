@@ -17,6 +17,7 @@ import voluptuous as vol
 from voluptuous.humanize import humanize_error
 
 from . import frontend_build
+from .agent.ws import COMMANDS as AGENT_COMMANDS
 from .backup_restore import StagedPacks, backup_model_files, resolve_backup_items
 from .const import (
     DATA_ASK,
@@ -55,6 +56,7 @@ from .packs import (
 from .racks import RackError
 from .sample import SAMPLE_NAME, load_sample
 from .schema import BUILDING_SCHEMA, IMAGE_DATA
+from .staged_plan import StagedPlanError, async_take_plan, staged_plans
 from .storage import FloorplanData, Home, HomesError, PlanReadOnly, RevisionConflict, check_plan
 from .timetravel import ws_timetravel_history
 from .voice import SENTENCE_MODES, AskBroker, VoiceSettings, style_wanted, subscribe_view
@@ -65,6 +67,8 @@ _IMAGE_ID = vol.All(str, vol.Length(min=1, max=64), vol.Match(r"^[A-Za-z0-9_\-.]
 # a home (#53): commands about one plan take it optionally; without it they work on the active home
 _HOME_ID = vol.All(str, vol.Length(min=1, max=32), vol.Match(r"^[A-Za-z0-9_]+$"))
 _HOME: dict[Any, Any] = {vol.Optional("home_id"): _HOME_ID}
+# names what was sent ahead in parts (#375, #674)
+_TOKEN = vol.All(str, vol.Length(max=64))
 _HOME_NAME = vol.All(str, vol.Strip, vol.Length(min=1, max=60))
 
 
@@ -75,6 +79,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_get_building,
         ws_version,
         ws_save_building,
+        ws_stage_building,
         ws_subscribe_building,
         ws_get_image,
         ws_set_image,
@@ -121,10 +126,13 @@ def async_register_commands(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, command)
     for command in LOCATE_COMMANDS:
         websocket_api.async_register_command(hass, command)
+    for command in AGENT_COMMANDS:
+        # all of them are for editors only, and logged like the others
+        websocket_api.async_register_command(hass, require_editor(command))
 
 
 # editors' commands sent over and over while editing: logged at debug, the rest at info (#188)
-_FREQUENT = frozenset({"home_3d/building/save", "home_3d/image/set", "home_3d/image/delete"})
+_FREQUENT = frozenset({"home_3d/building/save", "home_3d/building/stage", "home_3d/image/set", "home_3d/image/delete"})
 # what a command names, to say what it changed in the log (never the plan, an item or an image itself)
 _NAMED = ("home_id", "pack_id", "item_id", "snapshot_id", "image_id", "url")
 
@@ -233,11 +241,35 @@ async def ws_version(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): "home_3d/building/stage",
+        # the next piece of a plan's JSON, for one too large for a single message (#674)
+        vol.Required("part"): str,
+        # the token the first part got: the next parts go with it
+        vol.Optional("token"): _TOKEN,
+    }
+)
+@require_editor
+@callback
+def ws_stage_building(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Keep a part of a large plan for the `building/save` or `backup/import` of this connection that names its token;
+    nothing is checked or written yet."""
+    try:
+        token = staged_plans(hass).add(connection, msg["id"], msg.get("token"), msg["part"])
+    except StagedPlanError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], {"token": token})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): "home_3d/building/save",
         **_HOME,
         # checked against BUILDING_SCHEMA in the handler, in the executor (#176): on a large plan that takes tens of
         # milliseconds, and an editor saves about every second
-        vol.Required("building"): dict,
+        vol.Exclusive("building", "plan"): dict,
+        # or a plan sent ahead with building/stage, when it is too large for one message (#674)
+        vol.Exclusive("staged", "plan"): _TOKEN,
         # the hashes of the recipe copies the client started from (#45), by pack item type
         vol.Optional("recipe_bases"): vol.All({str: vol.All(str, vol.Length(max=100))}, vol.Length(max=2000)),
         # the revision the client's plan started from (#149): a save from an out-of-date plan is refused
@@ -253,6 +285,15 @@ async def ws_save_building(
     an admin (#51, #151). With `base_revision` (#149) a save from a plan that someone else changed since is refused
     with "conflict" and changes nothing: the client then fetches the current plan (building/get) to merge or offer a
     reload."""
+    if "staged" in msg:
+        try:
+            msg = {**msg, "building": await async_take_plan(hass, connection, msg["staged"])}
+        except StagedPlanError as err:
+            connection.send_error(msg["id"], err.code, str(err))
+            return
+    if "building" not in msg:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Message incorrectly formatted: no building")
+        return
     if (home := _home(hass, connection, msg)) is None:
         return
     try:
@@ -872,7 +913,7 @@ def ws_backup_export(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         # a part of a backup's packs, sent ahead because they don't fit in one message with the rest (#375)
         vol.Required("packs"): [dict],
         # the token the first part got: the next parts go with it
-        vol.Optional("token"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("token"): _TOKEN,
     }
 )
 @websocket_api.require_admin
@@ -910,7 +951,9 @@ def ws_backup_stage(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         # only check the backup (#153): the answer says what a restore would skip; nothing changes
         vol.Optional("check_only", default=False): bool,
         # the packs sent ahead with backup/stage (#375), restored with `packs`
-        vol.Optional("staged"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("staged"): _TOKEN,
+        # a plan sent ahead with building/stage (#674): the one of the message's only home, or `building`
+        vol.Optional("staged_plan"): _TOKEN,
     }
 )
 @websocket_api.require_admin
@@ -935,6 +978,16 @@ async def ws_backup_import(
             )
             return
         msg = {**msg, "packs": [*ahead, *msg.get("packs", [])]}
+    if "staged_plan" in msg:
+        try:
+            plan = await async_take_plan(hass, connection, msg["staged_plan"])
+        except StagedPlanError as err:
+            connection.send_error(msg["id"], err.code, str(err))
+            return
+        if named := msg.get("homes"):
+            msg = {**msg, "homes": [{**named[0], "building": plan}, *named[1:]]}
+        else:
+            msg = {**msg, "building": plan}
     try:
         # every plan, pack and item of a backup is checked in the executor (#176): megabytes of work
         homes, building, checked, items, skipped = await hass.async_add_executor_job(_checked_backup, msg)

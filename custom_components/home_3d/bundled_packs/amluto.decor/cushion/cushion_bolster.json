@@ -8,8 +8,9 @@
   "family": "cushion",
   "variant": {"en": "Bolster"},
   "mount": "surface",
+  "role_names": {"cushion": "cushion"},
   "parts": [
-    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "y": 0.0, "h": 1.0, "color": "#8a9a7b", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "y": 0.0, "h": 1.0, "color": "#8a9a7b", "axis": "x", "finish": "cushion"},
     {"shape": "sphere", "x": -0.48, "z": 0.0, "w": 0.04, "d": 0.1667, "y": 0.4167, "h": 0.1667, "color": "dark", "fix": "wdh"},
     {"shape": "sphere", "x": 0.48, "z": 0.0, "w": 0.04, "d": 0.1667, "y": 0.4167, "h": 0.1667, "color": "dark", "fix": "wdh"}
   ]

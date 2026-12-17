@@ -1,0 +1,82 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Bathroom",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       5,
+       2
+      ]
+     }
+    ]
+   }
+  ],
+  "unsure": [
+   {
+    "text": "Is there a window?",
+    "floor": "Ground floor",
+    "at": [
+     0,
+     2
+    ]
+   },
+   {
+    "text": "The height of the ceiling"
+   }
+  ]
+ },
+ "codes": [
+  "no_entrance",
+  "no_roof",
+  "room_no_window",
+  "unsure",
+  "unsure"
+ ]
+}

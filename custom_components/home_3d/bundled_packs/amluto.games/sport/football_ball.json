@@ -1,0 +1,25 @@
+{
+  "id": "football_ball",
+  "name": {"en": "Football"},
+  "size": [0.22, 0.22, 0.22],
+  "group": "sport",
+  "room": ["games", "hobby", "kids", "playroom", "garage", "garden", "outdoor", "terrace", "gym"],
+  "tags": ["football", "soccer ball", "ball", "sport", "kids"],
+  "family": "ball",
+  "variant": {"en": "Football"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.96, "d": 0.96, "y": 0.02, "h": 0.96, "color": "#f1efe8", "finish": "body"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.24, "d": 0.24, "y": 0.758, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.3397, "z": 0.0, "w": 0.24, "d": 0.24, "y": 0.5457, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.105, "z": 0.3231, "w": 0.24, "d": 0.24, "y": 0.5457, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.2749, "z": 0.1997, "w": 0.24, "d": 0.24, "y": 0.5457, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.2749, "z": -0.1997, "w": 0.24, "d": 0.24, "y": 0.5457, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.105, "z": -0.3231, "w": 0.24, "d": 0.24, "y": 0.5457, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.2749, "z": 0.1997, "w": 0.24, "d": 0.24, "y": 0.2143, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.105, "z": 0.3231, "w": 0.24, "d": 0.24, "y": 0.2143, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.3397, "z": 0.0, "w": 0.24, "d": 0.24, "y": 0.2143, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.105, "z": -0.3231, "w": 0.24, "d": 0.24, "y": 0.2143, "h": 0.24, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.2749, "z": -0.1997, "w": 0.24, "d": 0.24, "y": 0.2143, "h": 0.24, "color": "#1b1c1f"}
+  ]
+}

@@ -251,3 +251,77 @@ test("smart-home models batch 2 (#80): radiators take a thermostat, speakers a m
   for (const f of fires) assert.ok(f.light && f.parts.some((p) => p.glow), `${f.id} glows with its light or switch`);
   setPacks([]);
 });
+
+/** A pack radiator that warms a room with the house's heating: no storage or plug-in heater, no cover round one, no valve. */
+const isRadiator = (i: { family?: string; id: string }) => (/^radiator/.test(i.family ?? "") && !/cover|valve/.test(i.id)) || /towel_rail/.test(i.id) || /^radiator_towel/.test(i.family ?? "");
+
+test("every pack radiator and towel rail links a thermostat and a heating sensor, the tall and designer ones too (#675)", async () => {
+  const { setPacks, packType, isElectric, isThermostatItem } = await import("./packs.ts");
+  const { mainLinkAccepts } = await import("./furniture-links.ts");
+  setPacks(packs.map((p) => p.pack));
+  const all = packs.flatMap((p) => p.pack.items.filter(isRadiator).map((i) => packType(p.pack.id, i.id)));
+  assert.ok(all.length >= 50, `${all.length} radiators`);
+  const missing = all.filter((t) => !isElectric(t) || !isThermostatItem(t) || !mainLinkAccepts({ states: {} } as never, t, "climate.sample_room"));
+  setPacks([]);
+  assert.deepEqual(missing, []);
+});
+
+test("a door chime is no camera: only the doorbell with the lens offers a camera entity", async () => {
+  const { setPacks, packType, isCameraItem } = await import("./packs.ts");
+  setPacks(packs.map((p) => p.pack));
+  const cams = packs.flatMap((p) => p.pack.items.filter((i) => /doorbell|chime/.test(i.id)).map((i) => packType(p.pack.id, i.id)).filter((t) => isCameraItem(t)));
+  setPacks([]);
+  assert.deepEqual(cams.filter((t) => /chime/.test(t)), []);
+});
+
+test("a pack radiator that heats glows on its front like the built-in one, a towel rail on the wall behind it, a valve not at all (#675)", async () => {
+  const { setPacks, packType, heatGlow } = await import("./packs.ts");
+  const { screenRect } = await import("./viewer/furniture.ts");
+  setPacks(packs.map((p) => p.pack));
+  const rect = (type: string, [w, d, h]: readonly number[]) => screenRect({ id: "f", type, x: 0, z: 0, rotation: 0, w, d, h, variant: null, entity: null, power: null } as never);
+  assert.ok(heatGlow("radiator") === "front" && rect("radiator", [1, 0.1, 0.6]), "the built-in radiator has a place for its glow");
+  const dark: string[] = [];
+  let towels = 0;
+  for (const p of packs)
+    for (const i of p.pack.items.filter(isRadiator)) {
+      const type = packType(p.pack.id, i.id);
+      const [w, d, h] = i.size;
+      if (/towel/.test(i.id)) {
+        towels++;
+        // what the viewer needs to draw a glow on the wall
+        if (heatGlow(type) !== "wall" || i.mount !== "wall" || h < d * 3) dark.push(i.id);
+        continue;
+      }
+      const r = rect(type, i.size);
+      // on the item's front, over most of it
+      if (heatGlow(type) !== "front" || !r || r.x0 < -w / 2 || r.x1 > w / 2 || r.x1 - r.x0 < w * 0.6 || r.y1 > (i.mount === "wall" ? 1 : 0) + h || r.y1 - r.y0 < h * 0.6 || r.z < d / 2) dark.push(`${i.id} ${JSON.stringify(r)}`);
+    }
+  for (const id of ["radiator_valve_trv", "radiator_valve_smart", "thermostat_round", "radiator_cover_780"]) if (heatGlow(packType("amluto.devices", id))) dark.push(id);
+  setPacks([]);
+  assert.ok(towels >= 10, `${towels} towel rails`);
+  assert.deepEqual(dark, []);
+});
+
+test("a towel rail also takes a smart plug, and leaves the room's thermostat to the radiator (#675)", async () => {
+  const { setPacks, packType } = await import("./packs.ts");
+  const { mainLinkAccepts } = await import("./furniture-links.ts");
+  const { furnitureEntities } = await import("./devices.ts");
+  const { itemProfile } = await import("./item-profile.ts");
+  setPacks(packs.map((p) => p.pack));
+  const rail = packType("amluto.kitchen-bath", "electric_towel_rail_500_800");
+  const trv = packType("amluto.devices", "radiator_trv_600");
+  try {
+    assert.ok(mainLinkAccepts({ states: {} } as never, rail, "switch.sample_plug"));
+    assert.ok(!mainLinkAccepts({ states: {} } as never, trv, "switch.sample_plug"));
+    assert.ok(itemProfile(rail).folds.includes("energy"), "its plug's power");
+    const item = (id: string, type: string, x: number) => ({ id, type, x, z: 1, rotation: 0, w: 0.5, d: 0.1, h: 0.8, variant: null, entity: null, power: null });
+    const floor = { id: "g", name: "", elevation: 0, height: 2.5, rooms: [{ id: "bath", name: "Bath", area_id: "bath", points: [[0, 0], [4, 0], [4, 3], [0, 3]] }], openings: [], placements: [], furniture: [item("rail", rail, 1), item("rad", trv, 3)] };
+    const id = "climate.sample_bathroom";
+    const hass = { states: { [id]: { entity_id: id, state: "heat", attributes: {} } }, entities: { [id]: { entity_id: id, area_id: "bath" } }, devices: {}, areas: { bath: { area_id: "bath" } } };
+    const links = furnitureEntities(hass as never, [floor] as never);
+    assert.equal(links.get("rad")?.entity, id);
+    assert.equal(links.get("rail")?.entity ?? null, null);
+  } finally {
+    setPacks([]);
+  }
+});

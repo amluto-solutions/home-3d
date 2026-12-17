@@ -1,0 +1,14 @@
+{
+  "id": "bowling_ball",
+  "name": {"en": "Bowling ball"},
+  "size": [0.216, 0.216, 0.216],
+  "group": "sport",
+  "room": ["games", "hobby", "living", "garage", "cellar"],
+  "tags": ["bowling ball", "bowling", "ball", "ten pin"],
+  "family": "ball",
+  "variant": {"en": "Bowling ball"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "#2a3a8a", "finish": "body"}
+  ]
+}

@@ -59,6 +59,9 @@ const AWAY_COLOR: Record<AwayRow["kind"], string> = {
   appliance: "#4dff9a",
 };
 
+/** How far a press on an event's dot moves before it is a drag (px, #676). */
+const DRAG_PX = 6;
+
 type Sheet = "events" | "away" | "day";
 
 export class Fp3dTimeBar extends LitElement {
@@ -95,7 +98,10 @@ export class Fp3dTimeBar extends LitElement {
   private listened: Session | null = null;
   private resize: ResizeObserver | null = null;
   private sig = "";
-  private dragging = false;
+  /** The time under the finger while it drags (#676): the clock and the playhead show it, the replay follows a little later. */
+  private dragT: number | null = null;
+  /** A press on an event's dot: a drag begins once the finger has moved (px), else it is a tap on the dot (#676). */
+  private pressX: number | null = null;
   private scrubAt = 0;
   private scrubTimer: ReturnType<typeof setTimeout> | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
@@ -204,11 +210,16 @@ export class Fp3dTimeBar extends LitElement {
     const s = this.session;
     const pb = s?.playback;
     if (!s || !pb) return;
+    this.showTime(this.dragT ?? pb.t);
+  }
+
+  /** The clock and the playhead at `t`. */
+  private showTime(t: number): void {
     const time = this.renderRoot.querySelector<HTMLElement>(".clock-time");
     const ago = this.renderRoot.querySelector<HTMLElement>(".clock-ago");
-    if (time) time.textContent = this.clockText(pb.t);
-    if (ago) ago.textContent = this.agoText(pb.t);
-    if (!this.dragging) this.placeHead(this.xOf(pb.t));
+    if (time) time.textContent = this.clockText(t);
+    if (ago) ago.textContent = this.agoText(t);
+    this.placeHead(this.xOf(t));
   }
 
   private placeHead(x: number): void {
@@ -275,23 +286,38 @@ export class Fp3dTimeBar extends LitElement {
   // ---- scrubbing on the track ----
 
   private onDown(e: PointerEvent): void {
-    const s = this.session;
-    if (!s?.playback || (e.target as Element).closest(".mark")) return;
+    if (!this.session?.playback) return;
+    // on an event's dot: a tap jumps there, a drag scrubs like one beside it
+    if ((e.target as Element).closest(".mark")) this.pressX = e.clientX;
+    else this.startDrag(e);
+  }
+
+  private startDrag(e: PointerEvent): void {
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    this.dragging = true;
     this._label = null;
-    s.pause();
+    this.session!.pause();
     this.scrub(e, true);
   }
 
   private onMove(e: PointerEvent): void {
-    if (this.dragging) this.scrub(e, false);
+    if (this.dragT !== null) this.scrub(e, false);
+    // let go beside the track: no press any more
+    else if (e.buttons === 0) this.pressX = null;
+    else if (this.pressX !== null && Math.abs(e.clientX - this.pressX) >= DRAG_PX) {
+      this.pressX = null;
+      clearTimeout(this.holdTimer);
+      // the click that follows the drag is no tap on the dot
+      this.held = true;
+      this.startDrag(e);
+    }
   }
 
   private onUp(e: PointerEvent): void {
-    if (!this.dragging) return;
+    this.pressX = null;
+    if (this.dragT === null) return;
     this.scrub(e, true);
-    this.dragging = false;
+    this.dragT = null;
+    setTimeout(() => (this.held = false));
   }
 
   /** The playhead follows the finger at once; the house follows a few times a second (fewer on a tablet). */
@@ -301,9 +327,8 @@ export class Fp3dTimeBar extends LitElement {
     const x = e.clientX - track.getBoundingClientRect().left;
     // not before the loaded days
     const t = Math.max(s.playback?.start ?? s.start, this.tOf(x));
-    this.placeHead(this.xOf(t));
-    const time = this.renderRoot.querySelector<HTMLElement>(".clock-time");
-    if (time) time.textContent = this.clockText(t);
+    this.dragT = t;
+    this.showTime(t);
     clearTimeout(this.scrubTimer);
     const gap = s.opts.spec.low || s.opts.quality === "low" ? 160 : 70;
     const now = performance.now();
@@ -414,7 +439,7 @@ export class Fp3dTimeBar extends LitElement {
           ${c.events.length > 1 ? html`<span>${c.events.length}</span>` : nothing}
         </button>`,
       )}
-      <div class="head" style="transform:translateX(${this.xOf(s.playback?.t ?? s.end).toFixed(1)}px)"></div>
+      <div class="head" style="transform:translateX(${this.xOf(this.dragT ?? s.playback?.t ?? s.end).toFixed(1)}px)"></div>
       ${this._label ? html`<div class="label" style="--x:${this._label.x.toFixed(1)}px">${this._label.lines.map((l) => html`<span>${l}</span>`)}</div>` : nothing}`;
   }
 

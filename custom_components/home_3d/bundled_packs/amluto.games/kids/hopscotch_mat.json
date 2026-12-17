@@ -1,0 +1,23 @@
+{
+  "id": "hopscotch_mat",
+  "name": {"en": "Hopscotch mat"},
+  "size": [0.8, 2.6, 0.01],
+  "group": "kids",
+  "room": ["games", "hobby", "kids", "playroom", "garage"],
+  "tags": ["hopscotch", "play mat", "kids", "floor game", "rug", "playroom", "jumping"],
+  "family": "game_mat",
+  "variant": {"en": "80 × 260 cm"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.4, "color": "#4a9ac8", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.4038, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#e0b83a", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": 0.2423, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#d9692a"},
+    {"shape": "box", "x": -0.225, "z": 0.0808, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#5ac86a"},
+    {"shape": "box", "x": 0.225, "z": 0.0808, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#ff7ab0"},
+    {"shape": "box", "x": 0.0, "z": -0.0808, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#e0b83a", "finish": "accent"},
+    {"shape": "box", "x": -0.225, "z": -0.2423, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#d9692a"},
+    {"shape": "box", "x": 0.225, "z": -0.2423, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#5ac86a"},
+    {"shape": "box", "x": 0.0, "z": -0.4038, "w": 0.4125, "d": 0.1462, "y": 0.4, "h": 0.2, "color": "#ff7ab0"}
+  ]
+}

@@ -527,3 +527,12 @@ test("today's solar statistics are asked for in watts: a plant measured in kW sh
   assert.deepEqual(asked.units, { power: "W" });
   assert.equal(asked.period, "5minute");
 });
+
+test("the house's use is unknown, not 0 W, while the grid's own sensor tells nothing", () => {
+  const b = house();
+  b.energy = { ...b.energy, grid: "sensor.sample_grid", solar: "sensor.sample_solar", battery: null, consumption: null };
+  const night = (grid: string) => energySummary(hassWith([power("sensor.sample_grid", grid), power("sensor.sample_solar", "0")]), b, [], { solar: [], battery: [], charge: [], soc: [], batteries: [], grid: null, gridExport: null } as never);
+  assert.equal(night("760").consumption, 760);
+  assert.equal(night("unavailable").grid, null);
+  assert.equal(night("unavailable").consumption, null);
+});

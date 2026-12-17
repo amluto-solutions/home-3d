@@ -9,8 +9,9 @@
   "variant": {"en": "Loft unit"},
   "electric": true,
   "slots": [{"id": "fan", "kind": "fan", "name": {"en": "Fan"}}, {"id": "filter", "kind": "status", "name": {"en": "Filter alert"}}],
+  "role_names": {"body": "case"},
   "parts": [
-    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9677, "y": 0, "h": 0.7, "color": "#f1f2ee", "round": 0.08},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9677, "y": 0, "h": 0.7, "color": "#f1f2ee", "round": 0.08, "finish": "body"},
     {"shape": "box", "x": 0.0, "z": 0.4855, "w": 0.8974, "d": 0.0065, "y": 0.075, "h": 0.55, "color": "#c9cdd1"},
     {"shape": "box", "x": -0.2564, "z": 0.4903, "w": 0.3333, "d": 0.0065, "y": 0.225, "h": 0.25, "color": "glass"},
     {"shape": "cyl", "x": -0.2564, "z": 0.4032, "w": 0.0287, "d": 0.0361, "y": 0.2875, "h": 0.05, "color": "#6b747c", "axis": "z", "bind": {"slot": "fan", "kind": "spin", "axis": "z", "amount": 120}},

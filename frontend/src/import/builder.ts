@@ -2,15 +2,28 @@
 // describes them (plan units in metres, x to the right, z down the plan) become a clean Home 3D plan – rooms
 // tidied and joined, every door and window placed on a room edge, furniture mapped to Home 3D's types.
 
-import type { Building, Floor, FreeWall, Furniture, FurnitureType, Opening, Room, SillBoard, Vec2 } from "../model.ts";
-import { canLift, emptyBuilding, FURNITURE_SIZE, FURNITURE_TYPES, newFloor, normalizeBuilding, pointInPolygon, polygonArea } from "../model.ts";
+import type { Building, Floor, FreeWall, Furniture, FurnitureType, Opening, OutdoorType, Room, RoofSection, RoofShape, SillBoard, Vec2 } from "../model.ts";
+import { canLift, signedArea, DEFAULT_ROOF, emptyBuilding, FURNITURE_SIZE, FURNITURE_TYPES, newFloor, normalizeBuilding, pointInPolygon, polygonArea } from "../model.ts";
+import { singleRoofSection } from "../roof-sections.ts";
 import { closeGaps, suggestedThickness } from "../geometry/gaps.ts";
 import { bridgeGaps, cleanPolygon, faces, minMax, squareUp, type Seg } from "./geom.ts";
 import { furnitureType, isDecor } from "./furniture-map.ts";
 
+/** A Home Assistant entity or area a draft suggests for a room, a door, a window or an item (#697). */
+export interface RawLink {
+  /** Says which entry of the file it belongs to, so a tick stays when the plan is built again. */
+  key: string;
+  field: "entity" | "contact" | "lock" | "cover" | "area";
+  value: string;
+}
+
 export interface RawRoom {
   name: string;
   points: Vec2[];
+  floor_material?: string;
+  floor_color?: string;
+  wall_color?: string;
+  links?: RawLink[];
 }
 
 export interface RawWall {
@@ -31,7 +44,20 @@ export interface RawOpening {
   sill: number;
   /** Windows: board and sill as the plan says (default automatic, #655). */
   sill_board?: SillBoard;
+  /** The kind was said, so a wide door stays a door. */
+  exact?: boolean;
+  leaves?: 1 | 2;
+  /** A terrace door (a window down to the floor) or a passage without a leaf. */
+  look?: "patio" | "passage";
+  /** The end of the opening where its hinge is (a point near it, in the plan). */
+  hinge?: Vec2;
+  /** The room the leaf swings into, by its name; OUTSIDE for the side away from the rooms. */
+  opensInto?: string;
+  links?: RawLink[];
 }
+
+/** `opensInto` for the side where no room is. */
+export const OUTSIDE = "\u0000outside";
 
 export interface RawFurniture {
   name: string;
@@ -46,6 +72,30 @@ export interface RawFurniture {
   rotation: number;
   /** Bottom above the floor (a wall cabinet, a lamp). */
   y?: number;
+  /** A library type to take when it exists, else words that describe the item (#694). */
+  item?: string;
+  find?: string;
+  /** Its main colour. */
+  color?: string;
+  links?: RawLink[];
+}
+
+export interface RawOutdoor {
+  type: OutdoorType;
+  points: Vec2[];
+  height?: number;
+  name?: string;
+}
+
+export interface RawRoof {
+  type?: "none" | "flat" | "gable" | "hip";
+  pitch?: number;
+  ridge?: "long" | "short";
+  overhang?: number;
+  material?: string;
+  color?: string;
+  /** Parts of a roof over the rooms between two corners (on the room outlines; the walls' thickness is added). */
+  sections?: { shape: RoofShape; from: Vec2; to: Vec2; ridge?: "x" | "z"; eave?: number; pitch?: number }[];
 }
 
 export interface RawFloor {
@@ -58,6 +108,7 @@ export interface RawFloor {
   furniture: RawFurniture[];
   /** Texts in the plan (a CAD drawing's room names): a room without a name takes the one inside it. */
   labels?: { at: Vec2; text: string }[];
+  outdoor?: RawOutdoor[];
 }
 
 export interface RawPlan {
@@ -72,6 +123,19 @@ export interface RawPlan {
   /** The plan may lie at any angle (a scan, a model, a robot map): turn it so its walls run along x and z. */
   align?: boolean;
   warnings?: Warning[];
+  facade_color?: string;
+  roof?: RawRoof;
+  /** What the writer of the file could not read, with its place. */
+  unsure?: { text: string; floor: string | null; at: Vec2 | null }[];
+}
+
+/** The library's answer to an item's `item` or `find`. */
+export interface Found {
+  type: string;
+  /** Round seen from above: one size for width and depth. */
+  round?: boolean;
+  size: readonly [number, number, number];
+  mirror?: boolean;
 }
 
 export interface BuildOptions {
@@ -88,6 +152,8 @@ export interface BuildOptions {
   turn?: 0 | 90 | 180 | 270;
   /** Turn the plan so most walls run along x and z (default: for scans, models and robot maps). */
   align?: boolean;
+  /** Looks an item up in the library (find-item.ts); null when nothing fits. */
+  find?: (m: RawFurniture) => Found | null;
 }
 
 export interface Warning {
@@ -97,9 +163,26 @@ export interface Warning {
   name?: string;
 }
 
+/** A link a draft suggests, with what it would go to in the plan built (links.ts). */
+export interface PlanLink extends RawLink {
+  floor: number;
+  target: "room" | "opening" | "furniture";
+  id: string;
+  /** What it goes to, in words of the file: a room's or an item's name; "" for a door or window. */
+  name: string;
+  /** The type of the opening or item, for the entity domains that fit. */
+  type: string;
+}
+
 export interface BuildResult {
   building: Building;
   warnings: Warning[];
+  links: PlanLink[];
+  /** The main colour an item should get, by its id: set once its recipe is known (apply.ts paintItems). */
+  colours: Map<string, string>;
+  /** Where a point of the raw plan lies in the plan built, and which of its floors (by place in the file) became which. */
+  place: (p: Vec2) => Vec2;
+  floorOf: number[];
   stats: { floors: number; rooms: number; doors: number; windows: number; walls: number; furniture: number };
 }
 
@@ -171,11 +254,12 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
     ...f,
     rooms: f.rooms.map((r) => ({ ...r, points: r.points.map(turn) })),
     walls: f.walls.map((w) => ({ ...w, a: turn(w.a), b: turn(w.b) })),
-    openings: f.openings.map((o) => ({ ...o, at: turn(o.at) })),
+    openings: f.openings.map((o) => ({ ...o, at: turn(o.at), ...(o.hinge ? { hinge: turn(o.hinge) } : {}) })),
     furniture: f.furniture.map((m) => {
       const [x, z] = turn([m.x, m.z]);
       return { ...m, x, z, rotation: turnAngle(m.rotation) };
     }),
+    outdoor: f.outdoor?.map((a) => ({ ...a, points: a.points.map(turn) })),
   }));
 
   // the plan moved so it starts near the origin (other programs often keep large offsets)
@@ -193,6 +277,11 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
 
   const sortedFloors = [...floorsIn].sort((a, b) => a.elevation - b.elevation);
   const floors: Floor[] = [];
+  const links: PlanLink[] = [];
+  const colours = new Map<string, string>();
+  const link = (from: RawLink[] | undefined, floor: number, target: PlanLink["target"], o: { id: string; name: string; type: string }) => {
+    for (const l of from ?? []) links.push({ ...l, floor, target, ...o });
+  };
   const stats = { floors: 0, rooms: 0, doors: 0, windows: 0, walls: 0, furniture: 0 };
   sortedFloors.forEach((src, fi) => {
     const floor = newFloor(`floor_${fi + 1}`, src.name.trim() || (sortedFloors.length === 1 ? "Ground floor" : `Floor ${fi + 1}`), r3(sortedFloors.length === 1 ? 0 : src.elevation));
@@ -201,10 +290,15 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
     const walls = src.walls.map((w) => ({ ...w, a: shift(w.a), b: shift(w.b) })).filter((w) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 0.02);
 
     // rooms: the drawn ones, else the areas the walls enclose
+    const roomLinks = new Map<string, RawLink[]>();
     let rooms: Room[] = src.rooms
-      .map((r) => ({ name: r.name, points: cleanPolygon(r.points.map(shift)) }))
+      .map((r) => ({ raw: r, points: cleanPolygon(r.points.map(shift)) }))
       .filter((r) => r.points.length >= 3)
-      .map((r) => ({ id: id("room"), name: r.name.trim(), area_id: null, points: r.points, floor_material: "wood" }));
+      .map(({ raw: r, points }) => {
+        const room: Room = { id: id("room"), name: r.name.trim(), area_id: null, points, floor_material: r.floor_material ?? "wood", ...(r.floor_color ? { floor_color: r.floor_color } : {}), ...(r.wall_color ? { wall_color: r.wall_color } : {}) };
+        if (r.links) roomLinks.set(room.id, r.links);
+        return room;
+      });
     let fromWalls = false;
     if (!rooms.length && walls.length && opt.roomsFromWalls) {
       // wall ends a little longer, so walls that stop just short of each other (a scan) still meet; the stubs
@@ -271,6 +365,7 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
     }
     rooms.forEach((r, i) => (r.name = r.name || `Room ${i + 1}`));
     floor.rooms = rooms;
+    for (const r of rooms) link(roomLinks.get(r.id), fi, "room", { id: r.id, name: r.name, type: "room" });
 
     // walls not along any room edge stand on their own (a partition, a half-height wall)
     const edges = rooms.flatMap((r) => r.points.map((p, i) => ({ room: r, edge: i, a: p, b: r.points[(i + 1) % r.points.length] })));
@@ -324,8 +419,14 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
       const offset = r3(clamp(best.s, width / 2 + 0.01, Math.max(width / 2 + 0.01, best.len - width / 2 - 0.01)));
       const height = r3(clamp(o.height, 0.3, floor.height));
       const sill = r3(clamp(o.sill, 0, Math.max(0, floor.height - height)));
-      let type: Opening["type"] = o.kind ?? (sill < 0.15 && height > 1.7 ? "door" : "window");
-      if (type === "door" && width >= 2.2) type = "garage";
+      let type: Opening["type"] = o.look === "patio" ? "window" : (o.kind ?? (sill < 0.15 && height > 1.7 ? "door" : "window"));
+      if (type === "door" && width >= 2.2 && !o.exact) type = "garage";
+      // the hinge as seen from the room: its end of the opening, and which way the room's outline runs (as the editor draws it)
+      const seg = o.hinge && !wallId ? edges.find((e) => e.room === best!.room && e.edge === best!.edge) : undefined;
+      const hinge: Opening["hinge"] = seg && o.hinge ? (toSegment(shift(o.hinge), seg.a, seg.b).s < offset) === signedArea(best.room.points) >= 0 ? "left" : "right" : "left";
+      // into its own room, or to the other side; an opening in a free wall keeps the usual way
+      const into = o.opensInto && !wallId ? o.opensInto : null;
+      const swing: Opening["swing"] = into === null || into.toLowerCase() === best.room.name.trim().toLowerCase() ? "in" : "out";
       // the same opening twice (both rooms of a wall listed it): keep one – a window above another one
       // (a transom light, a split front) is no duplicate
       const bottom = type === "window" ? sill : 0;
@@ -340,15 +441,17 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
         type,
         sill: type === "window" ? sill : 0,
         height,
-        hinge: "left",
-        leaves: type === "window" && width > 1.4 ? 2 : type === "door" && width > 1.25 ? 2 : 1,
-        swing: "in",
+        hinge,
+        leaves: o.look === "passage" ? 1 : (o.leaves ?? (type === "window" && width > 1.4 ? 2 : type === "door" && width > 1.25 ? 2 : 1)),
+        swing,
+        ...(o.look === "passage" && type === "door" ? { style: "passage" as const } : {}),
         cover: null,
         contact: null,
         contact2: null,
         tilt: null,
         ...(type === "window" && o.sill_board && o.sill_board !== "auto" ? { sill_board: o.sill_board } : {}),
       });
+      link(o.links, fi, "opening", { id: openings[openings.length - 1].id, name: "", type });
       if (type === "window") stats.windows++;
       else stats.doors++;
     }
@@ -360,23 +463,31 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
     let unknown = 0;
     let skipped = 0;
     if (opt.furniture)
-      for (const m of src.furniture) {
+      for (let m of src.furniture) {
         const [x, z] = shift([m.x, m.z]);
         const y = m.y ?? 0;
-        let type = (m.type && KNOWN.has(m.type) ? m.type : null) ?? furnitureType(m.name, m.h, y);
+        // a library item by its id or its description first, then the built-in kind, then the name
+        const hit = m.item || m.find ? (opt.find?.(m) ?? null) : null;
+        let type: string | null = hit?.type ?? (m.type && KNOWN.has(m.type) ? m.type : null) ?? furnitureType(m.name || (m.find ?? ""), m.h, y);
         let name: string | null = null;
         // decoration and small things (frames, vases, curtains, sockets, fence posts …) are left out
-        if (!type && (isDecor(m.name) || Math.max(m.w, m.d) < 0.35 || m.h < 0.12)) {
+        if (!type && (isDecor(m.name || (m.find ?? "")) || Math.max(m.w, m.d) < 0.35 || m.h < 0.12)) {
           skipped++;
           continue;
         }
         if (!type) {
           type = "sideboard";
-          name = m.name.trim().slice(0, 60) || null;
+          name = (m.name || (m.find ?? "")).trim().slice(0, 60) || null;
           unknown++;
         }
-        const def = FURNITURE_SIZE[type];
+        const def = hit?.size ?? FURNITURE_SIZE[type as FurnitureType];
         const ok = (v: number, d: number) => (Number.isFinite(v) && v > 0.02 && v < 20 ? v : d);
+        // a round thing is never stretched to an oval: the mean of the two sizes written, or the one written for both
+        if (hit?.round) {
+          const [a, b] = [ok(m.w, NaN), ok(m.d, NaN)];
+          const side = Number.isFinite(a) && Number.isFinite(b) ? (a + b) / 2 : Number.isFinite(a) ? a : b;
+          if (Number.isFinite(side)) m = { ...m, w: side, d: side };
+        }
         const f: Furniture = {
           id: id("furn"),
           type,
@@ -390,13 +501,17 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
           entity: null,
           power: null,
           ...(name ? { name } : {}),
+          ...(hit?.mirror ? { mirror: true } : {}),
         };
+        if (m.color) colours.set(f.id, m.color);
+        link(m.links, fi, "furniture", { id: f.id, name: m.name || m.find || "", type });
         if (y > 0.05 && canLift(f)) f.mount_y = r3(clamp(y, 0, floor.height));
         furniture.push(f);
       }
     if (unknown) warnings.push({ code: "furniture_unknown", floor: floor.name, n: unknown });
     if (skipped) warnings.push({ code: "furniture_decor", floor: floor.name, n: skipped });
     floor.furniture = furniture;
+    floor.outdoor = (src.outdoor ?? []).map((a) => ({ id: id("outdoor"), type: a.type, points: a.points.map(shift), ...(a.height ? { height: r3(clamp(a.height, 0.1, 8)) } : {}), ...(a.name ? { name: a.name } : {}) }));
     stats.furniture += furniture.length;
     stats.rooms += rooms.length;
     floors.push(floor);
@@ -410,6 +525,34 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
   if (exterior !== null && interior !== null && exterior < interior) [exterior, interior] = [interior, exterior];
   if (exterior) b.settings.wall_exterior = r3(clamp(exterior, 0.1, 0.6));
   if (interior) b.settings.wall_interior = r3(clamp(interior, 0.06, 0.4));
+  if (raw.facade_color) b.settings.facade_color = raw.facade_color;
+  if (raw.roof) b.settings.roof = roofOf(raw.roof, b, (p) => shift(turn(p)), opt.turn === 90 || opt.turn === 270, id);
   if (!stats.rooms) warnings.push({ code: "no_rooms" });
-  return { building: normalizeBuilding(b), warnings, stats };
+  return { building: normalizeBuilding(b), warnings, stats, links, colours, place: (p) => shift(turn(p)), floorOf: floorsIn.map((f) => sortedFloors.indexOf(f)) };
+}
+
+/** The roof a draft describes, on the plan built: the whole-house roof, or its sections. A hip roof is one section over the top floor. */
+function roofOf(raw: RawRoof, b: Building, place: (p: Vec2) => Vec2, quarter: boolean, id: (prefix: string) => string): Building["settings"]["roof"] {
+  const dress = { ...(raw.material ? { material: raw.material } : {}), ...(raw.color ? { color: raw.color } : {}) };
+  const roof: Building["settings"]["roof"] = { ...DEFAULT_ROOF, pitch: raw.pitch ?? DEFAULT_ROOF.pitch, overhang: clamp(raw.overhang ?? DEFAULT_ROOF.overhang, 0, 2), ...(raw.ridge ? { ridge: raw.ridge } : {}), ...dress };
+  const top = Math.max(0, ...b.floors.filter((f) => f.rooms.length).map((f) => f.elevation + f.height));
+  const ext = b.settings.wall_exterior;
+  if (raw.sections?.length) {
+    const sections = raw.sections.flatMap((s): RoofSection[] => {
+      const [p, q] = [place(s.from), place(s.to)];
+      const [x0, x1] = minMax([p[0], q[0]]);
+      const [z0, z1] = minMax([p[1], q[1]]);
+      if (x1 - x0 < 0.3 || z1 - z0 < 0.3) return [];
+      const eave = r3(clamp(s.eave ?? top, 0, 40));
+      const pitch = s.shape === "flat" || s.shape === "parapet" ? 0 : (s.pitch ?? roof.pitch);
+      const along = s.ridge ? (quarter ? (s.ridge === "x" ? "z" : "x") : s.ridge) : x1 - x0 >= z1 - z0 ? "x" : "z";
+      return [{ id: id("roof"), x0: r3(x0 - ext), z0: r3(z0 - ext), x1: r3(x1 + ext), z1: r3(z1 + ext), shape: s.shape, axis: along, eave_a: eave, eave_b: eave, pitch_a: pitch, pitch_b: pitch, base: eave, overhang: null }];
+    });
+    if (sections.length) return { ...roof, type: "custom", sections };
+  }
+  if (raw.type === "hip") {
+    const whole = singleRoofSection({ ...b, settings: { ...b.settings, roof: { ...roof, type: "gable" } } }, id("roof"));
+    return whole ? { ...roof, type: "custom", sections: [{ ...whole, shape: "hip", eave_a: whole.base, eave_b: whole.base }] } : roof;
+  }
+  return { ...roof, type: raw.type ?? "none" };
 }

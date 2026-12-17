@@ -709,24 +709,52 @@ export function isElectric(type: string): boolean {
   return ELECTRIC_FURNITURE.has(type) || !!item?.electric || !!item?.light || isThermostatItem(type);
 }
 
-const PACK_THERMOSTAT_FAMILIES = new Set(["radiator_trv", "radiator_valve", "thermostat"]);
+/** A pack's radiators and towel rails, smart radiator valves and wall thermostats (#675); a radiator cover is furniture. */
+const PACK_THERMOSTAT_FAMILIES = /^(radiator(?!_cover)|(heated_)?towel_rail|thermostat)/;
 
 /**
- * A radiator run by a thermostat (#81): the built-in radiator, or a pack's radiator with a TRV, a smart radiator
+ * Where an item that warms the room shows that it heats (#675): on its front like the built-in radiator, or (a towel
+ * rail, all bars and gaps) on the wall behind it. Null for what only controls the heating: a valve, a wall thermostat.
+ */
+export function heatGlow(type: string): "front" | "wall" | null {
+  const family = isPackType(type) ? (packInfo(type)?.family ?? "") : type;
+  if (/^(radiator_towel|(heated_)?towel_rail)/.test(family)) return "wall";
+  return /^(radiator(?!_(valve|cover))|oil_radiator|storage_heater|plinth_heater)/.test(family) ? "front" : null;
+}
+
+/** The front of a pack radiator's body, without the valves and pipes beside it: where its heat glows (in fractions of the item's size). */
+export function heatFront(type: string): Pick<PackPart, "x" | "z" | "w" | "d" | "y" | "h"> | null {
+  const body = heatGlow(type) === "front" ? (packItem(type)?.parts.filter((p) => p.w >= 0.5 || p.h >= 0.5) ?? []) : [];
+  if (!body.length) return null;
+  const min = (v: (p: PackPart) => number) => Math.min(...body.map(v));
+  const x = min((p) => p.x - p.w / 2);
+  const y = min((p) => p.y);
+  const w = -min((p) => -p.x - p.w / 2) - x;
+  return { x: x + w / 2, w, z: 0, d: 1, y, h: -min((p) => -p.y - p.h) - y };
+}
+
+/** A towel rail without a thermostat head of its own (#675): often electric, on a thermostat or on a plain switch. */
+export function isPlainTowelRail(type: string): boolean {
+  return /^(radiator_towel|heated_towel_rail)/.test(packInfo(type)?.family ?? "");
+}
+
+/**
+ * A radiator run by a thermostat (#81): the built-in radiator, a pack's radiator or towel rail, a smart radiator
  * valve or a wall thermostat (by family, or tagged "trv" / "thermostat"). Its main link is a climate entity.
  */
 export function isThermostatItem(type: string): boolean {
   if (type === "radiator") return true;
   const item = isPackType(type) ? packInfo(type) : undefined;
   if (!item) return false;
-  return PACK_THERMOSTAT_FAMILIES.has(item.family ?? "") || (item.tags ?? []).some((t) => /^(trv|smart trv|thermostat)$/i.test(t));
+  return PACK_THERMOSTAT_FAMILIES.test(item.family ?? "") || (item.tags ?? []).some((t) => /^(trv|smart trv|thermostat)$/i.test(t));
 }
 
-/** A pack's camera (a security camera, a doorbell camera): by family or tag. It links a camera entity (#81). */
+/** A pack's camera (a security camera, a doorbell camera): by family or tag. It links a camera entity
+ * (#81). The chime a doorbell rings is none (#681). */
 export function isCameraItem(type: string): boolean {
   const item = isPackType(type) ? packInfo(type) : undefined;
   if (!item) return false;
-  return /camera$/.test(item.family ?? "") || (item.tags ?? []).some((t) => /^(camera|security camera|cctv|doorbell|video doorbell|doorbell camera)$/i.test(t));
+  return /camera$/.test(item.family ?? "") || (!/chime/.test(item.family ?? "") && (item.tags ?? []).some((t) => /^(camera|security camera|cctv|doorbell|video doorbell|doorbell camera)$/i.test(t)));
 }
 
 /** Name of a pack item in a language (English, then the first name as fallback). */

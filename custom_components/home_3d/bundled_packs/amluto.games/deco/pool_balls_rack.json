@@ -1,0 +1,32 @@
+{
+  "id": "pool_balls_rack",
+  "name": {"en": "Pool balls in a triangle"},
+  "size": [0.327, 0.3, 0.06],
+  "group": "deco",
+  "room": ["games", "hobby", "living", "garage", "cellar"],
+  "tags": ["pool balls", "billiard balls", "triangle", "rack", "pool", "table decor", "games room"],
+  "family": "pool_balls",
+  "variant": {"en": "Fifteen balls"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": -0.3333, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#d8c020", "finish": "accent"},
+    {"shape": "sphere", "x": -0.0875, "z": -0.1675, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#6a2a8a"},
+    {"shape": "sphere", "x": 0.0875, "z": -0.1675, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#7a1f1f"},
+    {"shape": "sphere", "x": -0.1749, "z": -0.0016, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#2a5db0"},
+    {"shape": "sphere", "x": 0.0, "z": -0.0016, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#d6702c"},
+    {"shape": "sphere", "x": 0.1749, "z": -0.0016, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": -0.2624, "z": 0.1643, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#c1272d"},
+    {"shape": "sphere", "x": -0.0875, "z": 0.1643, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#1f7a45"},
+    {"shape": "sphere", "x": 0.0875, "z": 0.1643, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#d8c020", "finish": "accent"},
+    {"shape": "sphere", "x": 0.2624, "z": 0.1643, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#6a2a8a"},
+    {"shape": "sphere", "x": -0.3498, "z": 0.3302, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#7a1f1f"},
+    {"shape": "sphere", "x": -0.1749, "z": 0.3302, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#2a5db0"},
+    {"shape": "sphere", "x": 0.0, "z": 0.3302, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#d6702c"},
+    {"shape": "sphere", "x": 0.1749, "z": 0.3302, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.3498, "z": 0.3302, "w": 0.1749, "d": 0.1907, "y": 0.0, "h": 0.9533, "color": "#c1272d"},
+    {"shape": "poly", "x": -0.2492, "z": -0.0167, "w": 0.5001, "d": 0.9525, "y": 0.0, "h": 0.5833, "color": "#4a2e1c", "pts": [[-0.4356, 0.5], [0.5, -0.4799], [0.4356, -0.5], [-0.5, 0.4799]], "axis": "y", "finish": "body"},
+    {"shape": "poly", "x": 0.2492, "z": -0.0167, "w": 0.5001, "d": 0.9525, "y": 0.0, "h": 0.5833, "color": "#4a2e1c", "pts": [[0.5, 0.4799], [-0.4356, -0.5], [-0.5, -0.4799], [0.4356, 0.5]], "axis": "y", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.4667, "w": 0.9786, "d": 0.04, "y": 0.0, "h": 0.5833, "color": "#4a2e1c", "finish": "body"}
+  ]
+}

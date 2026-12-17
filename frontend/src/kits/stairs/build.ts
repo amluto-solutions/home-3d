@@ -3,7 +3,7 @@
 // walking line, up arrow) and the opening cut into the floor above. Pure logic: the recipe builder does the fractions.
 
 import type { KitBuild, KitContext } from "../kit.ts";
-import { arc, growRing, RecipeBuilder, type P2, type PartLook } from "../recipe.ts";
+import { arc, RecipeBuilder, type P2, type PartLook } from "../recipe.ts";
 import { stairLayout, type Flight, type Step, type StairLayout } from "./layout.ts";
 import type { StairParams } from "./params.ts";
 import { stairRules } from "./rules.ts";
@@ -499,7 +499,7 @@ function planSymbol(b: RecipeBuilder, L: StairLayout): void {
 
 /**
  * The opening in the floor above: every step whose top lies within the headroom of the ceiling, the straight treads of
- * a flight joined into one rectangle (with its strings), a spiral's whole circle. Each outline is convex, grown 1 cm.
+ * a flight joined into one rectangle (with its strings), a turn of winders into one outline, a spiral's whole circle. Each outline is convex, grown 1 cm.
  */
 function stairOpening(b: RecipeBuilder, p: StairParams, L: StairLayout, ctx: KitContext): void {
   const from = openingFrom(p, ctx);
@@ -519,11 +519,47 @@ function stairOpening(b: RecipeBuilder, p: StairParams, L: StairLayout, ctx: Kit
     const j1 = idx[idx.length - 1] - f.first;
     const ua = j0 * f.going - p.nosing;
     const ub = (j1 + 1) * f.going + (p.shape === "alternating" ? f.going : 0);
-    b.opening(growRing([flightAt(f, ua, -ts), flightAt(f, ua, p.width + ts), flightAt(f, ub, p.width + ts), flightAt(f, ub, -ts)], 0.014));
+    b.opening(widen([flightAt(f, ua, -ts), flightAt(f, ua, p.width + ts), flightAt(f, ub, p.width + ts), flightAt(f, ub, -ts)], 0.014));
+  }
+  // a turn (landing or winders): one outline as wide as the flights' with their strings. A ring per tread left steps of a
+  // few centimetres along the edge, where the treads' nosings and the flights' strings end (#685)
+  for (const t of L.turns) {
+    const last = t.kind === "winders" ? t.first + 2 : t.first;
+    const first = L.steps.findIndex((s, i) => i >= t.first && needs(s));
+    if (first < 0 || first > last) continue;
+    const pts: P2[] = first === t.first ? [...t.ring] : [];
+    for (let i = first; i <= last; i++) {
+      used.add(i);
+      // (only part of the winders: from the first one's front edge round to the way out)
+      if (!pts.length || first !== t.first) pts.push(...L.steps[i].front, ...L.steps[i].back, ...L.steps[i].ring.filter((q) => t.ring.some((c) => len(sub(q, c)) < 1e-6)));
+    }
+    b.opening(widen(convexHull(pts), ts + 0.014));
+  }
+  // a U's two flights: no sliver of floor left standing between their openings
+  if (p.shape === "u" && p.gap - 2 * ts < 0.1 && L.flights.length > 1) {
+    const f = L.flights[0];
+    const open = L.steps.slice(f.first, f.first + f.count).filter(needs).length;
+    const back = L.flights[L.flights.length - 1].count;
+    const ub = f.count * f.going;
+    const ua = ub - Math.min(open * f.going + p.nosing, back * f.going);
+    const [a, c] = f.turnAfter === "left" ? [-p.gap, 0] : [p.width, p.width + p.gap];
+    if (open && back) b.opening(widen([flightAt(f, ua, a), flightAt(f, ua, c), flightAt(f, ub, c), flightAt(f, ub, a)], 0.014));
   }
   L.steps.forEach((s, i) => {
     if (used.has(i) || !needs(s)) return;
-    b.opening(growRing(convexHull(s.ring), 0.014));
+    b.opening(widen(convexHull(s.ring), 0.014));
+  });
+}
+
+/** A convex outline with every edge moved out by `by` metres. */
+function widen(ring: readonly P2[], by: number): P2[] {
+  const n = ring.length;
+  const ccw = ring.reduce((a, q, i) => a + q[0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * q[1], 0) > 0 ? 1 : -1;
+  return ring.map((q, i) => {
+    const d0 = unit(sub(q, ring[(i + n - 1) % n]));
+    const d1 = unit(sub(ring[(i + 1) % n], q));
+    const k = (by * ccw) / (1 + d0[0] * d1[0] + d0[1] * d1[1]);
+    return [q[0] + (d0[1] + d1[1]) * k, q[1] - (d0[0] + d1[0]) * k];
   });
 }
 

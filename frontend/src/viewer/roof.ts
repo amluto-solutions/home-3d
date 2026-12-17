@@ -7,8 +7,8 @@ import { Color } from "three";
 import type { Building, Floor, RoofSection, SolarField, Vec2 } from "../model.ts";
 import { pointInPolygon, polygonArea } from "../model.ts";
 import { generateWalls, slopeTop } from "../geometry/walls.ts";
-import { coversIn, crossAsWing, cutHole, cutUnder, overhangTrim, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, wingJunction, wingSection, type LocalCover, type Q, type SectionOverhang } from "../roof-sections.ts";
-import { ALWAYS, DEG, GeoBuffer, LOWER_OFFSET, LineBuffer, pushPrism, shade, sideLight } from "./geo.ts";
+import { coversIn, crossAsWing, cutHole, cutUnder, floorOutline, freeOverhang, overhangTrim, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, storeyCovers, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, wingJunction, wingSection, type LocalCover, type RoofCover, type Q, type SectionOverhang } from "../roof-sections.ts";
+import { ALWAYS, DEG, GeoBuffer, LOWER_OFFSET, LineBuffer, pushPrism, shade, sideLight, triangulate } from "./geo.ts";
 import { facadeColor, hexColor, palette, wallTinting, WALL_TINT } from "./palette.ts";
 import { ROOF_COLOURS, ROOF_FOLD, SURFACE_CODE, roofColourOf, roofMaterialOf } from "../surface-materials.ts";
 import { fieldModules, roofFaces, roofWindowRoom, windowCorners, type RoofFace } from "../solar.ts";
@@ -349,6 +349,18 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     return i < 0 ? ALWAYS : LOWER_OFFSET + i;
   };
   const usable = sections.filter((sec) => Math.abs(sec.x1 - sec.x0) >= 0.1 && Math.abs(sec.z1 - sec.z0) >= 0.1);
+  // a floor's rooms with their outer walls as convex outlines, gaps without a room inside it (a landing) filled
+  const houses = new Map<Floor, Vec2[][]>();
+  const houseOf = (f: Floor): Vec2[][] => {
+    let out = houses.get(f);
+    if (!out) {
+      const ext = b.settings.wall_exterior;
+      const outline = floorOutline(f.rooms, f.walls ?? [], ext, b.settings.wall_interior, true);
+      const polys = [...f.rooms.filter((r) => r.points.length >= 3).map((r) => offsetPolygon(r.points, ext)), ...(outline ? [outline] : [])];
+      houses.set(f, (out = polys.flatMap((poly) => triangulate(poly).map((t) => t.map((i) => poly[i])))));
+    }
+    return out;
+  };
   // what each section draws: a dormer only as deep as its ridge meets the slope, a wing running into another
   // roof on to that roof's ridge line without an overhang there (#605) – the other roof's planes cut it off
   const plans = new Map(
@@ -358,11 +370,22 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
       // a turned cross gable keeps its whole length: its roof cuts it where it runs under the slope
       const drawn = parent ? (turnedDormer(sections, sec) ? sec : effectiveDormer(parent, sec)) : junction ? wingSection(sec, junction) : sec;
       const own = sectionOverhang(b, parent ? drawn : sec, drawn.overhang ?? overhang);
-      const ov: SectionOverhang = junction ? { ...own, [junction.end === 0 ? "u0" : "u1"]: 0 } : own;
       const sloped = !drawn.open && drawn.shape !== "flat" && drawn.shape !== "parapet";
-      return [sec, { parent, junction, drawn, ov, covers: sloped ? sectionCovers(drawn, sectionGeometry(drawn, ov).faces) : [] }] as const;
+      // an edge only partly along a taller part of the house keeps its overhang on the rest (#683)
+      const part = sloped && !parent && !junction ? freeOverhang(b, sec, own, drawn.overhang ?? overhang) : null;
+      const ov: SectionOverhang = junction ? { ...own, [junction.end === 0 ? "u0" : "u1"]: 0 } : (part?.ov ?? own);
+      const inHouse: RoofCover[] = part ? part.taller.flatMap(houseOf).map((poly) => ({ poly: poly.map(([x, z]) => [x, z, 1e3]), depth: Infinity })) : [];
+      return [sec, { parent, junction, drawn, ov, inHouse, covers: sloped ? sectionCovers(drawn, sectionGeometry(drawn, ov).faces) : [] }] as const;
     }),
   );
+  // the covers of a section over another: those of a roof a storey up only hide what lies inside its house (#683)
+  const over = (sec: RoofSection, q: RoofSection): { covers: RoofCover[]; storey: boolean } => {
+    const [p, c] = [plans.get(sec)!, plans.get(q)!];
+    if (sec.base >= q.base - 0.3 || p.parent || p.junction || c.parent || c.junction) return { covers: c.covers, storey: false };
+    const own = sectionFloor(b, q);
+    const house = floors.filter((f) => f === own || f.elevation + f.height > sec.base + 0.05).flatMap(houseOf);
+    return own && own.elevation + own.height > sec.base + 0.05 ? { covers: storeyCovers(c.covers, house), storey: true } : { covers: c.covers, storey: false };
+  };
   for (const sec of usable) {
     const plan = plans.get(sec)!;
     // the floor the section sits on: the highest one that starts below its walls' top – a dormer's is the floor of the
@@ -417,9 +440,11 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     // where sections overlap, each keeps only what shows above the others (#466, #605); the line where two
     // roofs meet is drawn once, by the first of the two
     const others = usable.filter((q) => sectionsCut(sections, sec, q));
-    const cut: SectionCut | null = others.length
+    const above = others.map((q) => over(sec, q));
+    const cut: SectionCut | null = others.length || plan.inHouse.length
       ? {
-          covers: coversIn(drawn, others.flatMap((q) => plans.get(q)!.covers)),
+          covers: coversIn(drawn, [...above.flatMap((o) => o.covers), ...plan.inHouse]),
+          house: coversIn(drawn, above.flatMap((o) => (o.storey ? o.covers.filter((c) => c.depth === Infinity) : []))),
           lines: coversIn(drawn, others.filter((q) => usable.indexOf(q) > usable.indexOf(sec)).flatMap((q) => plans.get(q)!.covers)),
           wallU: plan.junction ? [sectionFrame(sec).u0, sectionFrame(sec).u1] : null,
         }
@@ -439,6 +464,8 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
 /** Other sections over this one (in its frame): its planes end where they go under them (#466, #605). */
 export interface SectionCut {
   covers: LocalCover[];
+  /** Of these, where a higher storey stands in this section's space: its gables and knee walls end there too (#683). */
+  house?: LocalCover[];
   /** The covers whose meeting line (a valley) this section draws. */
   lines: LocalCover[];
   /** A wing: its walls stay within its own length (u0, u1), not on into the roof it runs into. */
@@ -621,8 +648,18 @@ export function pushSection(
   // the pieces of such a wall along a line (u, v) from its foot, [t0, t1, foot]: none at a joint with a section in
   // the same plane (#1184) – a gable or knee wall there would stand in the middle of the room below – and only above
   // a floor wall standing in its plane, so that wall's windows and doors show (#1185)
-  const pieces = (p: Vec2, q: Vec2, out: Vec2, foot: number): [number, number, number][] => {
-    const gone = joints ? joints(p, q, out) : [];
+  const pieces = (p: Vec2, q: Vec2, out: Vec2, foot: number, top: number): [number, number, number][] => {
+    const gone = joints ? [...joints(p, q, out)] : [];
+    if (cut?.house?.length) {
+      // (2 cm either side of it: a wall that stands against the house's face, or in line with it, stays)
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      const outside = [-0.02, 0.02].flatMap((d) => {
+        const [a, c] = [p, q].map((r): Q => [r[0] + out[0] * d, r[1] + out[1] * d, top]);
+        const t = (r: Q) => Math.hypot(r[0] - a[0], r[1] - a[1]) / len;
+        return lineOutside(a, c, cut.house!).map(([r, s]): [number, number] => [t(r), t(s)]);
+      });
+      gone.push(...without(outside, 1e-6));
+    }
     const keep: [number, number][] = gone.length ? without(gone, 0.005 / Math.max(1e-9, Math.hypot(q[0] - p[0], q[1] - p[1]))) : [[0, 1]];
     const under = inWall && keep.length ? inWall(fr.at(p[0], p[1]), fr.at(q[0], q[1]), foot) : [];
     return under.length ? keep.flatMap(([t0, t1]) => raised(t0, t1, under, foot)) : keep.map(([t0, t1]): [number, number, number] => [t0, t1, foot]);
@@ -631,7 +668,7 @@ export function pushSection(
     const profile = gableProfiles[end];
     if (!profile || (frontEnd !== null && frontEnd !== end)) continue;
     const u = end === 0 ? fr.u0 : fr.u1;
-    for (const [t0, t1, foot] of pieces([u, 0], [u, w], [end === 0 ? -1 : 1, 0], base - THICK)) {
+    for (const [t0, t1, foot] of pieces([u, 0], [u, w], [end === 0 ? -1 : 1, 0], base - THICK, pr.rh - THICK)) {
       const poly = above(profile, foot);
       const piece = t0 > 1e-9 || t1 < 1 - 1e-9 ? clipProfileV(poly, t0 * w, t1 * w) : poly;
       // (a floor wall up to the ridge leaves only the ridge point: nothing)
@@ -645,7 +682,7 @@ export function pushSection(
       const y = pr.y(v) - THICK;
       if (y <= base + 0.02) continue;
       const side = facing(0, v === 0 ? -1 : 1);
-      for (const [t0, t1, foot] of pieces([wu0, v], [wu1, v], [0, v === 0 ? -1 : 1], base)) {
+      for (const [t0, t1, foot] of pieces([wu0, v], [wu1, v], [0, v === 0 ? -1 : 1], base, y)) {
         if (y <= foot + 0.02) continue;
         const ua = wu0 + (wu1 - wu0) * t0;
         const ub = wu0 + (wu1 - wu0) * t1;

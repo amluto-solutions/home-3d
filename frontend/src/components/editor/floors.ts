@@ -9,9 +9,9 @@ import { closeGaps, straightenEdges, suggestedThickness } from "../../geometry/g
 import { activeSections, headroomLines, sectionAbove, sectionCutsBelow } from "../../roof-sections.ts";
 import type { Background } from "../../model.ts";
 import { formatNumber, type I18nKey } from "../../i18n.ts";
-import { kitItemsOff } from "../../kits/kit-follow.ts";
+import { kitItemsOff, stairsFollow } from "../../kits/kit-follow.ts";
 import { packInfo } from "../../packs.ts";
-import { bounds, linkedFloorElevation, moveFloorInHouse, newFloor, roomTiles, unplacedAreas, uid, type Floor, type Vec2 } from "../../model.ts";
+import { bounds, linkedFloorElevation, moveFloorInHouse, newFloor, roomTiles, unplacedAreas, STAIR_TYPES, uid, type Floor, type Vec2 } from "../../model.ts";
 import type { HassArea, HassFloor } from "../../types.ts";
 import { shiftBy, transformPlan, turnAbout } from "../../plan-transform.ts";
 import { firstHaFloor, floorLinks, haFloorNamed } from "../../floor-link.ts";
@@ -142,7 +142,10 @@ export class FloorsPart {
     const kitOf = (type: string) => packInfo(type)?.kit;
     const offBefore = heights ? kitItemsOff(this._doc, kitOf) : 0;
     this.change((doc, floor) => {
+      // the built-in and pack stairs that reach the next floor still reach it (#684)
+      const follow = heights ? stairsFollow(doc, (type) => STAIR_TYPES.has(type) || (!!packInfo(type)?.hole && !kitOf(type))) : null;
       Object.assign(floor, patch);
+      follow?.(doc);
       // a floor renamed like a Home Assistant floor links to it, when it has no link yet (#263; editable below)
       if (patch.name !== undefined && !floor.ha_floor) {
         const hit = haFloorNamed(floor.name, Object.values(this.hass?.floors ?? {}), new Set(doc.floors.map((f) => f.ha_floor)));

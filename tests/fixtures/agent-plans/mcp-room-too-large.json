@@ -1,0 +1,36 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "units": "m",
+  "rooms_at": "centre",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "height": 2.5,
+    "rooms": [
+     {
+      "name": "Barn",
+      "points": [[0, 0], [30, 0], [30, 10], [0, 10]]
+     }
+    ],
+    "doors": [
+     {
+      "at": [15, 10]
+     }
+    ],
+    "windows": [
+     {
+      "at": [3, 0]
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "size_odd"
+ ]
+}

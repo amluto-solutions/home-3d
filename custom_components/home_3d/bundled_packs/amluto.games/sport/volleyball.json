@@ -1,0 +1,15 @@
+{
+  "id": "volleyball",
+  "name": {"en": "Volleyball"},
+  "size": [0.21, 0.211, 0.211],
+  "group": "sport",
+  "room": ["games", "hobby", "kids", "playroom", "garage", "garden", "outdoor", "terrace", "gym"],
+  "tags": ["volleyball", "ball", "sport", "beach"],
+  "family": "ball",
+  "variant": {"en": "Volleyball"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9953, "y": 0.0, "h": 0.9953, "color": "#f2e27a", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.03, "d": 0.9992, "y": 0.0, "h": 0.9992, "color": "#f1efe8", "axis": "x", "finish": "accent"}
+  ]
+}

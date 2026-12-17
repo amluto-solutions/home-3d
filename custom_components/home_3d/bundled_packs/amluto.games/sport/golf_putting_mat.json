@@ -1,0 +1,24 @@
+{
+  "id": "golf_putting_mat",
+  "name": {"en": "Golf putting green"},
+  "size": [0.6, 3.0, 0.12],
+  "group": "sport",
+  "room": ["office", "living", "games", "hobby", "living", "garage", "cellar"],
+  "tags": ["putting green", "putting mat", "golf", "golf mat", "practice", "office", "games room"],
+  "family": "golf",
+  "variant": {"en": "Putting mat, 3 m"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.05, "w": 1, "d": 0.9, "y": 0.0, "h": 0.1, "color": "#3a9a4a", "finish": "body"},
+    {"shape": "poly", "x": 0.0, "z": -0.3667, "w": 1, "d": 0.2333, "y": 0.1, "h": 0.4833, "color": "#3a9a4a", "pts": [[0.5, -0.5], [-0.5, -0.5], [-0.5, 0.5], [-0.1429, 0.5]], "axis": "x", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.49, "w": 1, "d": 0.0167, "y": 0.0, "h": 1, "color": "#4a2e1c", "finish": "accent"},
+    {"shape": "cyl", "x": -0.2833, "z": -0.44, "w": 0.1333, "d": 0.0267, "y": 0.5875, "h": 0.0167, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.0, "z": -0.44, "w": 0.1667, "d": 0.0333, "y": 0.5875, "h": 0.0167, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.2833, "z": -0.44, "w": 0.1333, "d": 0.0267, "y": 0.5875, "h": 0.0167, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": 0.0667, "w": 0.0167, "d": 0.7333, "y": 0.1, "h": 0.0083, "color": "#f1efe8"},
+    {"shape": "sphere", "x": -0.1667, "z": 0.4, "w": 0.0717, "d": 0.0143, "y": 0.1, "h": 0.3583, "color": "#f1efe8"},
+    {"shape": "sphere", "x": 0.0, "z": 0.4, "w": 0.0717, "d": 0.0143, "y": 0.1, "h": 0.3583, "color": "#f1efe8"},
+    {"shape": "sphere", "x": 0.1667, "z": 0.4, "w": 0.0717, "d": 0.0143, "y": 0.1, "h": 0.3583, "color": "#f1efe8"}
+  ]
+}

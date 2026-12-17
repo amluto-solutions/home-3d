@@ -85,10 +85,14 @@
         "description": "Gdzie pojawia się Home 3D. Link w panelu i karta na pulpicie działają w obu przypadkach, a wpis możesz nadal ukryć dla siebie w ustawieniach paska bocznego Home Assistant.",
         "data": {
           "show_in_sidebar": "Pokaż na pasku bocznym",
-          "restore_picture_days": "Zachowuj obrazy punktów przywracania (dni)"
+          "restore_picture_days": "Zachowuj obrazy punktów przywracania (dni)",
+          "agent_access": "Pozwól agentom AI przygotować plan",
+          "agent_devices": "Pozwól agentom AI odczytywać nazwy urządzeń i stref"
         },
         "data_description": {
-          "restore_picture_days": "Tło lub obraz ekranu, którego używa tylko starszy punkt przywracania, jest zachowywane tyle dni po jego utworzeniu, a potem usuwane przy następnym uruchomieniu. Punkt przywracania, którego obrazu już nie ma, przywraca się bez niego. 0 usuwa takie obrazy od razu."
+          "restore_picture_days": "Tło lub obraz ekranu, którego używa tylko starszy punkt przywracania, jest zachowywane tyle dni po jego utworzeniu, a potem usuwane przy następnym uruchomieniu. Punkt przywracania, którego obrazu już nie ma, przywraca się bez niego. 0 usuwa takie obrazy od razu.",
+          "agent_access": "Agent AI, na przykład Claude Code, może połączyć się z Home 3D za pomocą tokenu dostępu użytkownika, który może edytować plan. Może odczytać plan i przygotować szkic. Nie może zapisać planu, przełączać urządzeń ani odczytywać ich stanów: edytor sprawdza szkic i go importuje. Gdy ta opcja jest wyłączona, połączenie nie istnieje.",
+          "agent_devices": "Agent może wtedy zasugerować, która lampa, czujnik drzwi lub zamek należy do którego elementu. Widzi nazwy, identyfikatory encji i strefy, ale nigdy stanów, kamer ani osób. Wymaga to opcji powyżej."
         }
       }
     }

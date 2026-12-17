@@ -50,6 +50,35 @@ everything properly (doors and windows on their walls, rooms joined, furniture m
 | `windows[]` | `at`, `width`, `height`, `sill` (bottom edge above the floor), optional `sill_board`: `"auto"` (default: board inside and sill outside from 0.3 m sill height, none for a window directly above another opening), `"none"`, `"inside"` or `"outside"`. Two windows above each other (a transom light) are listed as two windows with the same `at`. |
 | `furniture[]` | `at` = the middle, `type` (a built-in kind, see below) or `name` (recognised by its words in several languages: "Sofa", "Fridge", "lit double" …), `width` (along its front), `depth`, `height` (optional: the kind's usual size), `rotation` in degrees clockwise (0 = its front faces down the plan, 180 = up), `elevation` (bottom above the floor, e.g. a wall cabinet) |
 
+### More detail (all optional)
+
+A file without these keys is read exactly as before.
+
+| Field | Meaning |
+|---|---|
+| `rooms[]` | `floor_material`: `wood`, `oak`, `tiles`, `carpet`, `stone`, `concrete`, `herringbone`, `large_tiles` or `vinyl`. `floor_color` and `wall_color`: `"#rrggbb"`. `area`: the name or id of a Home Assistant area. |
+| `doors[]` | `kind`: `"door"`, `"garage"` (without a kind, a door from 2.2 m width on is a garage door), `"patio"` (glass down to the floor, a terrace door or bifold: 1.8 m wide, 2.1 m high and 2 leaves unless said) or `"opening"` (a passage without a leaf). `leaves`: 1 or 2. `hinge`: `[x, z]`, a point at the end of the door where its hinges are. `opens_into`: the name of the room the leaf swings into, or `"outside"`. `contact`, `lock`, `cover`: entity ids. |
+| `windows[]` | `leaves`: 1 or 2. `hinge` as for doors. `contact`, `cover`: entity ids. |
+| `furniture[]` | `item`: an exact library type (`pack:<pack>:<item>` or a built-in kind). `find`: words that describe the item (`"grey corner sofa"`); Home 3D searches its library and takes the good match nearest in size and shape; a round item is never stretched to an oval. `color`: the main colour. `entity`: the entity the item stands for. |
+| `outdoor[]` | areas outside: `type` (`lawn`, `terrace`, `path`, `driveway`, `pool`, `bed`, `wild`, `hedge`, `fence`, `pergola` or `balcony`), `points`, and optionally `height` and `name`. |
+| `facade_color` | top level: the colour of the walls outside |
+| `roof` | top level: `type` (`none`, `flat`, `gable` or `hip`), `pitch` in degrees, `ridge` along the `"long"` or `"short"` side, `overhang`, `material` (`tile`, `slate`, `metal` or `green`), `color`. For a house with several roofs, `sections` instead of `type`: each with `shape`, `from` and `to` (two opposite corners on the room outlines), `ridge` (`"x"` or `"z"`), `eave` (height above the ground floor) and `pitch`. |
+| `unsure[]` | top level, up to 50: what the writer could not read: `text`, and optionally `floor` (its name) and `at`. Shown with a mark in the preview. |
+
+An item is looked up in this order: `item`, `find`, `type`, `name`. Lengths follow `units`. A value that Home 3D does not
+know is left out and noted; it never stops the import. In an empty home the roof and the colour outside are taken over
+too. New floors in a home that has rooms already leave its roof and colour as they are.
+
+### The checks
+
+The import dialog lists what does not fit, and **Copy the check for the AI** copies the list in English with the plan.
+
+| Level | What is found |
+|---|---|
+| To correct | no floors or rooms; an outline that crosses itself; rooms that overlap; a door or window farther than 0.35 m from any wall, or wider than its wall |
+| Worth another look | a room without a door; a gap between two rooms; an odd size; doors or windows on top of each other; an item in no room, in another item or not in the library; an item on the floor that reaches more than 0.15 m through a wall of its room; something on the floor that covers more than a quarter of a door's width within 0.5 m of it (not outside, not for a passage over 1.5 m wide); an entity that does not exist; a floor that starts inside the one below |
+| Hints | a room without a window; no door to the outside; no roof; everything in `unsure` |
+
 Built-in furniture kinds: `sofa`, `sofa_l`, `sofa_u`, `armchair`, `stool`, `coffee_table`, `tv_board`, `tv_wall`, `sideboard`, `shelf`, `plant`, `rug`, `table`, `table_round`, `chair`, `bench`, `corner_bench`, `bar_stool`, `kitchen` (base cabinet), `kitchen_wall`, `kitchen_tall`, `island`, `worktop`, `sink`, `stove`, `dishwasher`, `fridge`, `bed`, `bunk_bed`, `nightstand`, `wardrobe`, `dresser`, `bathtub`, `shower`, `wc`, `washbasin`, `washer`, `dryer`, `desk`, `office_chair`, `tall_cabinet`, `coat_rack`, `stairs`, `stairs_u`, `radiator`, `ac_unit`, `robot_vacuum`, lamps `lamp_ceiling`, `lamp_downlight`, `lamp_spot`, `lamp_panel`, `lamp_pendant`, `lamp_floor`, `lamp_table`, `lamp_wall`, `led_strip`. Also `neon_sign`: a sign on the wall with optional `sign_text` (two lines split with `|`), `sign_color` (`#rrggbb`) `sign_font` (`script`, `sans`, `block` or `serif`; anything else counts as `script`) and `sign_entity` (an entity whose value it shows, behind the text or where the text says `{}`). A pack item with live parts may carry `binds`: the entity of each of its slots, slot id to entity id (up to 16; slot ids are lower-case letters, digits and `_`, see [Live parts](packs.md#live-parts)); without it the parts stand as drawn.
 
 ## Tips
@@ -59,6 +88,7 @@ Built-in furniture kinds: `sofa`, `sofa_l`, `sofa_u`, `armchair`, `stool`, `coff
 - The converter reports what it had to leave out (a door that lies on no room edge, a room with too few corners).
 - A complete Home 3D plan written by hand or by an AI is checked as it is imported (`repairPlan` in
   `frontend/src/import/simple.ts`): broken parts are repaired or left out, with a note for each in the preview.
+- To let an AI write the file from your floor plan and photos, see [ai-import.md](ai-import.md).
 
 ## Importing other programs' plans
 

@@ -5,6 +5,7 @@ import { fitSlots, floorCovers, navCover, navFloors, navSlots, type NavSlot } fr
 import { looksLikePhone } from "./phone.ts";
 import { roomTiles, type RoomTile } from "./room-tiles.ts";
 import type { HomeAssistant } from "./types.ts";
+import { roomPanelEntities } from "./devices.ts";
 
 // #493: the phone view's bar (places, the fit to five) and the room tiles it shows
 
@@ -134,4 +135,21 @@ test("a blind linked to its window by hand, in no area of the room, is on the bl
   const floor = { ...newFloor("ground", "Ground", 0), rooms: [room], openings: [{ id: "w1", type: "window", room_id: "lounge", edge: 0, offset: 1, width: 1, height: 1.2, sill: 0.9, cover: "cover.iria" } as never] };
   const tiles = roomTiles(hass, { ...emptyBuilding(), floors: [floor] }, null);
   assert.deepEqual(tiles[0].covers, ["cover.iria"]);
+});
+
+test("a smart lock linked only to its door is in the room's panel, like the door's contact", () => {
+  const st = (entity_id: string, state: string, attributes = {}) => ({ entity_id, state, attributes });
+  const hass = {
+    language: "en",
+    states: { "lock.sample_door": st("lock.sample_door", "locked"), "binary_sensor.sample_door": st("binary_sensor.sample_door", "off", { device_class: "door" }) },
+    entities: {},
+    devices: {},
+    areas: {},
+  } as unknown as HomeAssistant;
+  const room: Room = { id: "hall", name: "Hall", area_id: null, points: [[0, 0], [4, 0], [4, 4], [0, 4]], floor_material: "wood" };
+  const door = { id: "d1", type: "door", room_id: "hall", edge: 0, offset: 1, width: 1, height: 2, sill: 0, cover: null, contact: "binary_sensor.sample_door", lock: "lock.sample_door" } as never;
+  const floor = { ...newFloor("ground", "Ground", 0), rooms: [room], openings: [door] };
+  const { shown } = roomPanelEntities(hass, floor, room);
+  assert.ok(shown.includes("binary_sensor.sample_door"), "the contact");
+  assert.ok(shown.includes("lock.sample_door"), "the lock");
 });

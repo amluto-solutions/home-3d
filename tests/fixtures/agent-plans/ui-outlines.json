@@ -1,0 +1,127 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "height": 2.5,
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Line",
+      "points": [
+       [
+        9,
+        0
+       ],
+       [
+        12,
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Bow",
+      "points": [
+       [
+        20,
+        0
+       ],
+       [
+        24,
+        4
+       ],
+       [
+        24,
+        0
+       ],
+       [
+        20,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Store",
+      "points": "none"
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 1
+     },
+     {
+      "at": [
+       5,
+       2.5
+      ],
+      "width": 0.9
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.8
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "room_bad_outline",
+  "room_bad_outline",
+  "room_bad_outline"
+ ]
+}

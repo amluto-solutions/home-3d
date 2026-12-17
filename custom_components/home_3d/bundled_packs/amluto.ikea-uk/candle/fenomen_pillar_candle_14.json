@@ -30,8 +30,9 @@
   },
   "ikea": "FENOMEN",
   "mount": "surface",
+  "role_names": {"body": "main"},
   "parts": [
-    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.9286, "color": "#efe6cf"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.9286, "color": "#efe6cf", "finish": "body"},
     {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0588, "d": 0.0588, "y": 0.9143, "h": 0.0857, "color": "dark", "fix": "wdh"}
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "id": "basketball",
+  "name": {"en": "Basketball"},
+  "size": [0.241, 0.241, 0.241],
+  "group": "sport",
+  "room": ["games", "hobby", "kids", "playroom", "garage", "garden", "outdoor", "terrace", "gym"],
+  "tags": ["basketball", "ball", "sport", "hoop", "kids"],
+  "family": "ball",
+  "variant": {"en": "Basketball"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.9959, "d": 0.9959, "y": 0.0, "h": 0.9959, "color": "#d0652a", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9998, "d": 0.0199, "y": 0.0, "h": 0.9998, "color": "#1b1c1f", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0199, "d": 0.9998, "y": 0.0, "h": 0.9998, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9998, "d": 0.9998, "y": 0.488, "h": 0.0199, "color": "#1b1c1f"}
+  ]
+}

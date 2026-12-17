@@ -5,7 +5,7 @@
 // windows and solar modules.
 import { BufferAttribute, BufferGeometry, CanvasTexture } from "three";
 import { fieldModules, pointOnFace, windowAsField, type RoofFace } from "../solar.ts";
-import type { SolarField, RoofWindow, Vec2 } from "../model.ts";
+import { pointInPolygon, polygonArea, type SolarField, type RoofWindow, type Vec2 } from "../model.ts";
 
 type V3 = [number, number, number];
 
@@ -26,6 +26,9 @@ const OUT = 0.08;
 /** A bulb this close above another roof's surface (or under it) would lie in that roof: left out (m). */
 const CLEAR = 0.15;
 
+/** How far along a face's eave a point lies. */
+const alongEave = (f: RoofFace, q: number[]) => (q[0] - f.o[0]) * f.eu[0] + (q[2] - f.o[2]) * f.eu[2];
+
 /** The height of a face at a point of it. */
 const heightAt = (f: RoofFace, u: number, s: number) => f.o[1] + f.eu[1] * u + f.es[1] * s;
 
@@ -35,7 +38,7 @@ const heightAt = (f: RoofFace, u: number, s: number) => f.o[1] + f.eu[1] * u + f
  */
 function underOtherRoof(faces: readonly RoofFace[], own: RoofFace, p: number[], others: (g: RoofFace) => boolean): boolean {
   for (const g of faces) {
-    if (g === own || g.unbounded || g.wall || !others(g)) continue;
+    if (g === own || g.unbounded || g.wall || !others(g) || (g.outline && !pointInPolygon([p[0], p[2]], g.outline))) continue;
     const hit = pointOnFace(g, [p[0], p[2]]);
     if (hit && heightAt(g, hit.u, hit.s) > p[1] - CLEAR) return true;
   }
@@ -47,9 +50,10 @@ function underOtherRoof(faces: readonly RoofFace[], own: RoofFace, p: number[], 
  * gable edges (a hip roof's hips) and along the ridge. Just in front of the edges, hanging a little under the eaves
  * and on top of the ridge; where two faces share an edge it gets one chain. Warm white or the colours in turn
  * (positions and colours for points; heights `dy` lower, the roof part's own origin). `all` are every face of the
- * roof, so the bulbs keep out from under the other roofs.
+ * roof, so the bulbs keep out from under the other roofs; `holes` (snowHoles) the openings of the slopes, where a dormer or
+ * a bay stands in the eave's line (#688).
  */
-export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourful: boolean, outline = false, all: readonly RoofFace[] = faces): { positions: Float32Array; colors: Float32Array } | null {
+export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourful: boolean, outline = false, all: readonly RoofFace[] = faces, holes: ReadonlyMap<string, readonly FaceHole[]> = new Map()): { positions: Float32Array; colors: Float32Array } | null {
   const p: number[] = [];
   const c: number[] = [];
   const seen = new Set<string>();
@@ -59,6 +63,7 @@ export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourfu
     const key = `${Math.round(q[0] / 0.08)},${Math.round(q[1] / 0.08)},${Math.round(q[2] / 0.08)}`;
     if (seen.has(key)) return;
     // eaves keep out of every other face; the outline (on top of the ridge, along the gables) only of other sections
+    if (eave && !f.flat && holes.get(f.key)?.some((h) => h.open && h.s0 < 0.05 && h.s1 > 0 && alongEave(f, q) > h.u0 && alongEave(f, q) < h.u1)) return;
     if (underOtherRoof(all, f, q, eave ? () => true : (g) => g.section !== f.section)) return;
     seen.add(key);
     p.push(q[0], q[1] - dy, q[2]);
@@ -90,6 +95,15 @@ export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourfu
       }
       continue;
     }
+    if (f.outline) {
+      // a free shape: along its own edges, not round the box it lies in (#688)
+      const way = polygonArea(f.outline) >= 0 ? 1 : -1;
+      f.outline.forEach(([x, z], i, all) => {
+        const [x1, z1] = all[(i + 1) % all.length];
+        if (Math.hypot(x1 - x, z1 - z) >= 0.05) along(f, [x, f.o[1], z], [x1, f.o[1], z1], [(z1 - z) * way, 0, (x - x1) * way]);
+      });
+      continue;
+    }
     // a flat roof: its whole rim, each side outwards from the middle
     const [w0, w1] = f.span(f.ls);
     const q = [at(f, u0, 0), at(f, u1, 0), at(f, w1, f.ls), at(f, w0, f.ls)];
@@ -110,6 +124,8 @@ export interface FaceHole {
   u1: number;
   s0: number;
   s1: number;
+  /** An opening of the slope (a dormer), not something lying on it: no eave there either. */
+  open?: boolean;
 }
 
 /** Where a point lies on a face (u, s), by projection onto its eave and slope directions. */
@@ -150,9 +166,23 @@ export function snowHoles(faces: readonly RoofFace[], solar: readonly SolarField
       };
       const [u0, u1] = along(f.eu);
       const [s0, s1] = along(f.es);
-      if (s1 > 0 && s0 < f.ls) out.set(f.key, [...(out.get(f.key) ?? []), { u0, u1, s0, s1 }]);
+      if (s1 > 0 && s0 < f.ls) out.set(f.key, [...(out.get(f.key) ?? []), { u0, u1, s0, s1, open: true }]);
     }
   return out;
+}
+
+/** The pieces of an outline (u, s) between two heights with no corner between them: [left, right] at `s0`, then at `s1`. */
+function within(rim: readonly [number, number][], s0: number, s1: number): number[][] {
+  const mid = (s0 + s1) / 2;
+  const sides: number[][] = [];
+  rim.forEach(([u, s], i) => {
+    const [v, t] = rim[(i + 1) % rim.length];
+    if (s < mid === t < mid) return;
+    const at = (h: number) => u + ((v - u) * (h - s)) / (t - s);
+    sides.push([at(s0), at(s1), at(mid)]);
+  });
+  sides.sort((p, q) => p[2] - q[2]);
+  return sides.flatMap((l, i) => (i % 2 || !sides[i + 1] ? [] : [[l[0], sides[i + 1][0], l[1], sides[i + 1][1]]]));
 }
 
 /** What is left of [a, b] once the holes' ranges are taken out. */
@@ -192,25 +222,28 @@ export function roofSnowPositions(faces: readonly RoofFace[], dy: number, holes:
     const cuts = new Set<number>();
     for (let k = 0; k <= STRIPS; k++) cuts.add((f.ls * k) / STRIPS);
     for (const h of mine) for (const s of [h.s0, h.s1]) if (s > 0 && s < f.ls) cuts.add(s);
+    // a free-shaped flat roof: the strips end at its corners, so each is a row of pieces with straight sides (#688)
+    const rim = f.outline?.map(([x, z]) => faceCoords(f, [x, f.o[1], z]));
+    for (const [, s] of rim ?? []) if (s > 0 && s < f.ls) cuts.add(s);
     const rows = [...cuts].sort((a, b) => a - b);
     for (let k = 0; k + 1 < rows.length; k++) {
       const s0 = rows[k];
       const s1 = rows[k + 1];
       if (s1 - s0 < 1e-4) continue;
-      const [a0, b0] = f.span(s0);
-      const [a1, b1] = f.span(s1);
-      if (b0 <= a0 && b1 <= a1) continue;
       const mid = (s0 + s1) / 2;
-      const open = mine.filter((h) => h.s0 < mid && h.s1 > mid).map((h): [number, number] => [h.u0, h.u1]);
-      for (const [x0, x1] of minus(Math.min(a0, a1), Math.max(b0, b1), open)) {
-        // the piece of the strip between x0 and x1, cut to the face as it narrows
-        const l0 = Math.max(x0, a0);
-        const r0 = Math.min(x1, b0);
-        const l1 = Math.max(x0, a1);
-        const r1 = Math.min(x1, b1);
-        if (r0 - l0 <= 1e-4 && r1 - l1 <= 1e-4) continue;
-        const q = [at(l0, s0), at(Math.max(l0, r0), s0), at(Math.max(l1, r1), s1), at(l1, s1)];
-        for (const i of [0, 1, 2, 0, 2, 3]) p.push(...q[i]);
+      for (const [a0, b0, a1, b1] of rim ? within(rim, s0, s1) : [[...f.span(s0), ...f.span(s1)]]) {
+        if (b0 <= a0 && b1 <= a1) continue;
+        const open = mine.filter((h) => h.s0 < mid && h.s1 > mid).map((h): [number, number] => [h.u0, h.u1]);
+        for (const [x0, x1] of minus(Math.min(a0, a1), Math.max(b0, b1), open)) {
+          // the piece of the strip between x0 and x1, cut to the face as it narrows
+          const l0 = Math.max(x0, a0);
+          const r0 = Math.min(x1, b0);
+          const l1 = Math.max(x0, a1);
+          const r1 = Math.min(x1, b1);
+          if (r0 - l0 <= 1e-4 && r1 - l1 <= 1e-4) continue;
+          const q = [at(l0, s0), at(Math.max(l0, r0), s0), at(Math.max(l1, r1), s1), at(l1, s1)];
+          for (const i of [0, 1, 2, 0, 2, 3]) p.push(...q[i]);
+        }
       }
     }
   }

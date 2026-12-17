@@ -545,8 +545,8 @@ def main() -> None:
         "Garage & workshop",
         "Workshop machines, garage storage, lockers, a two-post car lift, wheel stops, a parking traffic light, bike stands, an e-bike charging station and workshop lights at true UK sizes, modelled for Home 3D from simple shapes. Ships with the app and works offline.",
         ITEMS,
-        release=2,
-        release_note="Visual review (#611): lockers, cabinet and drinks fridge open onto their insides; castors, feet and the hose reel touch the body; the snow blower shows its auger.",
+        release=3,
+        release_note="Release 3: the table saw takes colours of your own (#677).",
     )
 
 

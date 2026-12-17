@@ -4,7 +4,7 @@
  */
 import { isStatusSensor } from "./devices.ts";
 import { isLamp, type Floor } from "./model.ts";
-import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isPictureFrame, isRobotMower, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
+import { isCameraItem, isEntityMarker, isPackHeater, isPackSensor, isPackType, isPictureFrame, isPlainTowelRail, isRobotMower, isRobotVacuum, isThermostatItem, packDisplay, packInfo, packMotion } from "./packs.ts";
 import { isAms, isPrinterLike } from "./printer.ts";
 import { isMediaFurniture } from "./devices.ts";
 import { boardSource, isBoardItem } from "./board.ts";
@@ -106,6 +106,7 @@ const BOARD_DOMAINS = ["calendar", "todo", "image", "camera"];
 export function linkField(type: string): LinkField {
   if (isLamp(type) || type === "neon_sign") return { label: "furn_entity_light", domains: ["light", "switch", "input_boolean"] };
   if (packMotion(type)) return { label: "motor_cover", domains: ["cover", "switch"] };
+  if (isPlainTowelRail(type)) return { label: "furn_entity_climate", domains: ["climate", "switch"] };
   if (type === "ac_unit" || isThermostatItem(type)) return { label: "furn_entity_climate", domains: ["climate"] };
   if (isHeaterItem(type)) return { label: "furn_entity_heater", domains: ["climate", "water_heater", "switch"] };
   if (isRobotVacuum(type)) return { label: "furn_entity_vacuum", domains: ["vacuum"] };
@@ -136,6 +137,7 @@ export function mainLinkAccepts(hass: HomeAssistant, type: string, id: string): 
   if (isLamp(type) || type === "neon_sign") return /^(light|switch|input_boolean)\./.test(id);
   // a radiator (built-in, a pack's radiator with a TRV, a smart valve, a wall thermostat) and an air conditioner: their
   // thermostat (#81); before the TV test, so a thermostat's display does not make it a TV (#132)
+  if (isPlainTowelRail(type)) return /^(climate|switch|input_boolean)\./.test(id);
   if (type === "ac_unit" || isThermostatItem(type)) return id.startsWith("climate.");
   // a media player, or the smart plug an older TV is switched with; a roll-down screen also its motor's cover (#511)
   if (isTvLike(type)) return /^(media_player|switch|input_boolean|light)\./.test(id) || (packMotion(type) === "screen" && id.startsWith("cover."));

@@ -1,0 +1,98 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Bedroom",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Shaft",
+      "points": [
+       [
+        8,
+        0
+       ],
+       [
+        8.9,
+        0
+       ],
+       [
+        8.9,
+        1
+       ],
+       [
+        8,
+        1
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       2,
+       4
+      ]
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2,
+       0
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "room_no_door",
+  "room_no_window"
+ ]
+}

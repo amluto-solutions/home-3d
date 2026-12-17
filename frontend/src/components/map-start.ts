@@ -122,9 +122,9 @@ export class MapStart extends LitElement {
       // the plan may have changed while the map came in: the map goes under the newest one
       const next = loaded(this.building ?? b, res);
       try {
-        checkFits({ type: "home_3d/building/save", building: next });
+        checkFits(next.settings.surroundings ?? null);
       } catch {
-        this._big = (messageBytes({ type: "home_3d/building/save", building: next }) / 1048576).toFixed(1);
+        this._big = (messageBytes(next.settings.surroundings ?? null) / 1048576).toFixed(1);
         this._error = "surround_err_big";
         return;
       }

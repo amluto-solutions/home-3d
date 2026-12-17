@@ -588,7 +588,8 @@ export class BuildingController implements ReactiveController {
         // is saved again when the connection is back (#378)
         const here = home === this.shown;
         this.keepDraft({ building, savedAt: Date.now(), ...(home ? { home } : {}), ...(this.sentBase !== undefined ? { base: this.sentBase } : {}) }, here);
-        if (here && !this.pending) this.failed = { building, home, changes, retried };
+        // a plan over the size limit is not sent again by itself (#674): it would only be refused again
+        if (here && !this.pending && (err as { code?: unknown })?.code !== "too_large") this.failed = { building, home, changes, retried };
       }
       this.host.requestUpdate();
     })();

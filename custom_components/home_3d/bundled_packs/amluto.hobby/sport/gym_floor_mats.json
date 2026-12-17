@@ -1,0 +1,20 @@
+{
+  "id": "gym_floor_mats",
+  "name": {"en": "Gym floor tiles, 3 × 2 m"},
+  "size": [3.0, 2.0, 0.02],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["gym flooring", "gym mat", "rubber mat", "floor tiles", "rubber floor", "gym", "fitness", "garage gym"],
+  "family": "gym_mat",
+  "variant": {"en": "Rubber, six tiles"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": -0.3333, "z": -0.25, "w": 0.3317, "d": 0.4975, "y": 0.0, "h": 1, "color": "#33363b", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": -0.3333, "z": 0.25, "w": 0.3317, "d": 0.4975, "y": 0.0, "h": 1, "color": "#2b2d31", "edges": "faint", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": -0.25, "w": 0.3317, "d": 0.4975, "y": 0.0, "h": 1, "color": "#2b2d31", "edges": "faint", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": 0.25, "w": 0.3317, "d": 0.4975, "y": 0.0, "h": 1, "color": "#33363b", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.3333, "z": -0.25, "w": 0.3317, "d": 0.4975, "y": 0.0, "h": 1, "color": "#33363b", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.3333, "z": 0.25, "w": 0.3317, "d": 0.4975, "y": 0.0, "h": 1, "color": "#2b2d31", "edges": "faint", "finish": "accent"}
+  ]
+}

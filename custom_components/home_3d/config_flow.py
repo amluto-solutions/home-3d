@@ -1,5 +1,5 @@
-"""Config flow for Home 3D (everything is set up in the panel; the options are the sidebar entry and how long the
-pictures of restore points are kept)."""
+"""Config flow for Home 3D (everything is set up in the panel; the options are the sidebar entry, how long the
+pictures of restore points are kept and what AI agents may do)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from homeassistant.core import callback
 import voluptuous as vol
 
 from .const import (
+    CONF_AGENT_ACCESS,
+    CONF_AGENT_DEVICES,
     CONF_RESTORE_PICTURE_DAYS,
     CONF_SHOW_IN_SIDEBAR,
     DEFAULT_RESTORE_PICTURE_DAYS,
@@ -27,7 +29,7 @@ class FloorplanConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """The options: show Home 3D in the sidebar (#8), keep the pictures of restore points (#154)."""
+        """The options: show Home 3D in the sidebar (#8), keep pictures of restore points (#154), AI agents (#697)."""
         return FloorplanOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -39,7 +41,8 @@ class FloorplanConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class FloorplanOptionsFlow(OptionsFlow):
     """Show Home 3D in the sidebar: on or off, applied at once (HA's own per-user sidebar hiding still works). How many
-    days a picture that only a restore point still uses is kept (#154): applied at the next start."""
+    days a picture that only a restore point still uses is kept (#154): applied at the next start. Whether AI agents may
+    connect, and read the names of devices (#697): off until switched on, applied at once."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -55,6 +58,8 @@ class FloorplanOptionsFlow(OptionsFlow):
                     vol.Required(CONF_RESTORE_PICTURE_DAYS, default=days): vol.All(
                         vol.Coerce(int), vol.Range(min=0, max=3650)
                     ),
+                    vol.Required(CONF_AGENT_ACCESS, default=options.get(CONF_AGENT_ACCESS) is True): bool,
+                    vol.Required(CONF_AGENT_DEVICES, default=options.get(CONF_AGENT_DEVICES) is True): bool,
                 }
             ),
         )

@@ -1,0 +1,18 @@
+{
+  "id": "gymnastics_mat_folding",
+  "name": {"en": "Gymnastics mat"},
+  "size": [1.2, 2.4, 0.05],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "kids", "playroom"],
+  "tags": ["gymnastics mat", "tumbling mat", "exercise mat", "folding mat", "gym mat", "kids", "yoga", "fitness"],
+  "family": "gym_mat",
+  "variant": {"en": "Four panels, 240 cm"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.375, "w": 1, "d": 0.2475, "y": 0.0, "h": 1, "color": "#e8504a", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.125, "w": 1, "d": 0.2475, "y": 0.0, "h": 1, "color": "#2a62c8", "edges": "faint", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": 0.125, "w": 1, "d": 0.2475, "y": 0.0, "h": 1, "color": "#e8504a", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.375, "w": 1, "d": 0.2475, "y": 0.0, "h": 1, "color": "#2a62c8", "edges": "faint", "finish": "accent"}
+  ]
+}

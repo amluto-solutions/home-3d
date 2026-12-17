@@ -4,7 +4,7 @@
   "size": [1.4, 0.76, 0.949],
   "group": "table",
   "room": ["games", "hobby", "kids", "playroom", "living", "cellar"],
-  "tags": ["table football", "foosball", "babyfoot", "football table", "pub", "games room", "kicker", "arcade"],
+  "tags": ["table football", "foosball", "foosball table", "fussball", "babyfoot", "football table", "pub", "games room", "kicker", "arcade"],
   "family": "table_football",
   "variant": {"en": "140 × 75 cm"},
   "parts": [

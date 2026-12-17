@@ -7,7 +7,7 @@
   "name": "中文（繁體）",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 4,
+  "release": 5,
   "description": "中文（繁體） texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 4: texts for Home 3D 1.18.0 (the Cards button, closing any floating card)."
+  "release_note": "Release 5: texts for Home 3D 1.20.0 (AI plans: paste the answer, what Home 3D found, the AI agent's plan)."
 }

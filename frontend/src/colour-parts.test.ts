@@ -119,7 +119,7 @@ test("a bundled item's role_names name only roles it uses, with names from the l
     for (const item of pack.items) {
       if (!item.role_names) continue;
       named++;
-      const used = new Set((item.parts ?? []).flatMap((p) => [p.color, p.top]));
+      const used = new Set((item.parts ?? []).flatMap((p) => [p.color, p.top, p.finish]));
       for (const [role, name] of Object.entries(item.role_names)) {
         assert.ok(used.has(role), `${pack.id}/${item.id}: ${role} is drawn`);
         assert.ok((PART_NAMES as readonly string[]).includes(name!), `${pack.id}/${item.id}: ${name}`);

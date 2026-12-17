@@ -1,0 +1,33 @@
+{
+  "id": "shuffleboard_floor_court",
+  "name": {"en": "Floor shuffleboard court"},
+  "size": [7.0, 1.8, 0.03],
+  "group": "sport",
+  "room": ["garden", "outdoor", "terrace", "games", "hobby"],
+  "tags": ["shuffleboard", "shuffle board", "floor shuffleboard", "deck game", "court", "cruise", "outdoor game"],
+  "family": "shuffleboard",
+  "variant": {"en": "Floor court, 7 m"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.2, "color": "#2f6b5a", "finish": "body"},
+    {"shape": "poly", "x": -0.3143, "z": 0.0, "w": 0.2857, "d": 0.8889, "y": 0.2, "h": 0.0333, "color": "#f0ead8", "pts": [[0.5, 0.0], [-0.5, -0.5], [-0.5, 0.5]], "axis": "y", "finish": "accent"},
+    {"shape": "poly", "x": -0.3179, "z": 0.0, "w": 0.2643, "d": 0.8222, "y": 0.2167, "h": 0.0333, "color": "#3c8270", "pts": [[0.5, 0.0], [-0.5, -0.5], [-0.5, 0.5]], "axis": "y"},
+    {"shape": "box", "x": -0.2714, "z": 0.0, "w": 0.0043, "d": 0.3111, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "box", "x": -0.3571, "z": 0.0, "w": 0.0043, "d": 0.5778, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "box", "x": -0.4286, "z": 0.0, "w": 0.0043, "d": 0.8, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "box", "x": -0.3571, "z": 0.0, "w": 0.0714, "d": 0.0167, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "cyl", "x": -0.3143, "z": -0.1667, "w": 0.0214, "d": 0.0833, "y": 0.2833, "h": 0.6667, "color": "#e0b83a"},
+    {"shape": "cyl", "x": -0.35, "z": -0.0278, "w": 0.0214, "d": 0.0833, "y": 0.2833, "h": 0.6667, "color": "#e0b83a"},
+    {"shape": "cyl", "x": -0.3857, "z": 0.1111, "w": 0.0214, "d": 0.0833, "y": 0.2833, "h": 0.6667, "color": "#e0b83a"},
+    {"shape": "poly", "x": 0.3143, "z": 0.0, "w": 0.2857, "d": 0.8889, "y": 0.2, "h": 0.0333, "color": "#f0ead8", "pts": [[-0.5, 0.0], [0.5, -0.5], [0.5, 0.5]], "axis": "y", "finish": "accent"},
+    {"shape": "poly", "x": 0.3179, "z": 0.0, "w": 0.2643, "d": 0.8222, "y": 0.2167, "h": 0.0333, "color": "#3c8270", "pts": [[-0.5, 0.0], [0.5, -0.5], [0.5, 0.5]], "axis": "y"},
+    {"shape": "box", "x": 0.2714, "z": 0.0, "w": 0.0043, "d": 0.3111, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "box", "x": 0.3571, "z": 0.0, "w": 0.0043, "d": 0.5778, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "box", "x": 0.4286, "z": 0.0, "w": 0.0043, "d": 0.8, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "box", "x": 0.3571, "z": 0.0, "w": 0.0714, "d": 0.0167, "y": 0.25, "h": 0.0267, "color": "#f0ead8", "finish": "accent"},
+    {"shape": "cyl", "x": 0.3143, "z": -0.1667, "w": 0.0214, "d": 0.0833, "y": 0.2833, "h": 0.6667, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.35, "z": -0.0278, "w": 0.0214, "d": 0.0833, "y": 0.2833, "h": 0.6667, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.3857, "z": 0.1111, "w": 0.0214, "d": 0.0833, "y": 0.2833, "h": 0.6667, "color": "#1b1c1f"}
+  ]
+}

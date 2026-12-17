@@ -103,7 +103,7 @@ import { withVehicles } from "../parking.ts";
 import { BIN_GLIDE_MS, binGlides, cueDashes, glidePos, type BinGlide } from "./bin-move.ts";
 import { floorKeys } from "./floor-keys.ts";
 import { RebuildBatch } from "./rebuild-batch.ts";
-import { buildOrder } from "./floor-order.ts";
+import { buildOrder, liesUnder } from "./floor-order.ts";
 import { buildRoof, dormerOpenings, type RoofGeometry, type RoofWindowState } from "./roof.ts";
 import { SunFx, shadowWanted } from "./sun-fx.ts";
 import { boxEdgeOnScreen, outlineBox, SkyLayer, skyMode } from "./sky.ts";
@@ -2716,7 +2716,9 @@ export class FloorplanViewer {
   /** Lays the house's shadow on the ground for this sun. */
   private drawShadow(b: Building, sun: SunState, north: number, cloud: number): void {
     const gf = groundFloor(b);
-    const rooms = gf?.rooms.filter((r) => !r.outdoor && r.points.length >= 3) ?? [];
+    // (a flat over empty floors: its rooms, the ground under them, #690)
+    const inner = (f: Floor) => f.rooms.filter((r) => !r.outdoor && r.points.length >= 3);
+    const rooms = gf && inner(gf).length ? inner(gf) : b.floors.flatMap(inner);
     if (!gf || !rooms.length) return this.sunFx.hideShadow();
     const xs = rooms.flatMap((r) => r.points.map((p) => p[0]));
     const zs = rooms.flatMap((r) => r.points.map((p) => p[1]));
@@ -4405,12 +4407,13 @@ export class FloorplanViewer {
     // every floor whose ceiling lies above a section's base is cut by the slopes – the attic, and the
     // floor below it when the slope already starts there (a roof that reaches down past the ceiling)
     const sloped = activeSections(b).some((s) => sectionCutsBelow(s, floor.elevation + floor.height) && sectionAbove(s, floor.elevation));
-    const roofUnder = sloped
-      ? (x: number, z: number) => {
-          const y = roofUnderAt(b, x, z, floor.elevation);
-          return y === null ? null : y - floor.elevation;
-        }
-      : undefined;
+    const under = (x: number, z: number) => {
+      const y = roofUnderAt(b, x, z, floor.elevation);
+      return y === null ? null : y - floor.elevation;
+    };
+    const roofUnder = sloped ? under : undefined;
+    // an item ends under the roof too, also one that goes on through the floor above (a stair's landing rail, #686)
+    const itemRoof = activeSections(b).some((s) => !s.open && sectionAbove(s, floor.elevation)) ? under : undefined;
     // under a dormer the walls rise to where its front starts (#480, NeonPlan 3D 3.4.2); none without dormers
     const rise = sloped ? dormerRise(b, floor.elevation) : null;
     const roofRise = rise
@@ -4421,7 +4424,7 @@ export class FloorplanViewer {
       : undefined;
     // curved car bodies (#252) are cut coarsely on the tablet level
     setShellDetail(this.lowQuality ? "low" : "full");
-    return { args: [withVehicles(this.placeBins(floor), this.parked), b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), garden, roofUnder, roofRise], garden };
+    return { args: [withVehicles(this.placeBins(floor), this.parked), b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), garden, roofUnder, roofRise, itemRoof], garden };
   }
 
   /**
@@ -4745,7 +4748,7 @@ export class FloorplanViewer {
         if (this.floorStack === "stacked") ty = 0;
         else {
           ty = -0.4;
-          to = this.floorStack === "single" ? 0 : BELOW_OPACITY;
+          to = this.floorStack === "single" || !liesUnder(sel.floor, fv.floor) ? 0 : BELOW_OPACITY;
         }
       }
       fv.ty = ty;

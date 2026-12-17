@@ -1,7 +1,27 @@
 {
-  "protocol": 5,
+  "protocol": 7,
   "plan_version": 10,
   "commands": {
+    "home_3d/agent/clear": {
+      "required": [
+        "revision"
+      ],
+      "optional": [
+        "home_id"
+      ]
+    },
+    "home_3d/agent/get": {
+      "required": [],
+      "optional": [
+        "home_id"
+      ]
+    },
+    "home_3d/agent/subscribe": {
+      "required": [],
+      "optional": [
+        "home_id"
+      ]
+    },
     "home_3d/backup/export": {
       "required": [],
       "optional": []
@@ -16,7 +36,8 @@
         "homes",
         "items",
         "packs",
-        "staged"
+        "staged",
+        "staged_plan"
       ]
     },
     "home_3d/backup/stage": {
@@ -34,13 +55,21 @@
       ]
     },
     "home_3d/building/save": {
-      "required": [
-        "building"
-      ],
+      "required": [],
       "optional": [
         "base_revision",
+        "building",
         "home_id",
-        "recipe_bases"
+        "recipe_bases",
+        "staged"
+      ]
+    },
+    "home_3d/building/stage": {
+      "required": [
+        "part"
+      ],
+      "optional": [
+        "token"
       ]
     },
     "home_3d/building/subscribe": {

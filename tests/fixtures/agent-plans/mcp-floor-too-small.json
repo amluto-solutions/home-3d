@@ -1,0 +1,32 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "units": "mm",
+  "rooms_at": "centre",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "rooms": [
+     {
+      "name": "Hall",
+      "points": [[0, 0], [1200, 0], [1200, 1500], [0, 1500]]
+     }
+    ],
+    "doors": [
+     {
+      "at": [600, 1500],
+      "width": 900
+     }
+    ],
+    "windows": []
+   }
+  ]
+ },
+ "codes": [
+  "size_odd"
+ ]
+}

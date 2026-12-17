@@ -10,6 +10,7 @@ import { stationRain, weatherEntity } from "./weather.ts";
 import { isOutage } from "./outage.ts";
 import { doorsOf, fridgeOpenTooLong } from "./household.ts";
 import { pointInPolygon } from "./model.ts";
+import { leadsOutside } from "./geometry/outside.ts";
 import { LEAK_COLOR, roomLiveSensors } from "./room-effects.ts";
 
 export { isOutage };
@@ -115,7 +116,8 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
   if (raining) {
     for (const floor of building.floors) {
       for (const o of floor.openings) {
-        if (o.type !== "window" || o.rain_ignore) continue;
+        // rain comes in from outside only: a glazed sliding door between two rooms is drawn as a window too (#679)
+        if (o.type !== "window" || o.rain_ignore || !leadsOutside(floor, o)) continue;
         const link = links.get(o.id);
         if (!link) continue;
         const s = openingState(hass, link, "window");

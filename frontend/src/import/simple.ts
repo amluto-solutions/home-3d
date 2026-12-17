@@ -3,83 +3,196 @@
 // proper plan. And the check for complete Home 3D plans that were written by hand or by an AI: broken parts are
 // repaired or left out, with a warning for each.
 
-import type { Building, FurnitureType, SillBoard, Vec2 } from "../model.ts";
-import { FURNITURE_SIZE, FURNITURE_TYPES, SILL_BOARDS, knownPlanVersion, normalizeBuilding, PLAN_VERSION, uid } from "../model.ts";
-import type { RawFloor, RawPlan, Warning } from "./builder.ts";
+import type { Building, FurnitureType, OutdoorType, RoofShape, SillBoard, Vec2 } from "../model.ts";
+import { FLOOR_MATERIALS, FURNITURE_SIZE, FURNITURE_TYPES, OUTDOOR_TYPES, ROOF_SHAPES, SILL_BOARDS, knownPlanVersion, normalizeBuilding, PLAN_VERSION, uid } from "../model.ts";
+import { parseHex } from "../colour-roles.ts";
+import { ROOF_MATERIALS } from "../surface-materials.ts";
+import { OUTSIDE, type RawFloor, type RawLink, type RawOpening, type RawOutdoor, type RawPlan, type RawRoof, type RawRoom, type Warning } from "./builder.ts";
+import { DOOR, DOOR_KINDS, DRAFT_LIMITS, OUTSIDE_WORDS, PATIO, entityId, floorElevation, floorName, FLOOR_HEIGHT, isObject, num as n, objects, outline, point as pt, readUnsure, SIMPLE_FORMAT, text, unitOf, WINDOW, type Json } from "./draft.ts";
 import { cleanPolygon } from "./geom.ts";
 import { furnitureType } from "./furniture-map.ts";
 
-export const SIMPLE_FORMAT = "home3d-import";
+export { SIMPLE_FORMAT };
 
 const KNOWN = new Set<string>(FURNITURE_TYPES);
-const n = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && Number.isFinite(parseFloat(v)) ? parseFloat(v) : d);
-const pt = (v: unknown): Vec2 | null => (Array.isArray(v) && v.length >= 2 && Number.isFinite(+v[0]) && Number.isFinite(+v[1]) ? [+v[0], +v[1]] : v && typeof v === "object" && "x" in v ? [n((v as { x: unknown }).x, NaN), n((v as { z?: unknown; y?: unknown }).z ?? (v as { y?: unknown }).y, NaN)] : null);
 
 export function isSimple(data: unknown): boolean {
-  const d = data as { format?: string; floors?: { rooms?: unknown }[] };
-  return d?.format === SIMPLE_FORMAT || (Array.isArray(d?.floors) && d.floors.some((f) => Array.isArray(f?.rooms) && (f.rooms as { points?: unknown }[]).some((r) => Array.isArray(r?.points))) && !(d as { version?: unknown }).version);
+  if (!isObject(data)) return false;
+  return data.format === SIMPLE_FORMAT || (!data.version && objects(data.floors, DRAFT_LIMITS.floors).some((f) => objects(f.rooms, DRAFT_LIMITS.rooms).some((r) => Array.isArray(r.points))));
 }
 
-interface SimpleFloor {
-  name?: string;
-  elevation?: number;
-  height?: number;
-  rooms?: { name?: string; points?: unknown[] }[];
-  walls?: { from?: unknown; to?: unknown; thickness?: number; height?: number }[];
-  doors?: { at?: unknown; width?: number; height?: number }[];
-  windows?: { at?: unknown; width?: number; height?: number; sill?: number; sill_board?: string }[];
-  furniture?: { type?: string; name?: string; at?: unknown; width?: number; depth?: number; height?: number; rotation?: number; elevation?: number }[];
+/** Reads the values a plan takes from a closed list or as a colour; what it does not know, and what has no place, is left out and counted. */
+class Values {
+  odd = 0;
+  private miss(v: unknown): undefined {
+    if (v !== undefined && v !== null && v !== "") this.odd++;
+    return undefined;
+  }
+  of<T extends string>(list: readonly T[], v: unknown): T | undefined {
+    const s = text(v, DRAFT_LIMITS.name).toLowerCase();
+    return (list as readonly string[]).includes(s) ? (s as T) : this.miss(v);
+  }
+  colour(v: unknown): string | undefined {
+    return (typeof v === "string" && v.length <= 9 ? parseHex(v) : null) ?? this.miss(v);
+  }
+  leaves(v: unknown): 1 | 2 | undefined {
+    return n(v, 0) === 1 ? 1 : n(v, 0) === 2 ? 2 : this.miss(v);
+  }
 }
+
+/** The entities (or the area) an entry suggests; nothing is linked before the person ticks it (links.ts). */
+function linksOf(o: Json, key: string, fields: readonly RawLink["field"][]): RawLink[] | undefined {
+  const links = fields.flatMap((field): RawLink[] => {
+    const value = field === "area" ? text(o.area, DRAFT_LIMITS.name) : (entityId(o[field]) ?? text(o[field], DRAFT_LIMITS.id));
+    return value ? [{ key: `${key}:${field}`, field, value }] : [];
+  });
+  return links.length ? links : undefined;
+}
+
+/** Leaves out the keys without a value, so an entry without the newer keys is exactly what it was before them. */
+const given = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
 export function readSimple(data: unknown): RawPlan {
-  const d = data as { units?: string; rooms_at?: string; floors?: SimpleFloor[] };
-  const unit = d.units === "cm" ? 0.01 : d.units === "mm" ? 0.001 : 1;
-  const u = (p: Vec2 | null): Vec2 | null => (p && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [p[0] * unit, p[1] * unit] : null);
+  const d: Json = isObject(data) ? data : {};
+  const unit = unitOf(d.units);
+  const u = (p: Vec2 | null): Vec2 | null => p && [p[0] * unit, p[1] * unit];
+  const shape = (v: unknown): Vec2[] => outline(v).map((p) => u(p)!);
   const warnings: Warning[] = [];
-  const floors: RawFloor[] = (d.floors ?? []).map((f, i) => {
+  const floors: RawFloor[] = objects(d.floors, DRAFT_LIMITS.floors).map((f, i) => {
+    const name = floorName(f, i);
+    const values = new Values();
     let skipped = 0;
-    const rooms = (f.rooms ?? []).flatMap((r) => {
-      const pts = (r.points ?? []).map((p) => u(pt(p))).filter((p): p is Vec2 => !!p);
-      if (pts.length < 3) {
+    const rooms = objects(f.rooms, DRAFT_LIMITS.rooms).flatMap((r, k): RawRoom[] => {
+      const points = shape(r.points);
+      if (points.length < 3) {
         skipped++;
         return [];
       }
-      return [{ name: String(r.name ?? ""), points: pts }];
+      return [given({ name: text(r.name, DRAFT_LIMITS.name), points, floor_material: values.of(FLOOR_MATERIALS, r.floor_material), floor_color: values.colour(r.floor_color), wall_color: values.colour(r.wall_color), links: linksOf(r, `${i}:room:${k}`, ["area"]) })];
     });
-    if (skipped) warnings.push({ code: "rooms_skipped", n: skipped });
-    const floor: RawFloor = {
-      name: String(f.name ?? `Floor ${i + 1}`),
-      elevation: f.elevation !== undefined ? n(f.elevation, 0) * unit : i * 2.8,
-      height: f.height !== undefined ? n(f.height, 2.5 / unit) * unit : null,
+    if (skipped) warnings.push({ code: "rooms_skipped", floor: name, n: skipped });
+    const names = new Set(rooms.map((r) => r.name.trim().toLowerCase()));
+    const opening = (kind: "door" | "window", o: Json, k: number): RawOpening[] => {
+      const at = u(pt(o.at));
+      if (!at) {
+        values.odd++;
+        return [];
+      }
+      const said = kind === "door" ? values.of(DOOR_KINDS, o.kind) : undefined;
+      const size = said === "patio" ? PATIO : kind === "door" ? DOOR : WINDOW;
+      const base = { at, width: n(o.width, size.width / unit) * unit, height: n(o.height, size.height / unit) * unit };
+      // the room the leaf swings into: one of this floor's rooms, or the outside
+      const into = text(o.opens_into, DRAFT_LIMITS.name);
+      const room = into && names.has(into.toLowerCase()) ? into : into && OUTSIDE_WORDS.test(into) ? OUTSIDE : undefined;
+      if (into && !room) values.odd++;
+      const hinge = o.hinge !== undefined ? u(pt(o.hinge)) : null;
+      if (o.hinge !== undefined && !hinge) values.odd++;
+      const more = { hinge: hinge ?? undefined, opensInto: room, leaves: values.leaves(o.leaves) ?? (said === "patio" ? PATIO.leaves : undefined), links: linksOf(o, `${i}:${kind}:${k}`, kind === "door" ? ["contact", "lock", "cover"] : ["contact", "cover"]) };
+      if (kind === "window") return [given({ kind, ...base, sill: n(o.sill, size.sill / unit) * unit, sill_board: (SILL_BOARDS as readonly string[]).includes(String(o.sill_board)) ? (o.sill_board as SillBoard) : undefined, ...more })];
+      if (said === "patio") return [given({ kind: "window", look: "patio", exact: true, ...base, sill: 0, ...more })];
+      if (said === "opening") return [given({ kind: "door", look: "passage", exact: true, ...base, sill: 0, ...more, leaves: undefined })];
+      return [given({ kind: said ?? kind, exact: said ? true : undefined, ...base, sill: 0, ...more })];
+    };
+    const floor: RawFloor = given({
+      name,
+      elevation: floorElevation(f, i, unit),
+      height: f.height !== undefined ? n(f.height, FLOOR_HEIGHT / unit) * unit : null,
       rooms,
-      walls: (f.walls ?? []).flatMap((w) => {
+      walls: objects(f.walls, DRAFT_LIMITS.walls).flatMap((w) => {
         const a = u(pt(w.from));
         const b = u(pt(w.to));
-        return a && b ? [{ a, b, thickness: w.thickness !== undefined ? n(w.thickness, 0.12) * unit : null, height: w.height !== undefined ? n(w.height, 2.5) * unit : null }] : [];
+        return a && b ? [{ a, b, thickness: w.thickness !== undefined ? n(w.thickness, 0.12 / unit) * unit : null, height: w.height !== undefined ? n(w.height, FLOOR_HEIGHT / unit) * unit : null }] : [];
       }),
-      openings: [
-        ...(f.doors ?? []).flatMap((o) => {
-          const at = u(pt(o.at));
-          return at ? [{ kind: "door" as const, at, width: n(o.width, unit === 1 ? 0.9 : 90) * unit, height: n(o.height, unit === 1 ? 2.01 : 201) * unit, sill: 0 }] : [];
-        }),
-        ...(f.windows ?? []).flatMap((o) => {
-          const at = u(pt(o.at));
-          const sill_board = (SILL_BOARDS as readonly string[]).includes(o.sill_board ?? "") ? (o.sill_board as SillBoard) : undefined;
-          return at ? [{ kind: "window" as const, at, width: n(o.width, unit === 1 ? 1.2 : 120) * unit, height: n(o.height, unit === 1 ? 1.3 : 130) * unit, sill: n(o.sill, unit === 1 ? 0.9 : 90) * unit, sill_board }] : [];
-        }),
-      ],
-      furniture: (f.furniture ?? []).flatMap((m) => {
+      openings: [...objects(f.doors, DRAFT_LIMITS.openings).flatMap((o, k) => opening("door", o, k)), ...objects(f.windows, DRAFT_LIMITS.openings).flatMap((o, k) => opening("window", o, k))],
+      furniture: objects(f.furniture, DRAFT_LIMITS.furniture).flatMap((m, k) => {
         const at = u(pt(m.at));
-        if (!at) return [];
-        const type = m.type && KNOWN.has(m.type) ? (m.type as FurnitureType) : null;
-        const def = type ? FURNITURE_SIZE[type] : [0.6, 0.6, 0.8];
-        return [{ name: String(m.name ?? m.type ?? ""), type, x: at[0], z: at[1], w: n(m.width, def[0] / unit) * unit, d: n(m.depth, def[1] / unit) * unit, h: n(m.height, def[2] / unit) * unit, rotation: n(m.rotation, 0), y: n(m.elevation, 0) * unit }];
+        if (!at) {
+          values.odd++;
+          return [];
+        }
+        const kind = text(m.type, DRAFT_LIMITS.name);
+        const type = KNOWN.has(kind) ? (kind as FurnitureType) : null;
+        const item = text(m.item, DRAFT_LIMITS.id) || undefined;
+        const find = text(m.find, DRAFT_LIMITS.find) || undefined;
+        // a library item brings its own size: only a size that was written counts (NaN: none)
+        const def = item || find ? [NaN, NaN, NaN] : type ? FURNITURE_SIZE[type] : [0.6, 0.6, 0.8];
+        return [
+          given({
+            name: text(m.name, 200) || kind,
+            type,
+            x: at[0],
+            z: at[1],
+            w: n(m.width, def[0] / unit) * unit,
+            d: n(m.depth, def[1] / unit) * unit,
+            h: n(m.height, def[2] / unit) * unit,
+            rotation: n(m.rotation, 0),
+            y: n(m.elevation, 0) * unit,
+            item,
+            find,
+            color: values.colour(m.color),
+            links: linksOf(m, `${i}:item:${k}`, ["entity"]),
+          }),
+        ];
       }),
-    };
+      outdoor: f.outdoor === undefined ? undefined : readOutdoor(f.outdoor, values, shape, unit),
+    });
+    if (values.odd) warnings.push({ code: "values_odd", floor: name, n: values.odd });
     return floor;
   });
   if (!floors.length) throw new Error("nothing_found");
-  return { source: "Home 3D", floors, roomsAtInnerFaces: d.rooms_at === "inner", warnings };
+  const values = new Values();
+  const plan: RawPlan = given({
+    source: "Home 3D",
+    floors,
+    roomsAtInnerFaces: d.rooms_at === "inner",
+    warnings,
+    facade_color: values.colour(d.facade_color),
+    roof: isObject(d.roof) ? readRoof(d.roof, values, u, unit) : undefined,
+    unsure: d.unsure === undefined ? undefined : readUnsure(d.unsure).map((x) => ({ ...x, at: u(x.at) })),
+  });
+  if (values.odd) warnings.push({ code: "values_odd_house", n: values.odd });
+  return plan;
+}
+
+/** Lawns, terraces, paths and the like; one of an unknown type, or with too few corners, is left out. */
+function readOutdoor(v: unknown, values: Values, shape: (v: unknown) => Vec2[], unit: number): RawOutdoor[] {
+  return objects(v, DRAFT_LIMITS.outdoor).flatMap((a): RawOutdoor[] => {
+    const type: OutdoorType | undefined = values.of(OUTDOOR_TYPES, a.type);
+    const points = shape(a.points);
+    if (!type) return [];
+    if (points.length < 3) {
+      values.odd++;
+      return [];
+    }
+    return [given({ type, points, height: a.height !== undefined && n(a.height, 0) > 0 ? n(a.height, 0) * unit : undefined, name: text(a.name, DRAFT_LIMITS.name) || undefined })];
+  });
+}
+
+const HOUSE_ROOFS = ["none", "flat", "gable", "hip"] as const;
+
+/** The roof: one word for a simple house, or its sections. */
+function readRoof(r: Json, values: Values, u: (p: Vec2 | null) => Vec2 | null, unit: number): RawRoof {
+  const length = (v: unknown) => (v !== undefined && Number.isFinite(n(v, NaN)) ? n(v, 0) * unit : undefined);
+  const degrees = (v: unknown) => (v !== undefined && Number.isFinite(n(v, NaN)) ? Math.min(80, Math.max(0, n(v, 0))) : undefined);
+  const sections = objects(r.sections, DRAFT_LIMITS.roofSections).flatMap((s) => {
+    const shape: RoofShape | undefined = values.of(ROOF_SHAPES, s.shape);
+    const [from, to] = [u(pt(s.from)), u(pt(s.to))];
+    if (!shape) return [];
+    if (!from || !to) {
+      values.odd++;
+      return [];
+    }
+    return [given({ shape, from, to, ridge: values.of(["x", "z"], s.ridge), eave: length(s.eave), pitch: degrees(s.pitch) })];
+  });
+  return given({
+    type: values.of(HOUSE_ROOFS, r.type),
+    pitch: degrees(r.pitch),
+    ridge: values.of(["long", "short"], r.ridge),
+    overhang: length(r.overhang),
+    material: values.of(ROOF_MATERIALS, r.material),
+    color: values.colour(r.color),
+    sections: sections.length ? sections : undefined,
+  });
 }
 
 /**

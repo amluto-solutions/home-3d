@@ -363,7 +363,8 @@ export function energySummary(hass: HomeAssistant, building: Building, consumers
   // a meter with a separate export sensor: the power sensor is its import, the export is taken off
   if (!e.grid && devices.gridExport) {
     const exp = Math.max(0, readPower(hass.states[devices.gridExport]) ?? 0);
-    grid = Math.max(0, grid ?? 0) - exp;
+    // an import sensor that tells nothing leaves the grid unknown, unless the house exports
+    if (grid !== null || !gridId || exp > 0) grid = Math.max(0, grid ?? 0) - exp;
   }
   let solar: number | null = e.solar ? readPower(hass.states[e.solar]) : null;
   if (!e.solar && devices.solar.length) {
@@ -394,6 +395,9 @@ export function energySummary(hass: HomeAssistant, building: Building, consumers
   const socs = socIds.map((id) => Number(hass.states[id]?.state)).filter((v) => Number.isFinite(v));
   // the further setups (#285) add to the totals; their charge joins the average
   const more = systemSummaries(hass, e);
+  // a grid sensor that tells nothing right now (unavailable, or no record in the time travel): what the house uses is
+  // unknown then, not the rest of the sum or 0 (#680)
+  const gridUnknown = (!!gridId && grid === null) || (e.systems ?? []).some((sys, i) => !!sys.grid && more[i].grid === null);
   for (const m of more) {
     grid = addKnown(grid, m.grid);
     solar = addKnown(solar, m.solar);
@@ -405,6 +409,7 @@ export function energySummary(hass: HomeAssistant, building: Building, consumers
   const tariffValue = Number(tariffState?.state);
   let consumption: number | null = e.consumption ? readPower(hass.states[e.consumption]) : null;
   if (consumption !== null) consumption = Math.max(0, consumption);
+  else if (gridUnknown) consumption = null;
   else if (grid !== null || solar !== null || battery !== null) consumption = Math.max(0, (grid ?? 0) + Math.max(0, solar ?? 0) + (battery ?? 0));
   else if (consumers.length) consumption = ownLoads(consumers).reduce((s, w) => s + w, 0);
   return {

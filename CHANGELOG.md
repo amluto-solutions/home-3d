@@ -2,6 +2,43 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.20.0 (17 December 2026)
+
+Version 1.19.0 was not released on its own: its changes are part of this release.
+
+- **Let an AI draw your home (#693):** *Import a plan → With an AI* gives a prompt for ChatGPT, Claude or Gemini and a box for the whole answer. The plan is found in the text around it, in code blocks and in an answer sent in two parts; an answer that was cut off or broken is explained. The prompt says which pictures help, how to measure and which side is the front of an item.
+- **More in the import format (#694):** library items found by words and size (a round item is never stretched), room floor and wall colours, door kinds (patio, opening), the hinge and the side a door opens to, outdoor areas, the facade colour, the roof and a list of points the AI was not sure about. Older files read as before.
+- **A check before the import (#695):** Home 3D draws the plan and lists what does not fit, numbered and marked in the drawing: rooms that overlap or cross themselves, gaps, doors and windows in no wall, furniture outside its room, through a wall or in front of a door, unknown items and links. *Copy the check for the AI* gives the AI the same list with places and sizes. *Save the plan picture* saves a PNG with a 1 m grid and the marks.
+- **AI agents (#696):** an agent such as Claude Code can connect to Home 3D over MCP and prepare a draft. The editor shows "An AI agent prepared a plan" with Review. The agent can read the plan and the furniture library, write and check a draft and see a drawing of it. It cannot save the plan, call services or read states. Off until you switch it on in the integration's options; listing your devices is a second switch.
+- **Device links you choose (#697):** links from a plan start unticked. Only links to devices that exist and fit can be ticked, and only ticked links are imported. While agents may not see devices, links in an agent's draft are left out.
+- **Limits for agents (#698):** a request may not nest deeper than 64 levels, the drawing has a work limit, and each person keeps at most 4 waiting drafts.
+- The new texts are in all 18 language packs.
+
+### From 1.19.0 (not released on its own)
+
+- **Games & sport (#673):** a new built-in pack with 96 items. Pool tables from 6 to 9 ft, snooker tables up to 12 ft, a pool dining table, table football, air hockey, shuffleboard, table tennis, poker, blackjack and roulette tables, arcade machines, pinball, a claw machine, a jukebox, darts, a bowling lane, garden games, basketball hoops, goals, nets, golf and skating. Arcade machines show a media player, and their signs light up with a light or a switch. The cloth and the frame of a table take your colours.
+- **More for the gym (#673):** 44 new items in Hobby & fitness: punch bags, a speed ball, boxing rings, a treadmill, bikes, rowers, benches, a power rack, a multi gym, pull-up bars, weights, climbing walls and mats.
+- The library finds table football as *foosball* and *fussball*, and table tennis as *pingpong*.
+- **The library understands more words (#691):** about 320 more groups of everyday UK and US words for the items of every built-in pack, such as *telly*, *couch*, *closet*, *stroller*, *faucet* and *elliptical*. A plural finds the one (*blinds*, *shelves*). The thing itself comes first: *desk* shows desks before a desk fan, and *telly* shows TVs before a soundbar.
+- **Tidy names for items with several sizes (#691):** a card no longer shows a leftover unit or comma, such as "Pool table, ft".
+- **The main roof stays when a roof part is drawn beside it (#682):** on a house with a single gable or flat roof, the first roof part drawn by hand replaced that roof. The roof now becomes a part of its own and looks the same. Its solar fields and roof windows stay where they are, also when the roof is made from the rooms.
+- **Lower roofs reach the wall under a higher roof (#683):** a lower roof stopped at the edge of the higher roof, so a strip lay open where that roof passes its wall, and so did the corner where the wall steps back. A lower roof also keeps its overhang past the end of the taller part.
+- **Stairs follow the floor height (#684):** a built-in stair that reached the floor above still reaches it when the height or the level of a floor changes. Stairs of another height stay as they are. One undo brings back both.
+- **Fairy lights on free-shaped flat roofs (#688):** the lights follow the roof's real outline, and the snow lies on the roof only. No lights hang across a dormer that stands in the eave.
+- **No hole behind a flat-roofed bay (#689):** the main roof opened too far up the slope behind a bay that is wider than deep.
+- **The ground under a flat (#690):** with a flat drawn over empty floors, the house's shadow, the sun's arc and solar modules in the garden lie on the ground, not at the flat's floor.
+- **Clean stair openings (#685):** the opening over a stair with a landing or winders has straight edges, without small steps. A stair already in a plan gets the new opening when it is changed.
+- **Nothing stands out of the roof (#686):** tall furniture and the rails of a stair end under the slope of an attic. Chimneys, flues and aerials still go through it.
+- **Split-level floors (#687):** the floor beside the open one no longer shows as a ghost around its rooms. A floor under it still does.
+- **Locks in the room panel (#678):** the room panel lists the lock of a door, and the tilt contact of a window's second sash.
+- **Doors between two rooms (#679):** an open door or glazed sliding door between two rooms no longer gives a rain warning. It is also no longer in the phone view's list of open windows and doors.
+- **Use of the house (#680):** when the grid sensor is unavailable, the use of the house shows no value. Before, it showed 0 W or a wrong sum, also in time travel.
+- **Door chimes (#681):** a door chime no longer asks for a camera. Only a doorbell with a camera does.
+- **Dragging the time bar (#676):** a drag may start on an event's dot. While you drag, the clock and the playhead stay at your finger and do not jump back. A tap on a dot still jumps to the event.
+- **Radiators of the packs (#675):** every radiator and towel rail takes a thermostat and a heating sensor, also the tall, school, plinth and towel models. They glow while they heat, as the built-in radiator does. A towel rail glows on the wall behind it and also takes a smart plug. A valve or a wall thermostat does not glow.
+- **Large plans (#674):** a plan larger than 4 MB is saved and restored in parts, up to 32 MB. Before, Home Assistant closed the connection, and the plan was not saved.
+- **Your colours on more items (#677):** 54 items of the packs had colour rows that changed almost nothing. Now you can change their main colours. Examples are anthracite and cast iron radiators, oil tanks, pool tables, amplifiers, cushions, games consoles and the table saw. The items look the same until you pick a colour.
+
 ## Home 3D 1.18.0 (15 December 2026)
 
 - **Close any floating card (#670):** every floating card has a close button, the solar card too. Before, only the cards of TVs and 3D printers had one. A closed card stays closed on this device.

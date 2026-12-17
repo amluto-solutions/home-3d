@@ -1,0 +1,1 @@
+var o=t=>new TextEncoder().encode(JSON.stringify(t)).length,s=(t,n)=>Object.assign(new Error(n),{code:t});function r(t,n="too_large"){let e=o(t);if(e>4190208)throw s(n,`${e} bytes as sent, at most 4190208`)}var i=32*1024*1024,c=1024*1024;export{o as a,r as b};

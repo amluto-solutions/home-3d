@@ -1,0 +1,21 @@
+{
+  "id": "darts_mat_oche",
+  "name": {"en": "Darts mat with throw line"},
+  "size": [0.6, 2.9, 0.04],
+  "group": "sport",
+  "room": ["games", "hobby", "living", "garage", "cellar"],
+  "tags": ["darts mat", "darts", "oche", "throw line", "dartboard", "pub", "games room"],
+  "family": "darts_mat",
+  "variant": {"en": "290 cm, with oche"},
+  "surface": false,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.15, "color": "#25262a", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.3448, "w": 1, "d": 0.0172, "y": 0.15, "h": 0.75, "color": "#c9a24a"},
+    {"shape": "box", "x": 0.0, "z": 0.2241, "w": 0.8333, "d": 0.0041, "y": 0.15, "h": 0.025, "color": "#f1efe8"},
+    {"shape": "box", "x": 0.0, "z": 0.3379, "w": 0.8333, "d": 0.0041, "y": 0.15, "h": 0.025, "color": "#f1efe8"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1724, "w": 0.6667, "d": 0.1379, "y": 0.155, "h": 0.025, "color": "#c1272d", "finish": "accent"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1724, "w": 0.5667, "d": 0.1172, "y": 0.165, "h": 0.025, "color": "#25262a", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1724, "w": 0.2, "d": 0.0414, "y": 0.175, "h": 0.025, "color": "#c1272d", "finish": "accent"}
+  ]
+}

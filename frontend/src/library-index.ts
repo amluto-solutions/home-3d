@@ -9,7 +9,7 @@ import { fuzzyEquals } from "./fuzzy.ts";
 import { CUSTOM_PACK_ID } from "./custom-items.ts";
 import { isElectric, packItemName, packName, packType, type FurniturePack, type PackItemInfo } from "./packs.ts";
 import { isLiveItem } from "./live-parts.ts";
-import { isVocabularyWord, KIND_WORDS, KINDS, ROOMS, synonymWords, type Kind, type Room } from "./vocabulary.ts";
+import { isVocabularyWord, KIND_WORDS, KINDS, ROOMS, nameWords, synonymWords, type Kind, type Room } from "./vocabulary.ts";
 
 export { KINDS, ROOMS, type Kind, type Room };
 
@@ -25,6 +25,8 @@ export interface LibraryEntry {
   search: string;
   /** The item's own words (names, id, tags, IKEA name and their synonyms): the part of `search` that ranks above the kind's and the pack's words. */
   tags: string;
+  /** The other names for its own name ("Frame TV" -> "television | telly"): they rank above its tags (#691). */
+  named?: string;
   kind: Kind;
   rooms: Room[];
   /** Links an entity (a power sensor, a switch, a light). */
@@ -311,7 +313,7 @@ export function roomKindOf(name: string): Room | null {
 // ---------------------------------------------------------------------------------------------- families
 
 /** The sizes and counts in a name that make it a variant: "160 × 200", "2-seater", "3-door", "4 × 2", "15″". */
-const VARIANT_WORDS = /\s*\(?\b\d+(?:[.,]\d+)?\s*(?:[×x]\s*\d+(?:[.,]\d+)?)*\s*(?:cm|m|l|u|″|"|-seater|-door|-drawer|-piece|seats|parts)?\)?/gi;
+const VARIANT_WORDS = /\s*\(?\b\d+(?:[.,]\d+)?\s*(?:[×x/]\s*\d+(?:[.,]\d+)?)*\s*(?:(?:mm|cm|m|ft|kg|kw|w|litres|l|u|seats|parts|mph)(?![\p{L}\d])|″|"|-seater|-seat|-door|-drawer|-piece)?\)?/giu;
 
 /** A name without its numbers: "Dining table 160 × 90" → "Dining table", "2-seater sofa" → "Sofa". */
 export function familyLabel(name: string): string {
@@ -319,6 +321,8 @@ export function familyLabel(name: string): string {
     .replace(VARIANT_WORDS, " ")
     .replace(/\s+(with|avec|con)\s*$/i, "")
     .replace(/\s{2,}/g, " ")
+    .replace(/\s+,/g, ",")
+    .replace(/,(?:\s*,)+/g, ",")
     .replace(/^[\s,–-]+|[\s,–-]+$/g, "")
     .trim();
   return out ? out[0].toUpperCase() + out.slice(1) : name;
@@ -393,6 +397,7 @@ export function buildIndex(src: IndexSource): LibraryEntry[] {
       label,
       search: `${own} ${synonymWords(own, kind)} ${src.kindName(kind)} ${KIND_WORDS[kind]}`,
       tags: `${own} ${synonymWords(own, kind)}`,
+      named: nameWords(src.basicNameEn(type), kind),
       kind,
       rooms,
       electric: isElectric(type),
@@ -416,12 +421,14 @@ export function buildIndex(src: IndexSource): LibraryEntry[] {
       const label = packItemName(it, src.language);
       // the item's own words (its names, id, tags and IKEA name) bring their synonyms; the kind's and the pack's words don't
       const own = `${Object.values(it.name).join(" ")} ${it.id.replace(/_/g, " ")} ${(it.tags ?? []).join(" ")} ${it.ikea ?? ""}`;
+      const words = synonymWords(own, kind);
       out.push({
         type,
         key: type,
         label,
-        search: `${own} ${synonymWords(own, kind)} ${packLabel} ${packName(pack, "en")} ${src.kindName(kind)} ${KIND_WORDS[kind]}`,
-        tags: `${own} ${synonymWords(own, kind)}`,
+        search: `${own} ${words} ${packLabel} ${packName(pack, "en")} ${src.kindName(kind)} ${KIND_WORDS[kind]}`,
+        tags: `${own} ${words}`,
+        named: nameWords(`${it.name.en ?? ""} | ${label}`, kind),
         kind,
         rooms,
         electric: !!it.electric || !!it.light,
@@ -513,6 +520,11 @@ interface Prepared {
   labelWords: string[];
   tags: string;
   tagWords: Set<string>;
+  named: string;
+  /** The last word of each other name: "car charger" makes it a charger, not a car. */
+  namedWords: Set<string>;
+  /** What it is, without sizes and additions: "Desk with drawer 120 cm" -> "desk" (#691). */
+  thing: string;
   hay: string;
 }
 const WORDS = /[^\p{L}\p{N}]+/u;
@@ -522,7 +534,7 @@ function prepare(e: LibraryEntry): Prepared {
   if (!p || p.search !== e.search) {
     const label = fold(e.label);
     const tags = fold(e.tags ?? "");
-    p = { search: e.search, label, labelWords: label.split(WORDS).filter(Boolean), tags, tagWords: new Set(tags.split(WORDS).filter(Boolean)), hay: fold(e.search) };
+    p = { search: e.search, label, labelWords: label.split(WORDS).filter(Boolean), tags, tagWords: new Set(tags.split(WORDS).filter(Boolean)), named: ` | ${e.named ?? ""} | `, namedWords: new Set((e.named ?? "").split(" | ").map((n) => n.split(" ").pop()!).filter(Boolean)), thing: fold(familyLabel(e.label).split(/,| (?:with|on|for|in|and) /)[0]).trim(), hay: fold(e.search) };
     prepared.set(e, p);
   }
   return p;
@@ -567,6 +579,8 @@ function wordScore(w: string, match: (hay: string) => boolean, p: Prepared): num
     if (p.labelWords.includes(w)) return w.length <= SHORT_QUERY && !whole ? 6 : 7;
     if (!whole && p.labelWords.some((lw) => lw.startsWith(w))) return 6;
     if (w.length > 3 && p.label.includes(w)) return 5;
+    // another word for the thing itself: a TV before the soundbar that is tagged with it
+    if (p.namedWords.has(w)) return 4.5;
     if (p.tagWords.has(w)) return 4;
     if (match(p.tags)) return 3;
     return 2;
@@ -577,25 +591,39 @@ function wordScore(w: string, match: (hay: string) => boolean, p: Prepared): num
   return 0;
 }
 
+/** The one of a plural ("blinds" -> "blind", "batteries" -> "battery"), or null; it finds the item a shade below the typed word. */
+export function singular(w: string): string | null {
+  if (w.length < 5 || !w.endsWith("s") || /(ss|us|is)$/.test(w)) return null;
+  if (w.endsWith("lves")) return `${w.slice(0, -3)}f`;
+  return w.endsWith("ies") ? `${w.slice(0, -3)}y` : /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : w.slice(0, -1);
+}
+
 /** Scores an entry against a query (higher is better), or null when a word of the query finds nothing in it. */
 function queryScorer(query: string): ((e: LibraryEntry) => number | null) | null {
   const typed = fold(query).split(/\s+/).filter(Boolean);
   if (!typed.length) return null;
-  const words = typed.map((w) => ({ w, match: wordMatcher(w) }));
+  const words = typed.map((w) => {
+    const one = singular(w);
+    return { w, match: wordMatcher(w), one: one ? { w: one, match: wordMatcher(one) } : null };
+  });
   const phrase = typed.join(" ");
   return (e) => {
     const p = prepare(e);
     let weakest = 7;
     let sum = 0;
-    for (const { w, match } of words) {
-      const s = wordScore(w, match, p);
-      if (!s) return null;
+    for (const { w, match, one } of words) {
+      const typedScore = wordScore(w, match, p);
+      const oneScore = one ? wordScore(one.w, one.match, p) - 0.1 : 0;
+      // "drums" in its tags and "drum" in its name: before a lamp with a drum shade
+      const s = Math.max(typedScore, oneScore) + (one && typedScore > 1 && oneScore > 1 ? 0.2 : 0);
+      if (s <= 0) return null;
       weakest = Math.min(weakest, s);
       sum += s;
     }
     // the whole query as the name (or its start, or a run of its words) beats the same words scattered
     const label = p.labelWords.join(" ");
-    const bonus = label === phrase ? 300 : label.startsWith(phrase) ? 200 : weakest > 1 && ` ${label} `.includes(` ${phrase} `) ? 100 : 0;
+    // and an item that is the thing (a desk, a standing desk) beats one named after it (a desk fan)
+    const bonus = label === phrase ? 300 : p.thing === phrase || p.named.includes(` | ${phrase} | `) ? 280 : p.thing.endsWith(` ${phrase}`) ? 220 : label.startsWith(phrase) ? 200 : weakest > 1 && ` ${label} `.includes(` ${phrase} `) ? 100 : 0;
     return weakest * 1000 + sum * 10 + bonus - Math.min(label.length, 90) / 100;
   };
 }

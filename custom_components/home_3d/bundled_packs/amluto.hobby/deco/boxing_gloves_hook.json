@@ -1,0 +1,25 @@
+{
+  "id": "boxing_gloves_hook",
+  "name": {"en": "Boxing gloves on a hook"},
+  "size": [0.34, 0.16, 0.45],
+  "group": "deco",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "bedroom", "kids"],
+  "tags": ["boxing gloves", "gloves", "boxing", "wall decor", "gym", "hook"],
+  "family": "boxing_gloves",
+  "variant": {"en": "Red pair"},
+  "mount": "wall",
+  "wall_y": 1.4,
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4375, "w": 0.2941, "d": 0.125, "y": 0.8444, "h": 0.1556, "color": "#c99a5b"},
+    {"shape": "cyl", "x": 0.0, "z": -0.25, "w": 0.0441, "d": 0.375, "y": 0.8889, "h": 0.0333, "color": "#b9bdc2", "axis": "z"},
+    {"shape": "loft", "x": -0.2059, "z": -0.125, "w": 0.0235, "d": 0.05, "y": 0.6222, "h": 0.2889, "color": "#f1efe8", "tx": 0.0, "tz": -0.125, "tw": 0.0235, "td": 0.05, "finish": "accent"},
+    {"shape": "rbox", "x": -0.2353, "z": 0.0, "w": 0.3529, "d": 0.8125, "y": 0.4444, "h": 0.2222, "color": "#f1efe8", "round": 0.3, "finish": "accent"},
+    {"shape": "rbox", "x": -0.2353, "z": 0.0, "w": 0.4118, "d": 1, "y": 0.0444, "h": 0.4222, "color": "#c1272d", "round": 0.5, "finish": "body"},
+    {"shape": "rbox", "x": -0.0441, "z": 0.1875, "w": 0.1471, "d": 0.5625, "y": 0.1778, "h": 0.2222, "color": "#c1272d", "round": 0.5, "finish": "body"},
+    {"shape": "loft", "x": 0.2059, "z": -0.125, "w": 0.0235, "d": 0.05, "y": 0.6222, "h": 0.2889, "color": "#f1efe8", "tx": 0.0, "tz": -0.125, "tw": 0.0235, "td": 0.05, "finish": "accent"},
+    {"shape": "rbox", "x": 0.2353, "z": 0.0, "w": 0.3529, "d": 0.8125, "y": 0.4444, "h": 0.2222, "color": "#f1efe8", "round": 0.3, "finish": "accent"},
+    {"shape": "rbox", "x": 0.2353, "z": 0.0, "w": 0.4118, "d": 1, "y": 0.0444, "h": 0.4222, "color": "#c1272d", "round": 0.5, "finish": "body"},
+    {"shape": "rbox", "x": 0.0441, "z": 0.1875, "w": 0.1471, "d": 0.5625, "y": 0.1778, "h": 0.2222, "color": "#c1272d", "round": 0.5, "finish": "body"}
+  ]
+}

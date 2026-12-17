@@ -1,0 +1,20 @@
+{
+  "id": "petanque_set",
+  "name": {"en": "Boules set"},
+  "size": [0.75, 0.48, 0.08],
+  "group": "sport",
+  "room": ["garden", "outdoor", "terrace"],
+  "tags": ["boules", "petanque", "bocce", "garden game", "french game", "lawn game", "outdoor game"],
+  "family": "garden_game",
+  "variant": {"en": "Six boules and a jack"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "sphere", "x": -0.4, "z": 0.2083, "w": 0.0987, "d": 0.1542, "y": 0.0, "h": 0.925, "color": "#8a8f96", "finish": "body"},
+    {"shape": "sphere", "x": -0.2, "z": -0.4167, "w": 0.0987, "d": 0.1542, "y": 0.0, "h": 0.925, "color": "#b9bdc2"},
+    {"shape": "sphere", "x": 0.0667, "z": 0.3125, "w": 0.0987, "d": 0.1542, "y": 0.0, "h": 0.925, "color": "#8a8f96", "finish": "body"},
+    {"shape": "sphere", "x": 0.2667, "z": -0.1042, "w": 0.0987, "d": 0.1542, "y": 0.0, "h": 0.925, "color": "#b9bdc2"},
+    {"shape": "sphere", "x": 0.44, "z": 0.4167, "w": 0.0987, "d": 0.1542, "y": 0.0, "h": 0.925, "color": "#8a8f96", "finish": "body"},
+    {"shape": "sphere", "x": -0.0667, "z": -0.1042, "w": 0.0987, "d": 0.1542, "y": 0.0, "h": 0.925, "color": "#b9bdc2"},
+    {"shape": "sphere", "x": 0.1067, "z": 0.0417, "w": 0.04, "d": 0.0625, "y": 0.0, "h": 0.375, "color": "#e0b83a", "finish": "accent"}
+  ]
+}

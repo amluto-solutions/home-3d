@@ -1,0 +1,18 @@
+{
+  "id": "reflex_ball_stand",
+  "name": {"en": "Reflex punch ball"},
+  "size": [0.55, 0.55, 1.65],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["punching bag", "punch bag", "boxing bag", "boxing", "gym", "mma", "fitness", "reflex ball", "punch ball", "freestanding"],
+  "family": "punching_bag",
+  "variant": {"en": "Reflex ball on a spring"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.1212, "color": "#1b1c1f", "profile": [[0.95, 0], [1, 0.2], [0.8, 0.7], [0.3, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0545, "d": 0.0545, "y": 0.1091, "h": 0.7273, "color": "#b9bdc2"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0909, "d": 0.0909, "y": 0.4545, "h": 0.1515, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.4727, "d": 0.4727, "y": 0.8242, "h": 0.1758, "color": "#c1272d", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.1455, "d": 0.1455, "y": 0.8121, "h": 0.0242, "color": "#1b1c1f"}
+  ]
+}

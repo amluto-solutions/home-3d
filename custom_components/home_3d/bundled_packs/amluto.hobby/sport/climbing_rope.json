@@ -1,0 +1,17 @@
+{
+  "id": "climbing_rope",
+  "name": {"en": "Climbing rope"},
+  "size": [0.12, 0.12, 2.3],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "kids", "playroom"],
+  "tags": ["climbing rope", "gym rope", "rope", "climbing", "crossfit", "gym", "fitness"],
+  "family": "climbing_rope",
+  "variant": {"en": "Hanging, 230 cm"},
+  "mount": "ceiling",
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.3333, "d": 0.3333, "y": 0.0, "h": 0.9783, "color": "#c9a66a", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.5, "d": 0.5, "y": 0.0, "h": 0.0435, "color": "#1b1c1f"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9783, "h": 0.0217, "color": "#2c2f33"}
+  ]
+}

@@ -3,7 +3,7 @@
 
 import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placement, RoofWindow, Room, Vec2 } from "./model.ts";
 import { centroid, inZone, outdoorZones, pointInPolygon } from "./model.ts";
-import { isCameraItem, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
+import { isCameraItem, isPlainTowelRail, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
 import { callServiceSafe } from "./failure.ts";
 import { lockLook, type LockLook } from "./live-fx.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
@@ -1268,6 +1268,8 @@ export function primaryEntities(hass: HomeAssistant, ids: readonly string[]): st
 // ------------------------------------------------------------------ furniture links
 
 /** Name patterns of the entities that belong to electric furniture. */
+/** A towel rail takes only a thermostat named for it: the room's own belongs to its radiator (#675). */
+const TOWEL_RAIL_NAME = /(towel|handtuch)/i;
 const FURNITURE_NAMES: Record<string, RegExp> = {
   robot_vacuum: /(vacuum|robo|roomba|roborock|dreame|ecovacs|deebot)/i,
   tv_board: /\b(tv|television|fire ?tv|apple ?tv|chromecast|shield)/i,
@@ -1496,7 +1498,7 @@ export function furnitureEntities(hass: HomeAssistant, floors: readonly Floor[])
       const camera = isCameraItem(f.type);
       const pattern = lamp
         ? LAMP_NAMES[f.type]
-        : (FURNITURE_NAMES[f.type] ?? (isRobotVacuum(f.type) ? FURNITURE_NAMES.robot_vacuum : heating ? FURNITURE_NAMES.radiator : camera ? CAMERA_NAMES : undefined));
+        : (FURNITURE_NAMES[f.type] ?? (isRobotVacuum(f.type) ? FURNITURE_NAMES.robot_vacuum : isPlainTowelRail(f.type) ? TOWEL_RAIL_NAME : heating ? FURNITURE_NAMES.radiator : camera ? CAMERA_NAMES : undefined));
       if (!pattern && f.entity == null && f.power == null) continue;
       // an awning hangs outside: the terrace or garden area it stands over counts as its room (#688)
       const room =
@@ -1520,7 +1522,7 @@ export function furnitureEntities(hass: HomeAssistant, floors: readonly Floor[])
           entity = cams.find((id) => pattern.test(name(id))) ?? (cams.length === 1 ? cams[0] : null);
         } else if (heating || f.type === "ac_unit") {
           const climates = free.filter((id) => kindOf(id) === "climate");
-          entity = climates.find((id) => pattern.test(name(id))) ?? climates[0] ?? null;
+          entity = climates.find((id) => pattern.test(name(id))) ?? (isPlainTowelRail(f.type) ? null : climates[0]) ?? null;
         } else if (isMediaFurniture(f.type)) {
           const media = free.filter((id) => kindOf(id) === "media");
           // a TV takes the TV (or any player of the room); a monitor or a smart speaker model only one whose name fits
@@ -1596,7 +1598,7 @@ export function appColor(st: HassEntity | undefined): [number, number, number] |
 
 /**
  * Entities of a room's panel: what the plan shows in the room (placed devices, lamps and furniture
- * with their entities, blinds and contacts of its doors and windows) plus the ones picked for the
+ * with their entities, blinds, contacts and locks of its doors and windows) plus the ones picked for the
  * panel. `more` are the other entities of the room's area, offered on request.
  */
 export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room, roofWindows: readonly RoofWindow[] = []): { shown: string[]; more: string[] } {
@@ -1608,7 +1610,7 @@ export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room,
     ...floor.furniture.filter((f) => inRoom(f.x, f.z)).flatMap((f) => [furniture.get(f.id)?.entity, furniture.get(f.id)?.power]),
     ...floor.openings.filter((o) => o.room_id === room.id).flatMap((o) => {
       const e = openings.get(o.id);
-      return e ? [e.cover, e.contact, e.tilt, e.contact2] : [];
+      return e ? [e.cover, e.contact, e.tilt, e.contact2, e.tilt2, e.lock] : [];
     }),
     // the roof windows over the room (#482)
     ...roofWindows.flatMap((w) => [w.window, w.cover, w.contact, w.tilt]),

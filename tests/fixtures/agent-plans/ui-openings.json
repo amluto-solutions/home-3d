@@ -1,0 +1,127 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "height": 2.5,
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 1
+     },
+     {
+      "at": [
+       5,
+       2.5
+      ],
+      "width": 0.9
+     },
+     {
+      "at": [
+       2.5,
+       2
+      ],
+      "width": 0.9
+     },
+     {
+      "at": [
+       6,
+       0
+      ],
+      "width": 2.4
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.8
+     },
+     {
+      "at": [
+       3.5,
+       0
+      ],
+      "width": 1.2
+     },
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.8,
+      "sill": 2.2,
+      "height": 0.3
+     },
+     {
+      "at": [
+       0,
+       -3
+      ],
+      "width": 1
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "opening_off_wall",
+  "opening_off_wall",
+  "opening_too_wide",
+  "openings_overlap"
+ ]
+}

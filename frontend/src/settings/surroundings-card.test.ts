@@ -204,11 +204,15 @@ test("without a location in Home Assistant (or 0, 0) the card says so and Load d
   assert.deepEqual(homeLocation(hass()), { lat: 45.5, lon: 7.25 });
 });
 
-test("a map too big for one message to Home Assistant is refused with a clear message and nothing is saved (checkFits)", async () => {
+test("a map too big is refused with a clear message and nothing is saved; a plan large without it still takes a map (#674)", async () => {
   const b = house();
   b.settings.mods = { filler: { text: "x".repeat(4 * 1024 * 1024) } } as unknown as Building["settings"]["mods"];
   const { el, edits } = card(b, osmWith(fetcher()));
   await el.load();
+  assert.equal(edits.length, 1);
+  edits.length = 0;
+  const big = { ...edits, filler: "x".repeat(4 * 1024 * 1024) } as never;
+  assert.equal(el.commit({ ...b, settings: { ...b.settings, surroundings: big } }), false);
   assert.equal(edits.length, 0);
   assert.equal(el._error, "surround_err_big");
   assert.match(text(el), /too big to save with the plan \(4\.\d MB, at most 4 MB\)/);

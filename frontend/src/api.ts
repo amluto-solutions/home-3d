@@ -7,7 +7,7 @@ import type { FurniturePack, PackItem, PackOrigin, PlanRecipe } from "./packs.ts
 import type { ScreenStyle } from "./style-override.ts";
 import type { ScreenShow } from "./saved-views.ts";
 import type { HomeAssistant } from "./types.ts";
-import { checkFits } from "./ws-size.ts";
+import { checkFits, MESSAGE_ROOM, messageBytes, stagePlan } from "./ws-size.ts";
 
 /** A home (#53) a call is about: left out, the active one (a backend from before #53 has only that). */
 const at = (home?: string | null): { home_id?: string } => (home ? { home_id: home } : {});
@@ -18,7 +18,7 @@ const at = (home?: string | null): { home_id?: string } => (home ? { home_id: ho
  * (BuildingController.speaks) instead of trying it and falling back. contract.test.ts checks every command and field
  * used here against tests/fixtures/contract/websocket.json.
  */
-export const PROTOCOL = 5;
+export const PROTOCOL = 7;
 
 /** `can_edit`: the user is on the editors list (missing from backends before #7). `home_id`: the home loaded (#53;
  * missing from older backends), the one to save back to. */
@@ -53,13 +53,17 @@ export async function saveBuilding(
   home?: string | null,
   baseRevision?: number,
 ): Promise<{ revision: number; recipes?: Record<string, PlanRecipe> }> {
-  return hass.callWS<{ revision: number; recipes?: Record<string, PlanRecipe> }>({
+  const message = (staged?: string) => ({
     type: "home_3d/building/save",
     ...at(home),
-    building,
+    ...(staged ? { staged } : { building }),
     ...(recipeBases ? { recipe_bases: recipeBases } : {}),
     ...(baseRevision !== undefined ? { base_revision: baseRevision } : {}),
   });
+  let msg = message();
+  // a plan too large for one message goes ahead in parts (#674)
+  if (messageBytes(msg) > MESSAGE_ROOM) msg = message(await stagePlan(hass, building));
+  return hass.callWS<{ revision: number; recipes?: Record<string, PlanRecipe> }>(msg);
 }
 
 /** Follow a home's revision (#53: without a home, the active one; `home_id` says which home an event is about). */
@@ -119,7 +123,10 @@ export async function fetchImage(hass: HomeAssistant, imageId: string, home?: st
 }
 
 export async function storeImage(hass: HomeAssistant, imageId: string, data: string, home?: string | null): Promise<void> {
-  await hass.callWS({ type: "home_3d/image/set", ...at(home), image_id: imageId, data });
+  const msg = { type: "home_3d/image/set", ...at(home), image_id: imageId, data };
+  // a message too large would drop the connection (#674)
+  checkFits(msg);
+  await hass.callWS(msg);
 }
 
 export interface Snapshot {

@@ -249,7 +249,7 @@ With locating on, Home 3D creates one room sensor per tracked device. Those sens
 
 ## Furniture packs
 
-Home 3D includes 3,832 items in 19 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
+Home 3D includes 3,972 items in 20 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
 sell item packs or put models behind a payment. More community packs are optional, and you can make and share your own
 for everyone to use. You can add packs in three ways:
 

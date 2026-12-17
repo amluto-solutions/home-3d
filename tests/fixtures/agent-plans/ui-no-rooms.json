@@ -1,0 +1,17 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": []
+   }
+  ]
+ },
+ "codes": [
+  "no_rooms"
+ ]
+}

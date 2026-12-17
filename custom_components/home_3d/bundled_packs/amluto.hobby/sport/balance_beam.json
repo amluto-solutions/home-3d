@@ -1,0 +1,16 @@
+{
+  "id": "balance_beam",
+  "name": {"en": "Balance beam"},
+  "size": [0.45, 2.4, 0.2],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "kids", "playroom"],
+  "tags": ["balance beam", "gymnastics", "beam", "kids", "balance", "gym", "fitness"],
+  "family": "balance_beam",
+  "variant": {"en": "Low, 240 cm"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.2222, "d": 1, "y": 0.5, "h": 0.5, "color": "#8a6ad0", "round": 0.3, "finish": "body"},
+    {"shape": "loft", "x": 0.0, "z": -0.3958, "w": 1, "d": 0.0583, "y": 0.0, "h": 0.5, "color": "#c99a5b", "tx": 0.0, "tz": -0.3958, "tw": 0.2667, "td": 0.0583, "finish": "accent"},
+    {"shape": "loft", "x": 0.0, "z": 0.3958, "w": 1, "d": 0.0583, "y": 0.0, "h": 0.5, "color": "#c99a5b", "tx": 0.0, "tz": 0.3958, "tw": 0.2667, "td": 0.0583, "finish": "accent"}
+  ]
+}

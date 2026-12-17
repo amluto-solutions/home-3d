@@ -1854,6 +1854,11 @@ export function newFloor(id: string, name: string, elevation: number): Floor {
   };
 }
 
+/** The floor closest to the ground, with or without rooms (the one the map lies on). */
+export function levelFloor(b: Building): Floor | undefined {
+  return [...b.floors].sort((p, q) => Math.abs(p.elevation) - Math.abs(q.elevation))[0];
+}
+
 /** Storey height used to place floors created from Home Assistant levels. */
 export const LEVEL_HEIGHT = 2.75;
 

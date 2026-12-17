@@ -1,0 +1,17 @@
+{
+  "id": "foam_rollers",
+  "name": {"en": "Foam rollers"},
+  "size": [0.604, 0.35, 0.15],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft", "bedroom", "living"],
+  "tags": ["foam roller", "massage roller", "stretching", "yoga", "pilates", "recovery", "gym", "fitness"],
+  "family": "foam_roller",
+  "variant": {"en": "Two sizes"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": -0.2571, "w": 0.9934, "d": 0.4286, "y": 0.0, "h": 1, "color": "#2a9a9a", "axis": "x", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": -0.2571, "w": 1, "d": 0.2143, "y": 0.25, "h": 0.5, "color": "#4a4d52", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.2571, "w": 0.745, "d": 0.3714, "y": 0.0, "h": 0.8667, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.2571, "w": 0.7517, "d": 0.1857, "y": 0.2167, "h": 0.4333, "color": "#4a4d52", "axis": "x"}
+  ]
+}

@@ -173,7 +173,7 @@ export class FestiveRoof {
   private buildLights(): void {
     this.dropLights();
     for (const part of this.parts) {
-      const bulbs = roofLightPoints(part.faces, part.dy, this.mode === "color", this.outline, this.all);
+      const bulbs = roofLightPoints(part.faces, part.dy, this.mode === "color", this.outline, this.all, this.holes);
       if (!bulbs) continue;
       const g = new BufferGeometry();
       g.setAttribute("position", new Float32BufferAttribute(bulbs.positions, 3));

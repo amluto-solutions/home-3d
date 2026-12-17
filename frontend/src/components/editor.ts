@@ -95,6 +95,7 @@ import { SettingsPart } from "./editor/settings.ts";
 import { preloadParts } from "./editor/lazy.ts";
 import { BackupPart } from "./editor/backup.ts";
 import { carriesFiles, PlanImportPart } from "./editor/plan-import-part.ts";
+import type { AgentState } from "../agent-api.ts";
 import { PhonePart, type SheetHeight } from "./editor/phone.ts";
 import { PetsPart } from "./editor/pets.ts";
 import { MAP_START_KEY, MapTemplatePart } from "./editor/map-template.ts";
@@ -231,6 +232,8 @@ export class Fp3dEditor extends LitElement {
     canEdit: { attribute: false },
     home: { attribute: false },
     homeName: { attribute: false },
+    agents: { type: Boolean },
+    _agent: { state: true },
     history: { attribute: false },
     topic: { attribute: false },
     _phone: { state: true },
@@ -262,6 +265,12 @@ export class Fp3dEditor extends LitElement {
   declare home: string | null | undefined;
   /** Its name (#160: the HA-areas import says which home its rooms go into). */
   declare homeName: string | null | undefined;
+  /** The backend knows AI agents (#696: protocol 7); the Settings page's parts of the editor leave it off. */
+  declare agents: boolean;
+  /** What an AI agent left for this home; null while not known. */
+  declare _agent: AgentState | null;
+  /** The library for the import dialog: the same function at every render, so it draws nothing again by itself. */
+  importLibrary = () => this.libraryEntries(this.hass?.language ?? "en");
   /** The undo history (#66): the panel's, so it outlives this element when another tab opens; else its own. */
   declare history: UndoHistory;
   /**
@@ -295,7 +304,7 @@ export class Fp3dEditor extends LitElement {
   declare _splitRatio: number;
   declare _backupBusy: boolean;
   /** The import dialog (#615), open with the file to read at once (dropped on the plan) or none. */
-  declare _import: { file: File | null } | null;
+  declare _import: { file: File | null; agent?: boolean } | null;
   /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves). */
   declare _wall3d: WallMode;
   /** Room names in the 3D pane (a switch beside the walls choice; this device only) (#458). */
@@ -711,6 +720,8 @@ export class Fp3dEditor extends LitElement {
     }
     this._backupBusy = false;
     this._import = null;
+    this.agents = false;
+    this._agent = null;
     // the 3D pane's wall view stays as it was last set on this device (#309)
     this._wall3d = "cut";
     this._wallsOpen = false;
@@ -1332,7 +1343,7 @@ export class Fp3dEditor extends LitElement {
               ${floor ? this.renderMapTemplate(floor) : nothing}
             </svg>
             ${vacuumTag(this, floor, true)} ${this.renderContext()}
-            ${this.renderMapStart(floor)}
+            ${this.renderMapStart(floor)} ${this.renderAgentLine()}
             ${this.renderNav()}
             ${this.renderHint()} ${floor ? this.renderMapCredit(floor) : nothing}
           </div>

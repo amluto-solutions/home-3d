@@ -263,6 +263,23 @@ export const planStyles = css`
         color: var(--fp3d-text);
         pointer-events: none;
       }
+      /* a plan an AI agent left (#696): a quiet line at the top, clear of the hint and the zoom buttons */
+      fp3d-agent-line {
+        position: absolute;
+        left: 50%;
+        top: 10px;
+        transform: translateX(-50%);
+        z-index: 3;
+        width: max-content;
+        max-width: calc(100% - 24px);
+      }
+      /* on a phone under the floor chip, beside the zoom buttons */
+      .fp3d-phone fp3d-agent-line {
+        left: 16px;
+        top: 60px;
+        transform: none;
+        max-width: calc(100% - 96px);
+      }
       /* the empty home's checklist (#193): where the hint pill sits, bigger, with the next step as the main button */
       .fp3d-start {
         position: absolute;

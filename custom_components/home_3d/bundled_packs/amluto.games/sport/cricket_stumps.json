@@ -1,0 +1,22 @@
+{
+  "id": "cricket_stumps",
+  "name": {"en": "Cricket stumps and bat"},
+  "size": [0.708, 0.26, 0.9],
+  "group": "sport",
+  "room": ["garden", "outdoor", "terrace", "kids"],
+  "tags": ["cricket", "cricket stumps", "wicket", "cricket bat", "garden game", "sport", "kids"],
+  "family": "cricket",
+  "variant": {"en": "With bat and ball"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": -0.1412, "z": 0.0, "w": 0.4237, "d": 0.4615, "y": 0.0, "h": 0.0444, "color": "#b58a55"},
+    {"shape": "cyl", "x": -0.2754, "z": 0.0, "w": 0.0508, "d": 0.1385, "y": 0.0444, "h": 0.7444, "color": "#e0bd84", "finish": "body"},
+    {"shape": "cyl", "x": -0.1412, "z": 0.0, "w": 0.0508, "d": 0.1385, "y": 0.0444, "h": 0.7444, "color": "#e0bd84", "finish": "body"},
+    {"shape": "cyl", "x": -0.0071, "z": 0.0, "w": 0.0508, "d": 0.1385, "y": 0.0444, "h": 0.7444, "color": "#e0bd84", "finish": "body"},
+    {"shape": "cyl", "x": -0.2119, "z": 0.0, "w": 0.1271, "d": 0.0577, "y": 0.7889, "h": 0.0167, "color": "#b58a55", "axis": "x"},
+    {"shape": "cyl", "x": -0.0706, "z": 0.0, "w": 0.1271, "d": 0.0577, "y": 0.7889, "h": 0.0167, "color": "#b58a55", "axis": "x"},
+    {"shape": "loft", "x": 0.4237, "z": 0.0769, "w": 0.1525, "d": 0.1923, "y": 0.0, "h": 0.6222, "color": "#e8d3a2", "tx": 0.226, "tz": 0.0769, "tw": 0.1525, "td": 0.1923, "finish": "accent"},
+    {"shape": "loft", "x": 0.226, "z": 0.0769, "w": 0.0494, "d": 0.1346, "y": 0.6222, "h": 0.3333, "color": "#2a5db0", "tx": 0.1271, "tz": 0.0769, "tw": 0.0494, "td": 0.1346},
+    {"shape": "sphere", "x": 0.2825, "z": 0.3462, "w": 0.1017, "d": 0.2769, "y": 0.0, "h": 0.08, "color": "#8e1f22"}
+  ]
+}

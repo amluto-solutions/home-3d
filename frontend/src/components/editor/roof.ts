@@ -1,8 +1,8 @@
 // The roof tool: roof sections and dormers, roof windows, the roof panel and section form, the whole-roof basics.
 
 import { html, nothing, svg } from "lit";
-import { sectionFloor, dormerParent, effectiveDormer, proposeDormer, sectionGeometry, floorOutline, polygonBox, ridgeHeight, roofSectionsFromRooms, sectionFrame, sectionTurn, turnSectionAbout, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "../../roof-sections.ts";
-import { bestFace, clampField, pointOnFace, proposeWindow, roofFaces, windowAsField, windowCorners, windowOnFace, type RoofFace } from "../../solar.ts";
+import { sectionFloor, dormerParent, effectiveDormer, proposeDormer, sectionGeometry, floorOutline, polygonBox, ridgeHeight, roofSectionsFromRooms, onSection, singleRoofSection, sectionFrame, sectionTurn, turnSectionAbout, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "../../roof-sections.ts";
+import { bestFace, clampField, keepOnRoof, pointOnFace, proposeWindow, roofFaces, windowAsField, windowCorners, windowOnFace, type RoofFace } from "../../solar.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { uid, type Building, type RoofSection, type RoofShape, type RoofEnd, ROOF_ENDS, type RoofWindow, ROOF_SHAPES, type RoofType, type Vec2 } from "../../model.ts";
 import { turnBy, round, numberish, binaryish } from "./helpers.ts";
@@ -39,8 +39,10 @@ export class RoofPart {
     const has = (this._doc.settings.roof.sections ?? []).length > 0;
     if (regenerate && has && !(await this.ask(this.t("roof_regen_confirm"), this.t("ask_ok")))) return;
     this.change((doc) => {
+      const before = roofFaces(doc);
       doc.settings.roof.type = "custom";
       if (regenerate || !has) doc.settings.roof.sections = roofSectionsFromRooms(doc, () => uid("roof"));
+      keepOnRoof(doc, before);
     });
     this._roofId = null;
   }
@@ -71,8 +73,15 @@ export class RoofPart {
       ...(canopy ? { open: true } : {}),
     };
     this.change((doc) => {
-      doc.settings.roof.type = "custom";
-      doc.settings.roof.sections = [...(doc.settings.roof.sections ?? []), sec];
+      const roof = doc.settings.roof;
+      const before = roofFaces(doc);
+      const old = roof.sections ?? [];
+      // the single roof stays: it becomes a section of its own, unless one kept from before already lies there
+      const main = singleRoofSection(doc, uid("roof"));
+      const there = main && old.some((s) => !s.open && s.base >= main.base - 0.05 && onSection(s, (main.x0 + main.x1) / 2, (main.z0 + main.z1) / 2));
+      roof.sections = [...(main && !there ? [main] : []), ...old, sec];
+      roof.type = "custom";
+      keepOnRoof(doc, before);
     });
     this._roofId = sec.id;
   }

@@ -4,7 +4,7 @@
   "size": [0.7, 0.7, 1.75],
   "group": "sport",
   "room": ["gym", "hobby", "garage", "utility"],
-  "tags": ["punching bag", "boxing", "free standing", "water base", "gym", "mma", "fitness"],
+  "tags": ["punching bag", "punch bag", "boxing", "free standing", "water base", "gym", "mma", "fitness"],
   "family": "punching_bag",
   "variant": {"en": "Freestanding"},
   "parts": [

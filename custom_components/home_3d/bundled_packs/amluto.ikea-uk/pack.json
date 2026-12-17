@@ -5,7 +5,7 @@
   "name": "IKEA UK range",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 10,
+  "release": 11,
   "description": "IKEA UK bestsellers in their sizes, modelled for Home 3D from simple shapes. Search by the readable name or the IKEA name. Not made or endorsed by IKEA.",
-  "release_note": "Release 10: IKEA desks (MICKE too), drawer units, beds, washers, microwave, sliding wardrobe and TV bench doors move with Home Assistant (run16 last) (run16 misc)."
+  "release_note": "Release 11: the FENOMEN candles and the STENFRÖ sheer curtain take colours of your own (#677). Release 10: desks, drawers, beds and TV bench doors move with Home Assistant (run16 last) (run16 misc)."
 }

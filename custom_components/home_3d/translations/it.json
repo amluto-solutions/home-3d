@@ -85,10 +85,14 @@
         "description": "Dove appare Home 3D. Il collegamento nel pannello e la scheda della dashboard funzionano in entrambi i casi, e puoi comunque nascondere la voce per te nelle impostazioni della barra laterale di Home Assistant.",
         "data": {
           "show_in_sidebar": "Mostra nella barra laterale",
-          "restore_picture_days": "Conserva le immagini dei punti di ripristino (giorni)"
+          "restore_picture_days": "Conserva le immagini dei punti di ripristino (giorni)",
+          "agent_access": "Consenti agli agenti IA di preparare un piano",
+          "agent_devices": "Consenti agli agenti IA di leggere i nomi di dispositivi e aree"
         },
         "data_description": {
-          "restore_picture_days": "Un'immagine di sfondo o di schermo usata solo da un punto di ripristino più vecchio viene conservata per questo numero di giorni dopo la creazione di quel punto, poi rimossa al successivo avvio. Un punto di ripristino la cui immagine è sparita viene ripristinato senza. 0 rimuove subito tali immagini."
+          "restore_picture_days": "Un'immagine di sfondo o di schermo usata solo da un punto di ripristino più vecchio viene conservata per questo numero di giorni dopo la creazione di quel punto, poi rimossa al successivo avvio. Un punto di ripristino la cui immagine è sparita viene ripristinato senza. 0 rimuove subito tali immagini.",
+          "agent_access": "Un agente IA come Claude Code può collegarsi a Home 3D con il token di accesso di un utente che può modificare il piano. Può leggere il piano e preparare una bozza. Non può salvare il piano, comandare i dispositivi né leggerne gli stati: un editor controlla la bozza e la importa. Quando questa opzione è disattivata, la connessione non esiste.",
+          "agent_devices": "L'agente può quindi suggerire quale lampada, sensore della porta o serratura appartiene a quale elemento. Vede nomi, ID entità e aree, ma mai stati, telecamere o persone. Questo richiede l'opzione sopra."
         }
       }
     }

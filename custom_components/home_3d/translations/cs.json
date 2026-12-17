@@ -85,10 +85,14 @@
         "description": "Kde se Home 3D zobrazí. Odkaz na panel i karta na dashboardu fungují v obou případech a položku si můžete stále skrýt v nastavení postranního panelu Home Assistant.",
         "data": {
           "show_in_sidebar": "Zobrazit v postranním panelu",
-          "restore_picture_days": "Uchovávat obrázky bodů obnovení (dny)"
+          "restore_picture_days": "Uchovávat obrázky bodů obnovení (dny)",
+          "agent_access": "Nechat AI agenty připravit plán",
+          "agent_devices": "Nechat AI agenty číst názvy zařízení a oblastí"
         },
         "data_description": {
-          "restore_picture_days": "Pozadí nebo obrázek obrazovky, které používá pouze starší bod obnovení, se uchová tolik dní od vytvoření tohoto bodu, poté se při dalším spuštění odstraní. Bod obnovení, jehož obrázek zmizel, se obnoví bez něj. 0 takové obrázky odstraní hned."
+          "restore_picture_days": "Pozadí nebo obrázek obrazovky, které používá pouze starší bod obnovení, se uchová tolik dní od vytvoření tohoto bodu, poté se při dalším spuštění odstraní. Bod obnovení, jehož obrázek zmizel, se obnoví bez něj. 0 takové obrázky odstraní hned.",
+          "agent_access": "AI agent, například Claude Code, se může připojit k Home 3D pomocí přístupového tokenu uživatele, který smí plán upravovat. Může číst plán a připravit návrh. Plán uložit, zařízení přepínat ani jejich stavy číst nemůže: editor návrh zkontroluje a naimportuje. Když je toto vypnuté, připojení neexistuje.",
+          "agent_devices": "Agent pak může navrhnout, která lampa, senzor dveří nebo zámek patří ke které položce. Vidí názvy, ID entit a oblasti, ale nikdy stavy, kamery ani osoby. Vyžaduje to volbu výše."
         }
       }
     }

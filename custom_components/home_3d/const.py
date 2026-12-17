@@ -15,7 +15,7 @@ PLAN_VERSION = 10
 # frontend can tell what the backend it talks to understands (building/get and version send it). The commands are
 # listed in tests/fixtures/contract/websocket.json, which tests/test_contract.py keeps in step and the frontend
 # checks its calls against
-PROTOCOL = 5
+PROTOCOL = 7
 STORAGE_KEY_BUILDING = f"{DOMAIN}.building"
 STORAGE_KEY_IMAGES = f"{DOMAIN}.images"
 STORAGE_KEY_HISTORY = f"{DOMAIN}.history"
@@ -86,6 +86,15 @@ STORAGE_KEY_ITEMS = f"{DOMAIN}.custom_items"
 # pack updates (#26): the settings, pins and previous releases, kept in .storage (see pack_updates.py)
 DATA_PACK_UPDATES = f"{DOMAIN}_pack_updates"
 STORAGE_KEY_PACK_UPDATES = f"{DOMAIN}.pack_updates"
+# AI agents (#696, #697): whether one may connect and prepare a draft, and whether it may read the names of devices and
+# areas (options, both off until the owner turns them on); the endpoint, what it keeps, and the signal that a home's
+# draft changed (the home's id, None: the options changed)
+CONF_AGENT_ACCESS = "agent_access"
+CONF_AGENT_DEVICES = "agent_devices"
+AGENT_URL = "/api/home_3d/mcp"
+DATA_AGENT = f"{DOMAIN}_agent"
+STORAGE_KEY_AGENT = f"{DOMAIN}.agent_drafts"
+SIGNAL_AGENT_UPDATED = f"{DOMAIN}_agent_updated"
 # a time of day as the plan and the update settings store it: "HH:MM", 00:00 to 23:59 (frontend show-when.ts HHMM)
 TIME_PATTERN = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 

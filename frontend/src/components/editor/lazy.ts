@@ -36,6 +36,8 @@ export const loadPetPanel = once(() => import("../pet-panel.ts"));
 export const loadMapStart = once(() => import("../map-start.ts"));
 /** "Import a plan …" (#615): the dialog and the converters of other programs' files, a chunk of their own, loaded when the dialog opens. */
 export const loadPlanImport = once(() => import("../plan-import.ts"));
+/** The line about an AI agent's waiting plan (#696): a chunk of its own, drawn only with a server that knows agents. */
+export const loadAgentLine = once(() => import("./agent-line.ts"));
 /** Robot vacuum maps (#350): the floor's section and the alignment over the plan, a chunk of their own. */
 export const loadVacuumPanel = once(() => import("../vacuum-panel.ts"));
 /** The phone editor's bottom bar and More (#250): a chunk of its own, as only phone-wide screens draw it. */

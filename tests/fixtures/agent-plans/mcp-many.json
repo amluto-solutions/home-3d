@@ -1,0 +1,35 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "floors": [
+   {
+    "name": "G",
+    "rooms": [
+     {
+      "name": "Kitchen",
+      "points": [[0, 0], [4, 0], [4, 4], [0, 4]]
+     },
+     {
+      "name": "Den",
+      "points": [[3, 0], [7, 0], [7, 4], [3, 4]]
+     }
+    ],
+    "doors": [
+     {
+      "at": [20, 20]
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "no_entrance",
+  "no_roof",
+  "opening_off_wall",
+  "room_no_door",
+  "room_no_door",
+  "room_no_window",
+  "room_no_window",
+  "rooms_overlap"
+ ]
+}

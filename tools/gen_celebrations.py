@@ -1158,7 +1158,7 @@ def main() -> None:
                "flames, a Guy, fire lanterns, balloon bunches and arches, number balloons, a cake with candles, roses, a heart "
                "light, champagne and a Happy New Year sign; and a home bar with a bar cart, counter, stools, back shelves, "
                "kegerator and wine fridge. Own designs.", ITEMS,
-               release=2, release_note="Release 2: the tall wine fridge on a plinth (#611).")
+               release=3, release_note="Release 3: the cloth of the party table takes a colour of your own (#677).")
 
 
 if __name__ == "__main__":

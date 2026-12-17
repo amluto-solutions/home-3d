@@ -5,9 +5,9 @@
 // length); on a flat roof s runs across, level. A field's u and v place its lower left corner on the face.
 
 import type { Building, Floor, RoofSection, RoofWindow, SolarField, Vec2 } from "./model.ts";
-import { outdoorGround, pointInPolygon } from "./model.ts";
+import { levelFloor, outdoorGround, pointInPolygon } from "./model.ts";
 import { generateWalls } from "./geometry/walls.ts";
-import { endRuns, sectionEnds, sectionFrame, sectionOverhang, sectionProfile, sectionTurn, turnPoint, type SectionTurn } from "./roof-sections.ts";
+import { endRuns, sectionEnds, sectionFrame, sectionOverhang, sectionPolygon, sectionProfile, sectionTurn, turnPoint, type SectionTurn } from "./roof-sections.ts";
 
 const DEG = Math.PI / 180;
 type V3 = [number, number, number];
@@ -41,6 +41,8 @@ export interface RoofFace {
   span(s: number): [number, number];
   /** Plan direction the face looks to (down the slope); for a flat roof the direction of +s. */
   facing: Vec2;
+  /** A free-shaped flat roof: its outline in the plan, overhang included (the face itself is the box around it). */
+  outline?: Vec2[];
   /** The ground in the garden: no edges, the field goes where it is put. */
   unbounded?: boolean;
   /** A house wall: upright, on this floor (its modules hang flat on the facade); its room and the room edge it lies on, for its name. */
@@ -82,11 +84,14 @@ export const GROUND = "ground";
 
 /**
  * The floor whose garden ground-mounted fields stand in: the lowest with rooms at ground level – a cellar
- * below the ground is passed over (#192) – else the lowest with rooms at all.
+ * below the ground is passed over (#192) – else the lowest with rooms at all. With no room near the ground (a flat
+ * drawn over empty floors, #690) the floor at ground level counts without rooms, as for the map.
  */
 export function groundFloor(b: Building): Floor | null {
   const withRooms = [...b.floors.filter((f) => f.rooms.some((r) => r.points.length >= 3))].sort((p, q) => p.elevation - q.elevation);
-  return withRooms.find((f) => f.elevation > -0.5) ?? withRooms[0] ?? b.floors[0] ?? null;
+  const first = withRooms.find((f) => f.elevation > -0.5) ?? withRooms[0] ?? b.floors[0] ?? null;
+  const level = levelFloor(b);
+  return first && level && first.elevation > 1.5 && level.elevation > -0.5 && level.elevation < first.elevation && !withRooms.includes(level) ? level : first;
 }
 
 /**
@@ -193,7 +198,8 @@ function sectionFaces(s: RoofSection, ov: { u0: number; u1: number; a: number; b
     const a = plain.at(U0, -oa);
     const c = plain.at(U1, fr.w + ob);
     const face = flatFace(s.id, s.id, Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1]), s.eave_a + FLAT_SLAB);
-    return [turnFace(face, sectionTurn(s))];
+    const turned = turnFace(face, sectionTurn(s));
+    return [s.points && s.points.length >= 3 ? { ...turned, outline: sectionPolygon(s, s.shape === "parapet" ? 0 : Math.max(0, Math.min(ov.a, ov.b, ov.u0, ov.u1))) } : turned];
   }
   if (s.shape === "pent") return [slopeFace(`${s.id}:a`, s.id, "a", P(U0, -oa, pr.y(-oa)), P(U1, -oa, pr.y(-oa)), P(U0, fr.w + ob, pr.y(fr.w + ob)), s.pitch_a, () => [0, lu])];
   // a pyramid is a hip whose ridge has no length; half-hip and mansard place their modules like a gable; a
@@ -630,6 +636,29 @@ export function turnGroundField(b: Building, f: SolarField, rotation: number): {
 export function fieldCenter(face: RoofFace, f: SolarField): Vec2 {
   const [w, d] = fieldSize(face, f);
   return [face.o[0] + face.eu[0] * (f.u + w / 2) + face.es[0] * (f.v + d / 2), face.o[2] + face.eu[2] * (f.u + w / 2) + face.es[2] * (f.v + d / 2)];
+}
+
+/**
+ * The single roof became sections: its solar fields and roof windows go onto the faces that lie where they were. One
+ * with no face under it keeps its old key (as after any roof that goes), so switching the sections off brings it back.
+ */
+export function keepOnRoof(b: Building, before: readonly RoofFace[]): void {
+  const faces = roofFaces(b);
+  const move = (item: SolarField | RoofWindow, f: SolarField) => {
+    const from = item.face.startsWith("main:") ? before.find((x) => x.key === item.face) : undefined;
+    const hit = from && faceAt(faces, fieldCenter(from, f));
+    if (!from || !hit) return;
+    const [w, d] = fieldSize(hit.face, f);
+    // the other way along the eave: the cells count from the other end
+    if (from.eu[0] * hit.face.eu[0] + from.eu[2] * hit.face.eu[2] < -0.5) {
+      if (f.skip?.length) f.skip = f.skip.map((c) => c.split(":").map(Number)).map(([r, c]) => `${r}:${(rowCounts(f)[r] ?? 1) - 1 - c}`);
+      if (f.layout?.length && f.align !== "center") f.align = f.align === "right" ? "left" : "right";
+    }
+    const at = { ...f, u: Math.round((hit.u - w / 2) * 100) / 100, v: Math.round((hit.s - d / 2) * 100) / 100 };
+    Object.assign(item, { face: hit.face.key, ...clampField(hit.face, at) });
+  };
+  for (const f of b.settings.roof.solar ?? []) move(f, f);
+  for (const w of b.settings.roof.windows ?? []) move(w, windowAsField(w));
 }
 
 /** Where a ray (origin o, direction d, building coordinates) meets a face: distance t and the face coordinates. */

@@ -3,6 +3,8 @@
 // shown before anything changes, its size checked (a file read in the wrong unit), and then one of three ways in:
 // a new home, new floors on top, or added to the floor being edited. The element changes nothing itself: it hands the
 // editor the new plan (`plan-import-apply`), which stores it as one undo step, or creates the new home.
+// A plan an AI wrote comes by its own way in: pasted from a chat (#694) or left by an AI agent (#696), with what is wrong
+// with it listed and marked (plan-check.ts) and the device links to tick (#697). Those parts draw in plan-import-ai.ts.
 // Draws in the editor's shadow root (no shadow root of its own), so the editor's dialog and button styles apply.
 // A lazy chunk of its own (editor/lazy.ts): the converters load only when someone opens the dialog.
 
@@ -10,12 +12,27 @@ import { html, LitElement, nothing, svg } from "lit";
 import { defineElement } from "../define.ts";
 import { modalFocus } from "../dialog-focus.ts";
 import { onVeil } from "../veil.ts";
-import { centroid, polygonArea, type Building, type Floor, type Vec2 } from "../model.ts";
-import { buildPlan, type BuildOptions, type Warning } from "../import/builder.ts";
+import { FURNITURE_SIZE, polygonArea, type Building, type Floor, type Vec2 } from "../model.ts";
+import type { AgentDraft, AgentState } from "../agent-api.ts";
+import { fileStem, save } from "../export/files.ts";
+import type { LibraryEntry } from "../library-index.ts";
+import { ensureRecipes } from "../pack-recipes.ts";
+import { furnitureSize } from "../packs.ts";
+import type { HomeAssistant } from "../types.ts";
+import { MAX_PASTE, planFromAnswer } from "../import/answer.ts";
+import { buildPlan, type BuildOptions, type BuildResult, type Warning } from "../import/builder.ts";
+import { isObject, unitOf } from "../import/draft.ts";
+import { finder, findEntry } from "../import/find-item.ts";
+import { areaOf, linkChoices, withLinks, type LinkChoice } from "../import/links.ts";
+import { openingEnds } from "../import/opening-ends.ts";
+import { paintItems } from "../import/paint.ts";
+import { labelSpot, pictureBlob, things } from "../import/picture.ts";
+import { checkPlan, type Finding } from "../import/plan-check.ts";
+import { AI_STYLE, renderAi, renderFindings, renderLinks, renderLive } from "./plan-import-ai.ts";
 import { readFile, type Kind, type ReadOptions, type ReadResult } from "../import/detect.ts";
 import type { LayerRole } from "../import/dxf.ts";
 import { AI_PROMPT } from "../import/ai-prompt.ts";
-import { addFloors, addToFloor, asNewHome, homeNameOf, importStats, planExtent, scaleRaw, SCALES, sizeCheck, suggestScale, type ImportMode } from "../import/apply.ts";
+import { addFloors, addToFloor, asNewHome, floorUsed, homeNameOf, importStats, planExtent, scaleRaw, SCALES, sizeCheck, suggestScale, type ImportMode } from "../import/apply.ts";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -26,9 +43,11 @@ export const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 export const IMPORT_ACCEPT = ".sh3d,.dxf,.json,.fml,.glb,.gltf,.obj,.stl";
 
 /** Error codes of the converters that have a text of their own; any other shows as plan_import_e_other. */
-const ERRORS = new Set(["unknown_format", "not_json", "sh3d_old", "sh3d_broken", "nothing_found", "dxf_broken", "gltf_external", "zip_broken", "zip_method", "not_plan", "plan_too_new", "too_large", "empty"]);
+const ERRORS = new Set(["unknown_format", "not_json", "sh3d_old", "sh3d_broken", "nothing_found", "dxf_broken", "gltf_external", "zip_broken", "zip_method", "not_plan", "plan_too_new", "too_large", "empty", "paste_empty", "paste_large", "paste_none", "paste_cut", "paste_broken", "paste_prompt"]);
 /** Warning codes of the converters with a text of their own; others are not shown. */
-const WARNINGS = new Set(["no_rooms", "no_rooms_found", "room_tiny", "openings_dropped", "furniture_unknown", "furniture_mapped", "furniture_decor", "rooms_skipped", "robot_map"]);
+const WARNINGS = new Set(["no_rooms", "no_rooms_found", "room_tiny", "openings_dropped", "furniture_unknown", "furniture_mapped", "furniture_decor", "rooms_skipped", "robot_map", "values_odd", "values_odd_house"]);
+/** Notes the list of findings makes already, with their places. */
+const FOUND_ALREADY = new Set(["no_rooms", "openings_dropped", "rooms_skipped"]);
 
 /** What the editor is told: the plan to store (floor, here) or the home to create (home). */
 export interface ImportApply {
@@ -42,17 +61,22 @@ export interface ImportApply {
   name?: string;
   rooms: number;
   floors: number;
+  /** The plan was an AI agent's waiting draft: its revision, to clear it. */
+  agent?: number;
 }
 
 export function errorKey(err: unknown): { key: string; vars?: Record<string, string | number> } {
   const code = String((err as { message?: string })?.message ?? err);
-  return ERRORS.has(code) ? { key: `plan_import_e_${code}`, vars: { mb: MAX_IMPORT_BYTES / 1024 / 1024 } } : { key: "plan_import_e_other", vars: { error: code } };
+  return ERRORS.has(code) ? { key: `plan_import_e_${code}`, vars: { mb: (code === "paste_large" ? MAX_PASTE : MAX_IMPORT_BYTES) / 1024 / 1024, near: (err as { near?: string })?.near ?? "" } } : { key: "plan_import_e_other", vars: { error: code } };
 }
 
 export function warningText(t: Translate, w: Warning): string | null {
   if (!WARNINGS.has(w.code)) return null;
   return t(`plan_import_w_${w.code}`, { floor: w.floor ?? "", n: w.n ?? 0, name: w.name ?? "" });
 }
+
+/** The step between the marks of findings about one place, metres. */
+const MARK_STEP = 0.4;
 
 const STYLE = `
 fp3d-plan-import .fp3d-dialog { width: min(760px, 100%); }
@@ -65,8 +89,6 @@ fp3d-plan-import .fp3d-pi-drop.fp3d-pi-over, fp3d-plan-import .fp3d-pi-drop:focu
 fp3d-plan-import .fp3d-pi-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 fp3d-plan-import .fp3d-pi-drop b { font-size: 15px; }
 fp3d-plan-import .fp3d-pi-small { font-size: 12px; color: var(--fp3d-muted, #94a3b8); }
-fp3d-plan-import .fp3d-pi-ai { padding: 10px 12px; border: 1px solid var(--fp3d-line, rgba(148, 163, 184, 0.25)); border-radius: 12px; }
-fp3d-plan-import .fp3d-pi-ai p { margin: 0 0 8px; font-size: 13px; }
 fp3d-plan-import .fp3d-pi-error { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; color: var(--fp3d-text); background: color-mix(in srgb, var(--fp3d-danger, #f87171) 22%, transparent); }
 fp3d-plan-import .fp3d-pi-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; }
 fp3d-plan-import .fp3d-pi-warn { margin: 0 0 8px; padding: 8px 10px 8px 26px; border-radius: 10px; background: color-mix(in srgb, var(--fp3d-warn, #ffd166) 14%, transparent); font-size: 12.5px; }
@@ -74,7 +96,7 @@ fp3d-plan-import .fp3d-pi-warn li + li { margin-top: 3px; }
 fp3d-plan-import .fp3d-pi-size { margin: 0 0 8px; font-size: 13px; }
 fp3d-plan-import .fp3d-pi-size.fp3d-pi-bad { color: var(--fp3d-warn, #ffd166); }
 fp3d-plan-import .fp3d-pi-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-fp3d-plan-import .fp3d-pi-tabs .fp3d-chip[aria-pressed="true"] { border-color: var(--fp3d-accent, #22d3ee); color: var(--fp3d-accent, #22d3ee); }
+fp3d-plan-import .fp3d-pi-tabs .fp3d-chip[aria-pressed="true"] { border-color: var(--fp3d-accent, #22d3ee); color: #ffffff; }
 fp3d-plan-import .fp3d-pi-plan { height: min(300px, 36vh); border-radius: 12px; background: rgba(2, 6, 14, 0.45); border: 1px solid var(--fp3d-line, rgba(148, 163, 184, 0.2)); }
 fp3d-plan-import .fp3d-pi-plan svg { width: 100%; height: 100%; display: block; }
 fp3d-plan-import .fp3d-pi-room { fill: color-mix(in srgb, var(--fp3d-accent, #22d3ee) 12%, transparent); stroke: var(--fp3d-accent, #22d3ee); vector-effect: non-scaling-stroke; stroke-width: 1.5; }
@@ -82,6 +104,7 @@ fp3d-plan-import .fp3d-pi-wall { stroke: var(--fp3d-text, #e2e8f0); stroke-linec
 fp3d-plan-import .fp3d-pi-furn { fill: color-mix(in srgb, var(--fp3d-warm, #f59e0b) 18%, transparent); stroke: var(--fp3d-warm, #f59e0b); vector-effect: non-scaling-stroke; stroke-width: 1; }
 fp3d-plan-import .fp3d-pi-door { stroke: #4ade80; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 fp3d-plan-import .fp3d-pi-win { stroke: #60a5fa; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+fp3d-plan-import .fp3d-pi-out { fill: color-mix(in srgb, #4ade80 12%, transparent); stroke: color-mix(in srgb, #4ade80 60%, transparent); vector-effect: non-scaling-stroke; stroke-width: 1; }
 fp3d-plan-import .fp3d-pi-plan text { fill: var(--fp3d-text, #e2e8f0); text-anchor: middle; dominant-baseline: middle; }
 fp3d-plan-import .fp3d-pi-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 10px; font-size: 12px; color: var(--fp3d-muted, #94a3b8); }
 fp3d-plan-import .fp3d-pi-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
@@ -119,6 +142,16 @@ export class PlanImport extends LitElement {
     _build: { state: true },
     _over: { state: true },
     _copied: { state: true },
+    hass: { attribute: false },
+    library: { attribute: false },
+    packs: { attribute: false },
+    agent: { attribute: false },
+    review: { attribute: false },
+    _tab: { state: true },
+    _findings: { state: true },
+    _links: { state: true },
+    _ticked: { state: true },
+    _mark: { state: true },
   };
 
   /** The home's plan now (for "new floors" and "add to this floor"). */
@@ -141,7 +174,32 @@ export class PlanImport extends LitElement {
   declare _scale: number;
   declare _build: BuildOptions;
   declare _over: boolean;
-  declare _copied: boolean;
+  declare hass: HomeAssistant | undefined;
+  /** The library's entries, for `item` and `find` (asked for only when a draft needs them). */
+  declare library: (() => LibraryEntry[]) | null;
+  /** The installed packs: when they arrive, the items are looked up again. */
+  declare packs: readonly unknown[] | null;
+  /** What the server says about AI agents; null from one that does not know them. */
+  declare agent: AgentState | null;
+  /** An AI agent's draft to show, live: a newer revision is read again. */
+  declare review: AgentDraft | null;
+  /** The way in shown at the start: a file, or an AI. */
+  declare _tab: "file" | "ai";
+  declare _findings: Finding[];
+  declare _links: LinkChoice[];
+  /** The links the person ticked; every link starts unticked (#698). */
+  declare _ticked: ReadonlySet<string>;
+  /** The finding chosen in the list (counted from 0). */
+  declare _mark: number | null;
+  /** What was copied last; "failed" when the browser refused. */
+  declare _copied: "prompt" | "check" | "address" | "failed" | null;
+  /** The text in the paste box. */
+  pasted = "";
+  /** How the plan built relates to the file; null for a complete Home 3D plan. */
+  private built: BuildResult | null = null;
+  /** The revision of the agent's draft read last. */
+  private reading: number | null = null;
+  private packsRead: readonly unknown[] | null = null;
   /** The file read: its name and bytes (read again when a layer or the up axis changes). */
   name = "";
   bytes: Uint8Array | null = null;
@@ -167,7 +225,17 @@ export class PlanImport extends LitElement {
     this._scale = 1;
     this._build = {};
     this._over = false;
-    this._copied = false;
+    this._copied = null;
+    this.hass = undefined;
+    this.library = null;
+    this.packs = null;
+    this.agent = null;
+    this.review = null;
+    this._tab = "file";
+    this._findings = [];
+    this._links = [];
+    this._ticked = new Set();
+    this._mark = null;
   }
 
   protected createRenderRoot() {
@@ -179,6 +247,46 @@ export class PlanImport extends LitElement {
       this.taken = this.file;
       void this.take(this.file);
     }
+    if (this.review && this.review.revision !== this.reading) void this.readDraft(this.review);
+    // the packs came in after the plan was read: its items are looked up again
+    if (this.packs !== this.packsRead) {
+      this.packsRead = this.packs;
+      if (this._read?.draft !== undefined) {
+        this.check();
+        this.rebuild();
+      }
+    }
+  }
+
+  /** An AI agent's draft; a newer revision of the one shown keeps the choices made. */
+  private async readDraft(d: AgentDraft): Promise<void> {
+    const again = this.reading !== null && !!this._result;
+    const { _ticked, _floor, _mode, _build, _scale } = this;
+    this.reading = d.revision;
+    await this.load(this.t("plan_import_agent_name"), new TextEncoder().encode(JSON.stringify(d.plan)));
+    if (!this._read) return;
+    if (again) {
+      Object.assign(this, { _ticked, _floor, _mode, _build, _scale });
+      this.rebuild();
+    } else if (this.building?.floors.some(floorUsed)) this._mode = "home"; // an agent draws the whole house: beside the one there, not on top of it
+  }
+
+  /** The plan in an answer pasted from a chat. */
+  async paste(text: string): Promise<void> {
+    this.pasted = text;
+    try {
+      const data = planFromAnswer(text);
+      await this.load(this.t("plan_import_ai_name"), new TextEncoder().encode(JSON.stringify(data)));
+    } catch (err) {
+      this.fail(err);
+    }
+  }
+
+  /** Back to the start, for the AI's next answer. */
+  again(): void {
+    this.pasted = "";
+    this._tab = "ai";
+    this._result = this._read = this._error = this._copied = null;
   }
 
   /** A picked or dropped file: refused when too large, else read. */
@@ -205,6 +313,9 @@ export class PlanImport extends LitElement {
     this._build = {};
     this._floor = 0;
     this._error = null;
+    this._ticked = new Set();
+    this._mark = null;
+    this._copied = null;
     if (!bytes.length) {
       this.fail(new Error("empty"));
       return;
@@ -221,6 +332,7 @@ export class PlanImport extends LitElement {
     this._error = null;
     try {
       this._read = await readFile(this.name, this.bytes, this.readOpt, this.meshCache);
+      this.check();
       this.rebuild();
     } catch (err) {
       this.fail(err);
@@ -234,9 +346,14 @@ export class PlanImport extends LitElement {
     const r = this._read;
     if (!r) return;
     try {
+      this.built = null;
+      this._links = [];
       if (r.building) this._result = { building: structuredClone(r.building), warnings: r.warnings };
       else if (r.raw) {
-        const res = buildPlan(scaleRaw(r.raw, this._scale), this._build);
+        const wants = r.raw.floors.some((f) => f.furniture.some((m) => m.item || m.find));
+        const res = buildPlan(scaleRaw(r.raw, this._scale), { ...this._build, ...(wants && this.library ? { find: finder(this.library()) } : {}) });
+        this.built = res;
+        this._links = linkChoices(res.links, this.hass);
         this._result = { building: res.building, warnings: [...r.warnings, ...res.warnings] };
       }
       const n = this._result?.building.floors.length ?? 0;
@@ -245,6 +362,75 @@ export class PlanImport extends LitElement {
     } catch (err) {
       this.fail(err);
     }
+  }
+
+  /** What is wrong with a plan in the import format; nothing for any other file. */
+  private check(): void {
+    const draft = this._read?.draft;
+    if (draft === undefined) {
+      this._findings = [];
+      return;
+    }
+    const { library, hass } = this;
+    let types: Set<string> | null = null;
+    // built-in kinds the library list leaves out (the floor opening) are known too
+    const known = (type: string) => type in FURNITURE_SIZE || (!!library && (types ??= new Set(library().map((e) => e.type))).has(type));
+    this._findings = checkPlan(draft, {
+      ...(library ? { knownItem: known, itemName: (type: string) => library().find((e) => e.type === type && !e.mirror)?.label ?? null, knownFind: (find: string) => !!findEntry(library(), find), findSize: (find: string, w: number, d: number) => findEntry(library(), find, w, d)?.size ?? null } : {}),
+      itemSize: (type) => (known(type) ? furnitureSize(type) : null),
+      ...(hass ? { knownEntity: (id: string) => id in hass.states, knownArea: (area: string) => !!areaOf(hass, area) } : {}),
+    });
+  }
+
+  /** The findings with a place on a floor of the plan built, numbered as in the list. */
+  marks(floor: number): { n: number; at: Vec2; level: Finding["level"] }[] {
+    const [built, draft] = [this.built, this._read?.draft];
+    if (!built || !isObject(draft)) return [];
+    const unit = unitOf(draft.units) * this._scale;
+    const taken = new Map<string, number>();
+    return this._findings.flatMap((f, i) => {
+      if (!f.at || built.floorOf[f.floor_index] !== floor) return [];
+      const [x, z] = built.place([f.at[0] * unit, f.at[1] * unit]);
+      // two findings about one place stand side by side
+      const key = `${Math.round(x / MARK_STEP)}|${Math.round(z / MARK_STEP)}`;
+      const before = taken.get(key) ?? 0;
+      taken.set(key, before + 1);
+      return [{ n: i + 1, at: [x + before * MARK_STEP, z] as Vec2, level: f.level }];
+    });
+  }
+
+  /** A finding was chosen in the list: its floor is shown and its mark stands out. */
+  pick(i: number): void {
+    this._mark = i;
+    const floor = this.built?.floorOf[this._findings[i].floor_index] ?? -1;
+    if (floor >= 0) this._floor = floor;
+  }
+
+  /** The findings and the plan, as text for the AI's chat (English, as the prompt). */
+  checkText(): string {
+    const name = { error: "ERROR", warning: "WARNING", hint: "HINT" } as const;
+    const list = this._findings.map((f, i) => `${i + 1}. ${name[f.level]} ${f.text}`);
+    return [
+      "Home 3D checked your plan. Correct every ERROR. For every WARNING and HINT look at the floor plan and the photos again; leave what is right as it is.",
+      list.join("\n"),
+      "Answer with the whole corrected plan as one JSON object. This is the plan as it is now:",
+      `\`\`\`json\n${JSON.stringify(this._read?.draft)}\n\`\`\``,
+    ].join("\n\n");
+  }
+
+  /** The floor shown as a PNG file with a grid of one metre. */
+  async savePicture(): Promise<void> {
+    const floor = this._result?.building.floors[this._floor];
+    if (!floor) return;
+    // the edges count in the file's own coordinates, as long as the plan is not turned
+    const origin: Vec2 = this.built && !this._build.turn && !this._build.mirror ? this.built.place([0, 0]) : [0, 0];
+    const words = { title: `${floor.name} · ${this.t("plan_import_picture_grid")}`, len: this.len, area: this.area, item: (m: Floor["furniture"][number]) => m.name || this.itemName(m.type), outdoor: (a: Floor["outdoor"][number]) => a.name || this.t(`out_${a.type}`) };
+    const blob = await pictureBlob(floor, words, this.marks(this._floor), origin);
+    if (blob) save(`${fileStem(`${this.name.replace(/\.[^.]+$/, "")} ${floor.name}`)}.png`, blob, "image/png");
+  }
+
+  itemName(type: string): string {
+    return this.library?.().find((e) => e.type === type)?.label ?? type.split(":").pop()!.replace(/_/g, " ");
   }
 
   private fail(err: unknown): void {
@@ -256,21 +442,37 @@ export class PlanImport extends LitElement {
 
   /** What the chosen way in makes of the home's plan; null without a result. */
   applied(): ImportApply | null {
-    const res = this._result;
-    if (!res) return null;
+    if (!this._result) return null;
+    const linked = withLinks(this._result.building, this._links, this._ticked);
+    const res = { building: this.built ? paintItems(linked, this.built.colours) : linked };
+    const agent = this.review ? { agent: this.review.revision } : {};
     const stats = importStats(res.building);
-    if (this._mode === "home") return { mode: "home", building: asNewHome(res.building), name: homeNameOf(this.name), rooms: stats.rooms, floors: stats.floors };
+    if (this._mode === "home") return { mode: "home", building: asNewHome(res.building), name: homeNameOf(this.name), rooms: stats.rooms, floors: stats.floors, ...agent };
     if (!this.building) return null;
     if (this._mode === "here" && this.floorId) {
       const floor = res.building.floors[this._floor];
       const { building, shifted } = addToFloor(this.building, this.floorId, floor);
-      return { mode: "here", building, floorId: this.floorId, shifted, rooms: floor.rooms.length, floors: 1 };
+      return { mode: "here", building, floorId: this.floorId, shifted, rooms: floor.rooms.length, floors: 1, ...agent };
     }
     const { building, floorId } = addFloors(this.building, res.building.floors, undefined, homeNameOf(this.name));
-    return { mode: "floor", building, floorId, rooms: stats.rooms, floors: stats.floors };
+    // an empty home takes the house's own looks too; one with rooms keeps its roof and the colour of its walls
+    if (this.built && !this.building.floors.some(floorUsed)) {
+      const { roof, facade_color } = res.building.settings;
+      if (this._read?.raw?.roof) building.settings.roof = structuredClone(roof);
+      if (facade_color) building.settings.facade_color = facade_color;
+    }
+    return { mode: "floor", building, floorId, rooms: stats.rooms, floors: stats.floors, ...agent };
   }
 
-  apply(): void {
+  /** Hands the plan over; coloured library items get their recipes first, so each colour finds its part. */
+  async apply(): Promise<void> {
+    const colours = this.built?.colours;
+    if (colours?.size && this.hass) {
+      const items = this._result?.building.floors.flatMap((f) => f.furniture) ?? [];
+      this._busy = this.name;
+      await ensureRecipes(this.hass, [...new Set(items.filter((m) => colours.has(m.id)).map((m) => m.type))]);
+      this._busy = null;
+    }
     const detail = this.applied();
     if (detail) this.dispatchEvent(new CustomEvent<ImportApply>("plan-import-apply", { detail, bubbles: true, composed: true }));
   }
@@ -279,13 +481,17 @@ export class PlanImport extends LitElement {
     this.dispatchEvent(new CustomEvent("plan-import-close", { bubbles: true, composed: true }));
   }
 
-  private async copyPrompt(): Promise<void> {
+  async copy(what: "prompt" | "check" | "address", text: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(AI_PROMPT);
-      this._copied = true;
+      await navigator.clipboard.writeText(text);
+      this._copied = what;
     } catch {
-      this._copied = false;
+      this._copied = "failed";
     }
+  }
+
+  copyPrompt(): Promise<void> {
+    return this.copy("prompt", AI_PROMPT);
   }
 
   private dropped(e: DragEvent): void {
@@ -322,12 +528,12 @@ export class PlanImport extends LitElement {
     const t = this.t;
     const res = this._result;
     return html`<style>
-        ${STYLE}
+        ${STYLE}${AI_STYLE}
       </style>
       <div class="fp3d-dialog-veil" @click=${(e: Event) => onVeil(e) && this.close()} @dragover=${(e: DragEvent) => e.preventDefault()} @drop=${(e: DragEvent) => this.dropped(e)}>
-        <div class="fp3d-dialog" role="dialog" aria-modal="true" aria-label=${t("plan_import_title")} tabindex="-1" ${modalFocus()} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.close()}>
+        <div class="fp3d-dialog" role="dialog" aria-modal="true" aria-label=${t("plan_import_head")} tabindex="-1" ${modalFocus()} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.close()}>
           <div class="fp3d-dialog-head">
-            <h3>${t("plan_import_title")}</h3>
+            <h3>${t("plan_import_head")}</h3>
             <button class="fp3d-btn" aria-label=${t("close")} @click=${() => this.close()}>✕</button>
           </div>
           ${this._error ? html`<p class="fp3d-pi-error" role="alert">${t(this._error.key, this._error.vars)}</p>` : nothing}
@@ -336,8 +542,17 @@ export class PlanImport extends LitElement {
       </div>`;
   }
 
-  /** The start: the drop zone with the formats, and the AI prompt beside it. */
+  /** The start: a file from another program, or the way with an AI. */
   renderPick() {
+    const t = this.t;
+    const way = (id: "file" | "ai", label: string) =>
+      html`<button class="fp3d-pi-way" aria-pressed=${this._tab === id ? "true" : "false"} @click=${() => ([this._tab, this._error] = [id, null])}>${label}</button>`;
+    return html`<div class="fp3d-pi-ways" role="group" aria-label=${t("plan_import_head")}>${way("file", t("plan_import_way_file"))} ${way("ai", t("plan_import_way_ai"))}</div>
+      ${this._tab === "ai" ? renderAi(this) : this.renderDrop()}`;
+  }
+
+  /** The drop zone with the formats. */
+  private renderDrop() {
     const t = this.t;
     return html`<p class="fp3d-pi-lead">${t("plan_import_lead")}</p>
       <label
@@ -353,11 +568,7 @@ export class PlanImport extends LitElement {
         <b>${this._busy ? t("plan_import_reading", { name: this._busy }) : t("plan_import_drop")}</b>
         <span class="fp3d-btn fp3d-primary" aria-hidden="true">${t("plan_import_choose")}</span>
         <span class="fp3d-pi-small">${t("plan_import_formats")}</span>
-      </label>
-      <div class="fp3d-pi-ai">
-        <p><b>${t("plan_import_ai_title")}</b> ${t("plan_import_ai_hint")}</p>
-        <button class="fp3d-btn" @click=${() => void this.copyPrompt()}>${this._copied ? t("plan_import_ai_copied") : t("plan_import_ai")}</button>
-      </div>`;
+      </label>`;
   }
 
   /** The preview: what was found, the notes, the size check, the options, the floors drawn, and where it goes. */
@@ -369,10 +580,13 @@ export class PlanImport extends LitElement {
     const extent = planExtent(b);
     const check = sizeCheck(extent);
     const suggested = read?.raw ? suggestScale(extent) : 1;
-    const notes = res.warnings.map((w) => warningText(t, w)).filter((x): x is string => !!x);
+    const ai = read?.draft !== undefined;
+    const marks = this.marks(this._floor);
+    const notes = res.warnings.filter((w) => !ai || !FOUND_ALREADY.has(w.code)).map((w) => warningText(t, w)).filter((x): x is string => !!x);
     const floor = b.floors[this._floor];
     const here = this.building?.floors.find((f) => f.id === this.floorId);
-    return html`<p class="fp3d-pi-sum" role="status">
+    return html`${this.review ? renderLive(this, this.review) : nothing}
+      <p class="fp3d-pi-sum" role="status">
         <span>${t("plan_import_found", { kind: read ? this.kindName(read.kind) : "" })} · <b>${this.name}</b></span>
         <span>${t("plan_import_stats", { floors: s.floors, rooms: s.rooms, doors: s.doors, windows: s.windows, furniture: s.furniture })}</span>
         ${s.walls ? html`<span>${t("plan_import_stats_walls", { n: s.walls })}</span>` : nothing}
@@ -385,16 +599,18 @@ export class PlanImport extends LitElement {
           </p>`
         : nothing}
       ${notes.length ? html`<ul class="fp3d-pi-warn" aria-label=${t("plan_import_notes")}>${notes.map((n) => html`<li>${n}</li>`)}</ul>` : nothing}
-      ${this.renderConverterOptions(read)}
+      ${ai ? renderFindings(this) : this.renderConverterOptions(read)}
       ${b.floors.length > 1
         ? html`<div class="fp3d-pi-tabs" role="group" aria-label=${t("floors")}>
             ${b.floors.map((f, i) => html`<button class="fp3d-chip" aria-pressed=${i === this._floor ? "true" : "false"} @click=${() => (this._floor = i)}>${f.name}</button>`)}
           </div>`
         : nothing}
-      <div class="fp3d-pi-plan" role="img" aria-label=${t("plan_import_preview_of", { floor: floor?.name ?? "" })}>${floor ? this.preview(floor) : nothing}</div>
+      <div class="fp3d-pi-plan" role="img" aria-label=${t("plan_import_preview_of", { floor: floor?.name ?? "" })}>${floor ? this.preview(floor, marks) : nothing}</div>
       <div class="fp3d-pi-legend" aria-hidden="true">
         <span><i style="background:#4ade80"></i>${t("plan_import_legend_doors")}</span><span><i style="background:#60a5fa"></i>${t("plan_import_legend_windows")}</span><span><i style="background:var(--fp3d-warm, #f59e0b)"></i>${t("plan_import_legend_items")}</span>
       </div>
+      <p class="fp3d-pi-tools"><button class="fp3d-link" @click=${() => void this.savePicture()}>${t("plan_import_picture")}</button></p>
+      ${this._links.length ? renderLinks(this) : nothing} ${ai ? this.renderConverterOptions(read) : nothing}
       <fieldset>
         <legend>${t("plan_import_where")}</legend>
         ${this.modeRow("floor", t("plan_import_mode_floor", { n: s.floors }), t(this.building?.floors.some((f) => f.rooms.length || f.furniture.length) ? "plan_import_mode_floor_hint" : "plan_import_mode_floor_empty"))}
@@ -402,9 +618,13 @@ export class PlanImport extends LitElement {
         ${this.modeRow("home", t("plan_import_mode_home"), t("plan_import_mode_home_hint", { name: homeNameOf(this.name) }))}
       </fieldset>
       <div class="fp3d-pi-foot">
-        <label class="fp3d-btn fp3d-upload">${t("plan_import_another")}<input type="file" accept=${IMPORT_ACCEPT} @change=${(e: Event) => this.picked(e)} /></label>
+        ${this.review
+          ? nothing
+          : ai
+            ? html`<button class="fp3d-btn" @click=${() => this.again()}>${t("plan_import_paste_again")}</button>`
+            : html`<label class="fp3d-btn fp3d-upload">${t("plan_import_another")}<input type="file" accept=${IMPORT_ACCEPT} @change=${(e: Event) => this.picked(e)} /></label>`}
         <button class="fp3d-btn" @click=${() => this.close()}>${t("cancel")}</button>
-        <button class="fp3d-btn fp3d-primary" ?disabled=${!!this._busy} @click=${() => this.apply()}>${t("plan_import_apply")}</button>
+        <button class="fp3d-btn fp3d-primary" ?disabled=${!!this._busy} @click=${() => void this.apply()}>${t("plan_import_apply")}</button>
       </div>`;
   }
 
@@ -477,39 +697,34 @@ export class PlanImport extends LitElement {
   }
 
   /** One floor drawn small: rooms with their names and areas, free walls, doors and windows on their edges, furniture. */
-  preview(f: Floor) {
-    const pts: Vec2[] = [...f.rooms.flatMap((r) => r.points), ...(f.walls ?? []).flatMap((w) => [w.a, w.b]), ...f.furniture.map((m) => [m.x, m.z] as Vec2)];
+  preview(f: Floor, marks: { n: number; at: Vec2; level: string }[] = []) {
+    const pts: Vec2[] = [...marks.map((m) => m.at), ...f.outdoor.flatMap((a) => a.points), ...f.rooms.flatMap((r) => r.points), ...(f.walls ?? []).flatMap((w) => [w.a, w.b]), ...f.furniture.map((m) => [m.x, m.z] as Vec2)];
     if (!pts.length) return nothing;
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
     for (const [x, z] of pts) [x0, z0, x1, z1] = [Math.min(x0, x), Math.min(z0, z), Math.max(x1, x), Math.max(z1, z)];
     const pad = Math.max(0.6, (x1 - x0) * 0.04);
     [x0, z0, x1, z1] = [x0 - pad, z0 - pad, x1 + pad, z1 + pad];
     const fs = Math.max(0.12, Math.min(0.5, Math.max(x1 - x0, z1 - z0) / 45));
-    const edge = (o: Floor["openings"][number]): [Vec2, Vec2] | null => {
-      if (o.wall) {
-        const w = f.walls?.find((x) => x.id === o.wall);
-        return w ? [w.a, w.b] : null;
-      }
-      const r = f.rooms.find((x) => x.id === o.room_id);
-      return r ? [r.points[o.edge], r.points[(o.edge + 1) % r.points.length]] : null;
-    };
+    const clear = things(f, marks, fs * 0.85);
     return html`<svg viewBox="${x0} ${z0} ${x1 - x0} ${z1 - z0}" preserveAspectRatio="xMidYMid meet">
+      ${f.outdoor.map((a) => svg`<polygon class="fp3d-pi-out" points=${a.points.map((p) => p.join(",")).join(" ")}></polygon>`)}
       ${f.rooms.map((r) => svg`<polygon class="fp3d-pi-room" points=${r.points.map((p) => p.join(",")).join(" ")}></polygon>`)}
       ${(f.walls ?? []).map((w) => svg`<line class="fp3d-pi-wall" x1=${w.a[0]} y1=${w.a[1]} x2=${w.b[0]} y2=${w.b[1]} stroke-width=${w.thickness ?? 0.12}></line>`)}
       ${f.furniture.map((m) => svg`<rect class="fp3d-pi-furn" x=${-m.w / 2} y=${-m.d / 2} width=${m.w} height=${m.d} transform="translate(${m.x} ${m.z}) rotate(${m.rotation})"></rect>`)}
       ${f.openings.map((o) => {
-        const e = edge(o);
-        if (!e || !e[0] || !e[1]) return nothing;
-        const [a, b] = e;
-        const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-        const s0 = o.offset - o.width / 2;
-        const s1 = o.offset + o.width / 2;
-        return svg`<line class=${o.type === "window" ? "fp3d-pi-win" : "fp3d-pi-door"} x1=${a[0] + u[0] * s0} y1=${a[1] + u[1] * s0} x2=${a[0] + u[0] * s1} y2=${a[1] + u[1] * s1}></line>`;
+        const ends = openingEnds(f, o);
+        if (!ends) return nothing;
+        const [a, b] = ends;
+        return svg`<line class=${o.type === "window" ? "fp3d-pi-win" : "fp3d-pi-door"} x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]}></line>`;
       })}
       ${f.rooms.map((r) => {
-        const c = centroid(r.points);
+        const c = labelSpot(r, clear, r.name.length * fs * 0.55, fs * 2.2);
         return svg`<text x=${c[0]} y=${c[1] - fs * 0.45} font-size=${fs}>${r.name}</text><text x=${c[0]} y=${c[1] + fs * 0.75} font-size=${fs * 0.8} opacity="0.7">${this.area(polygonArea(r.points))}</text>`;
+      })}
+      ${marks.map((m) => {
+        const on = this._mark === m.n - 1;
+        const r = fs * (on ? 1.25 : 0.85);
+        return svg`<g class="fp3d-pi-mark fp3d-pi-mark-${m.level} ${on ? "fp3d-pi-on" : ""}"><circle cx=${m.at[0]} cy=${m.at[1]} r=${r}></circle><text x=${m.at[0]} y=${m.at[1]} font-size=${r * 1.1}>${m.n}</text></g>`;
       })}
     </svg>`;
   }

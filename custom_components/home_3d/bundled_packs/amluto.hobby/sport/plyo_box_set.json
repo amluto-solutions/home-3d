@@ -1,0 +1,22 @@
+{
+  "id": "plyo_box_set",
+  "name": {"en": "Plyo boxes, three sizes"},
+  "size": [0.95, 1.5, 0.763],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["plyo box", "plyometric box", "jump box", "box jump", "crossfit", "gym", "fitness", "wood"],
+  "family": "plyo_box",
+  "variant": {"en": "Set of three, wood"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3, "w": 0.9474, "d": 0.3333, "y": 0.0, "h": 0.9961, "color": "#c99a5b", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.1333, "w": 0.1474, "d": 0.0027, "y": 0.6176, "h": 0.0655, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": -0.3, "w": 0.8421, "d": 0.2667, "y": 0.9961, "h": 0.0039, "color": "#b8874a", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": 0.0667, "w": 0.8, "d": 0.3, "y": 0.0, "h": 0.6684, "color": "#c99a5b", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.2167, "w": 0.1474, "d": 0.0027, "y": 0.4144, "h": 0.0655, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": 0.0667, "w": 0.6947, "d": 0.2333, "y": 0.6684, "h": 0.0039, "color": "#b8874a", "finish": "accent"},
+    {"shape": "box", "x": 0.0, "z": 0.3667, "w": 0.8, "d": 0.2533, "y": 0.0, "h": 0.4063, "color": "#c99a5b", "edges": "faint", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.4933, "w": 0.1474, "d": 0.0027, "y": 0.2519, "h": 0.0655, "color": "#1b1c1f"},
+    {"shape": "box", "x": 0.0, "z": 0.3667, "w": 0.6947, "d": 0.1867, "y": 0.4063, "h": 0.0039, "color": "#b8874a", "finish": "accent"}
+  ]
+}

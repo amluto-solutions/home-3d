@@ -8,8 +8,9 @@
   "family": "cushion",
   "variant": {"en": "Round 40"},
   "mount": "surface",
+  "role_names": {"cushion": "cushion"},
   "parts": [
-    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "y": 0.0, "h": 1.0, "color": "#d9c7a7"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1.0, "d": 1.0, "y": 0.0, "h": 1.0, "color": "#d9c7a7", "finish": "cushion"},
     {"shape": "sphere", "x": 0.0, "z": 0.38, "w": 0.075, "d": 0.1538, "y": 0.4625, "h": 0.075, "color": "dark", "fix": "wdh"}
   ]
 }

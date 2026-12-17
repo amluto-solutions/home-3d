@@ -1,0 +1,26 @@
+{
+  "id": "punch_bag_heavy_black",
+  "name": {"en": "Heavy punch bag, 150 cm"},
+  "size": [0.4, 0.4, 2.0],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["punching bag", "punch bag", "boxing bag", "boxing", "gym", "mma", "fitness", "heavy bag", "hanging", "muay thai"],
+  "family": "punching_bag",
+  "variant": {"en": "Hanging, 150 cm, black"},
+  "mount": "ceiling",
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.9, "d": 0.9, "y": 0.0, "h": 0.75, "color": "#1b1c1f", "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.92, "d": 0.92, "y": 0.0, "h": 0.015, "color": "#4a4d52"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.92, "d": 0.92, "y": 0.15, "h": 0.015, "color": "#c1272d", "finish": "accent"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.92, "d": 0.92, "y": 0.6, "h": 0.015, "color": "#c1272d", "finish": "accent"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.92, "d": 0.92, "y": 0.735, "h": 0.015, "color": "#4a4d52"},
+    {"shape": "loft", "x": 0.2828, "z": 0.2828, "w": 0.03, "d": 0.03, "y": 0.75, "h": 0.2, "color": "#b9bdc2", "tx": 0.0, "tz": 0.0, "tw": 0.03, "td": 0.03},
+    {"shape": "loft", "x": -0.2828, "z": 0.2828, "w": 0.03, "d": 0.03, "y": 0.75, "h": 0.2, "color": "#b9bdc2", "tx": 0.0, "tz": 0.0, "tw": 0.03, "td": 0.03},
+    {"shape": "loft", "x": -0.2828, "z": -0.2828, "w": 0.03, "d": 0.03, "y": 0.75, "h": 0.2, "color": "#b9bdc2", "tx": 0.0, "tz": 0.0, "tw": 0.03, "td": 0.03},
+    {"shape": "loft", "x": 0.2828, "z": -0.2828, "w": 0.03, "d": 0.03, "y": 0.75, "h": 0.2, "color": "#b9bdc2", "tx": 0.0, "tz": 0.0, "tw": 0.03, "td": 0.03},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.035, "d": 0.035, "y": 0.95, "h": 0.035, "color": "#b9bdc2"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.4, "d": 0.4, "y": 0.985, "h": 0.015, "color": "#2c2f33"},
+    {"shape": "box", "x": 0.0, "z": 0.4525, "w": 0.4, "d": 0.015, "y": 0.35, "h": 0.15, "color": "#f1efe8"}
+  ]
+}

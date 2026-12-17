@@ -1,0 +1,23 @@
+{
+  "id": "punch_dummy",
+  "name": {"en": "Boxing dummy"},
+  "size": [0.62, 0.62, 1.85],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["punching bag", "punch bag", "boxing bag", "boxing", "gym", "mma", "fitness", "boxing dummy", "freestanding", "training dummy"],
+  "family": "punching_bag",
+  "variant": {"en": "Freestanding figure"},
+  "role_names": {"body": "main"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.9677, "d": 0.9677, "y": 0.0, "h": 0.2432, "color": "#1b1c1f", "profile": [[0.9, 0], [1, 0.1], [1, 0.75], [0.8, 0.95], [0.4, 1], [0, 1]]},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2581, "d": 0.2581, "y": 0.2432, "h": 0.2432, "color": "#4a4d52"},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.5484, "d": 0.3548, "y": 0.4595, "h": 0.2703, "color": "#b98a66", "tx": 0.0, "tz": 0.0, "tw": 0.7419, "td": 0.3871, "finish": "body"},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.7419, "d": 0.3871, "y": 0.7297, "h": 0.0757, "color": "#b98a66", "tx": 0.0, "tz": 0.0, "tw": 0.2903, "td": 0.2258, "finish": "body"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2097, "d": 0.2097, "y": 0.7892, "h": 0.0649, "color": "#b98a66", "finish": "body"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0161, "w": 0.3065, "d": 0.3065, "y": 0.8378, "h": 0.1405, "color": "#b98a66", "finish": "body"},
+    {"shape": "sphere", "x": -0.3548, "z": 0.0, "w": 0.2581, "d": 0.2581, "y": 0.6919, "h": 0.0865, "color": "#b98a66", "finish": "body"},
+    {"shape": "box", "x": -0.0565, "z": 0.1613, "w": 0.0484, "d": 0.0161, "y": 0.9189, "h": 0.0065, "color": "#1b1c1f"},
+    {"shape": "sphere", "x": 0.3548, "z": 0.0, "w": 0.2581, "d": 0.2581, "y": 0.6919, "h": 0.0865, "color": "#b98a66", "finish": "body"},
+    {"shape": "box", "x": 0.0565, "z": 0.1613, "w": 0.0484, "d": 0.0161, "y": 0.9189, "h": 0.0065, "color": "#1b1c1f"}
+  ]
+}

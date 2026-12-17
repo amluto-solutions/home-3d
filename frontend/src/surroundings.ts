@@ -8,7 +8,7 @@
 // Ported from NeonPlan 3D 3.4.1 (MIT, Mastershort).
 
 import type { Building, Floor, SurroundArea, Surroundings, SurroundWay, Vec2 } from "./model.ts";
-import { centroid, pointInPolygon, polygonArea } from "./model.ts";
+import { centroid, levelFloor, pointInPolygon, polygonArea } from "./model.ts";
 import { sectionPolygon } from "./roof-sections.ts";
 
 /** The radii offered (metres). */
@@ -27,14 +27,9 @@ export function mapToPlan(s: Pick<Surroundings, "x" | "z">, north: number, p: Ve
   return [s.x + e * Math.cos(t) + n * Math.sin(t), s.z + e * Math.sin(t) - n * Math.cos(t)];
 }
 
-/** The floor closest to the ground (the one the map lies on). */
-function groundFloor(b: Building): Floor | undefined {
-  return [...b.floors].sort((p, q) => Math.abs(p.elevation) - Math.abs(q.elevation))[0];
-}
-
 /** The ground floor's rooms (the house's footprint on the map). */
 export function footprint(b: Building): Vec2[][] {
-  return (groundFloor(b)?.rooms ?? []).filter((r) => !r.outdoor && r.points.length >= 3).map((r) => r.points);
+  return (levelFloor(b)?.rooms ?? []).filter((r) => !r.outdoor && r.points.length >= 3).map((r) => r.points);
 }
 
 /** Distance of a point to a segment. */
@@ -368,12 +363,12 @@ export function placedSurroundings(b: Building | null | undefined): PlacedSurrou
 
 /** The floor the map lies on: the one closest to the ground. */
 export function surroundFloorId(b: Building): string | undefined {
-  return groundFloor(b)?.id;
+  return levelFloor(b)?.id;
 }
 
 /** A floor at the ground floor's level (the ground floor, or a floor of its own for the garden): the plan shows the map there. */
 export function atGroundLevel(b: Building, floor: Pick<Floor, "elevation">): boolean {
-  const gf = groundFloor(b);
+  const gf = levelFloor(b);
   return !!gf && Math.abs(floor.elevation - gf.elevation) < 0.5;
 }
 

@@ -1,0 +1,24 @@
+{
+  "id": "barbell_floor",
+  "name": {"en": "Barbell on the floor"},
+  "size": [2.2, 0.45, 0.45],
+  "group": "sport",
+  "room": ["gym", "hobby", "garage", "utility", "loft"],
+  "tags": ["barbell", "deadlift", "olympic bar", "bumper plates", "weights", "strength", "gym", "fitness"],
+  "family": "barbell",
+  "variant": {"en": "Loaded, coloured plates"},
+  "role_names": {"body": "main", "accent": "second"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.5955, "d": 0.0622, "y": 0.4689, "h": 0.0622, "color": "#b9bdc2", "axis": "x"},
+    {"shape": "cyl", "x": -0.4, "z": 0.0, "w": 0.2, "d": 0.1111, "y": 0.4444, "h": 0.1111, "color": "#b9bdc2", "axis": "x"},
+    {"shape": "cyl", "x": -0.3136, "z": 0.0, "w": 0.0205, "d": 1, "y": 0.0, "h": 1, "color": "#c1272d", "axis": "x", "finish": "body"},
+    {"shape": "cyl", "x": -0.3386, "z": 0.0, "w": 0.0205, "d": 1, "y": 0.0, "h": 1, "color": "#2a62c8", "axis": "x", "finish": "accent"},
+    {"shape": "cyl", "x": -0.3591, "z": 0.0, "w": 0.0205, "d": 1, "y": 0.0, "h": 1, "color": "#e0b83a", "axis": "x"},
+    {"shape": "cyl", "x": -0.3773, "z": 0.0, "w": 0.0205, "d": 0.6222, "y": 0.1889, "h": 0.6222, "color": "#1b1c1f", "axis": "x"},
+    {"shape": "cyl", "x": 0.4, "z": 0.0, "w": 0.2, "d": 0.1111, "y": 0.4444, "h": 0.1111, "color": "#b9bdc2", "axis": "x"},
+    {"shape": "cyl", "x": 0.3136, "z": 0.0, "w": 0.0205, "d": 1, "y": 0.0, "h": 1, "color": "#c1272d", "axis": "x", "finish": "body"},
+    {"shape": "cyl", "x": 0.3386, "z": 0.0, "w": 0.0205, "d": 1, "y": 0.0, "h": 1, "color": "#2a62c8", "axis": "x", "finish": "accent"},
+    {"shape": "cyl", "x": 0.3591, "z": 0.0, "w": 0.0205, "d": 1, "y": 0.0, "h": 1, "color": "#e0b83a", "axis": "x"},
+    {"shape": "cyl", "x": 0.3773, "z": 0.0, "w": 0.0205, "d": 0.6222, "y": 0.1889, "h": 0.6222, "color": "#1b1c1f", "axis": "x"}
+  ]
+}

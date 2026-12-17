@@ -85,10 +85,14 @@
         "description": "Kje se Home 3D prikaže. Povezava na plošči in kartica na nadzorni plošči delujeta na obe možnosti, vnos pa lahko zase še vedno skrijete v nastavitvah stranske vrstice Home Assistanta.",
         "data": {
           "show_in_sidebar": "Prikaži v stranski vrstici",
-          "restore_picture_days": "Hrani slike obnovitvenih točk (dni)"
+          "restore_picture_days": "Hrani slike obnovitvenih točk (dni)",
+          "agent_access": "Naj agenti UI pripravijo načrt",
+          "agent_devices": "Naj agenti UI berejo imena naprav in območij"
         },
         "data_description": {
-          "restore_picture_days": "Slika ozadja ali zaslona, ki jo uporablja samo starejša obnovitvena točka, se hrani toliko dni po nastanku te točke, nato pa se ob naslednjem zagonu odstrani. Obnovitvena točka, katere slike ni več, se obnovi brez nje. 0 takšne slike odstrani takoj."
+          "restore_picture_days": "Slika ozadja ali zaslona, ki jo uporablja samo starejša obnovitvena točka, se hrani toliko dni po nastanku te točke, nato pa se ob naslednjem zagonu odstrani. Obnovitvena točka, katere slike ni več, se obnovi brez nje. 0 takšne slike odstrani takoj.",
+          "agent_access": "Agent UI, kot je Claude Code, se lahko poveže s Home 3D z dostopnim žetonom uporabnika, ki sme načrt urejati. Lahko prebere načrt in pripravi osnutek. Načrta ne more shraniti, preklapljati naprav ali brati njihovih stanj: urednik osnutek preveri in ga uvozi. Če je to izključeno, povezava ne obstaja.",
+          "agent_devices": "Agent nato lahko predlaga, katera svetilka, senzor vrat ali ključavnica pripada kateremu elementu. Vidi imena, ID-je entitet in območja, nikoli pa stanj, kamer ali oseb. Za to je potrebna zgornja možnost."
         }
       }
     }

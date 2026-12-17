@@ -451,7 +451,7 @@ only, so a pack that uses it is published.
 
   **Other words for a thing.** The library knows the common other words for many things, UK word first: an item
   named "Induction cooktop" is found by `hob`, a "Countertop" by `worktop`, a "Closet" by `wardrobe`, and the other
-  way round. A pack needs no `tags` for these; use `tags` for words the library does not know. The list lives in
+  way round. A plural finds the one (`blinds`, `shelves`). A pack needs no `tags` for these; use `tags` for words the library does not know. The list lives in
   `frontend/src/vocabulary.ts` (`SYNONYMS`), next to the group and room ids.
 
 No other fields are allowed, in an item or in a part.
@@ -933,8 +933,8 @@ The size limits keep a pack within one websocket message (Home Assistant takes a
 folder before sending it and says `too_large` instead of losing the connection, and a pack installed from GitHub is
 held to the same byte limit, so it can always be imported again as a folder. A larger collection is split into
 several packs. A full backup sends its packs ahead in parts when they don't fit in one message with the rest
-(`home_3d/backup/stage`, then `backup/import` with the `staged` token); a single pack or plan too large for one
-message is refused before anything is sent.
+(`home_3d/backup/stage`, then `backup/import` with the `staged` token); a single pack too large for one message is
+refused before anything is sent. A large plan goes ahead in parts as well (`home_3d/building/stage`, up to 32 MB).
 
 ## Checking and importing
 
@@ -1047,7 +1047,7 @@ The settings, pins, previous releases, last check results and a rate-limit wait 
 ## Packs that ship with Home 3D
 
 Our own library comes with the integration in `custom_components/home_3d/bundled_packs/`, one folder per pack
-(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers`, `amluto.workshop`, `amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111). Home Assistant reads these folders from its own disk when the integration starts, so
+(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers`, `amluto.workshop`, `amluto.games`, `amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111). Home Assistant reads these folders from its own disk when the integration starts, so
 they are there on a fresh install without network access and nothing has to be imported. They are checked like an
 imported pack; a bundled pack that does not check is logged and left out.
 
@@ -1139,7 +1139,8 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, loaded from disk, offl
 | `amluto.household` | Household & building | household, architecture, pets; later living and access (stairlift, through-floor lift, grab rails, bathroom aids, riser recliner, profiling bed, wheelchairs, walkers, hoist, ramps; made by `tools/gen_access.py`) |
 | `amluto.makers` | Makers | 3D printers (FDM and resin), wash and cure stations, maker and workshop kit |
 | `amluto.workshop` | Garage & workshop | appliance (table saw, mitre saw, bandsaw, grinder, welder, compressor, vacuum, pressure washer, drinks fridge), storage (cabinet, lockers, shelving, tyre rack), household (bike stand and holder, two-post car lift, wheel stops, parking traffic light), energy (e-bike charging station), lamp (hexagon grid, work light, batten), outdoor (snow blower); made by `tools/gen_workshop.py` |
-| `amluto.hobby` | Hobby & fitness | Fitness kit, saunas, music, crafts, games, aquariums and telescopes |
+| `amluto.games` | Games & sport | Pool, snooker, table football, air hockey, shuffleboard, table tennis, card tables, arcade machines, darts, garden games, basketball, goals, nets and golf |
+| `amluto.hobby` | Hobby & fitness | Fitness kit, boxing, climbing, saunas, music, crafts, games, aquariums and telescopes |
 | `amluto.devices` | Smart-home devices | sensors, switches, thermostats, doorbells, boilers, meters, alarms, smart speakers, radiators and other device models |
 | `amluto.festive` | Festive & Christmas | deco, outdoor, plant, cushion (148 items): 29 Christmas trees (classic, pencil, flocked, blue spruce, tinsel, sparse alpine, wooden slat, ring and wall trees, a 4 m outdoor pine), baubles and hanging ornaments, stockings, wreaths, an Advent wreath, garlands, string, icicle, net and micro lights, presents, table and mantel pieces, figures, garden and porch decorations, signs, a cushion and a rug, a nativity and a lit village; made by `tools/gen_festive.py` |
 | `amluto.halloween` | Halloween | deco: jack-o'-lanterns with carved faces that glow from inside, pumpkins, gourds and a hay bale, spooky string lights, a bat garland, a cobweb corner, a hanging ghost, gravestones, skeletons, a glowing cauldron, a broom, inflatables, a wreath, a doormat, a lantern, a candelabra, lit window silhouettes, a sweet bowl and a witch's hat; made by `tools/gen_halloween.py` |

@@ -1532,6 +1532,7 @@ export class Floorplan3dPanel extends LitElement {
       .building=${b}
       .narrow=${this.narrow}
       .packs=${this.data.packs}
+      .agents=${this.data.speaks(7)}
       @packs-changed=${() => void this.data.reloadPacks()}
       @director-here=${() => (this._director = directorOnHere())}
       @voice-here=${() => {

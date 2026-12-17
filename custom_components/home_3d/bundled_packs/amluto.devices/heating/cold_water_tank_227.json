@@ -8,9 +8,10 @@
   "family": "cold_water_tank_227",
   "variant": {"en": "227 litres (loft)"},
   "slots": [{"id": "level", "kind": "level", "name": {"en": "Water level"}}],
+  "role_names": {"body": "main"},
   "parts": [
-    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.907, "d": 0.9, "y": 0, "h": 0.9032, "color": "#1c1d1f", "tx": 0.0, "tz": 0.0, "tw": 0.9767, "td": 0.9667, "edges": "faint"},
-    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9032, "h": 0.0484, "color": "#26282b", "round": 0.3},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.907, "d": 0.9, "y": 0, "h": 0.9032, "color": "#1c1d1f", "tx": 0.0, "tz": 0.0, "tw": 0.9767, "td": 0.9667, "edges": "faint", "finish": "body"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9032, "h": 0.0484, "color": "#26282b", "round": 0.3, "finish": "body"},
     {"shape": "box", "x": -0.3372, "z": 0.49, "w": 0.0465, "d": 0.0133, "y": 0.0645, "h": 0.7581, "color": "glass"},
     {"shape": "box", "x": -0.3372, "z": 0.4983, "w": 0.0326, "d": 0.0033, "y": 0.0726, "h": 0.6855, "color": "#3a8fd0", "bind": {"slot": "level", "kind": "level"}},
     {"shape": "cyl", "x": 0.3256, "z": -0.0833, "w": 0.3488, "d": 0.0367, "y": 0.7565, "h": 0.0355, "color": "#e9e9e9", "axis": "x"},

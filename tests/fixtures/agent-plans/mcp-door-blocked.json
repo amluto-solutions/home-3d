@@ -1,0 +1,125 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "units": "m",
+  "rooms_at": "centre",
+  "roof": {
+   "type": "none"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "elevation": 0,
+    "height": 2.5,
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 0.9
+     },
+     {
+      "at": [
+       5,
+       2
+      ],
+      "width": 1.6,
+      "kind": "opening"
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.5
+     }
+    ],
+    "furniture": [
+     {
+      "type": "washer",
+      "name": "Washing machine",
+      "at": [
+       6.4,
+       3.7
+      ],
+      "width": 0.6,
+      "depth": 0.6,
+      "rotation": 180
+     },
+     {
+      "type": "sofa",
+      "name": "Sofa",
+      "at": [
+       4.6,
+       2
+      ],
+      "width": 2,
+      "depth": 0.7,
+      "rotation": 270
+     },
+     {
+      "type": "armchair",
+      "name": "Armchair",
+      "at": [
+       3.6,
+       0.6
+      ],
+      "width": 0.8,
+      "depth": 0.8,
+      "rotation": 0
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "door_blocked"
+ ]
+}

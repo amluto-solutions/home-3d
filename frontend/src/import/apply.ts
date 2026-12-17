@@ -87,10 +87,13 @@ export function scaleRaw(raw: RawPlan, k: number): RawPlan {
       height: n(f.height),
       rooms: f.rooms.map((r) => ({ ...r, points: r.points.map(p) })),
       walls: f.walls.map((w) => ({ ...w, a: p(w.a), b: p(w.b), thickness: n(w.thickness), height: n(w.height) })),
-      openings: f.openings.map((o) => ({ ...o, at: p(o.at), width: o.width * k, height: o.height * k, sill: o.sill * k })),
+      openings: f.openings.map((o) => ({ ...o, at: p(o.at), ...(o.hinge ? { hinge: p(o.hinge) } : {}), width: o.width * k, height: o.height * k, sill: o.sill * k })),
       furniture: f.furniture.map((m) => ({ ...m, x: m.x * k, z: m.z * k, w: m.w * k, d: m.d * k, h: m.h * k, y: n(m.y) ?? undefined })),
       labels: f.labels?.map((l) => ({ ...l, at: p(l.at) })),
+      ...(f.outdoor ? { outdoor: f.outdoor.map((a) => ({ ...a, points: a.points.map(p), height: n(a.height) ?? undefined })) } : {}),
     })),
+    ...(raw.roof ? { roof: { ...raw.roof, overhang: n(raw.roof.overhang) ?? undefined, sections: raw.roof.sections?.map((s) => ({ ...s, from: p(s.from), to: p(s.to), eave: n(s.eave) ?? undefined })) } } : {}),
+    ...(raw.unsure ? { unsure: raw.unsure.map((u) => ({ ...u, at: u.at && p(u.at) })) } : {}),
   };
 }
 

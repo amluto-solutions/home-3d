@@ -143,12 +143,13 @@ export class Fp3dSurroundSettings extends LitElement {
     return this.building?.settings.surroundings ?? null;
   }
 
-  /** Saves a new plan: refused with a clear message when it would not fit in one message to Home Assistant (#375). */
+  /** Saves a new plan: refused with a clear message when its map is too big (#375): a map over 4 MB
+   * makes every page that shows the house slow. */
   private commit(next: Building, key: string | null = null): boolean {
     try {
-      checkFits({ type: "home_3d/building/save", building: next });
+      checkFits(next.settings.surroundings ?? null);
     } catch {
-      this._big = (messageBytes({ type: "home_3d/building/save", building: next }) / 1048576).toFixed(1);
+      this._big = (messageBytes(next.settings.surroundings ?? null) / 1048576).toFixed(1);
       this._error = "surround_err_big";
       return false;
     }

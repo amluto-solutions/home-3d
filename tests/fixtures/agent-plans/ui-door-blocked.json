@@ -1,0 +1,169 @@
+{
+ "plan": {
+  "format": "home3d-import",
+  "roof": {
+   "type": "gable"
+  },
+  "floors": [
+   {
+    "name": "Ground floor",
+    "rooms": [
+     {
+      "name": "Living room",
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "Hall",
+      "points": [
+       [
+        5,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "at": [
+       6,
+       4
+      ],
+      "width": 1
+     },
+     {
+      "at": [
+       5,
+       2
+      ],
+      "width": 0.9
+     },
+     {
+      "at": [
+       2.5,
+       4
+      ],
+      "width": 2,
+      "kind": "opening"
+     }
+    ],
+    "windows": [
+     {
+      "at": [
+       2.5,
+       0
+      ],
+      "width": 1.6
+     }
+    ],
+    "furniture": [
+     {
+      "type": "wardrobe",
+      "name": "Wardrobe",
+      "at": [
+       4.65,
+       2
+      ],
+      "width": 1.2,
+      "depth": 0.6,
+      "rotation": 90
+     },
+     {
+      "type": "stool",
+      "name": "Footstool",
+      "at": [
+       5.3,
+       1.8
+      ],
+      "width": 0.4,
+      "depth": 0.4,
+      "height": 0.25
+     },
+     {
+      "type": "rug",
+      "at": [
+       6,
+       2
+      ],
+      "width": 1.5,
+      "depth": 2
+     },
+     {
+      "type": "shelf",
+      "name": "Shelf",
+      "at": [
+       5.2,
+       2.4
+      ],
+      "width": 0.6,
+      "depth": 0.25,
+      "elevation": 1.6,
+      "height": 0.3
+     },
+     {
+      "type": "chair",
+      "name": "Chair",
+      "at": [
+       6,
+       3.2
+      ],
+      "width": 0.45,
+      "depth": 0.45
+     },
+     {
+      "type": "sofa",
+      "name": "Sofa",
+      "at": [
+       2.5,
+       3.4
+      ],
+      "width": 2.0,
+      "depth": 0.9,
+      "rotation": 180
+     },
+     {
+      "type": "bench",
+      "name": "Garden bench",
+      "at": [
+       6,
+       4.4
+      ],
+      "width": 1.2,
+      "depth": 0.5
+     }
+    ]
+   }
+  ]
+ },
+ "codes": [
+  "door_blocked"
+ ]
+}
