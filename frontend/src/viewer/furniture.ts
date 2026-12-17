@@ -2616,6 +2616,23 @@ export function packGlowCentre(item: PackItem, f: Pick<Furniture, "x" | "z" | "r
   return [f.x + mx * x * c - z * s, base + sy / weight, f.z + mx * x * s + z * c];
 }
 
+/**
+ * The colour of a pack lamp's shade while it is off (#703): its largest glowing part's own colour, or the placed or
+ * pack item's colour for the part's role; null for a shade without either.
+ */
+export function packShadeColor(item: PackItem, colors: RoleColours | null | undefined): number | null {
+  let best: PackPart | null = null;
+  let most = 0;
+  for (const p of item.parts) {
+    const size = p.glow ? p.w * item.size[0] * p.d * item.size[1] * p.h * item.size[2] : 0;
+    if (size > most) [best, most] = [p, size];
+  }
+  if (!best) return null;
+  const all = { ...(item.colors as RoleColours | undefined), ...colors };
+  const hex = (best.finish && roleColour(all, best.finish)) || (best.color?.startsWith("#") ? best.color : roleColour(all, best.color as ColourRole));
+  return hex ? parseInt(hex.slice(1), 16) : null;
+}
+
 export function pushPackLamp(buf: GeoBuffer, item: PackItem, f: Pick<Furniture, "x" | "z" | "rotation" | "w" | "d" | "h" | "mirror" | "colors" | "materials">, base: number, glow: number, still = false): void {
   const a = f.rotation * DEG;
   const c = Math.cos(a);

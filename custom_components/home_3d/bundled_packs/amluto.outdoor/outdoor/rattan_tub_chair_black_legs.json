@@ -29,6 +29,7 @@
   "variant": {
     "en": "Tub chair"
   },
+  "colors": {"wood": "#c8a46e"},
   "parts": [
     {
       "shape": "loft",

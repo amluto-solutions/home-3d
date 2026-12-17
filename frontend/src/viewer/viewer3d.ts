@@ -64,7 +64,7 @@ import type { Building, Floor, Furniture, Room, StartView, Vec2 } from "../model
 import type { HeatField } from "../heat-field.ts";
 import type { FloorHeatState } from "../room-effects.ts";
 import type { FloorWarmth } from "./floor-warmth.ts";
-import { litShade, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitShade } from "./lamp-colors.ts";
+import { litShade, PLAIN_SHADE, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitOwn, unlitShade } from "./lamp-colors.ts";
 import { clearLabels, pinSize, roomRank, type LabelBox } from "./label-clear.ts";
 import { centroid, GANG_TYPES, groundLevel, labelPoint, outdoorZones, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
 import { placeWallPlate } from "../geometry/walls.ts";
@@ -84,7 +84,7 @@ import { NeonGlassLayers, neonGlass, neonGlassMaterial } from "./neon-glass.ts";
 import { CameraProjections, PROJECTION_LAYER, type ProjectionSurface, type ProjectorPose } from "./projection.ts";
 import type { RoleColours } from "../colour-roles.ts";
 import type { RoleMaterials } from "../role-materials.ts";
-import { MIN_SIZE, packGlowCentre, pushAwning, pushCameraModel, pushPackGlow, pushPackRobot, pushPackLamp, pushPackMotion, screenRect, screenPictureSize, pushFridgeDoors, pushFurniture, pushRackLeds, setLightLook, hasOwnColours, furnitureLook, setShellDetail } from "./furniture.ts";
+import { MIN_SIZE, packGlowCentre, pushAwning, pushCameraModel, pushPackGlow, pushPackRobot, packShadeColor, pushPackLamp, pushPackMotion, screenRect, screenPictureSize, pushFridgeDoors, pushFurniture, pushRackLeds, setLightLook, hasOwnColours, furnitureLook, setShellDetail } from "./furniture.ts";
 import { pushPipeTube, type PipeTube } from "./pipes.ts";
 import { LiveParts } from "./live-view.ts";
 import type { FxExtra, LiveFx } from "./fx-view.ts";
@@ -127,7 +127,7 @@ import { buildPools, disposePools, type PoolPiece } from "./pool-water.ts";
 import { accentOnUniform, accentUniform, applyStyleUniforms, floorLevelUniform, makeStyleUniforms, makeZoomUniforms, parseAccent, lineBlending, STYLE_LOOK, themed, themeIndex, ZOOM_ATTRIBUTE, zoomKey, zoomPattern, type Theme, type ThemeUniform } from "./theme.ts";
 import { applyZoomStyle, ensureZoomColors, pairColors, pairRoomColors, writeZoomLevel, writeZoomMask, zoomGlide, zoomTarget, zoomUsable, type ZoomScope } from "./zoom-style.ts";
 import { styleById, type StyleDef } from "../looks.ts";
-import { hasWallColours, paletteKey, setNaturalPalette, setTrueColours, setWallTints } from "./palette.ts";
+import { hasWallColours, paletteKey, setNaturalPalette, setTrueColours, setWallTints, WALL_TINT } from "./palette.ts";
 
 export type { Theme } from "./theme.ts";
 import { ALWAYS, DEG, GeoBuffer, LineBuffer, pushPrism, triangulate } from "./geo.ts";
@@ -4997,6 +4997,13 @@ export class FloorplanViewer {
       if (f > 0) shadeC.lerp(new Color(1, 1, 1), 0.7 * f);
       // the model's colours come from hex values: convert the same way (colour management)
       const c = new Color(shadeC.getHex());
+      // in Realistic a lamp that is off shows its shade's own colour (#703); a camera keeps its dark lens
+      if (!glow && !f && d.lamp && this.theme === "realistic" && !this.palette.natural) {
+        const packed = d.pack ? packItem(d.pack) : undefined;
+        const own = new Color((packed && packShadeColor(packed, d.colors)) ?? PLAIN_SHADE);
+        recolorLamps(colors, fv.lampShade, range, unlitOwn([own.r, own.g, own.b], d.pickable !== false), WALL_TINT);
+        return;
+      }
       recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b]);
     });
     attr.needsUpdate = true;

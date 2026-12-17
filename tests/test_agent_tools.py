@@ -243,6 +243,21 @@ async def test_searching(tool: Tool) -> None:
     assert "note" in await tool("search_items", words="desk", max_width=0.01)
 
 
+async def test_several_searches_in_one_call(tool: Tool) -> None:
+    """A whole room at once (#706), and the answer says which words were not used."""
+    told = await tool("search_items", searches=["corner sofa", "flurb sofa", "flurb"], max_width=4)
+    assert [row["words"] for row in told["searches"]] == ["corner sofa", "flurb sofa", "flurb"]
+    sofa, left_out, nothing = told["searches"]
+    assert len(sofa["items"]) == 5 and "not_used" not in sofa and "note" not in sofa
+    assert left_out["not_used"] == ["flurb"] and left_out["items"] and "one thing" in left_out["note"]
+    assert nothing["found"] == 0 and "Nothing fits" in nothing["note"]
+    assert (await tool("search_items", words="flurb sofa", limit=1))["not_used"] == ["flurb"]
+    for wrong in ({}, {"words": "sofa", "searches": ["bed"]}):
+        assert 'Give either "words"' in await tool("search_items", **wrong)
+    for wrong in ([], ["sofa"] * 21, [""], [5]):
+        assert "do not fit" in await tool("search_items", searches=wrong)
+
+
 async def test_a_home_by_its_name(hass: HomeAssistant, tool: Tool) -> None:
     other = await hass.data[DOMAIN].async_create_home("Holiday house")
     await tool("set_draft", plan=EXAMPLE, home="holiday house")
@@ -342,14 +357,14 @@ async def test_search_takes_query_for_words(tool: Tool) -> None:
 async def test_a_wrong_argument_names_the_keys_and_gives_an_example(tool: Tool) -> None:
     told = await tool("search_items", text="sofa")
     assert told.startswith('The arguments do not fit search_items: "text" is not one of its keys; its keys are words')
-    assert '"words": "corner sofa"' in told and told.count(".") <= 4
-    assert '"words" is missing' in await tool("search_items")
+    assert '"searches": ["corner sofa"' in told and told.count(".") <= 4
+    assert '"plan" is missing' in await tool("set_draft")
     assert '"operations[0].op"' in await tool("edit_draft", revision=1, operations=[{"op": "burn", "what": "room"}])
 
 
 async def test_the_guide_has_one_call_of_each_tool(tool: Tool) -> None:
     guide = (await tool("get_guide"))["text"]
-    assert '- search_items: {"words": "corner sofa"' in guide and "- list_devices" not in guide
+    assert '- search_items: {"searches": ["corner sofa"' in guide and "- list_devices" not in guide
     assert (
         "The front is the side you use: the seat side of a sofa, the doors of a cupboard, the screen of a TV, the foot "
         "end of a bed. So a bed with its head against the upper wall has rotation 0." in " ".join(guide.split())

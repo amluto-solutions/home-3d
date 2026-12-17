@@ -345,17 +345,21 @@ class Library:
         return ranked
 
     def search(self, query: str, work: Work | None = None) -> list[tuple[float, Entry]]:
-        """The entries a query finds, best first. Words that say how a thing looks count only when nothing else is
-        left; when no entry has all the words, the first ones go ("leather chesterfield sofa" still finds a sofa)."""
+        """The entries a query finds, best first."""
+        return self.search_told(query, work)[0]
+
+    def search_told(self, query: str, work: Work | None = None) -> tuple[list[tuple[float, Entry]], list[str]]:
+        """The entries a query finds, best first, and the words that were not used. Words that say how a thing looks
+        count only when nothing else is left; when no entry has all the words, the first ones go ("leather
+        chesterfield sofa" still finds a sofa)."""
         typed = words_of(query)[:MAX_WORDS]
         if " ".join(typed) not in self._synonyms.whole:
             typed = [w for w in typed if w not in _LOOKS] or typed
         each = [self._scores(word, work) for word in typed]
-        while typed:
-            if ranked := self._ranked(typed, each):
-                return [(score, self.entries[at]) for score, at in ranked]
-            typed, each = typed[1:], each[1:]
-        return []
+        for left_out in range(len(typed)):
+            if ranked := self._ranked(typed[left_out:], each[left_out:]):
+                return [(score, self.entries[at]) for score, at in ranked], typed[:left_out]
+        return [], []
 
     # ------------------------------------------------------------------------ what a draft's item becomes
 

@@ -298,6 +298,13 @@ export function seasonPreview(): SeasonId | null {
   }
 }
 
+/** Whether a moment lies in Halloween, with the house's own dates (#702): the ghost floats only then, also where another holiday shows. */
+export function isHalloween(off?: SeasonsOff, now = new Date(), dates?: SeasonDatesMap, rules?: SeasonRulesMap): boolean {
+  if (off?.halloween === false) return false;
+  const others = Object.fromEntries(SEASON_IDS.filter((id) => id !== "halloween").map((id) => [id, false]));
+  return seasonPreview() === "halloween" || seasonAt(now, others, dates, rules) !== null;
+}
+
 /** The holiday to show now: the previewed one (unless switched off), else today's. */
 export function seasonNow(off?: SeasonsOff, now = new Date(), dates?: SeasonDatesMap, rules?: SeasonRulesMap): Season | null {
   const p = seasonPreview();

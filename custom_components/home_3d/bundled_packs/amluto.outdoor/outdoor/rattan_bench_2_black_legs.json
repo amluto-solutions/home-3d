@@ -30,6 +30,7 @@
   "variant": {
     "en": "2-seat bench"
   },
+  "colors": {"wood": "#c8a46e"},
   "parts": [
     {
       "shape": "loft",

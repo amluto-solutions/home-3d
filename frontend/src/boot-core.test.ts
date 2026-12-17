@@ -3,12 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appUrl, bootBase, currentBuild, loadApp, retryUrl } from "./boot-core.ts";
 
-const BASE = "https://ha.example/api/home_3d/static/";
+const BASE = "https://ha.example/api/home_3d/files/";
 const answer = (body: unknown, ok = true) => async () => ({ ok, json: async () => body });
 
 test("a page that names the previous build's entry or loader imports the current build's app", async () => {
-  // the start file as a cached page names it (an old ?v=), through the loader's retry, or on the path before #218
-  for (const here of [`${BASE}home-3d.js?v=ffffffffffff`, `${BASE}home-3d.js?retry=2`, "https://ha.example/home_3d_static/home-3d.js?v=1"]) {
+  // the start file as a cached page names it (an old ?v=), through the loader's retry, or on a path before #700 or #218
+  for (const here of [`${BASE}home-3d.js?v=ffffffffffff`, `${BASE}home-3d.js?retry=2`, "https://ha.example/home_3d_static/home-3d.js?v=1", "https://ha.example/api/home_3d/static/home-3d.js"]) {
     const base = bootBase(here);
     assert.equal(base, BASE);
     const asked: string[] = [];

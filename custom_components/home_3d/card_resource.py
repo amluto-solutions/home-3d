@@ -23,7 +23,7 @@ from typing import Any
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, Event, HomeAssistant
 
-from .const import LEGACY_URL_BASE, MAIN_BUNDLE, URL_BASE
+from .const import LEGACY_URL_BASES, MAIN_BUNDLE, URL_BASE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -138,7 +138,7 @@ async def async_remove_card_resource(hass: HomeAssistant) -> None:
         await resources.async_get_info()
         for item in list(resources.async_items()):
             url = str(item.get("url", ""))
-            if url.startswith((f"{URL_BASE}/", f"{LEGACY_URL_BASE}/")):
+            if url.startswith(tuple(f"{base}/" for base in (URL_BASE, *LEGACY_URL_BASES))):
                 await resources.async_delete_item(item["id"])
     except Exception:
         _LOGGER.debug("Could not remove the dashboard resource", exc_info=True)

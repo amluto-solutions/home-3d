@@ -29,6 +29,7 @@
     "en": "Coffee table"
   },
   "surface": true,
+  "colors": {"wood": "#c8a46e"},
   "parts": [
     {
       "shape": "box",

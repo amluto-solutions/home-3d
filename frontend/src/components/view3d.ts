@@ -285,7 +285,7 @@ import { pinIn2d } from "../plan2d/pins.ts";
 import type { ViewerSurface } from "../viewer-surface.ts";
 import { zoomLateOf } from "../zoom-pref.ts";
 import { loadFun } from "../load-fun.ts";
-import { seasonNow } from "../seasons.ts";
+import { isHalloween, seasonNow } from "../seasons.ts";
 import { detectionKind, scaleGlow, buildMarkers, cameraMotionSensors, cameraRedUntil, openMoreInfo, setCameraSensors, stateText, toggleEntity } from "../markers.ts";
 import { RACK_STATUS_COLOURS, rackLedStates, slotEntities, slotStatus } from "../rack-links.ts";
 import { fetchRackSpark, RACK_HOTTEST, RACK_ONLINE, rackCardValues, rackSpark, type RackCardValue } from "../rack-card.ts";
@@ -1056,6 +1056,7 @@ export class Fp3dView3d extends LitElement {
   private season: { refresh(): void; dispose(): void } | null = null;
   private seasonLoading = false;
   private seasonTimer: ReturnType<typeof setTimeout> | undefined;
+  private ghostTimer: ReturnType<typeof setTimeout> | undefined;
   private walkKeys: ((e: KeyboardEvent) => void) | null = null;
   /** The outline of the room one walks in (its glass cards show). */
   private walkRoomPts: [number, number][] | null = null;
@@ -1607,6 +1608,7 @@ export class Fp3dView3d extends LitElement {
     this.season?.dispose();
     this.season = null;
     clearTimeout(this.seasonTimer);
+    clearTimeout(this.ghostTimer);
     this.unlistenReplay?.();
     this.unlistenReplay = null;
     this.unwatchAsk();
@@ -7054,11 +7056,15 @@ export class Fp3dView3d extends LitElement {
     });
   }
 
-  /** Fun pack "Halloween": while it is unlocked and the ghost switched on, it floats through the house now and then. */
+  /** Fun pack "Halloween": on the days of Halloween (#702) and with the ghost switched on, it floats through the house now and then. */
   private async syncGhost(): Promise<void> {
+    clearTimeout(this.ghostTimer);
     const b = this.building;
     // the house-wide easter eggs switch (#139) wins over everything: cards and wall tablets follow it too
-    const on = !!b && b.settings.easter_eggs !== false && b.settings.halloween?.ghost !== false && this.ghostOn !== false;
+    const may = !!b && b.settings.easter_eggs !== false && b.settings.halloween?.ghost !== false && this.ghostOn !== false;
+    const on = may && isHalloween(b.settings.seasons, undefined, b.settings.season_dates, b.settings.season_rules);
+    // a screen that stays open looks again every hour: Halloween may start or end at an hour of its own
+    if (may && this.viewer && !this.plan2d) this.ghostTimer = setTimeout(() => void this.syncGhost(), 36e5 - (Date.now() % 36e5) + 5000);
     if (!this.viewer || this.plan2d || !on) {
       this.ghost?.dispose();
       this.ghost = null;

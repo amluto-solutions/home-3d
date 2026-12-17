@@ -27,6 +27,7 @@
   "variant": {
     "en": "3-seater"
   },
+  "colors": {"wood": "#c8a46e"},
   "parts": [
     {
       "shape": "cyl",

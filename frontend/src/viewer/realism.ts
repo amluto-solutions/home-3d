@@ -162,7 +162,10 @@ export class Realism {
     this.skyLight.intensity = light.sky;
     // (mostly white: a blue sky light would turn every shadow blue)
     this.skyLight.color.copy(srgb(sky.horizon).lerp(srgb(sky.top), 0.4).lerp(new Color(1, 1, 1), 0.6));
-    this.skyLight.groundColor.copy(srgb(sky.ground));
+    // (little of the lawn's green: it falls on furniture indoors as well, where it turned brown wood olive, #704)
+    const ground = srgb(sky.ground);
+    const grey = 0.2126 * ground.r + 0.7152 * ground.g + 0.0722 * ground.b;
+    this.skyLight.groundColor.copy(ground.lerp(new Color(grey, grey, grey), 0.8));
     // the lawn in daylight colours (the lights darken it at night), white under snow
     this.lawn.material.color.copy(srgb(realisticSky(null, weather).ground));
     this.lawn.position.set(frame.x, frame.y, frame.z);

@@ -38,6 +38,8 @@ STRETCHED = 1.4
 MAX_RESOLVED = 100
 MAX_ANSWER = 600_000
 SEARCH_LIMIT, SEARCH_MAX = 12, 50
+# search_items with a list: how many searches one call takes, and the results for each when no limit is given
+SEARCHES_MAX, SEARCHES_LIMIT = 20, 5
 DEVICES_LIMIT, DEVICES_MAX = 100, 300
 # how many drawings, checks and other slow jobs run at once, for every agent together
 MAX_JOBS = 2
@@ -327,28 +329,39 @@ _SIDES = ("width", "depth", "height")
 
 
 async def _search_items(call: Call) -> Content:
-    library = await call.library()
     args = call.args
+    several: list[str] | None = args.get("searches")
+    if (several is None) == ("words" not in args):
+        raise ToolError(
+            'Give either "words" for one search or "searches" for several, for example '
+            f"{json.dumps(EXAMPLES['search_items'])}."
+        )
+    library = await call.library()
     most = [args.get(f"max_{side}") for side in _SIDES]
     least = [args.get(f"min_{side}") for side in _SIDES]
+    limit = args.get("limit", SEARCH_LIMIT if several is None else SEARCHES_LIMIT)
 
-    def search() -> list[Entry]:
-        return [
+    def search(words: str) -> dict[str, Any]:
+        hits, not_used = library.search_told(words)
+        found = [
             entry
-            for _, entry in library.search(args["words"])
+            for _, entry in hits
             if all(high is None or have <= high for have, high in zip(entry.size, most, strict=True))
             and all(low is None or have >= low for have, low in zip(entry.size, least, strict=True))
         ]
+        answer: dict[str, Any] = {"found": len(found), "items": [_row(entry) for entry in found[:limit]]}
+        if not found:
+            answer["note"] = "Nothing fits. Use one or two plain words for the thing itself, or wider size limits."
+        elif not_used:
+            answer["not_used"] = not_used
+            answer["note"] = "Nothing has all the words, so these results may be something else. Search for one thing."
+        return answer
 
-    found = await call.job(search)
-    answer: dict[str, Any] = {
-        "found": len(found),
-        "size_is": "[width, depth, height] in metres",
-        "items": [_row(entry) for entry in found[: args["limit"]]],
-    }
-    if not found:
-        answer["note"] = "Nothing fits. Use one or two plain words for the thing itself, or wider size limits."
-    return [_text(answer)]
+    size_is = {"size_is": "[width, depth, height] in metres"}
+    if several is None:
+        return [_text(size_is | await call.job(lambda: search(args["words"])))]
+    answers = await call.job(lambda: [{"words": words} | search(words) for words in several])
+    return [_text(size_is | {"searches": answers})]
 
 
 async def _list_devices(call: Call) -> Content:
@@ -580,15 +593,31 @@ TOOLS: dict[str, Tool] = {
         "Search the furniture library",
         "Find furniture, kitchen units, bathroom fittings, lamps, plants, cars and more in the library, by plain "
         'English words for the thing ("corner sofa", "bunk bed", "washing machine"). Put the "type" of a result into '
-        "furniture.item. Any item can have any colour: set furniture.color.",
-        _arg(
-            "words",
-            {"type": "string", "description": 'What it is, for example "corner sofa".'},
-            _WORDS,
-            required=True,
+        "furniture.item. Any item can have any colour: set furniture.color. Look up a whole room in one call with "
+        '"searches".',
+        _arg("words", {"type": "string", "description": 'One search: what it is, for example "corner sofa".'}, _WORDS)
+        | _arg(
+            "searches",
+            {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": SEARCHES_MAX,
+                "items": {"type": "string"},
+                "description": "Several searches in one call, one thing each.",
+            },
+            vol.All([_WORDS], vol.Length(min=1, max=SEARCHES_MAX)),
         )
         | _size_limits()
-        | _limit(SEARCH_MAX, SEARCH_LIMIT),
+        | _arg(
+            "limit",
+            {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": SEARCH_MAX,
+                "description": f"Results for each search. Default: {SEARCH_LIMIT}, or {SEARCHES_LIMIT} for several.",
+            },
+            vol.All(_whole, vol.Range(min=1, max=SEARCH_MAX)),
+        ),
     ),
     "list_devices": Tool(
         _list_devices,
@@ -652,7 +681,7 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     },
     "check_draft": {"details": False},
     "draw_draft": {"floor": 0},
-    "search_items": {"words": "corner sofa", "max_width": 2.6, "limit": 5},
+    "search_items": {"searches": ["corner sofa", "tv bench", "floor lamp"], "limit": 5},
     "list_devices": {"domain": "light", "area": "Kitchen"},
     "submit_draft": {"revision": 7},
     "clear_draft": {"revision": 7},

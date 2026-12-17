@@ -36,16 +36,18 @@ KEPT_MAX = 5
 UPLOAD_GRACE_DAYS = 7
 
 # The frontend files are served under /api/ (#218): Home Assistant's service worker takes /api/ paths from the network
-# only, while it answers any other path, and Home Assistant's own page, from its cache first. The extra module, the
+# only, while it answers any other path, and Home Assistant's own page, from its cache first. The path must not contain
+# "/static/" (#700): the service worker of older Home Assistant versions (2026.2 does) keeps every URL with that in it,
+# whatever its query, so the start file and build.json stayed on the old build for good. The extra module, the
 # panel's module_url and the card loader all name ONE URL, the start file (MAIN_BUNDLE), for every restart and every
 # update, so a page the service worker kept from before an update names the same module as the panel. The start file
 # (frontend boot.ts) holds no build: it asks build.json at a URL no cache has seen which build is served and imports
 # that build's app (APP_BUNDLE?v=<build>, kept for a year). So a page that names an old entry, a proxy that turns
 # no-cache into hours (#340) or a browser that kept the start file still run the current build after one load (#357).
 # The start file and the loader are never kept (no-cache); a stale one does no harm.
-URL_BASE = "/api/home_3d/static"
-# the path before #218, still served: a cached page or an old dashboard resource can name it
-LEGACY_URL_BASE = "/home_3d_static"
+URL_BASE = "/api/home_3d/files"
+# the paths before #700 and #218, still served: a cached page or an old dashboard resource can name them
+LEGACY_URL_BASES = ("/api/home_3d/static", "/home_3d_static")
 MAIN_BUNDLE = "home-3d.js"
 # the app the start file imports (#357)
 APP_BUNDLE = "home-3d-app.js"

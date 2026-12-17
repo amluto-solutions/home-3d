@@ -27,7 +27,7 @@ test("recolouring writes the light's colour times the factor into the lamp's ran
 
 // ---- a lit lamp reads against an unlit one in every look (#216) ----
 import { contrast } from "../scheme.ts";
-import { litShade, LIT_MIN_LUMINANCE, relLuminance, UNLIT_SHADE, unlitShade } from "./lamp-colors.ts";
+import { litShade, LIT_MIN_LUMINANCE, relLuminance, UNLIT_OWN_LUMINANCE, UNLIT_SHADE, unlitOwn, unlitShade } from "./lamp-colors.ts";
 import { themedSurface, type Theme } from "./theme.ts";
 import { THEMES } from "../themes.ts";
 
@@ -111,4 +111,25 @@ test("the walls are left out of the rule that turns neon leftovers grey (#522)",
   const viewer = readFileSync(new URL("./viewer3d.ts", import.meta.url), "utf8");
   assert.match(theme, /#ifdef FP3D_WALL\s+vec3 cc = c;\s+#else\s+vec3 cc = \(!tint/);
   assert.ok(viewer.includes('{ defines: { FP3D_WALL: "" } }'));
+});
+
+// ---- the unlit shade's own colour in Realistic (#703) ----
+
+test("Realistic: a lamp that is off keeps its shade's hue, dimmed; one without a light shows it as it is (#703)", () => {
+  const cream: [number, number, number] = [0.81, 0.74, 0.62];
+  const off = unlitOwn(cream, true);
+  assert.ok(Math.abs(0.2126 * off[0] + 0.7152 * off[1] + 0.0722 * off[2] - UNLIT_OWN_LUMINANCE) < 1e-9);
+  assert.ok(Math.abs(off[0] / off[2] - cream[0] / cream[2]) < 1e-9, "the same hue");
+  assert.deepEqual(unlitOwn(cream, false), cream);
+  assert.deepEqual(unlitOwn([0.02, 0.02, 0.05], true), [0.02, 0.02, 0.05], "a dark shade is not changed");
+});
+
+test("Realistic: a warm white light at full stands off its own unlit shade by 3:1 (#703)", () => {
+  for (const color of [[1, 0.83, 0.42], [1, 1, 1]]) assert.ok((relLuminance(litShade(color, 1)) + 0.05) / (UNLIT_OWN_LUMINANCE + 0.05) >= 3);
+});
+
+test("a shade shown as it is carries the mark on its own vertices only (#703)", () => {
+  const colors = new Float32Array([0, 1, 0, 0.3, 0.3, 0.3, 0, 0.5, 0]);
+  recolorLamps(colors, shadeFactors(colors), { start: 0, end: 1 }, [0.4, 0.2, 0.1], 2);
+  assert.deepEqual([...colors].map((v) => Math.round(v * 100) / 100), [2.4, 2.2, 2.1, 0.3, 0.3, 0.3, 2.2, 2.1, 2.05]);
 });

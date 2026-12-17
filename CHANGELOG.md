@@ -2,6 +2,16 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.20.1 (17 December 2026)
+
+- **Reload gets the new version (#700):** on older Home Assistant versions, such as 2026.2, a page kept showing the old Home 3D after an update, also after *Reload*. Home Assistant's service worker kept our files because their path contained `/static/`. They now come from `/api/home_3d/files/`. The old paths still work, and the dashboard resource changes to the new one by itself.
+- **Lamps keep their colour in Realistic when they are off (#703):** every lamp that was off turned black. It now shows the colour of its own shade, and a bit darker when a light is linked to it. Lamps from a pack use the colours you gave them.
+- **No green tint indoors in Realistic (#704):** light from the lawn also fell on the furniture and made brown wood look olive.
+- **The Halloween ghost comes at Halloween only (#702):** it floated through the house all year. It follows the dates you set for Halloween.
+- **Rattan looks like rattan (#705):** wicker and rattan seats and tables come in a rattan colour instead of grey. Placed items change when you update them.
+- **An AI agent looks up a whole room at once (#706):** `search_items` takes up to 20 searches in one call, and says which words it did not use.
+- **Better advice for the AI (#707):** the prompt and the agent's guide now ask for one room at a time, the number and kind of lamps, floor and wall colours, spaces that are easy to miss, and no guesses in the plan.
+
 ## Home 3D 1.20.0 (17 December 2026)
 
 Version 1.19.0 was not released on its own: its changes are part of this release.

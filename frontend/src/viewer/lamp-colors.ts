@@ -15,14 +15,14 @@ export function shadeFactors(colors: ArrayLike<number>): Float32Array {
   return out;
 }
 
-/** Write a shade colour into a lamp's triangle range, scaled by each vertex's factor; bodies stay. */
-export function recolorLamps(colors: Float32Array, factors: Float32Array, range: { start: number; end: number }, color: [number, number, number]): void {
+/** Write a shade colour into a lamp's triangle range, scaled by each vertex's factor; bodies stay. `mark`: the colour is shown as it is (palette.ts WALL_TINT). */
+export function recolorLamps(colors: Float32Array, factors: Float32Array, range: { start: number; end: number }, color: [number, number, number], mark = 0): void {
   for (let v = range.start * 3; v < range.end * 3; v++) {
     const f = factors[v];
     if (f <= 0) continue;
-    colors[v * 3] = Math.min(1, color[0] * f);
-    colors[v * 3 + 1] = Math.min(1, color[1] * f);
-    colors[v * 3 + 2] = Math.min(1, color[2] * f);
+    colors[v * 3] = Math.min(1, color[0] * f) + mark;
+    colors[v * 3 + 1] = Math.min(1, color[1] * f) + mark;
+    colors[v * 3 + 2] = Math.min(1, color[2] * f) + mark;
   }
 }
 
@@ -46,6 +46,22 @@ export const UNLIT_SHADE: Record<"neon" | "blueprint" | "day" | "realistic", num
  */
 export function unlitShade(theme: keyof typeof UNLIT_SHADE, natural: boolean): number {
   return natural ? UNLIT_SHADE.neon : UNLIT_SHADE[theme];
+}
+
+/** A built-in lamp's shade, and a pack lamp's whose glowing part has no colour of its own: cream. */
+export const PLAIN_SHADE = 0xe9e0cf;
+/** The most an unlit shade's relative luminance in Realistic: a warm white light's shade is brighter by 3:1; every lit one also has its glow. */
+export const UNLIT_OWN_LUMINANCE = 0.194;
+
+/**
+ * The unlit shade in Realistic (#703): the shade's own colour instead of a black hole. `own`: linear channels. With a
+ * light linked to it the colour is dimmed, so on and off still differ at a glance; without one the lamp has no state
+ * and shows the colour as it is.
+ */
+export function unlitOwn(own: readonly [number, number, number], linked: boolean): [number, number, number] {
+  const l = 0.2126 * own[0] + 0.7152 * own[1] + 0.0722 * own[2];
+  const k = linked && l > UNLIT_OWN_LUMINANCE ? UNLIT_OWN_LUMINANCE / l : 1;
+  return [own[0] * k, own[1] * k, own[2] * k];
 }
 
 /** The least a lit shade's brightness drops to (a dim light still reads as lit). */

@@ -9,19 +9,20 @@
 
 /** The app's file, next to this one. */
 export const APP_FILE = "home-3d-app.js";
-/** Where Home Assistant serves the frontend (const.py URL_BASE), and the path before #218 (LEGACY_URL_BASE). */
-const BASE = "/api/home_3d/static/";
-const LEGACY = "/home_3d_static/";
+/** Where Home Assistant serves the frontend (const.py URL_BASE), and the paths before #700 and #218 (LEGACY_URL_BASES). */
+const BASE = "/api/home_3d/files/";
+const LEGACY = ["/api/home_3d/static/", "/home_3d_static/"];
 /** How long the start waits for build.json before it takes the app without a build id. */
 const ASK_MS = 4000;
 
 /**
- * The folder the app is imported from: the one of this file, but the path before #218 goes to the current one, so a
+ * The folder the app is imported from: the one of this file, but an old path (#218, #700) goes to the current one, so a
  * cached page or an old dashboard resource naming that path imports the same app URL as the panel (one copy).
  */
 export function bootBase(here: string): string {
   const dir = new URL(".", here);
-  if (dir.pathname.endsWith(LEGACY)) dir.pathname = `${dir.pathname.slice(0, -LEGACY.length)}${BASE}`;
+  const old = LEGACY.find((path) => dir.pathname.endsWith(path));
+  if (old) dir.pathname = `${dir.pathname.slice(0, -old.length)}${BASE}`;
   return dir.href;
 }
 

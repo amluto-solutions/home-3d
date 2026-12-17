@@ -39,7 +39,7 @@ class FakeResources:
         self.items = [i for i in self.items if i["id"] != item_id]
 
 
-URL = "/api/home_3d/static/home-3d.js"
+URL = "/api/home_3d/files/home-3d.js"
 
 
 async def test_added_updated_and_removed() -> None:
@@ -57,6 +57,7 @@ async def test_added_updated_and_removed() -> None:
     assert [i["url"] for i in res.items] == [other["url"], URL, URL, URL]
     # one on the path before #218 is removed as well
     res.items.append({"id": "legacy", "type": "module", "url": "/home_3d_static/home-3d.js?v=1"})
+    res.items.append({"id": "legacy2", "type": "module", "url": "/api/home_3d/static/home-3d-loader.js"})
     await async_remove_card_resource(hass)
     assert res.items == [other]
 

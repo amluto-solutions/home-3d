@@ -10,7 +10,7 @@
 /** The files that keep one URL for every build. */
 const FIXED = ["home-3d.js", "home-3d-loader.js"];
 /** Where Home Assistant serves them (const.py URL_BASE): the panel, the extra module and the dashboard loader name it. */
-const BASE = "/api/home_3d/static/";
+const BASE = "/api/home_3d/files/";
 
 /** The fixed-URL files next to `here` (the module asking: its folder may be the path before #218) and under BASE. */
 export function fixedUrls(here: string): string[] {

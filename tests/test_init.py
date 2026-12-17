@@ -6,6 +6,7 @@ import copy
 import hashlib
 import logging
 from pathlib import Path
+import re
 from unittest.mock import patch
 
 from homeassistant import config_entries
@@ -25,6 +26,7 @@ from custom_components.home_3d.const import (
     STORAGE_KEY_BUILDING,
     STORAGE_KEY_HISTORY,
     STORAGE_KEY_IMAGES,
+    URL_BASE,
 )
 from custom_components.home_3d.locate.service import DATA_LOCATE, LocateService
 from custom_components.home_3d.pack_updates import PackUpdates
@@ -514,6 +516,12 @@ async def test_remove_entry_keeps_the_stores(hass: HomeAssistant, hass_ws_client
 BUILD = "0123456789ab"
 
 
+def test_no_service_worker_keeps_our_files() -> None:
+    """Older Home Assistant versions keep every URL with these folders anywhere in it, whatever its query (#700)."""
+    assert not re.search(r"/(static|frontend_latest|frontend_es5)/.+", f"{URL_BASE}/home-3d.js")
+    assert URL_BASE.startswith("/api/")
+
+
 async def test_panel_and_card_are_registered_and_removed(hass: HomeAssistant, mock_frontend) -> None:
     with patch("custom_components.home_3d.read_build", return_value=BUILD):
         entry = await _setup(hass)
@@ -522,7 +530,7 @@ async def test_panel_and_card_are_registered_and_removed(hass: HomeAssistant, mo
     url = mock_frontend["add_js"].call_args.args[1]
     # one URL for every build (#218, #357): the extra module and the panel's module_url are the start file, which picks
     # the build; a page the service worker kept from before an update names the same module
-    assert url == "/api/home_3d/static/home-3d.js"
+    assert url == "/api/home_3d/files/home-3d.js"
     assert mock_frontend["register"].await_args.kwargs["module_url"] == url
 
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -541,15 +549,15 @@ async def test_the_card_resource_and_the_loader_keep_one_url_for_every_build(
         patch("custom_components.home_3d.async_schedule_card_resource") as schedule,
     ):
         await _setup(hass)
-    assert schedule.call_args.args[1] == "/api/home_3d/static/home-3d-loader.js"
+    assert schedule.call_args.args[1] == "/api/home_3d/files/home-3d-loader.js"
     with (
         patch("custom_components.home_3d.read_build", return_value=None),
         patch("custom_components.home_3d.async_schedule_card_resource") as schedule,
     ):
         assert await hass.config_entries.async_reload(hass.config_entries.async_entries(DOMAIN)[0].entry_id)
         await hass.async_block_till_done()
-    assert schedule.call_args.args[1] == "/api/home_3d/static/home-3d-loader.js"
-    assert mock_frontend["register"].await_args.kwargs["module_url"] == "/api/home_3d/static/home-3d.js"
+    assert schedule.call_args.args[1] == "/api/home_3d/files/home-3d-loader.js"
+    assert mock_frontend["register"].await_args.kwargs["module_url"] == "/api/home_3d/files/home-3d.js"
 
 
 def _frontend_folder(tmp_path: Path, build: str) -> Path:
@@ -573,32 +581,32 @@ async def test_only_the_app_under_the_current_build_is_kept(hass: HomeAssistant,
         patch("custom_components.home_3d.FRONTEND_DIR", folder),
         patch("custom_components.home_3d.read_build", return_value=BUILD),
     ):
-        res = await client.get(f"/api/home_3d/static/home-3d-app.js?v={BUILD}")
+        res = await client.get(f"/api/home_3d/files/home-3d-app.js?v={BUILD}")
         assert res.status == 200
         assert res.headers["Cache-Control"] == immutable
         # the app without the id or with an old one: the current file, checked on each load
-        for other in ("/api/home_3d/static/home-3d-app.js", "/api/home_3d/static/home-3d-app.js?v=ffffffffffff"):
+        for other in ("/api/home_3d/files/home-3d-app.js", "/api/home_3d/files/home-3d-app.js?v=ffffffffffff"):
             res = await client.get(other)
             assert res.status == 200
             assert res.headers["Cache-Control"] == "no-cache"
         # the start file and the loader are never kept, whatever `v` an old page or resource puts on them
         for start in ("home-3d.js", f"home-3d.js?v={BUILD}", "home-3d-loader.js", f"home-3d-loader.js?v={BUILD}"):
-            assert (await client.get(f"/api/home_3d/static/{start}")).headers["Cache-Control"] == "no-cache", start
+            assert (await client.get(f"/api/home_3d/files/{start}")).headers["Cache-Control"] == "no-cache", start
         assert (await client.get(f"/home_3d_static/home-3d-app.js?v={BUILD}")).status == 200
         # #360: a failed import is tried again with `retry=<n>`: kept like the URL without it (the file is that build),
         # and checked on each load without a build id or with an old one; the start file's retry is never kept
-        res = await client.get(f"/api/home_3d/static/home-3d-app.js?v={BUILD}&retry=1")
+        res = await client.get(f"/api/home_3d/files/home-3d-app.js?v={BUILD}&retry=1")
         assert res.status == 200
         assert res.headers["Cache-Control"] == immutable
         for other in ("home-3d-app.js?retry=1", "home-3d-app.js?v=ffffffffffff&retry=2", "home-3d.js?retry=3"):
-            res = await client.get(f"/api/home_3d/static/{other}")
+            res = await client.get(f"/api/home_3d/files/{other}")
             assert res.status == 200
             assert res.headers["Cache-Control"] == "no-cache", other
         # a deploy that wrote build.json before the app: the old app is not kept under the new build's URL
         (folder / "home-3d-app.js").write_text('const FRONTEND_BUILD = "ffffffffffff";', encoding="utf-8")
-        res = await client.get(f"/api/home_3d/static/home-3d-app.js?v={BUILD}")
+        res = await client.get(f"/api/home_3d/files/home-3d-app.js?v={BUILD}")
         assert res.headers["Cache-Control"] == "no-cache"
-        res = await client.get(f"/api/home_3d/static/home-3d-app.js?v={BUILD}&retry=1")
+        res = await client.get(f"/api/home_3d/files/home-3d-app.js?v={BUILD}&retry=1")
         assert res.headers["Cache-Control"] == "no-cache"
 
 
@@ -617,17 +625,17 @@ async def test_a_page_naming_the_previous_build_gets_the_current_one(
         patch("custom_components.home_3d.FRONTEND_DIR", folder),
         patch("custom_components.home_3d.read_build", return_value=BUILD),
     ):
-        entry = await client.get(f"/api/home_3d/static/home-3d.js?v={old}")
+        entry = await client.get(f"/api/home_3d/files/home-3d.js?v={old}")
         assert entry.status == 200
         assert entry.headers["Cache-Control"] == "no-cache"
         assert await entry.text() == (folder / "home-3d.js").read_text(encoding="utf-8")
-        loader = await client.get(f"/api/home_3d/static/home-3d-loader.js?v={old}")
+        loader = await client.get(f"/api/home_3d/files/home-3d-loader.js?v={old}")
         assert loader.headers["Cache-Control"] == "no-cache"
-        assert 'const url = "/api/home_3d/static/home-3d.js";' in await loader.text()
-        build = await client.get(f"/api/home_3d/static/build.json?t={old}")
+        assert 'const url = "/api/home_3d/files/home-3d.js";' in await loader.text()
+        build = await client.get(f"/api/home_3d/files/build.json?t={old}")
         assert build.headers["Cache-Control"] == "no-cache"
         assert (await build.json())["build"] == BUILD
-        app = await client.get(f"/api/home_3d/static/home-3d-app.js?v={BUILD}")
+        app = await client.get(f"/api/home_3d/files/home-3d-app.js?v={BUILD}")
         assert f'"{BUILD}"' in await app.text()
 
 
@@ -648,25 +656,28 @@ async def test_frontend_files_are_served_without_caching(hass: HomeAssistant, ha
     """A reload shows a new bundle: no-cache (and a 304 when unchanged); nothing outside the folder."""
     await _setup(hass)
     client = await hass_client()
-    res = await client.get("/api/home_3d/static/home-3d.js")
+    res = await client.get("/api/home_3d/files/home-3d.js")
     assert res.status == 200
     assert res.headers["Cache-Control"] == "no-cache"
     etag = res.headers.get("ETag")
     assert etag
-    again = await client.get("/api/home_3d/static/home-3d.js", headers={"If-None-Match": etag})
+    again = await client.get("/api/home_3d/files/home-3d.js", headers={"If-None-Match": etag})
     assert again.status == 304
-    assert (await client.get("/api/home_3d/static/../manifest.json")).status in (403, 404)
-    assert (await client.get("/api/home_3d/static/nothing.js")).status == 404
+    assert (await client.get("/api/home_3d/files/../manifest.json")).status in (403, 404)
+    assert (await client.get("/api/home_3d/files/nothing.js")).status == 404
     # the path before #218 still works, for a page or a dashboard resource that names it
     assert (await client.get("/home_3d_static/home-3d.js?v=1")).status == 200
     assert (await client.get("/home_3d_static/nothing.js")).status == 404
+    # and so does the path before #700
+    assert (await client.get("/api/home_3d/static/home-3d.js")).status == 200
+    assert (await client.get("/api/home_3d/static/build.json?t=1")).status == 200
     # the card loader comes from our own path, nothing is written into the user's www folder
     with patch("custom_components.home_3d.read_build", return_value=None):
-        loader = await client.get("/api/home_3d/static/home-3d-loader.js")
+        loader = await client.get("/api/home_3d/files/home-3d-loader.js")
     assert loader.status == 200
     text = await loader.text()
     assert 'const tag = "home-3d-card";' in text
-    assert 'const url = "/api/home_3d/static/home-3d.js";' in text
+    assert 'const url = "/api/home_3d/files/home-3d.js";' in text
     assert not (Path(hass.config.path("www")) / "home_3d").exists()
 
 
@@ -677,21 +688,21 @@ async def test_frontend_files_named_by_their_content_are_kept(hass: HomeAssistan
     client = await hass_client()
     frontend_dir = Path(__file__).parent.parent / "custom_components" / "home_3d" / "frontend"
     chunk = next(f.name for f in sorted(frontend_dir.glob("home-3d-chunk-*.js")))
-    res = await client.get(f"/api/home_3d/static/{chunk}")
+    res = await client.get(f"/api/home_3d/files/{chunk}")
     assert res.status == 200
     assert res.headers["Cache-Control"] == "public, max-age=31536000, immutable"
     bundle = frontend_dir / "home-3d-3d.js"
     content = hashlib.sha256(bundle.read_bytes()).hexdigest()[:12]
-    res = await client.get(f"/api/home_3d/static/home-3d-3d.js?v={content}")
+    res = await client.get(f"/api/home_3d/files/home-3d-3d.js?v={content}")
     assert res.headers["Cache-Control"] == "public, max-age=31536000, immutable"
     # an older hash (a page from before an update) gets the new file, checked again next time
     other = "0" * 12 if content != "0" * 12 else "1" * 12
-    assert (await client.get(f"/api/home_3d/static/home-3d-3d.js?v={other}")).headers["Cache-Control"] == "no-cache"
-    assert (await client.get("/api/home_3d/static/home-3d-3d.js")).headers["Cache-Control"] == "no-cache"
-    assert (await client.get("/api/home_3d/static/home-3d.js?v=0.2.1")).headers["Cache-Control"] == "no-cache"
-    assert (await client.get("/api/home_3d/static/home-3d-loader.js")).headers["Cache-Control"] == "no-cache"
+    assert (await client.get(f"/api/home_3d/files/home-3d-3d.js?v={other}")).headers["Cache-Control"] == "no-cache"
+    assert (await client.get("/api/home_3d/files/home-3d-3d.js")).headers["Cache-Control"] == "no-cache"
+    assert (await client.get("/api/home_3d/files/home-3d.js?v=0.2.1")).headers["Cache-Control"] == "no-cache"
+    assert (await client.get("/api/home_3d/files/home-3d-loader.js")).headers["Cache-Control"] == "no-cache"
     # a chunk name outside the folder is still not served
-    assert (await client.get("/api/home_3d/static/home-3d-chunk-ABCDEFGH.js")).status == 404
+    assert (await client.get("/api/home_3d/files/home-3d-chunk-ABCDEFGH.js")).status == 404
 
 
 def _sidebar(register) -> tuple[str | None, str | None]:
@@ -764,9 +775,9 @@ async def test_card_and_static_files_work_with_sidebar_entry_off(
     hass.config_entries.async_update_entry(entry, options={"show_in_sidebar": False})
     await hass.async_block_till_done()
     client = await hass_client()
-    assert (await client.get("/api/home_3d/static/home-3d.js")).status == 200
+    assert (await client.get("/api/home_3d/files/home-3d.js")).status == 200
     # the dashboard card's resource loader is still served
-    assert (await client.get("/api/home_3d/static/home-3d-loader.js")).status == 200
+    assert (await client.get("/api/home_3d/files/home-3d-loader.js")).status == 200
 
 
 async def test_a_failed_setup_stops_what_it_started(hass: HomeAssistant, mock_frontend) -> None:

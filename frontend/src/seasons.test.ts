@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_RULES, SEASON_IDS, calendarChineseNewYear, chineseNewYear, easterSunday, parseMonthDay, ruleDays, seasonAt, seasonRules, type SeasonRule } from "./seasons.ts";
+import { DEFAULT_RULES, SEASON_IDS, calendarChineseNewYear, chineseNewYear, easterSunday, isHalloween, parseMonthDay, ruleDays, seasonAt, seasonRules, type SeasonRule } from "./seasons.ts";
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 /** The first day of a rule in a year as [month, day]. */
@@ -214,4 +214,16 @@ test("Christmas has snow and a greeting but no glow at the edges; other holidays
     assert.equal(s?.tint, "transparent");
   }
   assert.match(seasonAt(new Date(2026, 9, 31, 12))?.tint ?? "", /^rgba/);
+});
+
+test("the ghost's days are Halloween's, with the house's own dates (#702)", () => {
+  assert.equal(isHalloween(null, at(2026, 10, 31)), true);
+  for (const day of [at(2026, 10, 30), at(2026, 11, 1), at(2026, 12, 17), at(2026, 6, 1)]) assert.equal(isHalloween(null, day), false);
+  assert.equal(isHalloween({ halloween: false }, at(2026, 10, 31)), false);
+  const month = { halloween: [{ kind: "fixed", month: 10, day: 1, days: 31 }] } as const;
+  assert.equal(isHalloween(null, at(2026, 10, 5), null, month), true);
+  // where a shorter holiday shows its greeting, Halloween still goes on
+  const overlap = { ...month, valentines: [{ kind: "fixed", month: 10, day: 5, days: 1 }] } as const;
+  assert.equal(seasonAt(at(2026, 10, 5), null, null, overlap)?.id, "valentines");
+  assert.equal(isHalloween(null, at(2026, 10, 5), null, overlap), true);
 });

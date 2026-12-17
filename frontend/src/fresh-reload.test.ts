@@ -5,16 +5,16 @@ import { test } from "node:test";
 import { KEEP_CHUNKS_MS, keepOldFile } from "./deploy-keep.ts";
 import { fixedUrls, freshReload, refreshBundles } from "./fresh-reload.ts";
 
-const HERE = "https://ha.example/api/home_3d/static/home-3d-chunk-ABCD1234.js";
+const HERE = "https://ha.example/api/home_3d/files/home-3d-chunk-ABCD1234.js";
 
 test("the files with one URL for every build are the main bundle and the card loader, where Home Assistant serves them", () => {
-  assert.deepEqual(fixedUrls(HERE), ["https://ha.example/api/home_3d/static/home-3d.js", "https://ha.example/api/home_3d/static/home-3d-loader.js"]);
+  assert.deepEqual(fixedUrls(HERE), ["https://ha.example/api/home_3d/files/home-3d.js", "https://ha.example/api/home_3d/files/home-3d-loader.js"]);
   // a copy loaded from the path before #218 refreshes that path too
   assert.deepEqual(fixedUrls("https://ha.example/home_3d_static/home-3d.js?v=1"), [
     "https://ha.example/home_3d_static/home-3d.js",
     "https://ha.example/home_3d_static/home-3d-loader.js",
-    "https://ha.example/api/home_3d/static/home-3d.js",
-    "https://ha.example/api/home_3d/static/home-3d-loader.js",
+    "https://ha.example/api/home_3d/files/home-3d.js",
+    "https://ha.example/api/home_3d/files/home-3d-loader.js",
   ]);
 });
 

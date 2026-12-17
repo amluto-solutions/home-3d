@@ -28,6 +28,7 @@
     "en": "70 × 70"
   },
   "surface": true,
+  "colors": {"wood": "#c8a46e"},
   "parts": [
     {
       "shape": "rbox",

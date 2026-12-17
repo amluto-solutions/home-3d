@@ -52,9 +52,10 @@ imports it. Home 3D never sees your pictures; you read them yourself.
 5. check_draft, then correct every error and look at each warning. Use edit_draft for small corrections.
 6. draw_draft for each floor, and compare it with the original plan side by side: the shape and size of each room,
    which rooms touch, and which wall each door and window is in. Correct what differs. Repeat steps 5 and 6.
-7. Add furniture, floors, colours, outdoor areas and the roof from the photos. Use "find" with plain words, or
-   search_items for an exact item. Check and draw again.
-8. Write what you could not see or had to guess in "unsure". Do not invent rooms or measurements.
+7. Add furniture, floors, colours, outdoor areas and the roof, room by room, from the photos (see "How to read the
+   photos"). Use "find" with plain words, or search_items for exact items: look up a whole room in one call with
+   "searches". Check and draw again.
+8. Write what you could not see or had to guess in "unsure". Do not invent rooms, measurements or furniture.
 9. submit_draft when there are no errors. Then tell the user to open the Home 3D editor, where the draft waits.
 
 # How to measure
@@ -73,6 +74,26 @@ imports it. Home 3D never sees your pictures; you read them yourself.
   hole. Use an item "stairwell" only for another hole in a floor, such as a gallery.
 - Outside: a terrace, a garden or a drive is an "outdoor" area. Furniture may stand on it (a garden table, a car);
   its middle may lie outside every room there.
+
+# How to read the photos
+
+Take one room at a time and look at all its photos together. First write down what they show, then place it, then look
+at the photos once more and compare.
+
+- Lights: count every ceiling light, downlight, spotlight, wall light and lamp. The room in your draft has the same
+  number, each of the kind the photo shows (a rattan globe, a drum shade, a bare bulb).
+- Colours: give each room its floor_material and wall_color, and each larger item the colour of its frame or cover in
+  "color". Without one it comes in plain.
+- Things of the same kind count one by one: three monitors, two shelves side by side, four cushioned chairs.
+- What people know their home by: a 3D printer, a server rack, a cat tree, a pet feeder, an exercise bike.
+- Place only what you can see. A thing you only expect (a fireplace because there is a chimney, a pouffe under a
+  table) goes into "unsure", not into the draft.
+- Spaces that are easy to miss: a cupboard under the stairs, a bay window (its floor is part of the room's outline), the
+  low storage behind the walls of an attic room, a loft over a garage. Each is a room of its own when one can
+  open it.
+- A sloping ceiling needs nothing: the roof cuts the top floor by itself.
+- A chimney on an outside wall is an extra wall or nothing at all. The item "chimney breast" belongs inside a room;
+  never stretch it over several floors.
 
 Every change gives the draft a new "revision". edit_draft and submit_draft need the latest one. Indexes count from 0 and
 move up when an entry before them is removed.

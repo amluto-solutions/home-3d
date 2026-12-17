@@ -37,7 +37,7 @@ from .const import (
     DEFAULT_RESTORE_PICTURE_DAYS,
     DEFAULT_SHOW_IN_SIDEBAR,
     DOMAIN,
-    LEGACY_URL_BASE,
+    LEGACY_URL_BASES,
     MAIN_BUNDLE,
     MAIN_URL,
     PANEL_COMPONENT,
@@ -88,10 +88,10 @@ class FrontendView(HomeAssistantView):
     """The bundles, languages and pictures of the frontend. A file whose URL names its content is kept by the browser
     (CACHE_IMMUTABLE); anything else is served without caching: a browser checks it on each load (and gets a short
     304 when it is unchanged), so an update of the files shows after a reload, with no restart of Home Assistant for
-    the frontend alone. Also under the path before #218 (see URL_BASE)."""
+    the frontend alone. Also under the paths before #700 and #218 (see URL_BASE)."""
 
     url = f"{URL_BASE}/{{path:.+}}"
-    extra_urls = [f"{LEGACY_URL_BASE}/{{path:.+}}"]  # noqa: RUF012 (HomeAssistantView declares it a list)
+    extra_urls = [f"{base}/{{path:.+}}" for base in LEGACY_URL_BASES]  # noqa: RUF012 (HomeAssistantView declares it a list)
     name = f"{DOMAIN}:frontend"
     requires_auth = False
 
