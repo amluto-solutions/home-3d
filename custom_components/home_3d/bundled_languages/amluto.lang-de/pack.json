@@ -7,7 +7,7 @@
   "name": "Deutsch",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 20,
+  "release": 21,
   "description": "German texts for Home 3D.",
-  "release_note": "Release 20: texts for Home 3D 1.20.0 (AI plans: paste the answer, what Home 3D found, the AI agent's plan)."
+  "release_note": "Release 21: texts for Home 3D 1.21.0 (floor plan pictures: paste, straighten a photo, find a stretched picture)."
 }

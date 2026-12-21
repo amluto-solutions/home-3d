@@ -16,6 +16,8 @@ import type { HassArea, HassFloor } from "../../types.ts";
 import { shiftBy, transformPlan, turnAbout } from "../../plan-transform.ts";
 import { firstHaFloor, floorLinks, haFloorNamed } from "../../floor-link.ts";
 import { round } from "./helpers.ts";
+import { orderQuad, quadSize, stretchFrom, warpQuad } from "../../backdrop-tools.ts";
+import { isPicture } from "./plan-import-part.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** FloorsPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
@@ -180,12 +182,40 @@ export class FloorsPart {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
-    if (!file) return;
+    if (file) await this.tryPicture(() => this.storeBackground(file));
+  }
+
+  /** Runs something that reads or stores a picture and says what went wrong. */
+  async tryPicture(this: Fp3dEditor, run: () => Promise<void>): Promise<void> {
     try {
-      await this.storeBackground(file);
+      await run();
     } catch (err) {
       await this.tell(isImagesFull(err) ? this.t("images_full") : this.t("picture_failed", { error: errorText(err) }));
     }
+  }
+
+  /** Pasted with Ctrl+V while nothing is being typed and no dialog is open: a picture becomes the floor's template. */
+  pastedPicture(this: Fp3dEditor, e: ClipboardEvent): void {
+    if (!this.isEditor || !this.floor || this._import || this._wallView || !this.getClientRects().length) return;
+    const at = e.composedPath()[0] as HTMLElement | undefined;
+    if (at && (at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName ?? ""))) return;
+    const file = [...(e.clipboardData?.files ?? [])].find(isPicture);
+    if (!file) return;
+    e.preventDefault();
+    void this.offerBackground(file);
+  }
+
+  /** A file dropped on the plan: a picture is one to trace, anything else a plan to import. */
+  droppedFile(this: Fp3dEditor, file: File): void {
+    if (this.floor && isPicture(file)) void this.offerBackground(file);
+    else this.openImport(file);
+  }
+
+  /** A picture pasted or dropped on the plan: the floor's template to trace, after a question when there is one already. */
+  async offerBackground(this: Fp3dEditor, file: File): Promise<void> {
+    if (this.floor?.background && !(await this.ask(this.t("background_replace_confirm"), this.t("background_replace"), false))) return;
+    this._bgOpen = true;
+    await this.tryPicture(() => this.storeBackground(file));
   }
 
   async storeBackground(this: Fp3dEditor, file: File): Promise<void> {
@@ -201,6 +231,75 @@ export class FloorsPart {
     this._images = { ...this._images, [imageId]: { url: data, aspect: canvas.height / canvas.width } };
     const b = this.floor?.rooms.length ? bounds(this.floor.rooms.flatMap((r) => r.points)) : null;
     this.updateFloor({ background: { image_id: imageId, x: b ? b.x0 : 0, z: b ? b.z0 : 0, width: b ? Math.max(4, round(b.x1 - b.x0)) : 12, opacity: 0.5 } });
+    this._bgFirst = this._bgCheck = this._bgQuad = this._bgRuler = null;
+  }
+
+  // Correcting the picture (a stretched scan, a photo taken at an angle): ported from NeonPlan 3D 4.3.1 (MIT, Mastershort).
+
+  /** The background's picture, ready to draw (it is at most 2048 px wide or high). */
+  async bgPicture(this: Fp3dEditor, url: string): Promise<HTMLImageElement> {
+    const el = new Image();
+    el.src = url;
+    await el.decode();
+    return el;
+  }
+
+  /** Keep a redrawn picture as the floor's background, lying about the point `c` with the width `w` (m). */
+  async replaceBgPicture(this: Fp3dEditor, was: string, canvas: HTMLCanvasElement, c: Vec2, w: number): Promise<void> {
+    const data = canvas.toDataURL("image/jpeg", 0.85);
+    const imageId = uid("img");
+    await storeImage(this.hass, imageId, data, this.home);
+    // another floor or another picture meanwhile: the plan is left as it is
+    const bg = this.floor?.background;
+    if (!bg || bg.image_id !== was) return;
+    const aspect = canvas.height / canvas.width;
+    this._images = { ...this._images, [imageId]: { url: data, aspect } };
+    this.updateFloor({ background: { ...bg, image_id: imageId, width: round(w), x: round(c[0] - w / 2), z: round(c[1] - (w * aspect) / 2) } });
+    this._bgFirst = this._bgCheck = this._bgQuad = null;
+  }
+
+  /** A picture found stretched by two measured stretches: redraw it with its true proportions, both stretches then fit. */
+  async applyBgStretch(this: Fp3dEditor): Promise<void> {
+    const bg = this.floor?.background;
+    const img = bg ? this._images[bg.image_id] : undefined;
+    const check = this._bgCheck;
+    if (!bg || !img || !this.isEditor || check?.kind !== "off" || check.image !== bg.image_id) return;
+    const el = await this.bgPicture(img.url);
+    const w = bg.width * check.a;
+    const h = bg.width * img.aspect * check.b;
+    const k = Math.min(1, 2048 / Math.max(el.naturalWidth, (el.naturalWidth * h) / w));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(8, Math.round(el.naturalWidth * k));
+    canvas.height = Math.max(8, Math.round(((el.naturalWidth * h) / w) * k));
+    canvas.getContext("2d")!.drawImage(el, 0, 0, canvas.width, canvas.height);
+    await this.replaceBgPicture(bg.image_id, canvas, [bg.x + bg.width / 2, bg.z + (bg.width * img.aspect) / 2], w);
+  }
+
+  /** The sheet inside the four tapped corners, pulled straight: a plan photographed at an angle lies flat again. */
+  async applyBgQuad(this: Fp3dEditor): Promise<void> {
+    const bg = this.floor?.background;
+    const img = bg ? this._images[bg.image_id] : undefined;
+    const pts = this._bgQuad;
+    if (!bg || !img || !this.isEditor || !pts || pts.length < 4) return;
+    const el = await this.bgPicture(img.url);
+    const perMetre = el.naturalWidth / bg.width;
+    const quad = orderQuad(pts.map((p) => this.bgLocal(bg, p, img.aspect).map((v) => v * perMetre) as Vec2));
+    const [qw, qh] = quadSize(quad);
+    if (qw < 8 || qh < 8) return;
+    const from = document.createElement("canvas");
+    from.width = el.naturalWidth;
+    from.height = el.naturalHeight;
+    const ctx = from.getContext("2d")!;
+    ctx.drawImage(el, 0, 0);
+    const k = Math.min(1, 2048 / Math.max(qw, qh));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(qw * k);
+    canvas.height = Math.round(qh * k);
+    const flat = new ImageData(canvas.width, canvas.height);
+    flat.data.set(warpQuad(ctx.getImageData(0, 0, from.width, from.height), quad, canvas.width, canvas.height));
+    canvas.getContext("2d")!.putImageData(flat, 0, 0);
+    const c: Vec2 = [pts.reduce((sum, q) => sum + q[0], 0) / 4, pts.reduce((sum, q) => sum + q[1], 0) / 4];
+    await this.replaceBgPicture(bg.image_id, canvas, c, qw / perMetre);
   }
 
   // ------------------------------------------------------------------ rendering
@@ -325,6 +424,11 @@ export class FloorsPart {
     </g>${this.renderBgRuler()}`;
   }
 
+  /** Points of the picture are being tapped: the start cards over the plan give way, they lie over its corners. */
+  bgTapping(this: Fp3dEditor): boolean {
+    return !!(this._bgMap || this._bgQuad || this._bgRuler || this._bgLevel);
+  }
+
   /** The picture has handles (move, scale, turn) only while "Move and scale" is switched on, with the select tool. */
   bgHandles(this: Fp3dEditor): boolean {
     return !!this.floor?.background && this.isEditor && this._tool === "select" && this._bgEdit;
@@ -332,9 +436,20 @@ export class FloorsPart {
 
   /** The ruler's points and line over the background (#183), or the straighten line. */
   renderBgRuler(this: Fp3dEditor) {
-    const pts = this._bgMap?.length ? this._bgMap : this._bgLevel?.length ? this._bgLevel : this._bgRuler;
+    const pts = this._bgQuad?.length ? this._bgQuad : this._bgMap?.length ? this._bgMap : this._bgLevel?.length ? this._bgLevel : this._bgRuler;
     if (!pts?.length) return nothing;
     const s = pts.map((p) => this.toScreen(p));
+    if (pts === this._bgQuad) {
+      // the corners joined to the outline of the sheet
+      const o = s.length === 4 ? orderQuad(s) : s;
+      return svg`<g class="fp3d-bg-ruler">
+        ${o.map((a, i) => {
+          const b = o[i + 1] ?? (o.length === 4 ? o[0] : null);
+          return b ? svg`<line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} />` : nothing;
+        })}
+        ${s.map(([x, y]) => svg`<circle cx=${x} cy=${y} r="6" />`)}
+      </g>`;
+    }
     // two points make a line; the map's four taps make two (the picture's corners, then the map's)
     return svg`<g class="fp3d-bg-ruler">
       ${[0, 2].map((i) => (s[i + 1] ? svg`<line x1=${s[i][0]} y1=${s[i][1]} x2=${s[i + 1][0]} y2=${s[i + 1][1]} />` : nothing))}
@@ -371,6 +486,23 @@ export class FloorsPart {
     if (!bg || !img || !pts || pts.length < 2 || !(real > 0)) return;
     const measured = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
     if (measured < 1e-4) return;
+    // the stretch as parts of the picture's width and height: it stays true when the picture is scaled or moved
+    const [l0, l1] = [this.bgLocal(bg, pts[0], img.aspect), this.bgLocal(bg, pts[1], img.aspect)];
+    const part: Vec2 = [(l1[0] - l0[0]) / bg.width, (l1[1] - l0[1]) / (bg.width * img.aspect)];
+    const first = this._bgFirst?.image === bg.image_id ? this._bgFirst : null;
+    if (first) {
+      // a second stretch: with the first it tells whether the picture is stretched one way (a scan, a squeezed PDF)
+      const size: Vec2 = [bg.width, bg.width * img.aspect];
+      const found = stretchFrom({ d: [first.d[0] * size[0], first.d[1] * size[1]], real: first.real }, { d: [part[0] * size[0], part[1] * size[1]], real });
+      this._bgRuler = null;
+      this._bgRulerLen = 0;
+      if (found) this._bgFirst = null;
+      const image = bg.image_id;
+      this._bgCheck = !found ? { image, kind: "same" } : found.off < 0.015 ? { image, kind: "ok", off: found.off } : { image, kind: "off", ...found };
+      return;
+    }
+    this._bgFirst = { image: bg.image_id, d: part, real };
+    this._bgCheck = null;
     const k = real / measured;
     // scaling about p keeps the turn: the centre moves to p + k (c − p), the size grows by k
     const h = bg.width * img.aspect;
@@ -420,6 +552,19 @@ export class FloorsPart {
     )}`;
   }
 
+  /** What the ruler found out about the picture's proportions, or the offer to check them with a second stretch. */
+  renderBgCheck(this: Fp3dEditor, bg: Background) {
+    // (another floor's picture: nothing is known about it)
+    const check = this._bgCheck?.image === bg.image_id ? this._bgCheck : null;
+    const percent = (off: number) => formatNumber(this.hass, off * 100, 1);
+    if (check?.kind === "off")
+      return html`<p class="fp3d-sub fp3d-wide"><b>${this.t("bg_stretch_off", { p: percent(check.off) })}</b></p>
+        <button class="fp3d-btn fp3d-primary" @click=${() => void this.tryPicture(() => this.applyBgStretch())}>${this.t("bg_stretch_fix")}</button>
+        <button class="fp3d-btn" @click=${() => (this._bgCheck = null)}>${this.t("bg_stretch_keep")}</button>`;
+    if (check) return html`<p class="fp3d-sub fp3d-wide">${check.kind === "ok" ? this.t("bg_stretch_ok", { p: percent(check.off) }) : this.t("bg_stretch_same")}</p>`;
+    return this._bgFirst?.image === bg.image_id ? html`<p class="fp3d-sub fp3d-wide">${this.t("bg_ruler_again_hint")}</p>` : nothing;
+  }
+
   renderBackgroundForm(this: Fp3dEditor, floor: Floor) {
     const bg = floor.background;
     const open = this._bgOpen;
@@ -427,6 +572,7 @@ export class FloorsPart {
         <label class="fp3d-btn fp3d-wide fp3d-upload"
           >${this.t("background_upload")}<input type="file" accept="image/png,image/jpeg,image/webp" @change=${this.uploadBackground}
         /></label>
+        ${this.isEditor ? html`<p class="fp3d-sub fp3d-wide">${this.t("background_paste_hint")}</p>` : nothing}
         ${bg
           ? html`${this.len(this.t("x"), bg.x, (v) => this.updateFloor({ background: { ...bg, x: v } }))}
               ${this.len(this.t("z"), bg.z, (v) => this.updateFloor({ background: { ...bg, z: v } }))}
@@ -450,6 +596,7 @@ export class FloorsPart {
                   <button class="fp3d-btn fp3d-wide ${this._bgLevel ? "fp3d-primary" : ""}" aria-pressed=${!!this._bgLevel} @click=${() => {
                     this._bgLevel = this._bgLevel ? null : [];
                     this._bgMap = null;
+                    this._bgQuad = null;
                     this._bgRuler = null;
                     this._bgEdit = false;
                   }}>📐 ${this.t(this._bgLevel ? "bg_level_cancel" : "bg_level")}</button>
@@ -458,8 +605,9 @@ export class FloorsPart {
                     this._bgRuler = this._bgRuler ? null : [];
                     this._bgLevel = null;
                     this._bgMap = null;
+                    this._bgQuad = null;
                     this._bgEdit = false;
-                  }}>📏 ${this.t(this._bgRuler ? "bg_ruler_cancel" : "bg_ruler")}</button>
+                  }}>📏 ${this.t(this._bgRuler ? "bg_ruler_cancel" : this._bgFirst?.image === bg.image_id ? "bg_ruler_again" : "bg_ruler")}</button>
                   ${this._bgRuler
                     ? this._bgRuler.length < 2
                       ? html`<p class="fp3d-sub fp3d-wide">${this.t(this._bgRuler.length ? "bg_ruler_second" : "bg_ruler_first")}</p>`
@@ -468,7 +616,18 @@ export class FloorsPart {
                             >${unitLabel(this.t("bg_ruler_length"), this.unit)}
                             <input type=${this.unit === "imperial" ? "text" : "number"} min="0.01" step="0.01" .value=${this._bgRulerLen ? this.lenValue(this._bgRulerLen) : ""} @input=${(e: Event) => (this._bgRulerLen = this.readLen((e.target as HTMLInputElement).value) ?? 0)} @keydown=${(e: KeyboardEvent) => e.key === "Enter" && this.applyBgRuler(this._bgRulerLen)}
                           /></label>
-                          <button class="fp3d-btn fp3d-primary" ?disabled=${!(this._bgRulerLen > 0)} @click=${() => this.applyBgRuler(this._bgRulerLen)}>${this.t("bg_ruler_apply")}</button>`
+                          <button class="fp3d-btn fp3d-primary" ?disabled=${!(this._bgRulerLen > 0)} @click=${() => this.applyBgRuler(this._bgRulerLen)}>${this.t(this._bgFirst?.image === bg.image_id ? "bg_ruler_check" : "bg_ruler_apply")}</button>`
+                    : this.renderBgCheck(bg)}
+                  <button class="fp3d-btn fp3d-wide ${this._bgQuad ? "fp3d-primary" : ""}" aria-pressed=${!!this._bgQuad} @click=${() => {
+                    this._bgQuad = this._bgQuad ? null : [];
+                    this._bgRuler = null;
+                    this._bgLevel = null;
+                    this._bgMap = null;
+                    this._bgEdit = false;
+                  }}>▱ ${this.t(this._bgQuad ? "bg_quad_cancel" : "bg_quad")}</button>
+                  ${this._bgQuad
+                    ? html`<p class="fp3d-sub fp3d-wide">${this.t(this._bgQuad.length < 4 ? "bg_quad_hint" : "bg_quad_ready", { n: this._bgQuad.length + 1 })}</p>
+                        ${this._bgQuad.length === 4 ? html`<button class="fp3d-btn fp3d-primary fp3d-wide" @click=${() => void this.tryPicture(() => this.applyBgQuad())}>${this.t("bg_quad_apply")}</button>` : nothing}`
                     : nothing}`
                 : nothing}
               <label class="fp3d-field"

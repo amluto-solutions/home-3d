@@ -4,7 +4,8 @@
 // Passes: the compact embed at desktop width, the editor build (?edit=1), and the compact embed at phone width with
 // reduced motion. Each track must resolve true, change at least MIN_CHANGE of the view's pixels, and no frame may log
 // a console error or a page error. Before/after JPEGs go to demo/_track-shots/.
-// Run: node tools/test-tracks.mjs [compact|editor|phone ...]   (no argument: all three passes)
+// Run: node tools/test-tracks.mjs [compact|editor|phone|german ...]   (no argument: all four passes; german needs the
+// demo's language files, written by tools/build-site.py)
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -68,6 +69,8 @@ const PASSES = {
   compact: { width: 900, height: 560, src: null, reduce: false },
   editor: { width: 1200, height: 760, src: "../../demo/index.html?edit=1", reduce: false },
   phone: { width: 390, height: 700, src: null, reduce: true, mobile: true },
+  // The demo in German (#709): the track actions name the panel's controls in English; the demo finds them in German.
+  german: { width: 900, height: 560, src: "../../demo/index.html?edit=0&compact=1&lang=de", reduce: false },
 };
 const MIN_CHANGE = 0.02;
 const wanted = process.argv.slice(2).filter((a) => PASSES[a]);

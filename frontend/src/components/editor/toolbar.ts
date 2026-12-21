@@ -32,6 +32,7 @@ export class ToolbarPart {
     const say = (k: I18nKey, p?: Record<string, string | number>) => touchWording(touchOnly(), k, (key, params) => this.t(key, params), p);
     if (snapped) return say("hint_snapped", { what: snapped });
     if (this._bgMap) return this.bgMapStep();
+    if (this._bgQuad) return this.t(this._bgQuad.length < 4 ? "bg_quad_hint" : "bg_quad_ready", { n: this._bgQuad.length + 1 });
     const key = this.hintKeyNow();
     // the kind the next tap adds is always named: it is never inherited silently (#63)
     if (key === "hint_place" && this._placing) return say("hint_place", { name: furnitureName(this.hass, this._placing.type) });
@@ -299,7 +300,7 @@ export class ToolbarPart {
   /** Whether the empty home's checklist is up (the side panel leaves the first-floor call to it, #262). */
   startShowing(this: Fp3dEditor): boolean {
     // aligning a picture to the map (#465) needs the hint bar, which the checklist would cover
-    return this.isEditor && this._tool === "select" && !this._placing && !this._bgMap && startChecklist(this._doc).show;
+    return this.isEditor && this._tool === "select" && !this._placing && !this.bgTapping() && startChecklist(this._doc).show;
   }
 
   /** The empty home's checklist (#193): replaces the hint pill until the first room exists. */

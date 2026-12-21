@@ -112,6 +112,9 @@ export class Fp3dEditor extends LitElement {
     _bgEdit: { state: true },
     _bgRuler: { state: true },
     _bgRulerLen: { state: true },
+    _bgFirst: { state: true },
+    _bgCheck: { state: true },
+    _bgQuad: { state: true },
     _bgLevel: { state: true },
     _bgMap: { state: true },
     _mapStartOff: { state: true },
@@ -486,6 +489,12 @@ export class Fp3dEditor extends LitElement {
   /** Scale the background with a ruler (#183): null = off, else the points tapped so far (two = waiting for the length). */
   declare _bgRuler: Vec2[] | null;
   declare _bgRulerLen: number;
+  /** The ruler's last stretch (as parts of the picture's width and height) and its real length: a second one across it tells a stretched picture. */
+  declare _bgFirst: { image: string; d: Vec2; real: number } | null;
+  /** What the second stretch told: the picture fits both ways, is stretched (scale along width and height), or the stretches ran the same way. */
+  declare _bgCheck: ({ image: string } & ({ kind: "ok"; off: number } | { kind: "same" } | { kind: "off"; a: number; b: number; off: number })) | null;
+  /** Pull a photo taken at an angle straight: null = off, else the corners of the sheet tapped so far (four = ready). */
+  declare _bgQuad: Vec2[] | null;
   /** Straighten the background: two taps along a wall that should run straight (null = off). */
   declare _bgLevel: Vec2[] | null;
   /** Fitting the picture to the map (#465): the corners tapped so far (two in the picture, then two on the house from the map); null = off. */
@@ -681,6 +690,9 @@ export class Fp3dEditor extends LitElement {
     this._bgEdit = false;
     this._bgRuler = null;
     this._bgRulerLen = 0;
+    this._bgFirst = null;
+    this._bgCheck = null;
+    this._bgQuad = null;
     this._bgLevel = null;
     this._bgMap = null;
     this._mapStartOff = false;
@@ -806,6 +818,7 @@ export class Fp3dEditor extends LitElement {
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keyup", this.onShift);
     window.addEventListener("blur", this.onKeysLost);
+    window.addEventListener("paste", this.onPastePicture);
     document.addEventListener("visibilitychange", this.onKeysLost);
     if (!this.topic) this.watchPhone(true);
   }
@@ -815,6 +828,7 @@ export class Fp3dEditor extends LitElement {
     window.removeEventListener("keydown", this.onKey);
     window.removeEventListener("keyup", this.onShift);
     window.removeEventListener("blur", this.onKeysLost);
+    window.removeEventListener("paste", this.onPastePicture);
     document.removeEventListener("visibilitychange", this.onKeysLost);
     this.watchPhone(false);
     this.resizeObserver?.disconnect();
@@ -1240,12 +1254,14 @@ export class Fp3dEditor extends LitElement {
     }
   };
 
+  onPastePicture = (e: ClipboardEvent): void => this.pastedPicture(e);
+
   /** Dropped on the plan: the entity is placed at that point (a light in a room as a ceiling lamp, like Place). */
   onPlanDrop = (e: DragEvent): void => {
     const file = e.dataTransfer?.files?.[0];
     if (file && this.isEditor) {
       e.preventDefault();
-      this.openImport(file);
+      this.droppedFile(file);
       return;
     }
     const id = e.dataTransfer?.getData(ENTITY_DRAG);

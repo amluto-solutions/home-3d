@@ -1090,6 +1090,8 @@ export class Fp3dView3d extends LitElement {
   private dayEvents: DayEvent[] = [];
   private pickupKey = "";
   private householdTimer: ReturnType<typeof setInterval> | undefined;
+  /** Looks again when an appliance that stopped a moment ago may count as finished (no state changes by then). */
+  private finishedTimer: ReturnType<typeof setTimeout> | undefined;
   /** Household: small holograms – bins that go out today or tomorrow, post, a thirsty plant (set by the furniture pass). */
   private binHolos: HouseholdTag[] = [];
   /** Household (#142): bins marked out stand at their kerb spot (id -> spot); due bins point at theirs. */
@@ -1641,6 +1643,8 @@ export class Fp3dView3d extends LitElement {
     this.holoBigTimer = undefined;
     clearInterval(this.householdTimer);
     this.householdTimer = undefined;
+    clearTimeout(this.finishedTimer);
+    this.finishedTimer = undefined;
     clearTimeout(this.fridgeTimer);
     clearTimeout(this.sensorTimer);
     this.sensorTimer = undefined;
@@ -5280,6 +5284,12 @@ export class Fp3dView3d extends LitElement {
           const doors = doorsOf(f);
           const opened = (t: number) => doors.some((d) => { const ds = hass.states[d]; return !!ds?.last_changed && Date.parse(ds.last_changed) > t; });
           const remembered = this.finished.update(f.id, busy, opened);
+          const wait = this.finished.waiting();
+          if (wait !== null && !this.finishedTimer)
+            this.finishedTimer = setTimeout(() => {
+              this.finishedTimer = undefined;
+              if (this.isConnected) this.syncDevices(false, true);
+            }, wait + 500);
           const name = f.name || (link.entity ? entityName(hass, link.entity) : furnitureName(hass, f.type));
           if (busy) {
             // running by its time left alone: it glows like one that draws power
@@ -6613,7 +6623,8 @@ export class Fp3dView3d extends LitElement {
         return true;
       }
       if (kind === "cover" && coverPositionable(st)) {
-        const pos = st.attributes.current_position as number;
+        // a cover between two steps reports fractions; the bubble shows whole per cent
+        const pos = Math.round(st.attributes.current_position as number);
         this._swipe = { entity: entityId, kind: "cover", start: pos, value: pos, x, y };
         this.swipeFar = 0;
         return true;

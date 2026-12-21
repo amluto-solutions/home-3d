@@ -877,6 +877,12 @@ export class Fp3dTimeBar extends LitElement {
       cursor: pointer;
       outline-offset: 2px;
     }
+    /* a fingertip is taller than the track: the touch area reaches above and below it */
+    .track::before {
+      content: "";
+      position: absolute;
+      inset: -9px 0;
+    }
     .track-wait {
       cursor: default;
       overflow: hidden;

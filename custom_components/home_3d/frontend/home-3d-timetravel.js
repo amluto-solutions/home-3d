@@ -286,6 +286,12 @@ var Pt=new Map,ar=new Map,$e=new Map;var Re=0;function lr(n){return ar.get(n)??n
       cursor: pointer;
       outline-offset: 2px;
     }
+    /* a fingertip is taller than the track: the touch area reaches above and below it */
+    .track::before {
+      content: "";
+      position: absolute;
+      inset: -9px 0;
+    }
     .track-wait {
       cursor: default;
       overflow: hidden;

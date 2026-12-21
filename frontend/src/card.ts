@@ -762,7 +762,10 @@ export class Floorplan3dCard extends LitElement {
               .roomId=${this._roomId}
               .solo=${solo}
               @phone-solo=${(e: CustomEvent<boolean>) => saveSolo((this._solo = e.detail))}
-              .extras=${c?.dashboard ? [{ id: "dash", icon: "⌂", label: c.dashboard_label || c.dashboard }] : []}
+              .extras=${[
+                ...(c?.camera_wall ? [{ id: "cams", icon: "📷", label: t("cameras_short"), pressed: this._cameraWall }] : []),
+                ...(c?.dashboard ? [{ id: "dash", icon: "⌂", label: c.dashboard_label || c.dashboard }] : []),
+              ]}
               .hide=${c?.phone_hide ?? []}
               .start=${c?.phone_start}
               .places=${c?.phone_places}
@@ -774,7 +777,10 @@ export class Floorplan3dCard extends LitElement {
                 this._roomId = e.detail.roomId;
                 this._shutRoom = null;
               }}
-              @phone-more=${(e: CustomEvent<string>) => e.detail === "dash" && c?.dashboard && this.openDashboard(c.dashboard)}
+              @phone-more=${(e: CustomEvent<string>) => {
+                if (e.detail === "cams") this._cameraWall = !this._cameraWall;
+                else if (e.detail === "dash" && c?.dashboard) this.openDashboard(c.dashboard);
+              }}
             ></fp3d-phone-shell>`
           : nothing}
         ${bar && b ? this.renderBar(b, canGoBack, flat, walls, explode, floorId, heats, heat, t) : nothing}

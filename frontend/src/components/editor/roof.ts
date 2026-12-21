@@ -40,8 +40,10 @@ export class RoofPart {
     if (regenerate && has && !(await this.ask(this.t("roof_regen_confirm"), this.t("ask_ok")))) return;
     this.change((doc) => {
       const before = roofFaces(doc);
+      // a flat roof stays flat as sections
+      const flat = doc.settings.roof.type === "flat";
+      if (regenerate || !has) doc.settings.roof.sections = roofSectionsFromRooms(doc, () => uid("roof")).map((s) => (flat ? { ...s, shape: "flat" as const } : s));
       doc.settings.roof.type = "custom";
-      if (regenerate || !has) doc.settings.roof.sections = roofSectionsFromRooms(doc, () => uid("roof"));
       keepOnRoof(doc, before);
     });
     this._roofId = null;

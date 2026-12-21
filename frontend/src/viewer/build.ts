@@ -15,6 +15,7 @@ import type { Floor, Furniture, Opening, Room, SolarField, Vec2 } from "../model
 import { furnitureFootprint, GANG_TYPES, isLamp, pointInPolygon, polygonArea, STAIR_TYPES, stairsULayout } from "../model.ts";
 import { freeWallRoomLeft, generateWalls, locateOpening, openingHost, placeWallPlate, slopeTop, wallContinuation, type Wall } from "../geometry/walls.ts";
 import { clipConvex, isConvex } from "../geometry/area.ts";
+import { hull } from "../surroundings.ts";
 import { fitHead, headAbove, headAt, headCrossings, shapeHead } from "../geometry/window-shape.ts";
 import { holeInRoom, insetHole, mergeHoles } from "../geometry/holes.ts";
 import { currentShellDetail, furnitureLook, hasOwnColours, ownModels, pushFurniture, pushRackGear } from "./furniture.ts";
@@ -1395,6 +1396,16 @@ export function packStairHole(f: Furniture, item: PackItem): Vec2[][] {
     }
     return out;
   }
+  // winder treads (parts set at an angle, one after the other) open the floor together: the outline around them, kept
+  // inside the stair's footprint, instead of their rectangles with points and gaps along the edge. Ported from
+  // NeonPlan 3D 4.3.1 (MIT, Mastershort).
+  const footprint = ccw(furnitureFootprint(f));
+  let fan: Vec2[] = [];
+  const closeFan = () => {
+    const ring = fan.length ? clipConvex(ccw(hull(fan)), footprint) : [];
+    if (ring.length >= 3) out.push(ring);
+    fan = [];
+  };
   for (const p of fitParts(item, f.w, f.d, f.h)) {
     // a loft's footprint takes in its top rectangle as well
     const tx = p.tx ?? p.x;
@@ -1422,8 +1433,15 @@ export function packStairHole(f: Furniture, item: PackItem): Vec2[][] {
       return tf(cx + (dx * rc - dz * rs) / kx, cz + (dx * rs + dz * rc) / kz);
     };
     const ring = [turn(x0, z0), turn(x1, z0), turn(x1, z1), turn(x0, z1)];
+    // turned off the item's axes (not by a multiple of 90°): a winder tread
+    if (Math.abs(Math.sin(2 * r)) > 1e-3) {
+      fan.push(...ring);
+      continue;
+    }
+    closeFan();
     out.push(f.mirror ? ring.reverse() : ring);
   }
+  closeFan();
   return out.length ? out : [furnitureFootprint(f)];
 }
 

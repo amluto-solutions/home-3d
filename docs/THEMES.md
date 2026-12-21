@@ -50,6 +50,8 @@ All functions are safe to call at any time after the default export starts. `onâ
 | `version` | `1`. Raised when the contract changes in a way that breaks a theme. |
 | `theme` | `"a"` or `"c"`. |
 | `themes` | `[{ id, name }]` for the two themes. |
+| `lang` | The page's language tag (`<html lang>`: `"en-GB"`, `"de"`, `"zh-Hans"` â€¦). Format numbers and times with it. |
+| `t(key, vars)` | A text in the page's language from the strings files (`options/event-display/i18n/`, see its README): `t("script.theme.live")`, with `{name}` placeholders filled from `vars`. A theme writes no visible words of its own; it adds its keys to every strings file. |
 | `live` | The `mountLive` handle of the hero viewer (see "The live view" below). |
 | `tracks` | `[{ index, name, label, tab, panel }]`: the eight tracks in ring order. `name` is `draw`, `furnish`, `control`, `sense`, `energy`, `cameras`, `ask`, `time`. `tab` is the `[role=tab]` button, `panel` its `.panel`. |
 | `els` | `{ root, main, event, liveHost, tabList, rings, hitLayer, readout, steps }`: the main elements. |

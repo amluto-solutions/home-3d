@@ -21,7 +21,7 @@ export class MapTemplatePart {
   /** The note shows: a Home Assistant admin (the map comes from public servers) on an empty ground floor, not put away. */
   mapStartShows(this: Fp3dEditor, floor: Floor | undefined): boolean {
     // while a picture is aligned the note steps aside: it would cover the corners to tap
-    return this.isHaAdmin && !!floor && floor.rooms.length === 0 && floor.id === surroundFloorId(this._doc) && !this._mapStartOff && !this._bgMap;
+    return this.isHaAdmin && !!floor && floor.rooms.length === 0 && floor.id === surroundFloorId(this._doc) && !this._mapStartOff && !this.bgTapping();
   }
 
   /** On an empty ground floor: start with the map (the house's outline from OpenStreetMap as the template to draw on). */
@@ -102,6 +102,7 @@ export class MapTemplatePart {
           this._bgMap = this._bgMap ? null : [];
           this._bgLevel = null;
           this._bgRuler = null;
+          this._bgQuad = null;
           this._bgEdit = false;
         }}
       >

@@ -2,6 +2,21 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.21.0 (21 December 2026)
+
+Ported from NeonPlan 3D 4.3.1 (MIT, Mastershort), except where noted.
+
+- **Paste or drop a plan picture (#711):** a screenshot pasted with Ctrl+V or a picture file dropped on the plan becomes the floor's template. An existing picture is only replaced after a question. Other files dropped on the plan still open *Import a plan*.
+- **Straighten a photo taken at an angle (#711):** tap the four corners of the sheet, in any order, and it becomes a flat picture to trace.
+- **A second measured stretch finds a stretched picture (#711):** after *Scale with a ruler*, a stretch across the first one shows whether the picture is stretched one way, and *Correct the picture* redraws it in its true proportions.
+- **The start cards give way (#711, our own):** on an empty home they covered the corners of the picture while you measured or tapped it.
+- **Winder stairs (#712):** the turned treads of a pack stair open the floor above as one outline inside the stair, not as a jagged fan.
+- **A raised terrace has an underside (#712):** a deck on posts can be seen from below.
+- **A flat roof stays flat (#712):** turning it into roof sections made gables of it.
+- **Washers no longer flip between running and finished (#713):** a programme counts as ended after three still minutes.
+- **Whole per cent for blinds and slats (#713),** a taller touch area for the time travel track, and the camera wall under *More* in the phone view of a card.
+- The new texts are in all 18 language packs.
+
 ## Home 3D 1.20.1 (17 December 2026)
 
 - **Reload gets the new version (#700):** on older Home Assistant versions, such as 2026.2, a page kept showing the old Home 3D after an update, also after *Reload*. Home Assistant's service worker kept our files because their path contained `/static/`. They now come from `/api/home_3d/files/`. The old paths still work, and the dashboard resource changes to the new one by itself.

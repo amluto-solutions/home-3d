@@ -29,6 +29,7 @@ test("state texts are short and localised", () => {
   assert.equal(stateText(hass, st("light.a", "on", { brightness: 128 })), "50 %");
   assert.equal(stateText(hass, st("light.a", "off")), "Éteint");
   assert.equal(stateText(hass, st("cover.a", "open", { current_position: 70 })), "70 %");
+  assert.equal(stateText(hass, st("cover.a", "open", { current_position: 69.6 })), "70 %");
   assert.equal(stateText(hass, st("cover.a", "closing", { current_position: 70 })), "Fermeture");
   assert.equal(stateText(hass, st("binary_sensor.f", "on", { device_class: "window" })), "Ouvert");
   assert.equal(stateText(hass, st("binary_sensor.m", "off", { device_class: "motion" })), "Rien");

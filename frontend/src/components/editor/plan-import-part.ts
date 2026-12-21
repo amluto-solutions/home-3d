@@ -19,6 +19,11 @@ export function carriesFiles(dt: DataTransfer | null | undefined): boolean {
   return !!dt && Array.from(dt.types ?? []).includes("Files");
 }
 
+/** A picture file a floor can have as its template (the kinds "Choose image" takes). */
+export function isPicture(f: File): boolean {
+  return /^image\/(png|jpeg|webp)$/.test(f.type);
+}
+
 /** PlanImportPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class PlanImportPart {
   /** Opens the import dialog, with a file to read at once (dropped on the plan) or empty. */

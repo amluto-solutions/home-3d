@@ -18,6 +18,20 @@ Home 3D keeps restore points of the plan, so you can go back to an earlier versi
 
 A background or screen picture that only a restore point still uses is kept for 90 days after that restore point was made. Change the number of days under the integration's **Configure**. A restore point whose picture has gone restores without it and tells you so.
 
+## Trace a floor plan picture
+
+Draw over a scan, a screenshot or a photo of your floor plan. In the editor, choose the floor and nothing on it, then open **Template (floor plan image)** in the side panel.
+
+1. **Bring in the picture.** Use **Choose image**, paste a screenshot with Ctrl+V, or drop a picture file on the plan (PNG, JPEG or WebP).
+2. **Straighten a photo.** If the photo was taken at an angle, press **Straighten a photo taken at an angle** and tap the four corners of the sheet, in any order. The frame shows what stays. Then press **Straighten the photo**.
+3. **Turn it level.** For a picture that is only a little crooked, press **Straighten** and tap both ends of one wall.
+4. **Set the scale.** Press **Scale with a ruler**, tap both ends of a length you know, for example a wall with its measurement, and enter it.
+5. **Check the other direction.** Press **Measure a second stretch** and measure a known length across the first one. If the picture is stretched, Home 3D says by how much, and **Correct the picture** puts it right.
+
+Then draw the rooms over the picture. **Undo** takes back any of these steps, and **Remove template** takes the picture away when you are done.
+
+![A photo of a floor plan with its four corners marked, and the same plan pulled straight](images/release-1210-straighten.jpg)
+
 ## Updates, install by hand and the sidebar
 
 **How do I get the latest update?** Open *Settings → System → Updates*. The Marketplace (or HACS) looks for new versions

@@ -25,3 +25,6 @@ tools/deploy.local.json
 # Screenshots from the checks and reviews
 .impeccable/review/
 demo/_track-shots/
+# Written by tools/build-site.py from the strings files and the app's language packs
+demo/i18n/
+demo/lang/

@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component
+# newer ones lack what the Home Assistant test kit patches (Home Assistant 2026.10 itself uses 7.1.2)
+habluetooth<8; python_version >= "3.14"

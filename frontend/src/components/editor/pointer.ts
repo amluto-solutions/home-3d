@@ -167,6 +167,11 @@ export class PointerPart {
       this.drag = { kind: "bgrotate", base: this._doc, moved: false, start: Math.atan2(world[1] - c[1], world[0] - c[0]), rot: bg.rotation ?? 0 };
       return;
     }
+    if (this._bgQuad && this._bgQuad.length < 4 && this.isEditor && this.floor?.background) {
+      // the four corners of the sheet in a photo taken at an angle
+      this._bgQuad = [...this._bgQuad, world];
+      return;
+    }
     if (this._bgRuler && this._bgRuler.length < 2 && this.isEditor && this.floor?.background) {
       // the ruler: two taps on a stretch of known length in the picture
       this._bgRuler = [...this._bgRuler, world];
