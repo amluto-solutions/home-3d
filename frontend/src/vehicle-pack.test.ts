@@ -4,10 +4,11 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { PACKS_URL } from "./pack-source.ts";
 import type { PackItem, PackPart } from "./packs.ts";
 import { shellHalfWidth } from "./viewer/shell.ts";
 
-const DIR = new URL("../../custom_components/home_3d/bundled_packs/amluto.outdoor/vehicle/", import.meta.url);
+const DIR = new URL("amluto.outdoor/vehicle/", PACKS_URL);
 const vehicles: PackItem[] = readdirSync(DIR)
   .filter((f) => f.endsWith(".json"))
   .map((f) => JSON.parse(readFileSync(new URL(f, DIR), "utf8")) as PackItem);

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
+from pack_source import PACKS
 import pytest
 import voluptuous as vol
 
 from custom_components.home_3d import packs
 
-FESTIVE = Path(__file__).resolve().parent.parent / "custom_components" / "home_3d" / "bundled_packs" / "amluto.festive"
+FESTIVE = PACKS / "amluto.festive"
 
 
 def _items() -> list[dict]:

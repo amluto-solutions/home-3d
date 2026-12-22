@@ -15,8 +15,10 @@ import importlib.util
 from pathlib import Path
 import sys
 
+from pack_source import PACKS
+
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "custom_components/home_3d/bundled_packs/amluto.unifi/network"
+OUT = PACKS / "amluto.unifi" / "network"
 
 _spec = importlib.util.spec_from_file_location("rack_gear", ROOT / "tools" / "rack_gear.py")
 assert _spec and _spec.loader

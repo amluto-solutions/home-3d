@@ -14,13 +14,14 @@ import json
 from pathlib import Path
 import sys
 
+from pack_source import PACKS
 import pytest
 import voluptuous as vol
 
 from custom_components.home_3d import packs
 
 ROOT = Path(__file__).resolve().parent.parent
-BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+BUNDLED = PACKS
 sys.path.insert(0, str(ROOT / "tools"))
 
 

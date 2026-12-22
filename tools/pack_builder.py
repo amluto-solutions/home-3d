@@ -11,10 +11,13 @@ from pathlib import Path
 import shutil
 
 from colour_rows import recolour
+from pack_source import PACKS
 
 ROOT = Path(__file__).resolve().parent.parent
-BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+BUNDLED = PACKS
 LICENCE_SOURCE = BUNDLED / "amluto.outdoor" / "LICENSE"
+#: packs of their own, published on the packs site and not shipped with the integration
+PACKS = ROOT / "packs"
 
 
 def _f(v: float) -> float:
@@ -198,9 +201,10 @@ def dump_item(data: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_pack(pack_id: str, name: str, description: str, items: list[Item], release: int = 1, release_note: str | None = None) -> None:
+def write_pack(pack_id: str, name: str, description: str, items: list[Item], release: int = 1, release_note: str | None = None,
+               root: Path = BUNDLED) -> None:
     """Write the whole pack folder again (the old copy is removed first)."""
-    folder = BUNDLED / pack_id
+    folder = root / pack_id
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)

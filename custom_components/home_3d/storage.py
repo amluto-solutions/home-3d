@@ -49,10 +49,10 @@ from .models import async_prune_models, model_files
 from .moves import Moves, load_moves, migrate_bases, migrate_building, moved_into
 from .off_loop import OFF_LOOP as _OFF_LOOP
 from .packs import (
-    BUNDLED_LANGUAGES_DIR,
     language_of,
     library_pack,
     load_bundled,
+    load_languages,
     strings_hash,
     with_bundled,
 )
@@ -746,7 +746,7 @@ class FloorplanData:
         self.active_id = FIRST_HOME_ID
         # imported furniture packs (checked payloads, see packs.py)
         self.packs: list[dict[str, Any]] = []
-        # the packs that ship with Home 3D (bundled_packs/, read from the disk; never stored or backed up)
+        # the packs that ship with Home 3D (bundled_packs/, one file each; never stored or backed up)
         self.bundled: list[dict[str, Any]] = []
         # the household's own items (#13), offered as one more pack
         self.custom = CustomItems(hass)
@@ -763,7 +763,7 @@ class FloorplanData:
         self.packs = list((packs or {}).get("packs", []))
         # the bundled furniture packs, then the bundled language packs (#196)
         self.bundled = await self.hass.async_add_executor_job(load_bundled)
-        self.bundled += await self.hass.async_add_executor_job(load_bundled, BUNDLED_LANGUAGES_DIR)
+        self.bundled += await self.hass.async_add_executor_job(load_languages)
         self.moves = await self.hass.async_add_executor_job(load_moves)
         await self.custom.async_load()
         stored = await self._homes_store.async_load()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 
+from pack_source import PACKS
 import pytest
 
 from custom_components.home_3d import packs
@@ -149,7 +150,7 @@ def test_a_plans_copy_of_a_rack_keeps_its_frame() -> None:
 
 def test_the_bundled_starter_racks_are_racks() -> None:
     """The IT & network pack ships a 10-inch 6U mini rack, a 9U glass wall cabinet and a 42U floor cabinet (#112)."""
-    folder = packs.BUNDLED_DIR / "amluto.it"
+    folder = PACKS / "amluto.it"
     items = {i["id"]: i for i in packs.verify_folder(packs.read_folder(folder))["items"]}
     assert items["rack_mini_10in_6u"]["rack_frame"]["width"] == 10
     assert items["rack_wall_cabinet_9u"]["rack_frame"]["door"] == "glass"

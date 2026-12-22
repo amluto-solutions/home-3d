@@ -6,10 +6,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { BufferGeometry } from "three";
 import { newFloor, type Floor, type Furniture } from "../model.ts";
+import { PACKS_URL } from "../pack-source.ts";
 import { setPacks, setPlanRecipes, type PackItem, type PlanRecipe } from "../packs.ts";
 import { buildFloorGeometry, buildRackGear, FURN_OFFSET } from "./build.ts";
 
-const NETWORK = new URL("../../../custom_components/home_3d/bundled_packs/amluto.it/network/", import.meta.url);
+const NETWORK = new URL("amluto.it/network/", PACKS_URL);
 const read = (id: string): PackItem => JSON.parse(readFileSync(new URL(`${id}.json`, NETWORK), "utf8"));
 const RACK = read("rack_floor_cabinet_42u");
 const SWITCH = read("rack_switch_24_1u");

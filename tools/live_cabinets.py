@@ -24,12 +24,12 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
-BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+from pack_source import PACKS
+
+BUNDLED = PACKS
 NOTE = (
     "Release {release}: the doors and drawers of our wardrobes, chests of drawers, bedside tables, sideboards, TV "
     "benches and hall and bathroom cabinets open and slide with their contacts (#468)."

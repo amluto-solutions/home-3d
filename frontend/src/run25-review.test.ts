@@ -13,9 +13,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "./pack-source.ts";
 
-const ROOT = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const ROOT = PACKS_DIR;
 
 interface Part {
   shape: string;

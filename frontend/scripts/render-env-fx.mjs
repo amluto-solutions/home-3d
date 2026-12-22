@@ -12,6 +12,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "../src/pack-source.ts";
 
 const front = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(join(front, "package.json"));
@@ -41,7 +42,7 @@ ground.placements = [
 ];
 const base = ground.furniture.find((f) => f.type === "lamp_ceiling");
 const item = (id, type, x, z, rotation, size, entity, extra = {}) => ({ ...base, id, type: `pack:amluto.devices:${type}`, x, z, rotation, w: size[0], d: size[1], h: size[2], entity, mount_y: null, ...extra });
-const packDir = resolve(front, "../custom_components/home_3d/bundled_packs/amluto.devices/heating");
+const packDir = resolve(PACKS_DIR, "amluto.devices/heating");
 const recipe = (id) => JSON.parse(readFileSync(join(packDir, `${id}.json`), "utf8"));
 const valve = recipe("smart_water_valve");
 const cyl = recipe("hot_water_cylinder_unvented_210");

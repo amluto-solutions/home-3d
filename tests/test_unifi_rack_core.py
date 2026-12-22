@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+from pack_source import PACKS
+
 from custom_components.home_3d.packs import ITEM_SCHEMA
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,7 +17,6 @@ _spec.loader.exec_module(gen)
 
 ITEMS = gen.build_all()
 U = 0.04445
-PACKS = ROOT / "custom_components/home_3d/bundled_packs"
 
 
 def test_files_match_the_generator() -> None:

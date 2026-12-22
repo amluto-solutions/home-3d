@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { basicTypes, buildIndex, isShortQuery, searchLibrary, SHORT_QUERY_CAP, warmIndex, type LibraryEntry } from "./library-index.ts";
 import { editDistance } from "./fuzzy.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import type { FurniturePack, PackItem } from "./packs.ts";
 
 const part = { shape: "box" as const, x: 0, z: 0, w: 1, d: 1, y: 0, h: 1, color: "dark" };
@@ -95,7 +95,7 @@ test("UK and everyday synonyms find the item (#78)", () => {
 
 // ---------------------------------------------------------------------------------- the bundled catalogue
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 const filesIn = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? filesIn(join(dir, n)) : [join(dir, n)]));
 const bundled = readdirSync(BUNDLED)
   .map((n) => join(BUNDLED, n))

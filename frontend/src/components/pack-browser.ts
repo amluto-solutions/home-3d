@@ -12,7 +12,7 @@ import { askConfirm } from "../ask.ts";
 import { errorText } from "../failure.ts";
 import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts";
 import { allCategories, allPublishers, browsePacks, categoriesOf, LANGUAGE_CATEGORY, loadPackIndex, packStatus, type IndexPack, type PackIndex } from "../pack-index.ts";
-import { askingFirst, previewName, shortCommit, type ConfirmCode, type PackPreview } from "../pack-updates.ts";
+import { askingFirst, placeholderVars, previewName, shortCommit, type ConfirmCode, type PackPreview } from "../pack-updates.ts";
 import type { FurniturePack, PackItem } from "../packs.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -311,7 +311,7 @@ export class PackBrowser extends LitElement {
         <b>${update ? this.t("pp_update", { name: p.pack.name, from: p.installed!.release, to: p.pack.release }) : this.t("pp_install", { name: p.pack.name, release: p.pack.release })}</b>
       </p>
       <p class="pb-sub">${this.t("pp_from")} ${p.origin.owner}/${p.origin.repo}${p.origin.folder ? `/${p.origin.folder}` : ""} · ${this.t("pp_commit")} ${shortCommit(p.origin.commit)}</p>
-      ${p.warnings.map((w) => html`<p class="pb-bad">${this.t(`pp_warn_${w}` as I18nKey)}</p>`)}
+      ${p.warnings.map((w) => html`<p class="pb-bad">${this.t(`pp_warn_${w}` as I18nKey, placeholderVars(p.placeholders))}</p>`)}
       <p class="pb-sub">
         ${[c.added.length ? this.t("pp_added", { n: c.added.length }) : "", c.changed.length ? this.t("pp_changed", { n: c.changed.length }) : "", c.removed.length ? this.t("pp_removed", { n: c.removed.length }) : ""]
           .filter(Boolean)

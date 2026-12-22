@@ -6,16 +6,16 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { linkField, mainLinkAccepts } from "./furniture-links.ts";
 import { liveGroups } from "./live-parts.ts";
 import type { Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { isDockedRobot, isRobotMower, isRobotVacuum, packItem, packRobotCentre, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 import { pushFurniture, pushPackLive, pushPackRobot } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
-const FOLDER = join(fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url)), "amluto.outdoor");
+const FOLDER = join(PACKS_DIR, "amluto.outdoor");
 
 const NEW = [
   "robot_mower", "sprinkler_popup", "sprinkler_oscillating", "drip_line_5m", "smart_water_timer", "garden_tap",

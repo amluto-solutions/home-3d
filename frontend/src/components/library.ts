@@ -49,6 +49,19 @@ function save(key: string, value: unknown): void {
   }
 }
 
+/** How many recently used items of packs that are not installed are remembered next to the shown ones. */
+const RECENT_AWAY_MAX = 30;
+
+/**
+ * The recently used items after one was picked: the last ten the library has, and next to them those of packs that are
+ * not installed now (#720): they are not shown, and come back in their place with their pack.
+ */
+export function withRecent(key: string, recent: readonly string[], known: ReadonlySet<string>): string[] {
+  let shown = 0;
+  let away = 0;
+  return [key, ...recent.filter((k) => k !== key)].filter((k) => (k === key || known.has(k) ? ++shown <= RECENT_MAX : ++away <= RECENT_AWAY_MAX));
+}
+
 /** A stored list of library keys (favourites, recent). */
 function storedKeys(key: string): string[] {
   const list = load<unknown>(key, []);
@@ -189,10 +202,8 @@ export class FurnitureLibrary extends LitElement {
       this.warmTimer = setTimeout(() => warm(0), 300);
       // a pack that is gone (removed) no longer narrows anything
       if (this._pack && !this.entries.some((e) => e.pack === this._pack)) this._pack = null;
-      // packs changed: forget pictures of items that are gone and start over with the queue
-      const known = new Set(this.entries.map((e) => e.key));
-      this._fav = this._fav.filter((k) => known.has(k));
-      this._recent = this._recent.filter((k) => known.has(k));
+      // packs changed: forget pictures of items that are gone and start over with the queue. Favourites and recently
+      // used items of a pack that is not there stay in their lists: render shows only what the library has (#720)
       this.queue = [];
       this.resetPictures(this.entries);
     }
@@ -306,7 +317,7 @@ export class FurnitureLibrary extends LitElement {
 
   private pick(entry: LibraryEntry): void {
     if (!this.admin) return;
-    this._recent = [entry.key, ...this._recent.filter((k) => k !== entry.key)].slice(0, RECENT_MAX);
+    this._recent = withRecent(entry.key, this._recent, new Set(this.entries.map((e) => e.key)));
     save(STORE_RECENT, this._recent);
     this.resetFilters();
     this.dispatchEvent(new CustomEvent("library-add", { detail: { type: entry.type, mirror: !!entry.mirror }, bubbles: true, composed: true }));

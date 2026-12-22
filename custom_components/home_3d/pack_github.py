@@ -31,6 +31,7 @@ from .packs import (
     MAX_FOLDER_BYTES,
     MAX_ITEMS,
     MAX_STRINGS_SIZE,
+    OFFICIAL_OWNER,
     PACK_FILE,
     STRINGS_FILE,
     PackError,
@@ -116,7 +117,11 @@ def parse_url(url: str) -> GitHubPackUrl:
     text = url.strip()
     if "://" not in text:
         text = "https://" + text
-    parts = urlsplit(text)
+    try:
+        parts = urlsplit(text)
+    except ValueError as err:
+        # a bracket that belongs to no address (#720)
+        raise PackError("bad_url", f"not a GitHub URL: {URL_HINT}") from err
     host = (parts.hostname or "").lower()
     if parts.scheme not in ("https", "http") or host not in ("github.com", "www.github.com"):
         raise PackError("bad_url", f"not a GitHub URL: {URL_HINT}")
@@ -205,6 +210,39 @@ def _pack_folders(paths: list[str]) -> list[str]:
     return sorted(p.rsplit("/", 1)[0] for p in paths if p.endswith("/" + PACK_FILE))
 
 
+# the default branch of our own repositories
+OFFICIAL_BRANCH = "main"
+# commits of ours that were found on the default branch, as "owner/repo@commit": a commit never leaves it, so one
+# request answers for the preview, the install and every other pack at that commit
+_ON_MAIN: set[str] = set()
+
+
+async def _refuse_foreign_commit(session: aiohttp.ClientSession, where: GitHubPackUrl, sha: str) -> None:
+    """GitHub also answers for the commits of every fork under the address of the repository they were forked from: a
+    stranger's commit behind our address would pass for one of our packs (#720). A pack from our own account is taken
+    only from a commit that is on the default branch. Raises PackError: "not_on_main", or "fetch_failed" when GitHub
+    gives no answer (nothing is installed on a guess).
+
+    Nothing is asked for another account, nor when the URL names no ref or the main branch: only we can move that."""
+    if where.owner.casefold() != OFFICIAL_OWNER or where.ref in (None, OFFICIAL_BRANCH):
+        return
+    name = f"{where.owner}/{where.repo}"
+    if (known := f"{name.casefold()}@{sha}") in _ON_MAIN:
+        return
+    # the second page: the first one lists every changed file
+    url = f"https://api.github.com/repos/{name}/compare/HEAD...{sha}?per_page=1&page=2"
+    try:
+        answer = await _get_json(session, url, f"{name} at {sha[:7]}")
+    except PackError as err:
+        if err.code != "not_found":
+            raise
+        answer = None
+    # "behind": the default branch has it and went on; "ahead" and "diverged": it has commits the branch does not
+    if not isinstance(answer, dict) or answer.get("status") not in ("behind", "identical"):
+        raise PackError("not_on_main", f"{name} at {sha[:7]}")
+    _ON_MAIN.add(known)
+
+
 async def fetch_pack(hass: HomeAssistant, url: str) -> tuple[dict[str, str], dict[str, Any]]:
     """Fetch the pack at a GitHub URL: its data files (relative path -> text, not yet checked by verify_folder)
     and its origin; raises PackError."""
@@ -227,6 +265,8 @@ async def fetch_pack(hass: HomeAssistant, url: str) -> tuple[dict[str, str], dic
         raise PackError("fetch_failed", f'{name} at "{ref}": GitHub named no commit') from err
     if not (isinstance(sha, str) and _SHA.match(sha) and isinstance(tree_sha, str) and _SHA.match(tree_sha)):
         raise PackError("fetch_failed", f'{name} at "{ref}": GitHub named no commit')
+
+    await _refuse_foreign_commit(session, where, sha)
 
     tree = await _get_json(session, f"{api}/git/trees/{tree_sha}?recursive=1", f"{name}: the file list")
     if not isinstance(tree, dict) or not isinstance(tree.get("tree"), list):

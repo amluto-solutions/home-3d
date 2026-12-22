@@ -64,6 +64,7 @@ One object of text keys and texts:
   (`custom_components/home_3d/bundled_languages/amluto.lang-*/strings.json`) show the format; the ones with
   every key (see [What ships](#what-ships)) make a good starting point.
 - Keep the placeholders in braces (`{n}`, `{name}`) as the English text has them; they are filled in on the screen.
+  A pack with one missing, or one too many, is installed with a warning that names the keys (`placeholders`).
 - A key the pack leaves out shows in English. A key this version of Home 3D does not know is ignored, so a pack made
   for a newer version still works with an older one.
 - Texts are shown as plain text: markup is not interpreted.

@@ -6,15 +6,15 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { liveGroups, liveKey } from "./live-parts.ts";
 import type { Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packItem, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 import { flicker } from "./viewer/live-view.ts";
 
-const FOLDER = join(fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url)), "amluto.celebrations");
+const FOLDER = join(PACKS_DIR, "amluto.celebrations");
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

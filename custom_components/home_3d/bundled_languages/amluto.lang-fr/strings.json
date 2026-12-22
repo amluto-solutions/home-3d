@@ -867,9 +867,9 @@
  "pack_remove": "Retirer",
  "pack_remove_confirm": "Retirer le pack « {name} » ? Ses meubles restent dans le plan et gardent leur apparence.",
  "pack_missing_item": "Meuble d'un pack retiré",
- "pack_error_not_a_pack": "Ce n'est pas un fichier de pack de meubles.",
+ "pack_error_not_a_pack": "Ce n'est pas un fichier de pack de meubles : {detail}",
  "pack_error_invalid_content": "Le pack contient des meubles invalides : {detail}",
- "pack_error_too_large": "Le fichier est trop volumineux.",
+ "pack_error_too_large": "Le pack est trop volumineux : {detail}",
  "pack_error_needs_update": "Cette extension nécessite une version plus récente de Home 3D. Mets d'abord à jour (Paramètres › Système › Mises à jour), redémarre Home Assistant, puis réinstalle.",
  "pack_error_other": "Échec de l'import : {detail}",
  "back_to_room": "Retour à {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Énergie : chaque installation (onduleur avec ses propres champs) reçoit une carte de verre au-dessus de son champ – puissance, courbe du jour, batterie. Désactive-la ici pour cette installation.",
  "flow_on": "activé",
  "flow_off": "désactivé",
- "hint_opening": "Appuie sur un mur pour ajouter une porte ou une fenêtre – choisis son type à droite ensuite",
+ "hint_opening": "Touche un mur pour ajouter : {kind} (choisis le type à droite) – touche une porte ou une fenêtre pour la sélectionner, glisse-la le long du mur pour la faire coulisser · Alt : sans aimantation",
  "preset_door": "Porte",
  "preset_door_double": "Porte double",
  "preset_window": "Fenêtre",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Transmis à l'application pour l'enregistrement. Si rien n'arrive, ouvre Home Assistant dans le navigateur du téléphone et partage depuis là.",
  "share_app_picture": "Dans l'application Home Assistant, tu peux aussi appuyer longuement sur l'image pour l'enregistrer.",
  "share_app_video": "L'application Home Assistant enregistre la vidéo dans les téléchargements du téléphone. Les anciennes versions ne le peuvent pas : ouvre alors Home Assistant dans le navigateur du téléphone.",
- "share_video_failed": "La vidéo n'a pas pu être créée ({error}). L'image fonctionne toujours."
+ "share_video_failed": "La vidéo n'a pas pu être créée ({error}). L'image fonctionne toujours.",
+ "pp_warn_other_author": "Le pack installé avec cet identifiant vient d'un autre auteur.",
+ "pack_confirm_other_author": "{detail}. Le remplacer ?",
+ "pp_warn_placeholders": "Dans {n} textes, une partie que Home 3D complète (un nom ou un nombre) est absente ou inconnue : {keys}",
+ "pack_error_not_on_main": "Cette adresse utilise le nom des packs officiels de Home 3D, mais son commit n'est pas sur la branche main. Il peut provenir de la copie d'un inconnu : {detail}"
 }

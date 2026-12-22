@@ -867,9 +867,9 @@
  "pack_remove": "Verwijderen",
  "pack_remove_confirm": "Het pack “{name}” verwijderen? De meubels blijven in het plan staan en behouden hun uiterlijk.",
  "pack_missing_item": "Meubel van een verwijderd pack",
- "pack_error_not_a_pack": "Dit is geen meubelpackbestand.",
+ "pack_error_not_a_pack": "Dit is geen meubelpackbestand: {detail}",
  "pack_error_invalid_content": "Het pack bevat ongeldige meubels: {detail}",
- "pack_error_too_large": "Het bestand is te groot.",
+ "pack_error_too_large": "Het pakket is te groot: {detail}",
  "pack_error_needs_update": "Deze uitbreiding heeft een nieuwere versie van Home 3D nodig. Werk eerst bij (Instellingen › Systeem › Updates), herstart Home Assistant en installeer opnieuw.",
  "pack_error_other": "Importeren mislukt: {detail}",
  "back_to_room": "Terug naar {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energie: elke installatie (omvormer met eigen velden) krijgt een glazen kaart boven haar veld – vermogen, dagcurve, accu. Hier schakel je die voor deze installatie uit.",
  "flow_on": "aan",
  "flow_off": "uit",
- "hint_opening": "Tik op een muur om een deur of raam toe te voegen – kies daarna rechts het soort",
+ "hint_opening": "Tik op een muur om toe te voegen: {kind} (kies rechts het soort) – tik op een deur of raam om het te selecteren, sleep om het langs de muur te schuiven · Alt: niet uitlijnen",
  "preset_door": "Deur",
  "preset_door_double": "Dubbele deur",
  "preset_window": "Raam",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Doorgegeven aan de app om op te slaan. Komt er niets aan, open dan Home Assistant in de browser van de telefoon en deel vandaaruit.",
  "share_app_picture": "In de Home Assistant-app kun je de afbeelding ook ingedrukt houden om die op te slaan.",
  "share_app_video": "De Home Assistant-app slaat de video op in de downloads van de telefoon. Oudere versies kunnen dat niet: open dan Home Assistant in de browser van de telefoon.",
- "share_video_failed": "De video kon niet worden gemaakt ({error}). De afbeelding werkt nog wel."
+ "share_video_failed": "De video kon niet worden gemaakt ({error}). De afbeelding werkt nog wel.",
+ "pp_warn_other_author": "Het geïnstalleerde pakket met dit id komt van een andere uitgever.",
+ "pack_confirm_other_author": "{detail}. Vervangen?",
+ "pp_warn_placeholders": "In {n} teksten ontbreekt een deel dat Home 3D invult (een naam of een getal), of is het onbekend: {keys}",
+ "pack_error_not_on_main": "Dit adres gebruikt de naam van de eigen pakketten van Home 3D, maar de commit staat niet op de main-branch. Die kan uit de kopie van een onbekende komen: {detail}"
 }

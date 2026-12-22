@@ -6,6 +6,7 @@ import json
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.home_3d import packs
@@ -129,7 +130,7 @@ async def test_the_bundled_library_lists_light(hass: HomeAssistant, hass_ws_clie
     """The bundled packs hold well over a thousand items: the list carries none of their recipes, so it stays a
     fraction of their size, also with a whole imported copy of the core pack next to them."""
     client = await _client(hass, hass_ws_client)
-    core = packs.read_folder(packs.BUNDLED_DIR / "amluto.living")
+    core = packs.read_folder(PACKS / "amluto.living")
     meta = json.loads(core["pack.json"])
     # a copy under an id of its own: files can't carry the id of one of our packs (#372)
     core["pack.json"] = json.dumps({**meta, "id": "test.living", "publisher": "Test"})

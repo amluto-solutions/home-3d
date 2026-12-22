@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { Group, MeshBasicMaterial, type Mesh } from "three";
 import { foldShare, liveGroups, liveKey } from "./live-parts.ts";
 import { bindValue } from "./live-values.ts";
 import { newFloor, type Floor, type Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packItem, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import type { HassEntity } from "./types.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
@@ -19,7 +19,7 @@ import { LiveParts, type LiveFloor } from "./viewer/live-view.ts";
 import { buildStairs } from "./kits/stairs/build.ts";
 import { stairDefaults } from "./kits/stairs/params.ts";
 
-const FOLDER = join(fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url)), "amluto.household");
+const FOLDER = join(PACKS_DIR, "amluto.household");
 
 const NEW = [
   "stairlift_straight", "through_floor_lift", "grab_rail_300", "grab_rail_450", "grab_rail_600", "grab_rail_angled",

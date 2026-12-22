@@ -8,12 +8,13 @@ import importlib.util
 import json
 from pathlib import Path
 
+from pack_source import PACKS
 import voluptuous as vol
 
 from custom_components.home_3d import packs
 
 ROOT = Path(__file__).resolve().parent.parent
-VEHICLES = ROOT / "custom_components" / "home_3d" / "bundled_packs" / "amluto.outdoor" / "vehicle"
+VEHICLES = PACKS / "amluto.outdoor" / "vehicle"
 DOC = ROOT / "docs" / "vehicles.md"
 
 
@@ -181,6 +182,6 @@ def test_the_existing_vehicles_are_untouched() -> None:
 
 
 def test_the_pack_stays_under_the_item_limit_with_room_to_spare() -> None:
-    folder = ROOT / "custom_components" / "home_3d" / "bundled_packs" / "amluto.outdoor"
+    folder = PACKS / "amluto.outdoor"
     count = len([f for f in folder.rglob("*.json") if f.name != packs.PACK_FILE])
     assert count <= 600 < packs.MAX_ITEMS

@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "../src/pack-source.ts";
 
 const front = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(join(front, "package.json"));
@@ -36,7 +37,7 @@ const frontLawn = ground.outdoor.find((a) => a.type === "lawn" && a !== backLawn
 // a flower bed along the back fence, on the lawn
 ground.outdoor.push({ id: "bed_back", type: "bed", points: [[4, -7.7], [9.5, -7.7], [9.5, -6.6], [4, -6.6]], cut: true });
 
-const packDir = resolve(front, "../custom_components/home_3d/bundled_packs/amluto.outdoor/outdoor");
+const packDir = resolve(PACKS_DIR, "amluto.outdoor/outdoor");
 const recipe = (id) => JSON.parse(readFileSync(join(packDir, `${id}.json`), "utf8"));
 const pop = recipe("sprinkler_popup");
 const osc = recipe("sprinkler_oscillating");

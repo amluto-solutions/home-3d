@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { PACKS_URL } from "../pack-source.ts";
 import { setPacks, type PackPart } from "../packs.ts";
 import { furnitureSymbol } from "./furniture2d.ts";
 
@@ -36,7 +37,7 @@ test("in the plan a sphere and a lathe show as an ellipse as wide as they reach,
 
 test("a rack cabinet's plan symbol shows its footprint, front rail and the swing of its door; an open frame has no swing (#115)", async () => {
   const { readFileSync } = await import("node:fs");
-  const net = new URL("../../../custom_components/home_3d/bundled_packs/amluto.it/network/", import.meta.url);
+  const net = new URL("amluto.it/network/", PACKS_URL);
   const read = (id: string) => JSON.parse(readFileSync(new URL(`${id}.json`, net), "utf8"));
   setPacks([{ id: "t.it", name: "IT", publisher: "t", items: [read("rack_wall_cabinet_9u"), read("rack_open_frame_22u")] }]);
   const tags = (type: string, w: number, d: number) => {

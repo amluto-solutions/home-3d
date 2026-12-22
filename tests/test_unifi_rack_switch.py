@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+from pack_source import PACKS
+
 from custom_components.home_3d.packs import ITEM_SCHEMA
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,5 +48,5 @@ def test_electric_gear_has_watts() -> None:
 
 
 def test_ids_do_not_clash_with_the_it_pack() -> None:
-    it = {p.stem for p in (ROOT / "custom_components/home_3d/bundled_packs/amluto.it/network").glob("rack_*.json")}
+    it = {p.stem for p in (PACKS / "amluto.it" / "network").glob("rack_*.json")}
     assert not it & set(ITEMS)

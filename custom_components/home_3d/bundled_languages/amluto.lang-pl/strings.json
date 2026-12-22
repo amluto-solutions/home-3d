@@ -867,9 +867,9 @@
  "pack_remove": "Usuń",
  "pack_remove_confirm": "Usunąć pakiet „{name}”? Jego meble zostaną w planie i zachowają swój wygląd.",
  "pack_missing_item": "Mebel z usuniętego pakietu",
- "pack_error_not_a_pack": "To nie jest plik pakietu mebli.",
+ "pack_error_not_a_pack": "To nie jest plik pakietu mebli: {detail}",
  "pack_error_invalid_content": "Pakiet zawiera nieprawidłowe meble: {detail}",
- "pack_error_too_large": "Plik jest za duży.",
+ "pack_error_too_large": "Pakiet jest za duży: {detail}",
  "pack_error_needs_update": "Ten dodatek wymaga nowszej wersji Home 3D. Najpierw zaktualizuj (Ustawienia › System › Aktualizacje), uruchom ponownie Home Assistant i zainstaluj ponownie.",
  "pack_error_other": "Import nie powiódł się: {detail}",
  "back_to_room": "Wróć do: {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energia: każda instalacja (falownik z własnymi polami) dostaje szklaną kartę nad swoim polem – moc, krzywa dnia, bateria. Tutaj wyłączysz ją dla tej instalacji.",
  "flow_on": "wł.",
  "flow_off": "wył.",
- "hint_opening": "Dotknij ściany, aby dodać drzwi lub okno – potem wybierz rodzaj po prawej",
+ "hint_opening": "Stuknij ścianę, aby dodać: {kind} (wybierz rodzaj po prawej) – stuknij drzwi lub okno, aby je zaznaczyć, przeciągnij, aby przesunąć je wzdłuż ściany · Alt: bez przyciągania",
  "preset_door": "Drzwi",
  "preset_door_double": "Drzwi dwuskrzydłowe",
  "preset_window": "Okno",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Przekazano aplikacji do zapisu. Jeśli nic nie przyjdzie, otwórz Home Assistant w przeglądarce telefonu i udostępnij stamtąd.",
  "share_app_picture": "W aplikacji Home Assistant możesz też przytrzymać obraz, aby go zapisać.",
  "share_app_video": "Aplikacja Home Assistant zapisuje wideo w folderze Pobrane w telefonie. Starsze wersje tego nie potrafią: wtedy otwórz Home Assistant w przeglądarce telefonu.",
- "share_video_failed": "Nie udało się zrobić wideo ({error}). Obraz nadal działa."
+ "share_video_failed": "Nie udało się zrobić wideo ({error}). Obraz nadal działa.",
+ "pp_warn_other_author": "Zainstalowany pakiet o tym identyfikatorze pochodzi od innego wydawcy.",
+ "pack_confirm_other_author": "{detail}. Zastąpić go?",
+ "pp_warn_placeholders": "W {n} tekstach brakuje części uzupełnianej przez Home 3D (nazwy lub liczby) albo jest ona nieznana: {keys}",
+ "pack_error_not_on_main": "Ten adres używa nazwy własnych pakietów Home 3D, ale jego commit nie znajduje się w gałęzi main. Może pochodzić z kopii należącej do obcej osoby: {detail}"
 }

@@ -47,7 +47,7 @@ def _checked_copy(type_: str, entry: Any) -> dict[str, Any] | None:
     try:
         clean = RECIPE_COPY_SCHEMA(entry)
         no_links(type_, clean["recipe"])
-    except (vol.Invalid, PackError) as err:
+    except (vol.Invalid, PackError, OverflowError) as err:
         _LOGGER.warning("Dropping the plan's copy of %s: %s", type_, err)
         return None
     if f"{PACK_TYPE_PREFIX}{clean['pack']}:{clean['item']}" != type_ or clean["recipe"]["id"] != clean["item"]:

@@ -10,12 +10,13 @@ import { buildIndex } from "./library-index.ts";
 import { isLiveItem, itemSlots, liveGroups } from "./live-parts.ts";
 import { bindValue } from "./live-values.ts";
 import { newFloor, type Furniture } from "./model.ts";
+import { PACKS_URL } from "./pack-source.ts";
 import { setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { pushFurniture } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 import type { HassEntity } from "./types.ts";
 
-const FOLDER = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs/amluto.workshop", import.meta.url));
+const FOLDER = fileURLToPath(new URL("amluto.workshop", PACKS_URL));
 const meta = JSON.parse(readFileSync(join(FOLDER, "pack.json"), "utf8"));
 const folders = new Map<string, string>();
 const items: PackItem[] = [];

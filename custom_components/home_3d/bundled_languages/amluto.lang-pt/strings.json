@@ -867,9 +867,9 @@
  "pack_remove": "Remover",
  "pack_remove_confirm": "Remover o pacote “{name}”? O seu mobiliário fica na planta e mantém o aspeto.",
  "pack_missing_item": "Mobiliário de um pacote removido",
- "pack_error_not_a_pack": "Este não é um ficheiro de pacote de mobiliário.",
+ "pack_error_not_a_pack": "Este não é um ficheiro de pacote de mobiliário: {detail}",
  "pack_error_invalid_content": "O pacote contém mobiliário inválido: {detail}",
- "pack_error_too_large": "O ficheiro é demasiado grande.",
+ "pack_error_too_large": "O pack é demasiado grande: {detail}",
  "pack_error_needs_update": "Este extra precisa de uma versão mais recente do Home 3D. Atualize primeiro (Definições › Sistema › Atualizações), reinicie o Home Assistant e depois instale novamente.",
  "pack_error_other": "Falha na importação: {detail}",
  "back_to_room": "Voltar a {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energy: cada instalação (um inversor com campos próprios) recebe um cartão de vidro sobre o seu campo – potência, curva diária, bateria. Desative-o aqui para esta instalação.",
  "flow_on": "ligado",
  "flow_off": "desligado",
- "hint_opening": "Toque numa parede para adicionar uma porta ou janela – escolha depois o tipo à direita",
+ "hint_opening": "Toque numa parede para adicionar: {kind} (escolha o tipo à direita) – toque numa porta ou janela para a selecionar, arraste para a deslizar ao longo da parede · Alt: sem encaixe",
  "preset_door": "Porta",
  "preset_door_double": "Porta dupla",
  "preset_window": "Janela",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Entregue à aplicação para guardar. Se nada chegar, abra o Home Assistant no navegador do telemóvel e partilhe a partir daí.",
  "share_app_picture": "Na aplicação Home Assistant também pode manter a imagem premida para a guardar.",
  "share_app_video": "A aplicação Home Assistant guarda o vídeo nas transferências do telemóvel. As versões mais antigas não o permitem: nesse caso, abra o Home Assistant no navegador do telemóvel.",
- "share_video_failed": "Não foi possível criar o vídeo ({error}). A imagem continua a funcionar."
+ "share_video_failed": "Não foi possível criar o vídeo ({error}). A imagem continua a funcionar.",
+ "pp_warn_other_author": "O pack instalado com este id é de outro editor.",
+ "pack_confirm_other_author": "{detail}. Substituir?",
+ "pp_warn_placeholders": "Em {n} textos, falta ou é desconhecida uma parte que o Home 3D preenche (um nome ou um número): {keys}",
+ "pack_error_not_on_main": "Este endereço usa o nome dos packs do próprio Home 3D, mas o commit não está no ramo main. Pode vir da cópia de um desconhecido: {detail}"
 }

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import type { Building } from "./model.ts";
+import { PACKS_URL } from "./pack-source.ts";
 import { migratePlanTypes, packInfo, resolvePackType, setPacks, type FurniturePack } from "./packs.ts";
 
 const part = { shape: "box" as const, x: 0, z: 0, w: 1, d: 1, y: 0, h: 1, color: "wood" };
@@ -62,9 +63,9 @@ test("an item of the former core pack resolves to the pack it moved to", () => {
 });
 
 test("every bundled pack folder is an amluto pack", () => {
-  for (const dir of ["bundled_packs", "bundled_languages"]) {
-    const folders = readdirSync(new URL(`../../custom_components/home_3d/${dir}/`, import.meta.url));
-    assert.ok(folders.length > 0, dir);
-    assert.deepEqual(folders.filter((f) => !f.startsWith("amluto.")), [], dir);
+  for (const dir of [PACKS_URL, new URL("../../custom_components/home_3d/bundled_languages/", import.meta.url)]) {
+    const folders = readdirSync(dir);
+    assert.ok(folders.length > 0, dir.pathname);
+    assert.deepEqual(folders.filter((f) => !f.startsWith("amluto.")), [], dir.pathname);
   }
 });

@@ -2,3 +2,9 @@
 *.png binary
 *.jpg binary
 *.woff2 binary
+
+# Left out of GitHub's archive of a release, which HACS downloads whole and then takes only
+# custom_components/home_3d from. The README and docs still show the pictures: they load from the repository.
+/docs/images export-ignore
+# the source of the bundled packs; the integration holds the files built from it (tools/build_bundled.py)
+/packs export-ignore

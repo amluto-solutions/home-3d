@@ -2,6 +2,14 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.23.0 (22 December 2026)
+
+- **Smaller and quicker (#734, #722, #736):** each furniture pack that comes with Home 3D is now one file. The download shrinks from 18.8 MB to 10.4 MB, 4,332 installed files become 340, and Home 3D sets up faster when Home Assistant starts. All 20 packs and 3,972 items are the same, and so is your plan.
+- **Safer packs (#720):** Home 3D checks a new pack more strictly. It refuses hidden characters, names that look like Home 3D's own packs, unknown kits and incomplete plan symbols. It also refuses a commit that is not on the main branch when the address uses our own account. Packs that you have already installed stay as they are.
+- **A question before another author's pack:** when a pack with the same id comes from another author, Home 3D asks before it replaces the installed one. Restoring a backup skips such a pack and tells you.
+- A language pack whose texts lack a name or a number that Home 3D fills in now shows a warning. This check found three such texts in 17 of our own language packs, and they are corrected.
+- Favourites and recent items of a pack that is not installed are kept, and show again when the pack is back.
+
 ## Home 3D 1.22.0 (22 December 2026)
 
 - **Find the rooms (#716):** put a floor plan picture under a floor, set its scale, and Home 3D proposes the rooms it sees. You choose which ones to keep, and one Undo takes them back. It runs on your device. It works best on clean plans with solid walls; check the result against the picture.

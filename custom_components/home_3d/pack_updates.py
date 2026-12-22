@@ -54,10 +54,13 @@ from .packs import (
     ITEM_SCHEMA,
     PackError,
     checked_folder,
+    is_bundled,
+    is_language_pack,
     is_reserved,
     kind_of,
     official_only,
     pack_hash,
+    placeholder_faults,
     recipe_hash,
     with_bundled,
 )
@@ -148,6 +151,15 @@ def _origin_url(pack: dict[str, Any]) -> str | None:
     return origin.get("url") if isinstance(origin, dict) else None
 
 
+def _author(pack: dict[str, Any], origin: Any) -> tuple[str, str]:
+    """Who a pack comes from (#720), to compare and to show: the GitHub account, which only its owner has; for files
+    the publisher they name, which anybody can write."""
+    if isinstance(origin, dict) and origin.get("owner"):
+        return f"github.com/{str(origin['owner']).casefold()}", f"github.com/{origin['owner']}"
+    publisher = str(pack.get("publisher") or "?")
+    return f"files {publisher.casefold()}", f'files by "{publisher}"'
+
+
 def _differs(current: dict[str, Any], payload: dict[str, Any], origin: dict[str, Any] | None) -> str | None:
     """How a pack differs from the installed one beyond its release (#373): other items or texts, or another place
     it comes from (a GitHub URL, or files); None when it is the same."""
@@ -227,8 +239,17 @@ class PackUpdates:
         self.last_check = stored.get("last_check")
         backoff = stored.get("backoff_until")
         self.backoff_until = float(backoff) if isinstance(backoff, (int, float)) else None
-        if self._follow_moves():
+        if self._follow_moves() | self._drop_lost_rollbacks():
             await self._async_save()
+
+    def _drop_lost_rollbacks(self) -> bool:
+        """An entry that points to "the bundled release" of a pack that no longer comes with Home 3D goes (#720):
+        rolling back to it would only take the imported copy away, and the pack with it. Whether anything changed."""
+        kept = {k: v for k, v in self.previous.items() if not v.get("bundled") or is_bundled(self.data.bundled, k)}
+        if len(kept) == len(self.previous):
+            return False
+        self.previous = kept
+        return True
 
     def _follow_moves(self) -> bool:
         """Pins and rollback entries after items moved between packs (#110): a pin follows the items into their new
@@ -378,7 +399,8 @@ class PackUpdates:
     async def async_install(self, payload: dict[str, Any], source: dict[str, Any], *, confirm: bool = False) -> None:
         """Install a checked pack (an import, a URL install or a check). When the library would then offer an older
         release than now, or another release of a pinned pack, it asks first: PackError("older_release" / "pinned")
-        unless `confirm`. (An older copy of a bundled pack changes nothing: the bundled release stays offered.)"""
+        unless `confirm`; so does a pack of another author ("other_author", #720). (An older copy of a bundled pack
+        changes nothing: the bundled release stays offered.)"""
         # never in the middle of a check, which could put its release over this one (#47)
         async with self._lock:
             self._refuse_other_kind(payload)
@@ -433,9 +455,23 @@ class PackUpdates:
             asked.append(("replaces_bundled", f"it replaces {what}, which comes with Home 3D"))
         elif after is payload and is_reserved(current) and elsewhere:
             asked.append(("replaces_official", f"it replaces {what}, installed from {_origin_url(current) or 'files'}"))
+        elif after is payload and (others := self._other_author(current, payload, origin)):
+            # the same id from somebody else (#720), whatever its release says
+            asked.append(("other_author", f"it replaces {what}, installed from {others[0]}, with one from {others[1]}"))
         elif other and payload["id"] not in self.pinned:
             asked.append(("same_release", f"release {installed} of {payload['id']} is installed; {other}"))
         return asked
+
+    @staticmethod
+    def _other_author(current: dict[str, Any], payload: dict[str, Any], origin: Any) -> tuple[str, str] | None:
+        """Where the installed pack and another one of its id come from, when that is not the same author."""
+        theirs, ours = _author(payload, origin), _author(current, (current.get("source") or {}).get("origin"))
+        return None if theirs[0] == ours[0] else (ours[1], theirs[1])
+
+    def placeholders(self, payload: dict[str, Any]) -> list[str]:
+        """The keys of a language pack's texts with a placeholder missing or one too many (#720): it is installed all
+        the same, with a warning."""
+        return placeholder_faults(payload["strings"], self.data.bundled) if is_language_pack(payload) else []
 
     def _asks_first(self, payload: dict[str, Any], origin: dict[str, Any] | None = None) -> PackError | None:
         """The question an install of this pack must be confirmed against (its detail names every reason), or None."""
@@ -453,7 +489,11 @@ class PackUpdates:
         if current is not None and current.get("bundled") and current.get("publisher") != payload["publisher"]:
             # the id of a pack that ships with Home 3D, from another publisher
             warnings.append("bundled_publisher")
-        return pack_preview(payload, origin, current, pinned=payload["id"] in self.pinned, warnings=warnings)
+        if faults := self.placeholders(payload):
+            warnings.append("placeholders")
+        return pack_preview(
+            payload, origin, current, pinned=payload["id"] in self.pinned, warnings=warnings, placeholders=faults
+        )
 
     async def _async_add(self, payload: dict[str, Any], source: dict[str, Any]) -> None:
         """Install a pack, keeping the release the library offered so far for a roll back."""
@@ -487,7 +527,8 @@ class PackUpdates:
         """The checks an import makes, for a backup's checked packs (one per id): the packs to restore, the entries
         their restore replaces (kept for a roll back) and the packs skipped. A restore asks nothing, so what an
         import would ask about is skipped and listed instead: an older release than the library offers, or another
-        release (or other content) of a pinned pack; so is a pack of another kind under the id. Nothing is written."""
+        release (or other content) of a pinned pack, or a pack of another author under the id (#720); so is a pack of
+        another kind under it. Nothing is written."""
         kept: list[dict[str, Any]] = []
         replaced: dict[str, dict[str, Any]] = {}
         skipped: list[dict[str, str]] = []
@@ -506,6 +547,8 @@ class PackUpdates:
                 skipped.append({"id": pack["id"], "reason": "older_release"})
             elif pack["id"] in self.pinned and differs:
                 skipped.append({"id": pack["id"], "reason": "pinned"})
+            elif after is pack and not current.get("bundled") and self._other_author(current, pack, origin):
+                skipped.append({"id": pack["id"], "reason": "other_author"})
             else:
                 kept.append(pack)
                 if differs:

@@ -128,6 +128,8 @@ test("every bundled language pack holds only known keys and no unknown placehold
       // a placeholder English does not have would show as "{x}"
       for (const h of v.match(/{[a-z_]+}/g) ?? []) assert.ok(en[k]!.includes(h), `${folder}: ${k} has ${h}`);
     }
+    // nor may one be missing: the text would leave out what it is about (#720; Home 3D compares other packs with these)
+    for (const [k, v] of Object.entries(strings)) assert.equal(holes(v), holes(en[k]!), `${folder}: ${k} placeholders`);
     useLanguage(language, strings);
     const hass = { language } as unknown as HomeAssistant;
     for (const k of Object.keys(en)) assert.notEqual(translate(hass, k as never), k, `${language}: ${k} shows as a raw key`);

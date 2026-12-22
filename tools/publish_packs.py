@@ -1,10 +1,10 @@
 """Publish the packs that ship with Home 3D into a checkout of the packs repository (#27).
 
-    python tools/publish_packs.py PACKS_CHECKOUT [--source BUNDLED_PACKS_FOLDER]
+    python tools/publish_packs.py PACKS_CHECKOUT [--source PACKS_FOLDER]
 
-Every pack folder in custom_components/home_3d/bundled_packs/ is checked first with the same schema and limits Home
-Assistant uses on import (tools/fp3dpack.py), and a pack whose content differs from its copy in the checkout must have
-a higher `release` than that copy: the update check compares releases only. If any pack fails, nothing is written.
+Every pack folder in packs/, whether it ships with Home 3D or not, is checked first with the same schema and limits
+Home Assistant uses on import (tools/fp3dpack.py), and a pack whose content differs from its copy in the checkout must
+have a higher `release` than that copy: the update check compares releases only. If any pack fails, nothing is written.
 Otherwise each pack folder is copied into the checkout (files that are gone from the pack are removed from its copy),
 and README.md, NOTICE and LICENSE at the top of the checkout are written again. Git data and folders of other packs
 in the checkout are left alone. When the checkout has tools/build_index.py (#336), index.json (the list the Library's
@@ -27,8 +27,9 @@ import shutil
 import subprocess
 import sys
 
+from pack_source import PACKS
+
 ROOT = Path(__file__).resolve().parent.parent
-BUNDLED_DIR = ROOT / "custom_components" / "home_3d" / "bundled_packs"
 MOVES_FILE = ROOT / "custom_components" / "home_3d" / "moved_items.json"
 REPO = "amluto-solutions/home-3d-packs"
 BRANCH = "main"
@@ -274,7 +275,7 @@ def _uses_role(item: dict, role: str) -> bool:
     )
 
 
-def publish(target: Path, source: Path = BUNDLED_DIR, moves_file: Path | None = None) -> list[str]:
+def publish(target: Path, source: Path = PACKS, moves_file: Path | None = None) -> list[str]:
     """Copy the packs in `source` into the checkout `target`; returns the published pack ids. Packs held back
     (held_back) are left out. With `moves_file` (the moved-items table), packs that were retired are replaced by a
     README. Raises PublishError, with nothing written, if any pack fails the check."""
@@ -319,7 +320,7 @@ def rebuild_index(target: Path) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("target", type=Path, help="a checkout of the packs repository")
-    parser.add_argument("--source", type=Path, default=BUNDLED_DIR, help="folder holding the pack folders")
+    parser.add_argument("--source", type=Path, default=PACKS, help="folder holding the pack folders")
     args = parser.parse_args()
     try:
         published = publish(args.target, args.source, MOVES_FILE)

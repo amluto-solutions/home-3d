@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LibraryEntry } from "../library-index.ts";
 
-const { FurnitureLibrary } = await import("./library.ts");
+const { FurnitureLibrary, withRecent } = await import("./library.ts");
 
 const stool = { key: "stool", type: "stool", label: "Stool", kind: "seating", rooms: ["kitchen"], electric: false, light: false, outdoor: false, search: "stool", size: [0.4, 0.4, 0.6] } as unknown as LibraryEntry;
 
@@ -179,4 +179,52 @@ test("the sticky search header is opaque and reaches up over the panel's top pad
   assert.match(rule, /position: sticky/);
   assert.match(rule, /background: var\(--fp3d-chrome-solid/);
   assert.match(rule, /box-shadow: 0 -\d+px 0 var\(--fp3d-chrome-solid/, "the strip above the header is painted too");
+});
+
+test("favourites and recent items of a pack that is not installed are kept, not shown, and come back with it (#720)", () => {
+  const store = new Map<string, string>([
+    ["home3d.lib.fav", '["gone","stool"]'],
+    ["home3d.lib.recent", '["gone","stool"]'],
+  ]);
+  (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+  try {
+    const bench = { ...stool, key: "bench", type: "bench", label: "Bench", search: "bench" } as LibraryEntry;
+    const gone = { ...stool, key: "gone", type: "gone", label: "Gone", search: "gone" } as LibraryEntry;
+    const lib = new FurnitureLibrary() as unknown as Record<string, any>;
+    const shown: Record<string, string[]> = {};
+    lib.section = (key: string, _title: string, cards: unknown[]) => {
+      shown[key] = (JSON.stringify(cards).match(/"key":"[a-z]+"/g) ?? []).map((k) => k.slice(7, -1));
+      return null;
+    };
+    const load = (entries: LibraryEntry[]) => {
+      lib.entries = entries;
+      lib.willUpdate(new Map([["entries", null]]));
+      lib.render();
+    };
+    // no packs yet, then all but one
+    load([]);
+    load([stool, bench]);
+    assert.ok(!shown.fav!.includes("gone") && shown.fav!.includes("stool"));
+    assert.ok(!shown.recent!.includes("gone") && shown.recent!.includes("stool"));
+    // a change saves the lists with what is not shown
+    lib.toggleFav("bench");
+    lib.pick(bench);
+    assert.equal(store.get("home3d.lib.fav"), '["gone","stool","bench"]');
+    assert.equal(store.get("home3d.lib.recent"), '["bench","gone","stool"]');
+    // the pack is back
+    load([stool, bench, gone]);
+    assert.ok(shown.fav!.includes("gone") && shown.recent!.includes("gone"));
+    clearTimeout(lib.warmTimer);
+  } finally {
+    delete (globalThis as any).localStorage;
+  }
+});
+
+test("ten recently used items are shown whatever is kept next to them, and the list has an end (#720)", () => {
+  const known = new Set(Array.from({ length: 20 }, (_, i) => `k${i}`));
+  let list: string[] = Array.from({ length: 50 }, (_, i) => `away${i}`);
+  for (const k of known) list = withRecent(k, list, known);
+  assert.deepEqual(list.filter((k) => known.has(k)), Array.from({ length: 10 }, (_, i) => `k${19 - i}`));
+  assert.equal(list.length, 40);
+  assert.deepEqual(withRecent("k12", list, known).slice(0, 2), ["k12", "k19"]);
 });

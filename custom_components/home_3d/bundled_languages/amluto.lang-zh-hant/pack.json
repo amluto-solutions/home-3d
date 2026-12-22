@@ -7,7 +7,7 @@
   "name": "中文（繁體）",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 7,
+  "release": 8,
   "description": "中文（繁體） texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 7: texts for Home 3D 1.22.0 (share the house as a picture or a video, find the rooms in a floor plan picture)."
+  "release_note": "Release 8: texts for Home 3D 1.23.0 (questions and warnings before a pack is installed)."
 }

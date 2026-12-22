@@ -7,6 +7,7 @@ import importlib.util
 import json
 from pathlib import Path
 
+from pack_source import PACKS
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,7 +16,7 @@ assert _spec and _spec.loader
 publish_packs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(publish_packs)
 
-BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+BUNDLED = PACKS
 
 CHAIR = {
     "id": "cube_chair",
@@ -194,7 +195,7 @@ def test_publishing_twice_changes_nothing(tmp_path: Path) -> None:
     assert _tree(target) == first
 
 
-def test_the_real_bundled_packs_publish(tmp_path: Path) -> None:
+def test_the_real_packs_publish(tmp_path: Path) -> None:
     publish_packs.publish(tmp_path, BUNDLED)
 
     published = {p.name for p in tmp_path.iterdir() if (p / "pack.json").exists()}

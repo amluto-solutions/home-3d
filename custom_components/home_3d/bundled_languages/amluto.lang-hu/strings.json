@@ -867,9 +867,9 @@
  "pack_remove": "Eltávolítás",
  "pack_remove_confirm": "Eltávolítod a „{name}” csomagot? A bútorai a tervben maradnak, és megtartják a kinézetüket.",
  "pack_missing_item": "Eltávolított csomag bútora",
- "pack_error_not_a_pack": "Ez nem bútorcsomag-fájl.",
+ "pack_error_not_a_pack": "Ez nem bútorcsomag-fájl: {detail}",
  "pack_error_invalid_content": "A csomag érvénytelen bútort tartalmaz: {detail}",
- "pack_error_too_large": "A fájl túl nagy.",
+ "pack_error_too_large": "A csomag túl nagy: {detail}",
  "pack_error_needs_update": "Ehhez a bővítményhez a Home 3D újabb verziója kell. Előbb frissíts (Beállítások › Rendszer › Frissítések), indítsd újra a Home Assistantot, majd telepítsd újra.",
  "pack_error_other": "Az importálás nem sikerült: {detail}",
  "back_to_room": "Vissza: {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energia: minden rendszer (saját mezőkkel rendelkező inverter) üvegkártyát kap a mezője fölött – teljesítmény, napi görbe, akkumulátor. Itt kapcsolod ki ehhez a rendszerhez.",
  "flow_on": "be",
  "flow_off": "ki",
- "hint_opening": "Koppints egy falra ajtó vagy ablak hozzáadásához – a fajtáját utána jobbra választhatod",
+ "hint_opening": "Koppints egy falra a hozzáadáshoz: {kind} (válaszd ki a típust jobbra) – koppints egy ajtóra vagy ablakra a kijelöléshez, húzd a fal mentén való eltoláshoz · Alt: illesztés nélkül",
  "preset_door": "Ajtó",
  "preset_door_double": "Kétszárnyú ajtó",
  "preset_window": "Ablak",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Átadva az alkalmazásnak mentésre. Ha nem érkezik semmi, nyisd meg a Home Assistantot a telefon böngészőjében, és onnan oszd meg.",
  "share_app_picture": "A Home Assistant alkalmazásban a képet lenyomva tartva is elmentheted.",
  "share_app_video": "A Home Assistant alkalmazás a videót a telefon letöltései közé menti. A régebbi verziók nem tudják: ilyenkor nyisd meg a Home Assistantot a telefon böngészőjében.",
- "share_video_failed": "A videót nem sikerült elkészíteni ({error}). A kép így is működik."
+ "share_video_failed": "A videót nem sikerült elkészíteni ({error}). A kép így is működik.",
+ "pp_warn_other_author": "Az ezzel az azonosítóval telepített csomagot másik szerző készítette.",
+ "pack_confirm_other_author": "{detail}. Lecseréled?",
+ "pp_warn_placeholders": "{n} szövegben hiányzik vagy ismeretlen az a rész, amelyet a Home 3D kitölt (név vagy szám): {keys}",
+ "pack_error_not_on_main": "Ez a cím a Home 3D saját csomagjainak nevét használja, de a commitja nincs a main ágon. Lehet, hogy egy idegen másolatából származik: {detail}"
 }

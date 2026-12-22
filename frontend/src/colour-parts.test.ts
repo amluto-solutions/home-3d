@@ -4,19 +4,19 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { COLOUR_PRESETS, itemColourRoles, type ColourRole } from "./colour-roles.ts";
 import { familyPresets, partFamily, partFinishes, partName, partOrder, presetKey, type PartFamily } from "./colour-parts.ts";
 import { PART_NAMES } from "./item-format.ts";
 import { englishTable } from "./i18n.ts";
 import { de } from "./german.fixture.ts";
 import { FURNITURE_TYPES } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packRoleNames, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { usualMaterial } from "./role-materials.ts";
 
 const en = englishTable() as Record<string, string>;
 const deTable = de as Record<string, string>;
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

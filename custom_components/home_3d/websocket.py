@@ -592,6 +592,8 @@ async def ws_packs_import(hass: HomeAssistant, connection: websocket_api.ActiveC
         "licence": payload["licence"],
         "items": len(payload["items"]),
         **_language_fields(payload),
+        # files have no preview that could say so before (#720)
+        **({"placeholders": faults} if (faults := updates.placeholders(payload)) else {}),
     }
     connection.send_result(msg["id"], result)
 
@@ -1080,7 +1082,8 @@ def _checked_backup(
         try:
             # kept as an import keeps it (#376): checked sizes, no readme or licence text
             clean, kept = checked_source(source)
-            official_only(not_reserved(clean), origin)
+            # it was installed before: a rule added since does not take it away (#720)
+            official_only(not_reserved(clean), origin, stored=True)
         except PackError as err:
             skipped.append({"id": name, "reason": err.code})
             continue
@@ -1094,7 +1097,7 @@ def _checked_backup(
     items: list[dict[str, Any]] = []
     for item in msg.get("items", []):
         try:
-            items.append(verify_item(item, custom=True))
+            items.append(verify_item(item, custom=True, stored=True))
         except PackError as err:
             skipped.append({"id": str(item.get("id") or "?"), "reason": err.code})
     return homes, building, checked, items, skipped

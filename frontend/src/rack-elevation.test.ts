@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { PACKS_URL } from "./pack-source.ts";
 import type { PackItem } from "./packs.ts";
 import { readRackFrame, type RackFrame } from "./rack-frame.ts";
 import { rackDoorSwing, rackElevation, type ElevationInput } from "./rack-elevation.ts";
 import type { RackSlot } from "./rack.ts";
 
-const NETWORK = new URL("../../custom_components/home_3d/bundled_packs/amluto.it/network/", import.meta.url);
+const NETWORK = new URL("amluto.it/network/", PACKS_URL);
 const read = (id: string): PackItem => JSON.parse(readFileSync(new URL(`${id}.json`, NETWORK), "utf8"));
 const frameOf = (id: string): RackFrame => readRackFrame(read(id))!;
 

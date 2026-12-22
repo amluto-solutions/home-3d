@@ -9,14 +9,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { liveGroups } from "./live-parts.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { mountBase, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { newFloor, type Furniture } from "./model.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 // the groups of the bundled packs our live cabinets are in (the kitchen's are the kitchen ticket's)
 const WHERE: Record<string, string[] | null> = {
   "amluto.bedroom": ["bed", "storage"],

@@ -10,13 +10,14 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Group, MeshBasicMaterial } from "three";
 import { liveGroups, liveKey } from "./live-parts.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { mountBase, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { newFloor, type Floor, type Furniture } from "./model.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 import { LiveParts, type LiveFloor } from "./viewer/live-view.ts";
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 const CLOSED = JSON.parse(readFileSync(fileURLToPath(new URL("../../tests/fixtures/misc-closed-look.json", import.meta.url)), "utf8")) as Record<string, { parts: number }>;
 const load = (key: string): PackItem => JSON.parse(readFileSync(join(BUNDLED, `${key}.json`), "utf8")) as PackItem;
 

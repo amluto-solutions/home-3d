@@ -587,7 +587,7 @@ async def test_a_check_leaves_pinned_packs_and_never_installs_an_older_release(
     assert hass.data[DOMAIN].packs[0]["release"] == 1
 
     await _call(client, type="home_3d/packs/pin", pack_id="test.starter", pinned=False)
-    await _call(client, type="home_3d/packs/import", files=_files(3))
+    await _call(client, type="home_3d/packs/import", files=_files(3), confirm=True)
     # the branch went back to release 2: older than the installed 3
     _github(aioclient_mock, 3, _files(2))
     status = await _call(client, type="home_3d/packs/check")
@@ -635,7 +635,8 @@ async def test_an_install_waits_for_a_running_check(
     with patch.object(pack_updates, "latest_release", held.latest_release):
         check = hass.async_create_task(updates.async_check())
         await asyncio.sleep(0.05)
-        install = hass.async_create_task(updates.async_install(verify_folder(_files(3)), source_of_folder(_files(3))))
+        payload, source = verify_folder(_files(3)), source_of_folder(_files(3))
+        install = hass.async_create_task(updates.async_install(payload, source, confirm=True))
         await asyncio.sleep(0.05)
         held.gate.set()
         await asyncio.gather(check, install)
@@ -835,14 +836,15 @@ async def test_a_preview_warns_about_an_older_release_and_a_pinned_pack(
 ) -> None:
     client = await _client(hass, hass_ws_client)
     await _installed_from_github(client, aioclient_mock)
-    await _call(client, type="home_3d/packs/import", files=_files(3))
+    # files over a pack from GitHub: another author, as far as anybody can tell (#720)
+    await _call(client, type="home_3d/packs/import", files=_files(3), confirm=True)
     _github(aioclient_mock, 2, _files(2))
-    assert (await _preview(client))["warnings"] == ["older_release"]
+    assert (await _preview(client))["warnings"] == ["older_release", "other_author"]
 
     await _call(client, type="home_3d/packs/pin", pack_id="test.starter", pinned=True)
     _github(aioclient_mock, 4, _files(4))
     preview = await _preview(client)
-    assert preview["warnings"] == ["pinned"]
+    assert preview["warnings"] == ["pinned", "other_author"]
     assert preview["installed"]["pinned"] is True
 
 

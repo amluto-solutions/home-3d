@@ -234,7 +234,7 @@ export interface FurniturePack {
   /** The library's index of the items; an item has its recipe once fetched (or always, for the household's own). */
   items: PackItemInfo[];
   imported_at?: number;
-  /** Ships with Home 3D (custom_components/home_3d/bundled_packs): there offline, cannot be removed. */
+  /** Ships with Home 3D (built from packs/, tools/build_bundled.py): there offline, cannot be removed. */
   bundled?: boolean;
   /** The household's own items, made in the item editor (#13; see custom-items.ts). */
   custom?: boolean;

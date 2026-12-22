@@ -6,18 +6,18 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { Mesh, MeshBasicMaterial } from "three";
 import { liveGroups, liveKey } from "./live-parts.ts";
 import { bindValue } from "./live-values.ts";
 import type { Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packItem, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import type { HassEntity } from "./types.ts";
 import { pushFurniture, pushPackLive, type LiveModel } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 import { pose } from "./viewer/live-view.ts";
 
-const FOLDER = join(fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url)), "amluto.outdoor");
+const FOLDER = join(PACKS_DIR, "amluto.outdoor");
 const meta = JSON.parse(readFileSync(join(FOLDER, "pack.json"), "utf8"));
 const items: PackItem[] = [];
 // ours sit beside the pack's other items in its section folders: found by id

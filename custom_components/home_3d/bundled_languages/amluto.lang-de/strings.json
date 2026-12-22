@@ -5321,5 +5321,9 @@
  "share_saved_app": "Zum Speichern an die App übergeben. Kommt nichts an, öffne Home Assistant im Browser des Telefons und teile von dort.",
  "share_app_picture": "In der Home-Assistant-App kannst du das Bild auch gedrückt halten, um es zu speichern.",
  "share_app_video": "Die Home-Assistant-App speichert das Video in den Downloads des Telefons. Ältere Versionen können das nicht: Dann öffne Home Assistant im Browser des Telefons.",
- "share_video_failed": "Das Video konnte nicht erstellt werden ({error}). Das Bild funktioniert trotzdem."
+ "share_video_failed": "Das Video konnte nicht erstellt werden ({error}). Das Bild funktioniert trotzdem.",
+ "pp_warn_other_author": "Das installierte Pack mit dieser ID stammt von einem anderen Autor.",
+ "pack_confirm_other_author": "{detail}. Ersetzen?",
+ "pp_warn_placeholders": "In {n} Texten fehlt ein Teil, den Home 3D einsetzt (ein Name oder eine Zahl), oder er ist unbekannt: {keys}",
+ "pack_error_not_on_main": "Diese Adresse verwendet den Namen der eigenen Packs von Home 3D, aber ihr Commit liegt nicht im main-Branch. Er kann aus der Kopie eines Unbekannten stammen: {detail}"
 }

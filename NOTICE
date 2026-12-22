@@ -16,6 +16,6 @@ libraries as they ship with three.js; their licence texts are in custom_componen
 - Draco 3D data compression (decoder), Copyright The Draco Authors (Google), Apache License 2.0 (draco-LICENSE.txt)
 
 IKEA is a trademark of Inter IKEA Systems B.V. The IKEA UK pack
-(custom_components/home_3d/bundled_packs/amluto.ikea-uk/) names IKEA products only so they can be found;
+(packs/amluto.ikea-uk/) names IKEA products only so they can be found;
 its models are our own work, built from simple shapes. Home 3D is not affiliated with, sponsored by or endorsed by
 IKEA or Inter IKEA Systems B.V.

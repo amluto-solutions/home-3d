@@ -10,6 +10,7 @@ import json
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -167,7 +168,7 @@ async def test_replacing_a_bundled_pack_asks_first_naming_it(
 ) -> None:
     client = await _client(hass, hass_ws_client)
     living = _offered(hass, "amluto.living")
-    files = packs.read_folder(packs.BUNDLED_DIR / "amluto.living")
+    files = packs.read_folder(PACKS / "amluto.living")
     files["pack.json"] = json.dumps({**json.loads(files["pack.json"]), "release": living["release"] + 1})
     url = _github(aioclient_mock, "amluto-solutions", "amluto.living", files)
 

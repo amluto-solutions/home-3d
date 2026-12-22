@@ -7,17 +7,17 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { isSensorItem, mainLinkAccepts } from "./furniture-links.ts";
 import { liveGroups } from "./live-parts.ts";
 import { bindValue } from "./live-values.ts";
 import type { Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packItem, packMotion, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 import { packMotionParts, pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
-const ROOT = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const ROOT = PACKS_DIR;
 
 const NEW: Record<string, string[]> = {
   "amluto.living": ["fire_surround_gas", "fire_surround_electric", "fire_surround_open_grate", "dab_radio", "clock_radio"],

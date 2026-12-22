@@ -16,10 +16,12 @@ box over the whole depth.
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
+import sys
 
-NETWORK = Path(__file__).resolve().parent.parent / "custom_components/home_3d/bundled_packs/amluto.it/network"
+from pack_source import PACKS
+
+NETWORK = PACKS / "amluto.it" / "network"
 # UniFi's own rack gear lives in the UniFi pack (#145)
 UNIFI_NETWORK = NETWORK.parent.parent / "amluto.unifi/network"
 

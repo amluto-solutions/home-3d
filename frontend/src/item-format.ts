@@ -31,6 +31,8 @@ export const MAX_PARTS = 60;
  * symbols, and an opening of up to MAX_OPENINGS outlines (packs.py checks the same numbers).
  */
 export const MAX_KIT_PARTS = 400;
+/** The kits an item may name (kits/kit-list.ts, a test compares them); the backend refuses a new pack that names another (#720). */
+export const KIT_IDS = ["stairs", "kitchen", "wardrobe", "bathroom"] as const;
 export const MAX_KIT_SYMBOLS = 160;
 export const MAX_OPENINGS = 24;
 export const MAX_OPENING_POINTS = 32;

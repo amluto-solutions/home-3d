@@ -1,5 +1,5 @@
-// The packs that ship with Home 3D (custom_components/home_3d/bundled_packs): every item shows in the library under
-// the category its folder names. The backend reads the same folders (packs.py load_bundled).
+// Our furniture packs (packs/ at the top of the repository): every item shows in the library under
+// the category its folder names. Home 3D ships files built from the same folders (tools/build_bundled.py).
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -7,9 +7,10 @@ import { join, relative, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildIndex, cardsOf, filterEntries, KINDS } from "./library-index.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packName, type FurniturePack, type PackItem } from "./packs.ts";
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -42,7 +43,7 @@ test("the core pack is split into themed packs (#111): none is left, each ships 
   assert.equal(packs.find((p) => p.pack.id === "amluto.core"), undefined);
   for (const id of ["living", "bedroom", "kitchen-bath", "office", "it", "decor", "outdoor", "household"]) {
     const found = packs.find((p) => p.pack.id === `amluto.${id}`);
-    assert.ok(found, `bundled_packs/amluto.${id}`);
+    assert.ok(found, `packs/amluto.${id}`);
     assert.equal(found.pack.licence, "MIT");
     assert.ok(found.pack.items.length >= 5, id);
   }
@@ -95,7 +96,7 @@ test("amluto.devices has an item for every part of the energy flow, and each is 
 
 test("amluto.ikea-uk ships with Home 3D: every item has its IKEA name, and both names find it (#30)", () => {
   const ikea = packs.find((p) => p.pack.id === "amluto.ikea-uk");
-  assert.ok(ikea, "bundled_packs/amluto.ikea-uk");
+  assert.ok(ikea, "packs/amluto.ikea-uk");
   assert.equal(ikea.pack.licence, "MIT");
   const entries = buildIndex({ packs: [ikea.pack], basics: [], language: "en", basicName: (t) => t, basicNameEn: (t) => t, kindName: (k) => k, size: () => [1, 1, 1] });
   const find = (query: string) => filterEntries(entries, { query, room: null, electric: false, light: false, outdoor: false }).map((e) => e.type);
@@ -170,7 +171,7 @@ test("the SMÅSTAD / PLATSA white/birch bookcase and wardrobe are in the IKEA UK
 test("amluto.makers and amluto.devices ship with Home 3D beside the others (#109)", () => {
   for (const [id, name] of [["amluto.makers", "Makers"], ["amluto.devices", "Smart-home devices"]] as const) {
     const bundled = packs.find((p) => p.pack.id === id);
-    assert.ok(bundled, `bundled_packs/${id}`);
+    assert.ok(bundled, `packs/${id}`);
     assert.equal(bundled.pack.name, name);
     assert.equal(bundled.pack.licence, "MIT");
     assert.ok(bundled.pack.items.length >= 1, `${id} starts with an item`);

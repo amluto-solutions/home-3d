@@ -12,12 +12,13 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "../src/pack-source.ts";
 
 const front = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(join(front, "package.json"));
 const puppeteer = require("puppeteer-core");
 const bundles = resolve(front, "../custom_components/home_3d/frontend");
-const packs = resolve(front, "../custom_components/home_3d/bundled_packs");
+const packs = PACKS_DIR;
 const here = resolve(front, "scripts/browser-check");
 
 const args = process.argv.slice(2);

@@ -5,17 +5,17 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { loadSampleHome } from "./api.ts";
 import { demoStates, withDemo } from "./demo.ts";
 import { deviceSensors, energySummary } from "./energy.ts";
 import { translate } from "./i18n.ts";
 import { normalizeBuilding, type Building } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 
 const SAMPLE = new URL("../../custom_components/home_3d/sample/sample-home.json", import.meta.url);
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? filesIn(join(dir, name)) : [join(dir, name)]));

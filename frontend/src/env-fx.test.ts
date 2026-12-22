@@ -25,6 +25,7 @@ import {
 } from "./env-fx.ts";
 import { envKind } from "./live-fx.ts";
 import { newFloor, type Building, type Floor } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 import type { FxExtra, FxFloor } from "./viewer/fx-view.ts";
 import type { DeviceMarker } from "./viewer/viewer3d.ts";
@@ -254,12 +255,10 @@ test("mist rises from a humidifier that is on; flow runs dashes from the meter t
 
 test("a pack valve's own lever turns eased with the valve (the item's open part, no jump)", async () => {
   const { join } = await import("node:path");
-  const { fileURLToPath } = await import("node:url");
   const { setPacks } = await import("./packs.ts");
   const { liveValues } = await import("./live-values.ts");
   const { LiveParts } = await import("./viewer/live-view.ts");
-  const dir = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
-  const item = JSON.parse(readFileSync(join(dir, "amluto.devices/heating/smart_water_valve.json"), "utf8"));
+  const item = JSON.parse(readFileSync(join(PACKS_DIR, "amluto.devices/heating/smart_water_valve.json"), "utf8"));
   setPacks([{ id: "t", name: "T", publisher: "T", items: [item] } as never]);
   try {
     const fur = { id: "v", type: `pack:t:${item.id}`, x: 0, z: 0, rotation: 0, w: item.size[0], d: item.size[1], h: item.size[2], variant: null, entity: "valve.main", power: null, binds: { valve: "valve.main" } } as unknown as Floor["furniture"][number];

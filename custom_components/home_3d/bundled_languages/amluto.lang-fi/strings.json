@@ -867,9 +867,9 @@
  "pack_remove": "Poista",
  "pack_remove_confirm": "Poistetaanko paketti ”{name}”? Sen huonekalut jäävät suunnitelmaan ja säilyttävät ulkonäkönsä.",
  "pack_missing_item": "Poistetun paketin huonekalu",
- "pack_error_not_a_pack": "Tämä ei ole huonekalupakettitiedosto.",
+ "pack_error_not_a_pack": "Tämä ei ole huonekalupakettitiedosto: {detail}",
  "pack_error_invalid_content": "Paketissa on virheellisiä huonekaluja: {detail}",
- "pack_error_too_large": "Tiedosto on liian suuri.",
+ "pack_error_too_large": "Paketti on liian suuri: {detail}",
  "pack_error_needs_update": "Tämä lisäosa tarvitsee uudemman Home 3D -version. Päivitä ensin (Asetukset › Järjestelmä › Päivitykset), käynnistä Home Assistant uudelleen ja asenna sitten uudelleen.",
  "pack_error_other": "Tuonti epäonnistui: {detail}",
  "back_to_room": "Takaisin: {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energia: jokainen järjestelmä (invertteri omine kenttineen) saa lasikortin kenttänsä ylle – teho, päiväkäyrä, akku. Kytke se tässä pois tältä järjestelmältä.",
  "flow_on": "päällä",
  "flow_off": "pois",
- "hint_opening": "Lisää ovi tai ikkuna napauttamalla seinää – valitse sen tyyppi sitten oikealta",
+ "hint_opening": "Napauta seinää lisätäksesi: {kind} (valitse tyyppi oikealta) – napauta ovea tai ikkunaa valitaksesi sen, vedä liu’uttaaksesi sitä seinää pitkin · Alt: ei kiinnitystä",
  "preset_door": "Ovi",
  "preset_door_double": "Pariovi",
  "preset_window": "Ikkuna",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Välitetty sovellukselle tallennettavaksi. Jos mitään ei ilmesty, avaa Home Assistant puhelimen selaimessa ja jaa sieltä.",
  "share_app_picture": "Home Assistant -sovelluksessa voit tallentaa kuvan myös painamalla sitä pitkään.",
  "share_app_video": "Home Assistant -sovellus tallentaa videon puhelimen latauksiin. Vanhemmat versiot eivät pysty siihen: avaa silloin Home Assistant puhelimen selaimessa.",
- "share_video_failed": "Videota ei voitu tehdä ({error}). Kuva toimii silti."
+ "share_video_failed": "Videota ei voitu tehdä ({error}). Kuva toimii silti.",
+ "pp_warn_other_author": "Asennettu paketti tällä tunnuksella on toisen tekijän tekemä.",
+ "pack_confirm_other_author": "{detail}. Korvataanko se?",
+ "pp_warn_placeholders": "{n} tekstissä Home 3D:n täyttämä kohta (nimi tai numero) puuttuu tai on tuntematon: {keys}",
+ "pack_error_not_on_main": "Tämä osoite käyttää Home 3D:n omien pakettien nimeä, mutta sen commit ei ole main-haarassa. Se voi olla peräisin tuntemattoman tekemästä kopiosta: {detail}"
 }

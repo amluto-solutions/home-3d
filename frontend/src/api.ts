@@ -243,6 +243,8 @@ export interface ImportedPack {
   kind?: "language";
   language?: string;
   texts?: number;
+  /** The text keys of a language pack from files with a placeholder missing or one too many (#720). */
+  placeholders?: string[];
 }
 
 

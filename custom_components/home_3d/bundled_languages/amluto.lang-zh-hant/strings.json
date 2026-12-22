@@ -867,9 +867,9 @@
  "pack_remove": "移除",
  "pack_remove_confirm": "移除包「{name}」？其家具會保留在平面圖中，並保持原有外觀。",
  "pack_missing_item": "已移除擴充包中的家具",
- "pack_error_not_a_pack": "這不是家具包檔案。",
+ "pack_error_not_a_pack": "這不是家具包檔案：{detail}",
  "pack_error_invalid_content": "此擴充包包含無效家具：{detail}",
- "pack_error_too_large": "檔案過大。",
+ "pack_error_too_large": "擴充包過大：{detail}",
  "pack_error_needs_update": "此附加功能需要更新版本的 Home 3D。請先更新（設定 › 系統 › 更新），重新啟動 Home Assistant，然後重新安裝。",
  "pack_error_other": "匯入失敗：{detail}",
  "back_to_room": "返回 {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "能源：每個發電系統（擁有自己板區的變流器）都會在其板區上方獲得一張玻璃卡片——功率、日曲線、電池。可在這裡為此發電系統關閉。",
  "flow_on": "開",
  "flow_off": "關",
- "hint_opening": "點選牆壁新增門或窗——之後在右側選擇其類型",
+ "hint_opening": "點選牆面以新增：{kind}（在右側選擇類型）– 點選門或窗可選中它，拖曳可沿牆滑動 · Alt：不吸附",
  "preset_door": "門",
  "preset_door_double": "雙開門",
  "preset_window": "窗",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "已交給應用程式儲存。如果沒有收到，請在手機瀏覽器中開啟 Home Assistant 再從那裡分享。",
  "share_app_picture": "在 Home Assistant 應用程式中，你也可以長按圖片來儲存。",
  "share_app_video": "Home Assistant 應用程式會將影片儲存到手機的下載資料夾。舊版無法儲存：請改在手機瀏覽器中開啟 Home Assistant。",
- "share_video_failed": "無法製作影片（{error}）。圖片仍可使用。"
+ "share_video_failed": "無法製作影片（{error}）。圖片仍可使用。",
+ "pp_warn_other_author": "以此 ID 安裝的擴充包來自其他釋出者。",
+ "pack_confirm_other_author": "{detail}。是否取代？",
+ "pp_warn_placeholders": "在 {n} 段文字中，Home 3D 會填入的部分（名稱或數字）缺少或無法辨識：{keys}",
+ "pack_error_not_on_main": "此位址使用了 Home 3D 自有擴充包的名稱，但其提交不在 main 分支上。可能來自陌生人的副本：{detail}"
 }

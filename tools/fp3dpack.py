@@ -54,6 +54,12 @@ def validate(paths: list[Path]) -> None:
             f'{path}: ok: {pack["id"]} "{pack["name"]}" by {pack["publisher"]}, {content},'
             f" release {pack['release']}, {licence}"
         )
+        # one language that comes with Home 3D is enough to compare with: they all have the placeholders of the English
+        if packs.is_language_pack(pack) and (
+            faults := packs.placeholder_faults(pack["strings"], [check(packs.BUNDLED_LANGUAGES_DIR / "amluto.lang-de")])
+        ):
+            # it installs, with this warning (#720)
+            print(f"{path}: warning: a {{placeholder}} is missing or unknown in: {', '.join(faults)}")
     if failed:
         sys.exit(1)
 

@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+
+from pack_source import PACKS
 
 from custom_components.home_3d import packs
 
-HALLOWEEN = (
-    Path(__file__).resolve().parent.parent / "custom_components" / "home_3d" / "bundled_packs" / "amluto.halloween"
-)
+HALLOWEEN = PACKS / "amluto.halloween"
 JACKS = ["jack_o_lantern_small", "jack_o_lantern_medium", "jack_o_lantern_large", "jack_o_lantern_stack_3"]
 
 

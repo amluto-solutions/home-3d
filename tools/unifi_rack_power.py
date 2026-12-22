@@ -14,13 +14,15 @@ import importlib.util
 from pathlib import Path
 import sys
 
+from pack_source import PACKS
+
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("rack_gear", ROOT / "tools" / "rack_gear.py")
 assert _spec and _spec.loader
 rg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rg)
 
-OUT = ROOT / "custom_components/home_3d/bundled_packs/amluto.unifi/network"
+OUT = PACKS / "amluto.unifi" / "network"
 Gear, PANEL, GEAR_H, SILVER, DARK, BODY = rg.Gear, rg.PANEL, rg.GEAR_H, rg.SILVER, rg.DARK, rg.BODY
 BODY_W = 442.4  # UniFi body width between the ears
 COMMON = ["unifi", "ubiquiti", "rack mount", "19 inch", "rack"]

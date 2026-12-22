@@ -6,6 +6,7 @@ import json
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -56,8 +57,8 @@ def test_a_folder_must_fit_in_one_message_as_sent() -> None:
     assert packs.MAX_FOLDER_BYTES < packs.MAX_MESSAGE_BYTES
 
 
-def test_every_bundled_pack_fits_in_one_message() -> None:
-    for root in (packs.BUNDLED_DIR, packs.BUNDLED_LANGUAGES_DIR):
+def test_every_pack_of_ours_fits_in_one_message() -> None:
+    for root in (PACKS, packs.BUNDLED_LANGUAGES_DIR):
         for folder in root.iterdir():
             if (folder / packs.PACK_FILE).is_file():
                 files = packs.read_folder(folder)

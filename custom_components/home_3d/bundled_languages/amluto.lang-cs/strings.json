@@ -867,9 +867,9 @@
  "pack_remove": "Odebrat",
  "pack_remove_confirm": "Odebrat balíček „{name}“? Jeho nábytek zůstane v plánu a zachová si vzhled.",
  "pack_missing_item": "Nábytek z odebraného balíčku",
- "pack_error_not_a_pack": "Toto není soubor balíčku nábytku.",
+ "pack_error_not_a_pack": "Toto není soubor balíčku nábytku: {detail}",
  "pack_error_invalid_content": "Balíček obsahuje neplatný nábytek: {detail}",
- "pack_error_too_large": "Soubor je příliš velký.",
+ "pack_error_too_large": "Balíček je příliš velký: {detail}",
  "pack_error_needs_update": "Tento doplněk potřebuje novější verzi Home 3D. Nejdřív aktualizuj Home 3D (Nastavení › Systém › Aktualizace), restartuj Home Assistant a pak doplněk nainstaluj znovu.",
  "pack_error_other": "Import selhal: {detail}",
  "back_to_room": "Zpět: {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energie: každá elektrárna (střídač s vlastními poli) dostane nad svým polem skleněnou kartu – výkon, denní křivka, baterie. Tady ji pro tuto elektrárnu vypneš.",
  "flow_on": "zap",
  "flow_off": "vyp",
- "hint_opening": "Klepnutím na stěnu přidáš dveře nebo okno – druh pak vybereš vpravo",
+ "hint_opening": "Klepni na stěnu pro přidání: {kind} (vyber druh vpravo) – klepnutím na dveře nebo okno je vybereš, tažením je posuneš podél stěny · Alt: bez přichytávání",
  "preset_door": "Dveře",
  "preset_door_double": "Dvoukřídlé dveře",
  "preset_window": "Okno",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Předáno aplikaci k uložení. Pokud nic nedorazí, otevři Home Assistant v prohlížeči telefonu a sdílej odtud.",
  "share_app_picture": "V aplikaci Home Assistant můžeš obrázek také podržet a uložit ho.",
  "share_app_video": "Aplikace Home Assistant ukládá video do stažených souborů telefonu. Starší verze to neumí: pak otevři Home Assistant v prohlížeči telefonu.",
- "share_video_failed": "Video se nepodařilo vytvořit ({error}). Obrázek ale funguje."
+ "share_video_failed": "Video se nepodařilo vytvořit ({error}). Obrázek ale funguje.",
+ "pp_warn_other_author": "Nainstalovaný balíček s tímto ID je od jiného autora.",
+ "pack_confirm_other_author": "{detail}. Nahradit jej?",
+ "pp_warn_placeholders": "V {n} textech část, kterou doplňuje Home 3D (název nebo číslo), chybí nebo je neznámá: {keys}",
+ "pack_error_not_on_main": "Tato adresa používá název vlastních balíčků Home 3D, ale její commit není ve větvi main. Může pocházet z kopie od někoho neznámého: {detail}"
 }

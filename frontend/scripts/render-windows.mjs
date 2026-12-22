@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "../src/pack-source.ts";
 
 const front = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(join(front, "package.json"));
@@ -82,7 +83,7 @@ if (args.includes("--furnished")) {
       xmas("penguin_pair", 3.65, 1.2, 60, 0.794, 0.353, 0.775),
     ];
     // the plan brings the recipes of these items along, as the pack's own files have them
-    const dir = resolve(front, "../custom_components/home_3d/bundled_packs/amluto.festive");
+    const dir = resolve(PACKS_DIR, "amluto.festive");
     plan.recipes = { ...plan.recipes };
     for (const { type } of attic.furniture) {
       const id = type.split("amluto.festive:")[1];

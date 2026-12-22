@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { boardAspect, isBoardItem, BOARD_LONG_SIDE, BOARD_MAX, BOARD_MIN_GAP_MS, BOARD_REFRESH_MS, boardSource } from "./board.ts";
 import { agendaRows, boardCanvasSize, boardDue, BoardFeed, boardLayout, clipText, fitRows, todoRows, type BoardData, type BoardTexts } from "./board-draw.ts";
 import { linkField, mainLinkAccepts } from "./furniture-links.ts";
 import { itemProfile } from "./item-profile.ts";
 import { frameWindow, isPictureFrame, setPacks, type FurniturePack, type PackPart } from "./packs.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import type { HomeAssistant } from "./types.ts";
 
 const texts: BoardTexts = { today: "Today", tomorrow: "Tomorrow", allDay: "All day", nothing: "Nothing planned", allDone: "All done", more: (n) => `+${n} more` };
@@ -206,13 +206,10 @@ test("the feed reads only what is shown, once per change, and stops with the las
 });
 
 // the bundled frames: each single picture frame has a window for the picture, inside the item
-const here = dirname(fileURLToPath(import.meta.url));
-const packsDir = resolve(here, "../../custom_components/home_3d/bundled_packs");
-
 function frameItems(): { id: string; parts: PackPart[] }[] {
   const out: { id: string; parts: PackPart[] }[] = [];
-  for (const pack of readdirSync(packsDir)) {
-    const dir = join(packsDir, pack, "frame");
+  for (const pack of readdirSync(PACKS_DIR)) {
+    const dir = join(PACKS_DIR, pack, "frame");
     let files: string[] = [];
     try {
       files = readdirSync(dir).filter((f) => f.endsWith(".json"));

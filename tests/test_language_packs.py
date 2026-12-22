@@ -89,7 +89,7 @@ def test_github_fetches_allow_a_larger_strings_file() -> None:
 
 
 def test_the_bundled_german_pack_is_complete_and_checks() -> None:
-    bundled = packs.load_bundled(packs.BUNDLED_LANGUAGES_DIR)
+    bundled = packs.load_languages()
     german = next(p for p in bundled if p["id"] == "amluto.lang-de")
     assert german["bundled"] and german["language"] == "de" and german["licence"] == "MIT"
     assert len(german["strings"]) > 2000
@@ -119,7 +119,7 @@ LANGUAGES = [
 
 def test_every_language_ships_as_a_bundled_pack_that_checks() -> None:
     """#217: German and the 17 partial languages are bundled packs (no lang/*.json next to the bundles any more)."""
-    bundled = packs.load_bundled(packs.BUNDLED_LANGUAGES_DIR)
+    bundled = packs.load_languages()
     by_language = {p["language"]: p for p in bundled}
     assert sorted(by_language) == sorted(LANGUAGES)
     for code, pack in by_language.items():

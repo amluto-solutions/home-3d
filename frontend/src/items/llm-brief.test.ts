@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ITEM_FORMAT } from "../item-format.ts";
+import { ITEM_FORMAT, KIT_IDS } from "../item-format.ts";
+import { KIT_LIST } from "../kits/kit-list.ts";
+import { PACKS_URL } from "../pack-source.ts";
 import { KINDS, ROOMS } from "../vocabulary.ts";
 import { readItemFile } from "../custom-items.ts";
 import { llmBrief } from "./llm-brief.ts";
@@ -35,6 +37,8 @@ function pyConstant(name: string): unknown {
 
 test("the brief's lists and limits are the ones the backend checks an item against", () => {
   assert.deepEqual(ITEM_FORMAT.shapes, pyConstant("PART_SHAPES"));
+  assert.deepEqual([...KIT_IDS], pyConstant("KIT_IDS"));
+  assert.deepEqual(KIT_LIST.map((k) => k.id), pyConstant("KIT_IDS"));
   assert.deepEqual(ITEM_FORMAT.colourRoles, pyConstant("COLOUR_ROLES"));
   assert.deepEqual(ITEM_FORMAT.partNames, pyConstant("PART_NAMES"));
   assert.deepEqual(ITEM_FORMAT.mounts, pyConstant("MOUNTS"));
@@ -63,7 +67,7 @@ test("the brief covers every shape, colour role, mount, light, section and room 
   for (const id of ids) assert.ok(brief.includes(`"${id}"`), `the brief names "${id}"`);
 });
 
-const BUNDLED = new URL("../../../custom_components/home_3d/bundled_packs/", import.meta.url);
+const BUNDLED = PACKS_URL;
 
 /** The JSON blocks of a text (between ```json fences). */
 function jsonBlocks(text: string): unknown[] {

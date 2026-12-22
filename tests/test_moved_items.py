@@ -16,6 +16,7 @@ from pathlib import Path
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -393,17 +394,17 @@ async def test_rolling_back_a_pack_rolls_back_the_items_that_moved_out_of_it(
     assert chair["recipe"]["size"] == [0.8, 0.8, 0.75]
 
 
-def test_every_shipped_move_leads_to_a_bundled_item() -> None:
-    """The table that ships: every entry is a pack item type, ends at an item a bundled pack has, and no bundled pack
-    still offers the old id (the item moved; it is not in two places)."""
+def test_every_shipped_move_leads_to_an_item_of_ours() -> None:
+    """The table that ships: every entry is a pack item type, ends at an item one of our packs has (whether it ships
+    with Home 3D or not), and none still offers the old id (the item moved; it is not in two places)."""
     raw = json.loads(moves.MOVES_FILE.read_text(encoding="utf-8"))
     assert set(raw) == {"moved"}
     table = moves.load_moves()
     # nothing in the file is dropped as broken or looping
     assert len(table) == len(raw["moved"])
-    bundled = {f"pack:{p['id']}:{i['id']}" for p in packs.load_bundled() for i in p["items"]}
-    assert sorted(new for new in table.values() if new not in bundled) == []
-    assert sorted(old for old in table if old in bundled) == []
+    ours = {f"pack:{path.parts[-3]}:{path.stem}" for path in PACKS.glob("*/*/*.json")}
+    assert sorted(new for new in table.values() if new not in ours) == []
+    assert sorted(old for old in table if old in ours) == []
 
 
 def test_a_chain_of_moves_ends_at_the_last_pack_and_a_loop_is_left_out() -> None:

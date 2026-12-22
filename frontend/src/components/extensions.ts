@@ -40,6 +40,7 @@ import {
   askingFirst,
   changesNothing,
   nextCheck,
+  placeholderVars,
   previewName,
   shortCommit,
   updateSummary,
@@ -699,7 +700,10 @@ export class Extensions extends LitElement {
 
   /** What an import says: a language pack names its language and texts, a furniture pack its items. */
   private importedText(res: ImportedPack): string {
-    if (res.kind === "language") return this.t("lang_pack_imported", { name: res.name, language: res.language ?? "?", n: res.texts ?? 0 });
+    if (res.kind === "language") {
+      const done = this.t("lang_pack_imported", { name: res.name, language: res.language ?? "?", n: res.texts ?? 0 });
+      return res.placeholders?.length ? `${done} · ${this.t("pp_warn_placeholders", placeholderVars(res.placeholders))}` : done;
+    }
     return this.t("pack_imported", { name: res.name, publisher: res.publisher, n: res.items });
   }
 
@@ -785,7 +789,7 @@ export class Extensions extends LitElement {
         <a href=${p.origin.url} target="_blank" rel="noreferrer noopener">${p.origin.owner}/${p.origin.repo}${p.origin.folder ? `/${p.origin.folder}` : ""} @ ${p.origin.ref}</a>
         · ${this.t("pp_commit")} <code>${shortCommit(p.origin.commit)}</code>${p.installed?.commit ? html` (${this.t("pp_now")} <code>${shortCommit(p.installed.commit)}</code>)` : nothing}
       </span>
-      ${p.warnings.map((w) => html`<span class="fp3d-sub fp3d-pack-error">${this.t(`pp_warn_${w}` as I18nKey)}</span>`)}
+      ${p.warnings.map((w) => html`<span class="fp3d-sub fp3d-pack-error">${this.t(`pp_warn_${w}` as I18nKey, placeholderVars(p.placeholders))}</span>`)}
       ${changesNothing(p)
         ? html`<span class="fp3d-sub">${update ? this.t(texts ? "pp_nothing_texts" : "pp_nothing") : this.t("pp_empty")}</span>`
         : html`<ul>

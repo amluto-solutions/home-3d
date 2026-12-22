@@ -867,9 +867,9 @@
  "pack_remove": "Fjern",
  "pack_remove_confirm": "Fjerne pakken «{name}»? Møblene blir værende i planen og beholder utseendet.",
  "pack_missing_item": "Møbel fra en fjernet pakke",
- "pack_error_not_a_pack": "Dette er ikke en møbelpakkefil.",
+ "pack_error_not_a_pack": "Dette er ikke en møbelpakkefil: {detail}",
  "pack_error_invalid_content": "Pakken inneholder ugyldige møbler: {detail}",
- "pack_error_too_large": "Filen er for stor.",
+ "pack_error_too_large": "Pakken er for stor: {detail}",
  "pack_error_needs_update": "Dette tillegget krever en nyere versjon av Home 3D. Oppdater først (Innstillinger › System › Oppdateringer), start Home Assistant på nytt og installer igjen.",
  "pack_error_other": "Importen mislyktes: {detail}",
  "back_to_room": "Tilbake til {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energi: hvert anlegg (en vekselretter med egne felt) får et glasskort over feltet sitt – effekt, dagskurve, batteri. Slå det av for dette anlegget her.",
  "flow_on": "på",
  "flow_off": "av",
- "hint_opening": "Trykk på en vegg for å legge til en dør eller et vindu – velg type til høyre etterpå",
+ "hint_opening": "Trykk på en vegg for å legge til: {kind} (velg typen til høyre) – trykk på en dør eller et vindu for å velge det, dra for å skyve det langs veggen · Alt: ingen låsing",
  "preset_door": "Dør",
  "preset_door_double": "Dobbeltdør",
  "preset_window": "Vindu",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Overlevert til appen for lagring. Kommer det ingenting, åpne Home Assistant i telefonens nettleser og del derfra.",
  "share_app_picture": "I Home Assistant-appen kan du også holde inne bildet for å lagre det.",
  "share_app_video": "Home Assistant-appen lagrer videoen i telefonens nedlastinger. Eldre versjoner kan ikke det: åpne da Home Assistant i telefonens nettleser.",
- "share_video_failed": "Videoen kunne ikke lages ({error}). Bildet fungerer fortsatt."
+ "share_video_failed": "Videoen kunne ikke lages ({error}). Bildet fungerer fortsatt.",
+ "pp_warn_other_author": "Pakken som er installert med denne id-en, er fra en annen utgiver.",
+ "pack_confirm_other_author": "{detail}. Erstatte den?",
+ "pp_warn_placeholders": "I {n} tekster mangler en del som Home 3D fyller inn (et navn eller et tall), eller den er ukjent: {keys}",
+ "pack_error_not_on_main": "Denne adressen bruker navnet på Home 3Ds egne pakker, men commiten er ikke på main-grenen. Den kan stamme fra en kopi laget av en ukjent person: {detail}"
 }

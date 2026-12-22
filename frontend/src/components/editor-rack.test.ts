@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Furniture } from "../model.ts";
+import { PACKS_URL } from "../pack-source.ts";
 import { setPacks, type FurniturePack, type PackItem } from "../packs.ts";
 import type { RackSlot } from "../rack.ts";
 import { makeEditor, square } from "./editor-harness.ts";
 
-const NETWORK = new URL("../../../custom_components/home_3d/bundled_packs/amluto.it/network/", import.meta.url);
+const NETWORK = new URL("amluto.it/network/", PACKS_URL);
 // UniFi's own gear lives in the UniFi pack (#145); the tests only need its shape
-const UNIFI = new URL("../../../custom_components/home_3d/bundled_packs/amluto.unifi/network/", import.meta.url);
+const UNIFI = new URL("amluto.unifi/network/", PACKS_URL);
 const read = (id: string): PackItem => JSON.parse(readFileSync(new URL(`${id}.json`, id.startsWith("unifi_") ? UNIFI : NETWORK), "utf8"));
 const PACK = { id: "amluto.it", name: "IT", publisher: "t", items: ["rack_wall_cabinet_9u", "rack_switch_24_1u", "rack_patch_panel_24_1u", "rack_blank_1u", "router"].map(read) } as unknown as FurniturePack;
 const RACK = "pack:amluto.it:rack_wall_cabinet_9u";

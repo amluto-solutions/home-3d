@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
-PACK = Path(__file__).resolve().parent.parent / "custom_components/home_3d/bundled_packs/amluto.makers/tech"
+from pack_source import PACKS
+
+PACK = PACKS / "amluto.makers" / "tech"
 RIM_COLOURS = {"#eceded", "#9a9da1"}
 
 

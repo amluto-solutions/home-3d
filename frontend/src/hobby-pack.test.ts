@@ -10,11 +10,12 @@ import { fileURLToPath } from "node:url";
 import { liveGroups } from "./live-parts.ts";
 import { newFloor, type Furniture } from "./model.ts";
 import { buildIndex } from "./library-index.ts";
+import { PACKS_URL } from "./pack-source.ts";
 import { mountBase, packScreen, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
-const FOLDER = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs/amluto.hobby", import.meta.url));
+const FOLDER = fileURLToPath(new URL("amluto.hobby", PACKS_URL));
 
 function filesIn(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

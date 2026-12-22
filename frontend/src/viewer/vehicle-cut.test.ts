@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { newFloor, type Floor, type Furniture } from "../model.ts";
+import { PACKS_URL } from "../pack-source.ts";
 import { setPacks, setPlanRecipes, type PackItem, type PlanRecipe } from "../packs.ts";
 import { buildFloorGeometry, FURN_OFFSET } from "./build.ts";
 
-const PACKS = new URL("../../../custom_components/home_3d/bundled_packs/", import.meta.url);
+const PACKS = PACKS_URL;
 const read = (path: string): PackItem => JSON.parse(readFileSync(new URL(`${path}.json`, PACKS), "utf8"));
 const copy = (pack: string, recipe: PackItem): PlanRecipe => ({ pack, item: recipe.id, release: 1, hash: `sha256:${recipe.id}`, recipe });
 

@@ -20,6 +20,7 @@ import logging
 from pathlib import Path
 import re
 from typing import Any
+import unicodedata
 
 import voluptuous as vol
 
@@ -101,6 +102,8 @@ MAX_PARTS = 60
 # a kit item (#595: built to measure on the Kits page, `kit` names its kit and parameters) is generated, not drawn by
 # hand: a stair has a tread, a riser and two spindles per step. It may have more parts, plan symbols and an opening
 MAX_KIT_PARTS = 400
+# the kits there are (frontend/src/kits/kit-list.ts, a test compares them): a new pack names no other (#720)
+KIT_IDS = ["stairs", "kitchen", "wardrobe", "bathroom"]
 MAX_SYMBOLS = 40
 MAX_KIT_SYMBOLS = 160
 # the kit's parameters as stored (JSON text, compact): plenty for a form of fields
@@ -677,7 +680,8 @@ class PackError(Exception):
     """A pack that cannot be imported; `code` says why, `detail` names the file and the fault."""
 
     def __init__(self, code: str, detail: str = "") -> None:
-        """Keep the reason."""
+        """Keep the reason. The detail may quote the pack: half a character in it (#720) could not be sent as JSON."""
+        detail = detail.encode("utf-8", "replace").decode()
         super().__init__(f"{code}: {detail}" if detail else code)
         self.code = code
         self.detail = detail
@@ -709,6 +713,91 @@ def _check(schema: vol.Schema | vol.All, path: str, data: Any) -> dict[str, Any]
     except vol.Invalid as err:
         code = "needs_update" if _unknown_value(err) else "invalid_content"
         raise PackError(code, f"{path}: {err}" if path else str(err)) from err
+    except OverflowError as err:
+        # a whole number too large for a float (#720; Probatio, since Home Assistant 2026.9, says so itself)
+        raise PackError(
+            "invalid_content", f"{path}: a number is too large" if path else "a number is too large"
+        ) from err
+
+
+# ---------------------------------------------------------------------------- stricter rules for new packs (#720)
+
+# ITEM_SCHEMA and the pack schemas also read what is kept already: a plan's copy of an item (recipes.py drops one that
+# does not check, which would turn placed furniture into a plain box) and a backup. A rule added later is therefore no
+# part of them: it is one of the checks below, which run only on what comes in now (an import, an install, an update).
+# `stored=True` leaves them out, for a pack that was installed before.
+
+# what a plan symbol of each shape needs to be drawn
+SYMBOL_FIELDS = {"rect": ("x", "z", "w", "d"), "circle": ("x", "z", "r"), "line": ("x1", "z1", "x2", "z2")}
+# characters nobody sees: control characters, blanks without a width, characters that turn the reading direction
+# around, private and broken ones. A name with one looks like another name
+_HIDDEN = re.compile(
+    "[\x00-\x1f\x7f-\x9f\xad\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u3164"
+    "\ud800-\uf8ff\ufeff\uffa0\ufff0-\ufffb\ufffe\uffff\U000e0000-\U0010ffff]"
+)
+# what a longer text (a description, a text of a language pack) may hold of them: a new line, a tab, a soft hyphen and
+# the direction marks of a language written from right to left
+_IN_TEXTS = "\n\r\t\xad\u200e\u200f"
+# the flags of England, Scotland and Wales: a black flag and letters nobody sees
+_FLAG = re.compile("\U0001f3f4[\U000e0020-\U000e007e]+\U000e007f")
+_JOINER = re.compile("[\u200c\u200d]")
+
+
+def _joins(character: str) -> bool:
+    """Whether a joiner may stand next to a character: a letter or a sign on one of a script that joins, an emoji."""
+    return not character.isascii() and unicodedata.category(character)[0] in "LMS"
+
+
+def _hidden_in(text: str, allowed: str = "") -> str | None:
+    """The first character of a text that nobody sees, as "U+202E", or None. A joiner is fine where it joins."""
+    if text.isascii() and text.isprintable():
+        return None
+    text = _FLAG.sub("", text)
+    for found in _HIDDEN.finditer(text):
+        if found[0] not in allowed:
+            return f"U+{ord(found[0]):04X}"
+    for found in _JOINER.finditer(text):
+        before, after = text[: found.start()][-1:], text[found.end() :][:1]
+        if not (before and _joins(before) and (_joins(after) if after else unicodedata.category(before) == "Mn")):
+            return f"U+{ord(found[0]):04X}"
+    return None
+
+
+def no_hidden(path: str, data: Any, allowed: str = "") -> Any:
+    """The checked JSON itself, or PackError when a text or a field name in it holds a character nobody sees."""
+    if isinstance(data, str):
+        if (found := _hidden_in(data, allowed)) is not None:
+            raise PackError("invalid_content", f"{path}: a text holds a character nobody sees ({found})")
+    elif isinstance(data, dict):
+        for key, value in data.items():
+            no_hidden(path, key)
+            no_hidden(path, value, allowed)
+    elif isinstance(data, list):
+        for value in data:
+            no_hidden(path, value, allowed)
+    return data
+
+
+def _new_kit_and_symbol(path: str, item: dict[str, Any]) -> dict[str, Any]:
+    """An item that comes in now: only a kit Home 3D has lifts the limit of parts, and a plan symbol says where it is
+    and how large."""
+    if "kit" in item and item["kit"]["id"] not in KIT_IDS:
+        # maybe one of a newer Home 3D
+        raise PackError("needs_update", f'{path}: there is no kit "{item["kit"]["id"]}"')
+    for number, shape in enumerate(item.get("symbol", []), 1):
+        if missing := [field for field in SYMBOL_FIELDS[shape["shape"]] if field not in shape]:
+            raise PackError(
+                "invalid_content", f"{path}: plan symbol {number} ({shape['shape']}) has no {', '.join(missing)}"
+            )
+    return item
+
+
+def _new_item(path: str, item: dict[str, Any]) -> dict[str, Any]:
+    """An item of a pack that comes in now, after ITEM_SCHEMA."""
+    try:
+        return no_hidden(path, _new_kit_and_symbol(path, item))
+    except RecursionError as err:
+        raise PackError("invalid_content", f"{path}: nested too deeply") from err
 
 
 # ---------------------------------------------------------------------------- pack format v2: a folder
@@ -758,7 +847,7 @@ def is_language_pack(pack: dict[str, Any]) -> bool:
     return pack.get("kind") == LANGUAGE_KIND
 
 
-def verify_strings(path: str, text: str) -> dict[str, str]:
+def verify_strings(path: str, text: str, *, stored: bool = False) -> dict[str, str]:
     """The checked texts of a language pack's strings.json; raises PackError naming the key and the fault."""
     data = _parse(path, text)
     if not isinstance(data, dict) or not data:
@@ -772,10 +861,12 @@ def verify_strings(path: str, text: str) -> dict[str, str]:
             raise PackError("invalid_content", f"{path}: {key} must be a text of 1 to {MAX_STRING_LENGTH} characters")
         if _TEXT_LINK.search(value):
             raise PackError("not_data", f"{path}: {key}: links are not allowed ({value[:60]})")
+        if not stored:
+            no_hidden(f"{path}: {key}", {key: value}, _IN_TEXTS)
     return data
 
 
-def _verify_language(pack: dict[str, Any], files: dict[str, str]) -> dict[str, Any]:
+def _verify_language(pack: dict[str, Any], files: dict[str, str], stored: bool) -> dict[str, Any]:
     """A language pack's payload: pack.json with "language", and strings.json as its only other file."""
     if "language" not in pack:
         raise PackError("invalid_content", f'{PACK_FILE}: a language pack names its "language", e.g. "de"')
@@ -784,7 +875,8 @@ def _verify_language(pack: dict[str, Any], files: dict[str, str]) -> dict[str, A
         raise PackError("not_data", f"{others[0]}: a language pack holds only {PACK_FILE} and {STRINGS_FILE}")
     if STRINGS_FILE not in files:
         raise PackError("invalid_content", f"a language pack needs {STRINGS_FILE}")
-    return {**pack, "features": [], "items": [], "strings": verify_strings(STRINGS_FILE, files[STRINGS_FILE])}
+    strings = verify_strings(STRINGS_FILE, files[STRINGS_FILE], stored=stored)
+    return {**pack, "features": [], "items": [], "strings": strings}
 
 
 def strings_hash(strings: dict[str, str]) -> str:
@@ -803,6 +895,23 @@ def language_of(packs: list[dict[str, Any]], language: str) -> tuple[dict[str, s
             strings.update(pack.get("strings", {}))
             ids.append(pack["id"])
     return strings, ids
+
+
+_PLACEHOLDER = re.compile(r"\{(\w+)\}")
+
+
+def placeholder_faults(strings: dict[str, str], bundled: list[dict[str, Any]]) -> list[str]:
+    """The keys of a language pack's texts whose placeholders ("{name}") are not those of the text (#720): one that is
+    missing leaves out what the text is about, one too many shows as it is. They are compared with the languages that
+    come with Home 3D, which have those of the English text (a frontend test holds them to it): the English texts are
+    in the page only. A key those do not have is not compared."""
+    known = [pack["strings"] for pack in bundled if is_language_pack(pack)]
+    faults: list[str] = []
+    for key, text in strings.items():
+        ours = next((texts[key] for texts in known if key in texts), None)
+        if ours is not None and set(_PLACEHOLDER.findall(text)) != set(_PLACEHOLDER.findall(ours)):
+            faults.append(key)
+    return sorted(faults)
 
 
 # a pack id is "publisher.pack"; an item's full id is "publisher.pack/item_id"
@@ -884,11 +993,26 @@ def library_pack(pack: dict[str, Any], *, whole: bool = False) -> dict[str, Any]
 def _parse(path: str, text: str) -> Any:
     """One file of a pack folder as JSON; raises PackError naming the file."""
     try:
-        return json.loads(text)
+        return _no_half(path, text, json.loads(text))
     except ValueError as err:
         raise PackError("invalid_content", f"{path}: not JSON") from err
     except RecursionError as err:
         raise PackError("invalid_content", f"{path}: nested too deeply") from err
+
+
+# half a character in a JSON text: one of the two escapes of a character past U+FFFF
+_HALF = re.compile(r"\\u[dD][89a-fA-F]|[\ud800-\udfff]")
+
+
+def _no_half(path: str, text: str, data: Any) -> Any:
+    """The parsed JSON itself, or PackError when a text in it holds half a character (#720): it can be neither hashed,
+    sent nor saved. For a stored pack too: Home Assistant could never save one."""
+    if _HALF.search(text):
+        try:
+            json.dumps(data, ensure_ascii=False).encode()
+        except UnicodeEncodeError as err:
+            raise PackError("invalid_content", f"{path}: a text holds half a character") from err
+    return data
 
 
 def _link_in(data: Any) -> str | None:
@@ -914,8 +1038,8 @@ def no_links(path: str, data: Any) -> Any:
     return data
 
 
-def verify_pack_file(text: str) -> dict[str, Any]:
-    """The checked pack.json of a folder."""
+def verify_pack_file(text: str, *, stored: bool = False) -> dict[str, Any]:
+    """The checked pack.json of a folder (`stored`: of a pack that was installed before, see no_hidden)."""
     pack = no_links(PACK_FILE, _parse(PACK_FILE, text))
     if not isinstance(pack, dict) or pack.get("format") != PACK_FORMAT_V2:
         raise PackError("not_a_pack", f'{PACK_FILE}: "format" must be "{PACK_FORMAT_V2}"')
@@ -924,7 +1048,11 @@ def verify_pack_file(text: str) -> dict[str, Any]:
         del pack["license"]
     if not pack.get("licence"):
         raise PackError("no_licence", f'{PACK_FILE} must name the licence of the pack, e.g. "licence": "MIT"')
-    return _check(PACK_SCHEMA_V2, PACK_FILE, pack)
+    pack = _check(PACK_SCHEMA_V2, PACK_FILE, pack)
+    if not stored:
+        no_hidden(PACK_FILE, pack["description"], _IN_TEXTS)
+        no_hidden(PACK_FILE, {k: v for k, v in pack.items() if k != "description"})
+    return pack
 
 
 def no_model(path: str, item: dict[str, Any]) -> dict[str, Any]:
@@ -935,22 +1063,24 @@ def no_model(path: str, item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
-def _item_file(path: str, text: str) -> dict[str, Any]:
+def _item_file(path: str, text: str, stored: bool) -> dict[str, Any]:
     """One checked item file; its name is the item's id ("seating/stool.json" holds "stool")."""
     item = no_model(path, _check(ITEM_SCHEMA, path, no_links(path, _parse(path, text))))
     stem = path.rsplit("/", 1)[-1].removesuffix(".json")
     if item["id"] != stem:
         raise PackError("invalid_content", f'{path}: the item id "{item["id"]}" must match the file name')
-    return item
+    return item if stored else _new_item(path, item)
 
 
-def verify_item(data: Any, custom: bool = False) -> dict[str, Any]:
+def verify_item(data: Any, custom: bool = False, *, stored: bool = False) -> dict[str, Any]:
     """One item on its own, as an item file holds it (an item made in the item editor, #13): the same checks as an
-    item in a pack folder; `custom`: one of the household's own, which may be drawn from an own model (#633). Raises
-    PackError."""
+    item in a pack folder; `custom`: one of the household's own, which may be drawn from an own model (#633) and is
+    named as they like; `stored`: one kept before (a backup). Raises PackError."""
     path = f"{data['id']}.json" if isinstance(data, dict) and isinstance(data.get("id"), str) else "item"
     item = _check(ITEM_SCHEMA, path, no_links(path, data))
-    return item if custom else no_model(path, item)
+    if custom:
+        return item if stored else _new_kit_and_symbol(path, item)
+    return no_model(path, item if stored else _new_item(path, item))
 
 
 def data_paths(paths: list[str]) -> list[str]:
@@ -991,20 +1121,21 @@ def folder_bytes(files: dict[str, str]) -> int:
     return len(json.dumps(files, ensure_ascii=False, separators=(",", ":")).encode())
 
 
-def verify_folder(files: dict[str, str]) -> dict[str, Any]:
+def verify_folder(files: dict[str, str], *, stored: bool = False) -> dict[str, Any]:
     """Check a pack folder (relative path -> file text) and return the pack with its items; raises PackError.
+    `stored`: a pack that was installed before (a backup), without the rules added for new ones (#720).
 
     The result has the same shape as an old single-file pack (see verify_pack), so everything after the import
     treats both alike."""
     files = _data_files(files)
-    pack = verify_pack_file(files[PACK_FILE])
+    pack = verify_pack_file(files[PACK_FILE], stored=stored)
     if is_language_pack(pack):
-        return _verify_language(pack, files)
+        return _verify_language(pack, files, stored)
     if "language" in pack:
         raise PackError("invalid_content", f'{PACK_FILE}: "language" belongs to a language pack ("kind": "language")')
     if len(files.get(STRINGS_FILE, "")) > MAX_FILE_SIZE:
         raise PackError("too_large", f"{STRINGS_FILE}: {len(files[STRINGS_FILE])} characters, at most {MAX_FILE_SIZE}")
-    items = [_item_file(path, text) for path, text in sorted(files.items()) if path != PACK_FILE]
+    items = [_item_file(path, text, stored) for path, text in sorted(files.items()) if path != PACK_FILE]
     if not items:
         raise PackError("invalid_content", "a pack needs at least one item file")
     seen: set[str] = set()
@@ -1027,15 +1158,30 @@ def read_folder(folder: Path) -> dict[str, str]:
 
 # ---------------------------------------------------------------------------- packs that ship with Home 3D
 
-# The packs bundled with the integration: one folder per pack (amluto.living, ...), read from the disk at setup,
-# so they are there on a fresh install without network access. They are checked like an imported pack.
+# The furniture packs bundled with the integration: one built file per pack (amluto.living.json, ...), read from the
+# disk at setup, so they are there on a fresh install without network access. tools/build_bundled.py makes them from
+# the folders in packs/ (at the top of the repository).
 BUNDLED_DIR = Path(__file__).parent / "bundled_packs"
 # the language packs that ship with Home 3D (#196): one folder per language
 BUNDLED_LANGUAGES_DIR = Path(__file__).parent / "bundled_languages"
 
 
 def load_bundled(root: Path = BUNDLED_DIR) -> list[dict[str, Any]]:
-    """The checked bundled packs, marked "bundled"; a folder that does not check is logged and left out."""
+    """The bundled furniture packs, marked "bundled". Their items are not checked again: the build checked them and
+    wrote what verify_folder() returned, and tests/test_build_bundled.py proves that the files are what it writes. A
+    file that cannot be read is logged and left out. (Pack folders next to the files, left by an older version, are
+    not read.)"""
+    found: list[dict[str, Any]] = []
+    for path in sorted(root.glob("*.json"), key=lambda p: p.stem):
+        try:
+            found.append({**json.loads(path.read_bytes()), "bundled": True})
+        except (OSError, ValueError, TypeError) as err:
+            _LOGGER.error("Bundled pack %s cannot be read: %s", path.name, err)
+    return found
+
+
+def load_languages(root: Path = BUNDLED_LANGUAGES_DIR) -> list[dict[str, Any]]:
+    """The checked bundled language packs, marked "bundled"; a folder that does not check is logged and left out."""
     found: list[dict[str, Any]] = []
     if not root.is_dir():
         return found
@@ -1093,6 +1239,50 @@ def is_reserved(pack: dict[str, Any]) -> bool:
     return pack_id.startswith(RESERVED_PREFIX) or _folded(pack.get("publisher")) in RESERVED_PUBLISHERS
 
 
+# the words that make a publisher or an id look like ours (#720): anywhere in it, or the whole of it
+RESERVED_WORDS = ("amluto", "home3d", "homeassistant")
+RESERVED_NAMES = ("official", "admin", "moderator", "support", "staff", "security", "system", "household")
+# letters and digits drawn like the ones in those words, in the other alphabets a font has
+_LOOK_ALIKES = str.maketrans(
+    {
+        look: letter
+        for letter, looks in {
+            "a": "\u0430\u03b1\u0251\u1d00",
+            "c": "\u0441\u03f2\u1d04",
+            "d": "\u0501\u0111\u1d05",
+            "e": "\u0435\u03b5\u1d07",
+            "h": "\u043d\u04bb\u03b7\u0127\u029c",
+            "l": "1i|\u0456\u04cf\u03b9\u0131\u0142\u029f\u026a",
+            "m": "\u043c\u03bc\u1d0d",
+            "n": "\u0578\u03bd\u0274",
+            "o": "0\u043e\u03bf\u00f8\u0585\u1d0f",
+            "p": "\u0440\u03c1\u1d18",
+            "s": "\u0455\ua731",
+            "t": "\u0442\u03c4\u0167\u1d1b",
+            "u": "\u03c5\u057d\u1d1c",
+            "y": "\u0443\u04af\u028f",
+            "3": "\u0437\u0292\u025c",
+        }.items()
+        for look in looks
+    }
+)
+
+
+def _skeleton(text: Any) -> str:
+    """What a name looks like: without case, accents, blanks and signs, and with one letter for all that are drawn
+    alike ("Am1ut\u043e" -> "amluto")."""
+    plain = unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", str(text or "")).casefold())
+    return "".join(c for c in plain.translate(_LOOK_ALIKES) if c.isalnum()).replace("rn", "m")
+
+
+def looks_reserved(pack: dict[str, Any]) -> bool:
+    """Whether a pack's publisher, or the publisher's part of its id, looks like Home 3D's own (#720)."""
+    names = (_skeleton(pack.get("publisher")), _skeleton(str(pack.get("id", "")).split(".")[0]))
+    return any(_skeleton(word) in name for word in RESERVED_WORDS for name in names) or names[0] in {
+        _skeleton(word) for word in RESERVED_NAMES
+    }
+
+
 def is_official(origin: Any) -> bool:
     """Whether a pack's origin is an official source: installed from GitHub from Home 3D's own account."""
     return (
@@ -1102,10 +1292,11 @@ def is_official(origin: Any) -> bool:
     )
 
 
-def official_only(pack: dict[str, Any], origin: Any) -> dict[str, Any]:
+def official_only(pack: dict[str, Any], origin: Any, *, stored: bool = False) -> dict[str, Any]:
     """A pack being imported, installed or restored from `origin` (None: files), unless it uses the id prefix or the
-    publisher of Home 3D's own packs without coming from an official source; raises PackError("reserved_id")."""
-    if is_reserved(pack) and not is_official(origin):
+    publisher of Home 3D's own packs without coming from an official source; raises PackError("reserved_id"). A name
+    that only looks like ours is refused too, except for a pack that was installed before (`stored`, #720)."""
+    if (is_reserved(pack) or (not stored and looks_reserved(pack))) and not is_official(origin):
         raise PackError(
             "reserved_id",
             f'{pack["id"]} by {pack.get("publisher")}: the id prefix "{RESERVED_PREFIX}" and the publisher '
@@ -1168,7 +1359,7 @@ def _payload_of(data: Any) -> dict[str, Any] | None:
     return payload if payload.get("format") == PACK_FORMAT else None
 
 
-def validate_payload(payload: Any) -> dict[str, Any]:
+def validate_payload(payload: Any, *, stored: bool = False) -> dict[str, Any]:
     """Check the content of an old single-file pack; raises PackError."""
     features = payload.get("features") if isinstance(payload, dict) else None
     if isinstance(features, list):
@@ -1178,7 +1369,10 @@ def validate_payload(payload: Any) -> dict[str, Any]:
             raise PackError("needs_update", ", ".join(unknown))
     clean = _check(PAYLOAD_SCHEMA, "", payload)
     for item in clean["items"]:
-        no_model(item["id"], item)
+        no_model(item["id"], item if stored else _new_item(item["id"], item))
+    if not stored:
+        no_hidden("the pack", clean["description"], _IN_TEXTS)
+        no_hidden("the pack", [clean["id"], clean["name"], clean["publisher"]])
     ids = [item["id"] for item in clean["items"]]
     if len(ids) != len(set(ids)):
         raise PackError("invalid_content", "item ids must be unique")
@@ -1193,7 +1387,7 @@ def verify_pack(text: str) -> dict[str, Any]:
     if len(text) > MAX_PACK_SIZE:
         raise PackError("too_large", f"{len(text)} characters, at most {MAX_PACK_SIZE}")
     try:
-        data = json.loads(text)
+        data = _no_half("the pack", text, json.loads(text))
     except ValueError as err:
         raise PackError("not_a_pack", "not JSON") from err
     except RecursionError as err:
@@ -1250,5 +1444,5 @@ def verify_source(source: Any) -> dict[str, Any]:
         files = source["files"]
         if not all(isinstance(k, str) and isinstance(v, str) for k, v in files.items()):
             raise PackError("invalid_content", "the files of a pack are texts")
-        return verify_folder(files)
-    return validate_payload(source)
+        return verify_folder(files, stored=True)
+    return validate_payload(source, stored=True)

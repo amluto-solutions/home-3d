@@ -8,10 +8,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { mainLinkAccepts } from "./furniture-links.ts";
 import { buildIndex, filterEntries, type LibraryEntry } from "./library-index.ts";
+import { PACKS_URL } from "./pack-source.ts";
 import { isCameraItem, isElectric, isThermostatItem, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 
-const FOLDER = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs/amluto.devices", import.meta.url));
+const FOLDER = fileURLToPath(new URL("amluto.devices", PACKS_URL));
 const files: string[] = [];
 for (const dir of readdirSync(FOLDER)) {
   if (statSync(join(FOLDER, dir)).isDirectory()) for (const f of readdirSync(join(FOLDER, dir))) files.push(join(FOLDER, dir, f));

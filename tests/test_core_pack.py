@@ -1,19 +1,21 @@
-"""The packs that ship with Home 3D (the themed packs, #111): offline, schema-checked, one file per item."""
+"""Our furniture packs (packs/, the themed packs, #111): schema-checked, one file per item; how those that ship show."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from build_bundled import SHIPPED
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.home_3d import packs
 from custom_components.home_3d.const import DOMAIN
 
-BUNDLED = Path(__file__).resolve().parent.parent / "custom_components" / "home_3d" / "bundled_packs"
+BUNDLED = PACKS
 CORE = BUNDLED / "amluto.living"
 KITCHEN_BATH = BUNDLED / "amluto.kitchen-bath"
 
@@ -60,29 +62,7 @@ async def test_a_fresh_install_has_the_ikea_uk_pack_beside_the_core(hass: HomeAs
 def test_the_core_pack_is_retired_and_every_bundled_pack_is_under_the_item_limit() -> None:
     """The core pack was split into themed packs (#111): no folder is left and each pack stays within the limit."""
     assert not (BUNDLED / "amluto.core").exists()
-    names = {p.name for p in BUNDLED.iterdir() if p.is_dir()}
-    assert {
-        "amluto.living",
-        "amluto.bedroom",
-        "amluto.kitchen-bath",
-        "amluto.office",
-        "amluto.it",
-        "amluto.decor",
-        "amluto.outdoor",
-        "amluto.outdoor-plants",
-        "amluto.outdoor-hardscape",
-        "amluto.household",
-        "amluto.devices",
-        "amluto.makers",
-        "amluto.workshop",
-        "amluto.games",
-        "amluto.hobby",
-        "amluto.ikea-uk",
-        "amluto.unifi",
-        "amluto.festive",
-        "amluto.halloween",
-        "amluto.celebrations",
-    } == names
+    assert set(SHIPPED) <= {p.name for p in BUNDLED.iterdir() if p.is_dir()}
     for folder in BUNDLED.iterdir():
         count = len([f for f in folder.rglob("*.json") if f.name != packs.PACK_FILE])
         assert 1 <= count <= packs.MAX_ITEMS, folder.name

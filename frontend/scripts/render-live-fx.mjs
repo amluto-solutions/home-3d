@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "../src/pack-source.ts";
 
 const front = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(join(front, "package.json"));
@@ -51,7 +52,7 @@ ground.furniture.push(
 );
 
 // the pack fans' recipes ride in the plan, as a saved plan carries them (the harness serves no packs)
-const packDir = resolve(front, "../custom_components/home_3d/bundled_packs/amluto.devices/heating");
+const packDir = resolve(PACKS_DIR, "amluto.devices/heating");
 plan.recipes = { ...(plan.recipes ?? {}) };
 for (const id of ["pedestal_fan_18", "tower_fan_1000"]) {
   const item = JSON.parse(readFileSync(join(packDir, `${id}.json`), "utf8"));

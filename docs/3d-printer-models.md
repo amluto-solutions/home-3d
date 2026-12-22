@@ -3,7 +3,7 @@
 Shared by the printer tickets #102 (Bambu Lab), #103 (Prusa), #104 (other FDM makers) and #105 (resin, wash and cure, workshop kit).
 Each ticket updates only its own rows: set `status` to `done` and fill `size` and `source`. Add rows rather than editing other batches' rows.
 
-All items live in `custom_components/home_3d/bundled_packs/amluto.makers/tech/`. Every printer id contains `3d_printer`
+All items live in `packs/amluto.makers/tech/`. Every printer id contains `3d_printer`
 (live progress ring, chamber light, camera tap); enclosed printers have a chamber light part (`glow`), open ones a nozzle or toolhead LED.
 Items are modelled from simple shapes in this repo; no maker images or 3D files. Sizes are the maker's outer dimensions in mm (W x D x H, including spool holder where it is part of the frame).
 

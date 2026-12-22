@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "../src/pack-source.ts";
 
 const front = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(join(front, "package.json"));
@@ -33,7 +34,7 @@ const ground = plan.floors[0];
 plan.floors = [ground];
 const base = ground.furniture.find((f) => f.type === "lamp_ceiling");
 if (process.env.HOME3D_CLEAN) ground.furniture = []; // only the printers, for clear pictures
-const packDir = resolve(front, "../custom_components/home_3d/bundled_packs/amluto.makers/tech");
+const packDir = resolve(PACKS_DIR, "amluto.makers/tech");
 plan.recipes = { ...(plan.recipes ?? {}) };
 const printer = (id, item, x, z, entity, binds, name = null) => {
   const recipe = JSON.parse(readFileSync(join(packDir, `${item}.json`), "utf8"));

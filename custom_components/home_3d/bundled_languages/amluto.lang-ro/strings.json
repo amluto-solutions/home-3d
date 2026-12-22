@@ -867,9 +867,9 @@
  "pack_remove": "Elimină",
  "pack_remove_confirm": "Elimini pachetul „{name}”? Mobilierul lui rămâne în plan și își păstrează aspectul.",
  "pack_missing_item": "Mobilier dintr-un pachet eliminat",
- "pack_error_not_a_pack": "Acesta nu este un fișier de pachet de mobilier.",
+ "pack_error_not_a_pack": "Acesta nu este un fișier de pachet de mobilier: {detail}",
  "pack_error_invalid_content": "Pachetul conține mobilier nevalid: {detail}",
- "pack_error_too_large": "Fișierul este prea mare.",
+ "pack_error_too_large": "Pachetul este prea mare: {detail}",
  "pack_error_needs_update": "Acest supliment are nevoie de o versiune mai nouă de Home 3D. Actualizează mai întâi (Setări › Sistem › Actualizări), repornește Home Assistant, apoi instalează din nou.",
  "pack_error_other": "Importul a eșuat: {detail}",
  "back_to_room": "Înapoi la {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energie: fiecare instalație (un invertor cu câmpuri proprii) primește un card de sticlă deasupra câmpului ei – putere, curba zilei, baterie. Dezactivează-l aici pentru această instalație.",
  "flow_on": "pornit",
  "flow_off": "oprit",
- "hint_opening": "Atinge un perete pentru a adăuga o ușă sau o fereastră – alege apoi tipul în dreapta",
+ "hint_opening": "Atinge un perete ca să adaugi: {kind} (alege tipul în dreapta) – atinge o ușă sau o fereastră ca s-o selectezi, trage ca s-o glisezi de-a lungul peretelui · Alt: fără lipire",
  "preset_door": "Ușă",
  "preset_door_double": "Ușă dublă",
  "preset_window": "Fereastră",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Trimis aplicației pentru salvare. Dacă nu ajunge nimic, deschide Home Assistant în browserul telefonului și distribuie de acolo.",
  "share_app_picture": "În aplicația Home Assistant poți și ține apăsat pe imagine ca s-o salvezi.",
  "share_app_video": "Aplicația Home Assistant salvează videoclipul în descărcările telefonului. Versiunile vechi nu pot: atunci deschide Home Assistant în browserul telefonului.",
- "share_video_failed": "Videoclipul nu a putut fi creat ({error}). Imaginea funcționează în continuare."
+ "share_video_failed": "Videoclipul nu a putut fi creat ({error}). Imaginea funcționează în continuare.",
+ "pp_warn_other_author": "Pachetul instalat cu acest id este de la alt editor.",
+ "pack_confirm_other_author": "{detail}. Îl înlocuiești?",
+ "pp_warn_placeholders": "În {n} texte lipsește sau este necunoscută o parte pe care o completează Home 3D (un nume sau un număr): {keys}",
+ "pack_error_not_on_main": "Această adresă folosește numele pachetelor proprii ale Home 3D, dar commit-ul ei nu se află pe ramura main. Poate proveni dintr-o copie făcută de o persoană necunoscută: {detail}"
 }

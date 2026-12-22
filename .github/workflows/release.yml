@@ -3,7 +3,8 @@ name: Release
 # On a published GitHub release: check that the tag matches the manifest version, pack the integration
 # as home_3d.zip and attach it for manual installs. HACS no longer uses it: since GitHub's release
 # download redirects carry a header over aiohttp's 8 KB limit (hacs/integration#5643, October 2026),
-# hacs.json has no zip_release, so HACS fetches the files of custom_components/home_3d one by one.
+# hacs.json has no zip_release, so HACS downloads GitHub's archive of the tag and takes custom_components/home_3d
+# from it. .gitattributes keeps docs/images/ and packs/ out of that archive (export-ignore).
 # Switch zip_release back on once HACS can download release assets again.
 on:
   release:

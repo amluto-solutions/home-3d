@@ -13,14 +13,16 @@ Existing hand-made vehicles in the folder (the first bikes) are left alone; the 
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
+import sys
+
+from pack_source import PACKS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vehicles_data import BRANDS, CHECKS, car_id  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "custom_components" / "home_3d" / "bundled_packs" / "amluto.outdoor" / "vehicle"
+OUT = PACKS / "amluto.outdoor" / "vehicle"
 DOC = ROOT / "docs" / "vehicles.md"
 ROOMS = ["garage", "garden"]
 

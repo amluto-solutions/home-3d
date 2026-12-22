@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { PACKS_DIR } from "./pack-source.ts";
 import {
   easeLook,
   isPrinter,
@@ -33,7 +33,7 @@ import { LOOK_ROLES, type PrinterEntities } from "./printer.ts";
 const look = (e: PrinterEntities) => Object.fromEntries(LOOK_ROLES.map((r) => [r, e[r]]));
 import type { PackItem } from "./packs.ts";
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 const MAKERS = `${BUNDLED}/amluto.makers`;
 
 test("amluto.makers has a 3D printer that links to a device and has a chamber light", () => {

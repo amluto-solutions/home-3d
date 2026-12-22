@@ -23,7 +23,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
 from .pack_github import _get, parse_url
-from .packs import LANGUAGE_CODE, OFFICIAL_OWNER, PackError, verify_item
+from .packs import LANGUAGE_CODE, OFFICIAL_OWNER, PackError, no_hidden, verify_item
 
 DEFAULT_INDEX_URL = "https://raw.githubusercontent.com/amluto-solutions/home-3d-packs/main/index.json"
 INDEX_FORMAT = "home3d-pack-index"
@@ -73,9 +73,14 @@ def index_url(text: str | None) -> str:
         return DEFAULT_INDEX_URL
     if len(text) > MAX_URL_LENGTH:
         raise PackError("bad_url", "the index URL is too long")
-    parts = urlsplit(text)
+    try:
+        parts = urlsplit(text)
+        port = parts.port
+    except ValueError as err:
+        # a bracket or a port that belongs to no address (#720)
+        raise PackError("bad_url", "the index URL is not an address") from err
     host = (parts.hostname or "").lower()
-    if parts.scheme != "https" or parts.username or parts.password or parts.port or parts.query or parts.fragment:
+    if parts.scheme != "https" or parts.username or parts.password or port or parts.query or parts.fragment:
         raise PackError("bad_url", "the index URL must be a plain https link to a file on GitHub")
     segments = [s for s in parts.path.split("/") if s]
     if host in ("github.com", "www.github.com") and len(segments) >= 5 and segments[2] == "blob":
@@ -102,7 +107,10 @@ def _entry(raw: Any, official: bool) -> dict[str, Any] | None:
     try:
         entry = ENTRY_SCHEMA(raw)
         url = parse_url(entry["url"])
-    except (vol.Invalid, PackError):
+        no_hidden("index.json", entry["description"], "\n")
+        no_hidden("index.json", {k: v for k, v in entry.items() if k not in ("description", "previews")})
+    except (vol.Invalid, PackError, ValueError, OverflowError):
+        # whatever is wrong with one entry, the others are listed (#720)
         return None
     # the install path only takes GitHub URLs; keep the plain form it installs (and an update check compares)
     entry["url"] = url.url
@@ -113,7 +121,7 @@ def _entry(raw: Any, official: bool) -> dict[str, Any] | None:
     for item in entry["previews"][:MAX_PREVIEWS]:
         try:
             previews.append(verify_item(item))
-        except (PackError, KeyError, TypeError):
+        except (PackError, KeyError, TypeError, ValueError, OverflowError):
             continue
     entry["previews"] = previews
     if entry.get("thumbnail") not in {p["id"] for p in previews}:

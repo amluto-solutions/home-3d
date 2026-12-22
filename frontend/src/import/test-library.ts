@@ -4,9 +4,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { englishTable } from "../i18n.ts";
 import { basicTypes, buildIndex, type LibraryEntry } from "../library-index.ts";
 import { FURNITURE_SIZE, type FurnitureType } from "../model.ts";
+import { PACKS_URL } from "../pack-source.ts";
 import type { FurniturePack, PackItem } from "../packs.ts";
 
-const ROOT = new URL("../../../custom_components/home_3d/bundled_packs/", import.meta.url);
+const ROOT = PACKS_URL;
 
 export function bundledPacks(): FurniturePack[] {
   return readdirSync(ROOT).map((id) => {

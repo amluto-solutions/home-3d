@@ -5,16 +5,16 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { itemColourRoles } from "./colour-roles.ts";
 import { buildIndex, searchLibrary } from "./library-index.ts";
 import { liveGroups } from "./live-parts.ts";
 import { newFloor, type Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { mountBase, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 const filesIn = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

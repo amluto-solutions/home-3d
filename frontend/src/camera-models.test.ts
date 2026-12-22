@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { detectCameraModel, isCameraModel, matchCameraModel, setCameraLook } from "./camera-models.ts";
 import { newFloor, type Floor } from "./model.ts";
+import { PACKS_URL } from "./pack-source.ts";
 import { setPacks } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 import type { FurniturePack, PackItem } from "./packs.ts";
@@ -101,7 +102,7 @@ test("going back to the built-in model drops the look and leaves the pin as it i
 
 /** The UniFi pack's camera models, as the backend sends them (one file per item in its group's folder). */
 function unifiCameras(): FurniturePack {
-  const dir = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs/amluto.unifi", import.meta.url));
+  const dir = fileURLToPath(new URL("amluto.unifi", PACKS_URL));
   const items = readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .flatMap((e) => readdirSync(join(dir, e.name)).map((f) => JSON.parse(readFileSync(join(dir, e.name, f), "utf8")) as PackItem));
@@ -160,7 +161,7 @@ test("UniFi's AI cameras match without a number in their model name (#145)", () 
 });
 
 test("the devices pack ships G4 Doorbell and G4 Bullet, found by their device models (#273)", () => {
-  const dir = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs/amluto.devices/tech/", import.meta.url));
+  const dir = fileURLToPath(new URL("amluto.devices/tech/", PACKS_URL));
   const items = ["unifi_g4_doorbell", "unifi_g4_bullet"].map((id) => JSON.parse(readFileSync(join(dir, `${id}.json`), "utf8")));
   const pack: FurniturePack = { id: "d", name: "d", publisher: "t", items };
   assert.equal(matchCameraModel("G4 Doorbell", [pack]), "pack:d:unifi_g4_doorbell");
@@ -169,7 +170,7 @@ test("the devices pack ships G4 Doorbell and G4 Bullet, found by their device mo
 });
 
 test("the UniFi pack ships G5 Instant and G5 Doorbell Pro with approximate sizes taken from the G6 Instant and G4 Doorbell Pro (#303)", () => {
-  const dir = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs/amluto.unifi/tech/", import.meta.url));
+  const dir = fileURLToPath(new URL("amluto.unifi/tech/", PACKS_URL));
   const read = (id: string) => JSON.parse(readFileSync(join(dir, `${id}.json`), "utf8"));
   const items = ["unifi_g5_instant", "unifi_g5_doorbell_pro", "unifi_g6_instant", "unifi_g4_doorbell_pro"].map(read);
   const pack: FurniturePack = { id: "u", name: "u", publisher: "t", items };

@@ -10,6 +10,7 @@ import json
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
@@ -169,6 +170,8 @@ async def test_a_release_url_installs_that_tag(
     hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
 ) -> None:
     _mock_repo(aioclient_mock, _pack_files(), ref="v3")
+    # a tag of our own account: its commit must be on the main branch (#720)
+    aioclient_mock.get(f"{API}/compare/HEAD...{COMMIT}", json={"status": "behind"})
     client = await _client(hass, hass_ws_client)
 
     result = await _install(client, f"https://github.com/{OWNER}/{REPO}/releases/tag/v3")
@@ -364,6 +367,14 @@ async def test_the_origin_comes_back_from_a_backup_and_a_forged_one_is_dropped(
 
     forged_origin = {**origin, "url": "https://evil.example.com/x/y"}
     forged = {**entry, "source": {**entry["source"], "origin": forged_origin}}
+    # a restore does not put a pack without the installed one's author in its place (#720)
+    await client.send_json_auto_id({"type": "home_3d/backup/import", "building": backup["building"], "packs": [forged]})
+    result = await client.receive_json()
+    assert result["result"]["skipped"] == [{"id": entry["id"], "reason": "other_author"}]
+    assert (await _listed(client))[0]["source"]["origin"] == origin
+
+    await client.send_json_auto_id({"type": "home_3d/packs/remove", "pack_id": entry["id"]})
+    assert (await client.receive_json())["success"]
     await client.send_json_auto_id({"type": "home_3d/backup/import", "building": backup["building"], "packs": [forged]})
     result = await client.receive_json()
     assert result["success"] and result["result"]["packs"] == 1
@@ -376,7 +387,7 @@ async def test_a_url_install_of_a_bundled_pack_follows_the_import_rule(
 ) -> None:
     """amluto.living from the packs repository: an older copy leaves the bundled one in place (listed first), a
     copy with at least its release takes its place with its origin, removing that copy brings the bundled one back."""
-    core = packs.read_folder(packs.BUNDLED_DIR / "amluto.living")
+    core = packs.read_folder(PACKS / "amluto.living")
     meta = json.loads(core["pack.json"])
     url = f"https://github.com/{OWNER}/{REPO}/tree/main/amluto.living"
 

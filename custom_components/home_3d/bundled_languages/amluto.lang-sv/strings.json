@@ -867,9 +867,9 @@
  "pack_remove": "Ta bort",
  "pack_remove_confirm": "Ta bort paketet ”{name}”? Dess möbler blir kvar i planen och behåller sitt utseende.",
  "pack_missing_item": "Möbel från ett borttaget paket",
- "pack_error_not_a_pack": "Det här är ingen möbelpaketfil.",
+ "pack_error_not_a_pack": "Det här är ingen möbelpaketfil: {detail}",
  "pack_error_invalid_content": "Paketet innehåller ogiltiga möbler: {detail}",
- "pack_error_too_large": "Filen är för stor.",
+ "pack_error_too_large": "Paketet är för stort: {detail}",
  "pack_error_needs_update": "Det här tillägget behöver en nyare version av Home 3D. Uppdatera först (Inställningar › System › Uppdateringar), starta om Home Assistant och installera sedan igen.",
  "pack_error_other": "Importen misslyckades: {detail}",
  "back_to_room": "Tillbaka till {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energi: varje anläggning (en växelriktare med egna fält) får ett glaskort över sitt fält – effekt, dagskurva, batteri. Stäng av det för den här anläggningen här.",
  "flow_on": "på",
  "flow_off": "av",
- "hint_opening": "Tryck på en vägg för att lägga till en dörr eller ett fönster – välj typ till höger efteråt",
+ "hint_opening": "Tryck på en vägg för att lägga till: {kind} (välj typen till höger) – tryck på en dörr eller ett fönster för att välja det, dra för att skjuta det längs väggen · Alt: ingen fastsnappning",
  "preset_door": "Dörr",
  "preset_door_double": "Pardörr",
  "preset_window": "Fönster",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Skickat till appen för att sparas. Om inget kommer fram, öppna Home Assistant i telefonens webbläsare och dela därifrån.",
  "share_app_picture": "I Home Assistant-appen kan du också hålla fingret på bilden för att spara den.",
  "share_app_video": "Home Assistant-appen sparar videon bland telefonens nedladdningar. Äldre versioner kan inte det: öppna då Home Assistant i telefonens webbläsare.",
- "share_video_failed": "Videon kunde inte skapas ({error}). Bilden fungerar fortfarande."
+ "share_video_failed": "Videon kunde inte skapas ({error}). Bilden fungerar fortfarande.",
+ "pp_warn_other_author": "Det installerade paketet med det här id:t är från en annan utgivare.",
+ "pack_confirm_other_author": "{detail}. Ersätt det?",
+ "pp_warn_placeholders": "I {n} texter saknas en del som Home 3D fyller i (ett namn eller ett tal), eller så är den okänd: {keys}",
+ "pack_error_not_on_main": "Den här adressen använder namnet på Home 3D:s egna paket, men dess commit finns inte på grenen main. Den kan komma från en kopia som en okänd person har gjort: {detail}"
 }

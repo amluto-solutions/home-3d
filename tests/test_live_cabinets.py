@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 
+from pack_source import PACKS
 import pytest
 
 from custom_components.home_3d import packs
@@ -19,7 +20,7 @@ assert _spec and _spec.loader
 live_cabinets = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(live_cabinets)
 
-BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+BUNDLED = PACKS
 # the kitchen's are the kitchen ticket's (#467): only the groups our cabinets are in
 WHERE = {
     "amluto.bedroom": ("bed", "storage"),

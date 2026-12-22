@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askingFirst, changesNothing, libraryUpdates, nextCheck, previewName, shortCommit, updatesOnCard, updateSummary, type PackPreview, type PackUpdateStatus } from "./pack-updates.ts";
+import { askingFirst, changesNothing, CONFIRM_CODES, libraryUpdates, nextCheck, placeholderVars, previewName, shortCommit, updatesOnCard, updateSummary, type PackPreview, type PackUpdateStatus } from "./pack-updates.ts";
+import { englishTable } from "./i18n.ts";
 
 const status: PackUpdateStatus = {
   settings: { auto_update: false, frequency: "daily", time: "04:00", weekday: 0 },
@@ -120,4 +121,16 @@ test("a preview that adds, changes and removes nothing says so", () => {
   assert.equal(changesNothing(preview), false);
   assert.equal(changesNothing({ ...preview, changes: { added: [], changed: [], removed: [], unchanged: 3 } }), true);
   assert.equal(changesNothing({ ...preview, changes: { added: [], changed: [], removed: [{ id: "x", name: {} }], unchanged: 3 } }), false);
+});
+
+const en: Record<string, string> = englishTable();
+
+test("every question has its words, and a warning names the first texts (#720)", () => {
+  for (const code of CONFIRM_CODES) {
+    assert.ok(`pack_confirm_${code}` in en, code);
+    assert.ok(`pp_warn_${code}` in en, code);
+  }
+  assert.deepEqual(placeholderVars(["a", "b"]), { n: 2, keys: "a, b" });
+  assert.deepEqual(placeholderVars(["a", "b", "c", "d", "e", "f"]), { n: 6, keys: "a, b, c, d, e …" });
+  assert.deepEqual(placeholderVars(undefined), { n: 0, keys: "" });
 });

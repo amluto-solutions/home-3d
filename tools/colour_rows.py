@@ -11,9 +11,10 @@ it to the files of the packs (some have no generator):
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
-BUNDLED = Path(__file__).resolve().parent.parent / "custom_components" / "home_3d" / "bundled_packs"
+from pack_source import PACKS
+
+BUNDLED = PACKS
 
 Rows = dict[str, tuple[str, str]]  # colour -> (role, the name of its row: item-format.ts PART_NAMES)
 

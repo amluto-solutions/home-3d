@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { itemColourRoles } from "./colour-roles.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packType, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { pushFurniture, setLightLook } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 import { setNaturalPalette, setTrueColours } from "./viewer/palette.ts";
 
-const root = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const root = PACKS_DIR;
 const filesIn = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const path = join(dir, n);

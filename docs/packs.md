@@ -998,7 +998,7 @@ The installed pack keeps where it came from in `source.origin`, so an update che
 when it was fetched. A backup carries the origin; on restore it is kept only when it still names GitHub.
 Restoring a backup checks each pack as an import does: one entry per id (the last wins), the same sizes, only the
 files a pack is read from are kept, and the reserved ids and kinds as below. What an import would ask about is
-skipped and listed instead (`older_release`, `pinned`, `other_kind`); a pack the restore replaces can be rolled back.
+skipped and listed instead (`older_release`, `pinned`, `other_kind`, `other_author`); a pack the restore replaces can be rolled back.
 A pack installed this way whose id is one of the packs that ship with Home 3D follows the same rule as an imported
 copy (see below).
 
@@ -1044,12 +1044,39 @@ time. A pack whose check fails in an unexpected way is logged and shows the erro
 The settings, pins, previous releases, last check results and a rate-limit wait are kept in
 `.storage/home_3d.pack_updates`.
 
+## Checks for new packs only
+
+These rules came after the first packs were made (#720). They hold for a pack that comes in: an import, an install or an
+update. A pack that is installed already, its kept earlier release, the copies in a plan and a backup load as before; an
+update that breaks a rule is refused and the installed release stays.
+
+- **No characters nobody sees** in names, ids and other texts (`invalid_content`): control characters, blanks without a
+  width, characters that change the reading direction, private ones. A joiner is fine between letters that join (Persian,
+  Hindi) and in an emoji. A description may have new lines.
+- **Only kits Home 3D has** (`stairs`, `kitchen`, `wardrobe`, `bathroom`; `needs_update` for another): a kit lifts the
+  limit of 60 parts to 400.
+- **A plan symbol says where it is**: `rect` has `x`, `z`, `w` and `d`, `circle` has `x`, `z` and `r`, `line` has `x1`,
+  `z1`, `x2` and `z2` (`invalid_content`).
+- **No name that looks like ours**, see below (`reserved_id`).
+
+Half a character (one of the two escapes of an emoji, such as `\ud83d`, without the other) is refused everywhere, also in a backup:
+Home Assistant could not save such a pack.
+
 ## Packs that ship with Home 3D
 
-Our own library comes with the integration in `custom_components/home_3d/bundled_packs/`, one folder per pack
-(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers`, `amluto.workshop`, `amluto.games`, `amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111). Home Assistant reads these folders from its own disk when the integration starts, so
-they are there on a fresh install without network access and nothing has to be imported. They are checked like an
-imported pack; a bundled pack that does not check is logged and left out.
+The source of our own library is `packs/` at the top of this repository, one folder per pack
+(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers`, `amluto.workshop`, `amluto.games`, `amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween`, `amluto.unifi` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111).
+
+The integration holds one built file per pack instead, `custom_components/home_3d/bundled_packs/<pack id>.json`.
+`python tools/build_bundled.py` makes them from `packs/`: run it after every change there and commit the result (a test
+fails until then). The list `SHIPPED` in that file is the only place that says which packs ship. Home Assistant reads
+the files from its own disk when the integration starts, so the packs are there on a fresh install without network
+access and nothing has to be imported. The build checks every pack like an imported one, so the start does not check
+the items again; a file that cannot be read is logged and left out. Tools and tests find the source through
+`tools/pack_source.py` and `frontend/src/pack-source.ts`.
+
+`packs/` is in this repository but not in GitHub's archive of a release (`.gitattributes`, `export-ignore`), which is
+what HACS downloads: a home needs only the built files. To work on the packs, clone the repository.
 
 - A bundled pack shows under **Extensions** with "Comes with Home 3D" and cannot be removed. It is not part of a
   backup: the next version of Home 3D brings it again.
@@ -1060,7 +1087,15 @@ imported pack; a bundled pack that does not check is logged and left out.
 - The id prefix `amluto.` and the publisher `Amluto Solutions` belong to Home 3D's own packs: only the bundled packs
   and packs installed from `github.com/amluto-solutions` may use them. A folder or file import, another GitHub
   account or a backup without such an origin is refused with `reserved_id`. Replacing an installed `amluto.*` pack with one
-  from another URL asks first (`replaces_official`).
+  from another URL asks first (`replaces_official`). A new pack is refused too when its publisher or the first part of its
+  id only looks like them: `amluto`, `home3d` or `homeassistant` anywhere in it, also with other letters or digits drawn
+  the same (`Am1uto`, `Аmluto` with a Cyrillic А), or a publisher called Official, Admin, Moderator, Support, Staff,
+  Security, System or Household.
+- A pack from `github.com/amluto-solutions` is taken only from a commit on the main branch of its repository
+  (`not_on_main`): GitHub shows the commits of every fork under our address too. A URL that names no ref or `main` needs
+  no such check. When GitHub gives no answer, nothing is installed (`fetch_failed`).
+- An installed pack is replaced by one with its id from another author only after a question (`other_author`): another
+  GitHub account, files instead of GitHub (or the other way round), or files that name another publisher.
 - No pack replaces a pack of another kind under the same id (a furniture pack can't take a language pack's place):
   `other_kind`, whatever is confirmed.
 - The Library's Browse tab marks a pack official only when the default index lists it with a URL on
@@ -1069,13 +1104,13 @@ imported pack; a bundled pack that does not check is logged and left out.
 
 ### Adding an item to a bundled pack
 
-Every item is one file, in the folder of its library section: `<pack id>/<group>/<item id>.json` (pick the pack from the table below), where
+Every item is one file, in the folder of its library section: `packs/<pack id>/<group>/<item id>.json` (pick the pack from the table below), where
 `<group>` is one of the `group` values above (`sofa`, `seating`, `table`, `storage`, `bed`, `kitchen`, `lamp`,
-`tech`, `pets`, …) and the item's `group` field says the same. There is no index to edit: the folder is read as it
-is. Every bundled item has an English name.
+`tech`, `pets`, …) and the item's `group` field says the same. There is no index to edit: run
+`python tools/build_bundled.py` afterwards. Every bundled item has an English name.
 
 ```
-custom_components/home_3d/bundled_packs/amluto.living/
+packs/amluto.living/
 ├── pack.json
 ├── LICENSE
 ├── sofa/
@@ -1116,14 +1151,14 @@ new type (the item id may change too):
 - A pack all of whose items moved away can be retired: delete its folder. Its pin, rollback entry and last check are
   dropped; plans keep working through the table. Never remove an entry from the table.
 - A later move of the same item adds another entry (`a -> b`, then `b -> c`); the chain is followed.
-- `tests/test_moved_items.py` checks that every entry leads to an item a bundled pack has, and that no bundled pack
-  still offers an old id.
+- `tests/test_moved_items.py` checks that every entry leads to an item in `packs/`, and that no pack there still
+  offers an old id.
 
 ### The themed bundled packs
 
 The former core pack (847 items) was split by part of the home (#111) so every pack stays under the 1000-item limit
 and people can tell the collections apart. Items kept their ids; `moved_items.json` holds one entry per item. The packs
-are laid out alike (`<pack>/<group>/<item id>.json`, MIT, loaded from disk, offline):
+are laid out alike (`<pack>/<group>/<item id>.json`, MIT, offline):
 
 | Pack | Name in the library | What goes in it |
 |---|---|---|
@@ -1176,11 +1211,11 @@ in the repository's `NOTICE`.
 ## Publishing the packs
 
 Our packs are published together in one public repository, [`amluto-solutions/home-3d-packs`](https://github.com/amluto-solutions/home-3d-packs),
-with one folder per pack. The bundled folders in this repository stay the source: Home 3D ships them for offline
+with one folder per pack. The folders in `packs/` in this repository stay the source: Home 3D ships files built from them for offline
 use, and the packs repository is a generated copy so other installs can add or update a pack by URL.
 
 1. Check out the packs repository next to this one (`git clone https://github.com/amluto-solutions/home-3d-packs`).
-2. Run `python tools/publish_packs.py path/to/home-3d-packs`. It checks every bundled pack with the same schema and
+2. Run `python tools/publish_packs.py path/to/home-3d-packs`. It checks every pack in `packs/` with the same schema and
    limits as `tools/fp3dpack.py` and refuses to publish anything if one fails, or if a pack changed since its copy
    in the checkout without a higher `release`. The packs repository supports Home 3D 1.13.0 and later only
    (`MIN_HOME3D_VERSION`). Every field older versions refuse (`HELD_FIELDS`, `HELD_PART_FIELDS`, `HELD_BIND_KINDS`,

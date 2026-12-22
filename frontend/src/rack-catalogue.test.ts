@@ -4,11 +4,12 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { PACKS_URL } from "./pack-source.ts";
 import type { PackItem } from "./packs.ts";
 import { RACKS, rackItem, rackItemFile } from "./rack-catalogue.ts";
 import { rackLayout, readRackFrame } from "./rack-frame.ts";
 
-const NETWORK = new URL("../../custom_components/home_3d/bundled_packs/amluto.it/network/", import.meta.url);
+const NETWORK = new URL("amluto.it/network/", PACKS_URL);
 
 test("the IT pack has the three starter racks: a 10-inch 6U mini rack, a 9U glass wall cabinet and a 42U floor cabinet (#112)", () => {
   const frames = RACKS.map((r) => r.rack_frame);

@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { liveGroups } from "./live-parts.ts";
 import type { Furniture } from "./model.ts";
+import { PACKS_DIR } from "./pack-source.ts";
 import { packItem, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
-const BUNDLED = fileURLToPath(new URL("../../custom_components/home_3d/bundled_packs", import.meta.url));
+const BUNDLED = PACKS_DIR;
 
 const NEW_PETS = [
   "dog_bed_cushion_s", "dog_bed_cushion_m", "dog_bed_cushion_l", "dog_bed_bolster_s", "dog_bed_bolster_m", "dog_bed_bolster_l",

@@ -67,8 +67,8 @@ export interface PackUpdateStatus {
 
 /** The refusals that are questions: an older release than the installed one, another release of a pinned pack, a
  * pack that takes the place of one that comes with Home 3D or of one of its own packs from elsewhere (#372), the
- * installed release with other content or from another place (#373). */
-export const CONFIRM_CODES = ["older_release", "pinned", "replaces_bundled", "replaces_official", "same_release"] as const;
+ * installed release with other content or from another place (#373), the installed id from another author (#720). */
+export const CONFIRM_CODES = ["older_release", "pinned", "replaces_bundled", "replaces_official", "other_author", "same_release"] as const;
 export type ConfirmCode = (typeof CONFIRM_CODES)[number];
 
 /**
@@ -140,8 +140,16 @@ export interface PackPreview {
   /** The pack the library offers now under this id, null when it is new. */
   installed: { release: number; publisher: string | null; bundled: boolean; pinned: boolean; commit: string | null } | null;
   changes: { added: PreviewItem[]; changed: PreviewItem[]; removed: PreviewItem[]; unchanged: number };
-  /** Codes the page words: "older_release", "pinned", "replaces_bundled", "replaces_official", "bundled_publisher". */
+  /** Codes the page words: "older_release", "pinned", "replaces_bundled", "replaces_official", "other_author", "bundled_publisher",
+   * "placeholders". */
   warnings: string[];
+  /** The text keys of a language pack the warning "placeholders" is about (#720). */
+  placeholders?: string[];
+}
+
+/** What the warning about a language pack's placeholders says (#720): how many texts, and the first of their keys. */
+export function placeholderVars(keys: readonly string[] | undefined): { n: number; keys: string } {
+  return { n: keys?.length ?? 0, keys: (keys ?? []).slice(0, 5).join(", ") + ((keys?.length ?? 0) > 5 ? " …" : "") };
 }
 
 /** A commit as shown to people: the first seven characters. */

@@ -867,9 +867,9 @@
  "pack_remove": "Odstrani",
  "pack_remove_confirm": "Odstranim paket »{name}«? Njegovo pohištvo ostane v tlorisu in ohrani videz.",
  "pack_missing_item": "Pohištvo odstranjenega paketa",
- "pack_error_not_a_pack": "To ni datoteka paketa pohištva.",
+ "pack_error_not_a_pack": "To ni datoteka paketa pohištva: {detail}",
  "pack_error_invalid_content": "Paket vsebuje neveljavno pohištvo: {detail}",
- "pack_error_too_large": "Datoteka je prevelika.",
+ "pack_error_too_large": "Paket je prevelik: {detail}",
  "pack_error_needs_update": "Ta dodatek potrebuje novejšo različico Home 3D. Najprej posodobi (Nastavitve › Sistem › Posodobitve), znova zaženi Home Assistant in nato namesti znova.",
  "pack_error_other": "Uvoz ni uspel: {detail}",
  "back_to_room": "Nazaj: {room}",
@@ -956,7 +956,7 @@
  "furn_plant_card_hint": "Energija: vsak sistem (razsmernik z lastnimi polji) dobi stekleno kartico nad svojim poljem – moč, dnevna krivulja, baterija. Tukaj jo izklopi za ta sistem.",
  "flow_on": "vklop",
  "flow_off": "izklop",
- "hint_opening": "Tapni steno, da dodaš vrata ali okno – vrsto nato izberi desno",
+ "hint_opening": "Tapni steno za dodajanje: {kind} (vrsto izberi desno) – tapni vrata ali okno za izbiro, povleci za premik ob steni · Alt: brez prilepljanja",
  "preset_door": "Vrata",
  "preset_door_double": "Dvokrilna vrata",
  "preset_window": "Okno",
@@ -5321,5 +5321,9 @@
  "share_saved_app": "Predano aplikaciji za shranjevanje. Če nič ne pride, odpri Home Assistant v brskalniku telefona in deli od tam.",
  "share_app_picture": "V aplikaciji Home Assistant lahko sliko shraniš tudi tako, da jo pridržiš.",
  "share_app_video": "Aplikacija Home Assistant shrani video v prenose telefona. Starejše različice tega ne zmorejo: tedaj odpri Home Assistant v brskalniku telefona.",
- "share_video_failed": "Videa ni bilo mogoče ustvariti ({error}). Slika še vedno deluje."
+ "share_video_failed": "Videa ni bilo mogoče ustvariti ({error}). Slika še vedno deluje.",
+ "pp_warn_other_author": "Nameščen paket s tem id-jem je od drugega izdajatelja.",
+ "pack_confirm_other_author": "{detail}. Zamenjam ga?",
+ "pp_warn_placeholders": "V {n} besedilih del, ki ga izpolni Home 3D (ime ali število), manjka ali je neznan: {keys}",
+ "pack_error_not_on_main": "Ta naslov uporablja ime lastnih paketov Home 3D, vendar njegova zavezba ni na veji main. Morda izvira iz kopije, ki jo je naredil neznanec: {detail}"
 }

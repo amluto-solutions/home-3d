@@ -49,14 +49,17 @@ async def _setup(hass: HomeAssistant) -> None:
 
 
 def test_every_bundled_pack_is_an_amluto_pack() -> None:
-    for root in (packs.BUNDLED_DIR, packs.BUNDLED_LANGUAGES_DIR):
-        bundled = packs.load_bundled(root)
-        assert bundled, root
+    names = {
+        "packs": [f.stem for f in packs.BUNDLED_DIR.iterdir()],
+        "languages": [f.name for f in packs.BUNDLED_LANGUAGES_DIR.iterdir() if f.is_dir()],
+    }
+    for what, bundled in (("packs", packs.load_bundled()), ("languages", packs.load_languages())):
+        assert bundled, what
         for pack in bundled:
             assert pack["id"].startswith(packs.RESERVED_PREFIX), pack["id"]
             assert pack["publisher"] == packs.RESERVED_PUBLISHER, pack["id"]
-        # every folder is one of the packs
-        assert sorted(f.name for f in root.iterdir() if f.is_dir()) == sorted(p["id"] for p in bundled)
+        # every file or folder is one of the packs
+        assert sorted(names[what]) == sorted(p["id"] for p in bundled)
 
 
 def test_the_moved_items_table_and_the_sample_home_name_amluto_packs_only() -> None:
