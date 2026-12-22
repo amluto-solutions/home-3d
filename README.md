@@ -36,6 +36,8 @@ A floor plan editor and a live 3D house inside Home Assistant. Free, open source
 | ![A loft with a glass front between two sloped windows](docs/images/readme-windows.jpg) | ![A lounge and a kitchen with warm orange floors and an office with a blue floor](docs/images/readme-heating.jpg) |
 | **Choose which cards float over the house**<br>Close any card, bring it back from the list | **Plan on one screen, house on the other**<br>The 3D view follows each change you draw |
 | ![The sample house with a solar card and the list of floating cards with a switch for each](docs/images/readme-cards.jpg) | ![The plan editor and the 3D house, each in its own window](docs/images/readme-window.jpg) |
+| **Show off your home**<br>A picture or a short video, without names, states or the map | **Turn a picture into rooms**<br>Home 3D proposes the rooms it sees, you choose which to keep |
+| ![The house in the evening with its floors apart, as the picture that Share makes](docs/images/readme-share.jpg) | ![A floor plan picture in the editor with eight rooms found, numbered, and a switch for each](docs/images/readme-rooms.jpg) |
 | **Build a games room**<br>Pool, air hockey, table football, arcade machines and darts | **Plan a home gym**<br>Treadmills, racks, punch bags and a climbing wall |
 | ![A games room with a pool table, shuffleboard, air hockey, table football, pinball and arcade machines](docs/images/readme-games.jpg) | ![A home gym with a rower, a treadmill, a bench with a barbell and a climbing wall](docs/images/readme-gym.jpg) |
 
@@ -92,13 +94,14 @@ More detail, and the full prompt: [Let an AI draw your home](docs/ai-import.md).
 |---|---|
 | 🤖 **AI drawing** | [Let an AI build your home](#let-an-ai-build-your-home) from your floor plan and photos. Home 3D checks the plan before you import it |
 | ✏️ **Plan editor** | Floors, rooms, walls, doors, windows (sloped and triangular too), stairs, roofs, the garden and solar fields; import plans from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps. Open the 3D view in its own window on a second screen |
-| 🖼️ **Trace a picture** | Paste or drop a floor plan picture on the plan and draw over it. Home 3D straightens a photo taken at an angle, sets the scale from one known length and corrects a stretched scan ([how](docs/guide.md#trace-a-floor-plan-picture)) |
+| 🖼️ **Trace a picture** | Paste or drop a floor plan picture on the plan and draw over it. Home 3D straightens a photo taken at an angle, sets the scale from one known length, corrects a stretched scan and proposes the rooms it finds ([how](docs/guide.md#trace-a-floor-plan-picture)) |
 | 💡 **Live 3D** | Lights glow in their colours, covers move, doors open, cameras show their picture |
 | 🖨️ **3D printers** | Progress ring, chamber light and a card with the job picture, time left, temperatures and camera. A Bambu Lab AMS shows the real reel in each slot ([printers](docs/printers.md)) |
 | 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature, underfloor heating glows while it runs |
 | 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
 | 🛋️ **Furniture** | 3,972 items in 20 built-in packs, found by everyday UK and US words, plus [packs you can make and share](docs/packs.md) and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
 | 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows. Close any floating card, or switch cards on and off from one list |
+| 📸 **Share** | Tap **Share** for a clean picture or a short video of your home. It is made on your own device, with names, states and the map left out ([how](docs/guide.md#share-the-house)) |
 | 🧩 **Dashboard card** | The whole house or one room, with [templates](docs/card-options.md) for many screens |
 | 🎙️ **Voice** | "Style cozy", or ask the house a question |
 | 💾 **Backups** | Restore points, and a full backup of plan, pictures, packs and your own 3D models |

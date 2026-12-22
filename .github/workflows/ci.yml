@@ -5,9 +5,12 @@ on:
     branches: [main, beta]
   pull_request:
 
+# A private repository runs these on its own runner (label home3d, no Docker), a public one on GitHub's machines.
+# Never let a runner of our own serve the public repository: anybody can open a pull request there.
 jobs:
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && 'home3d' || 'ubuntu-latest' }}
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: frontend
@@ -16,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
+          cache: ${{ !github.event.repository.private && 'npm' || '' }}
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run typecheck
@@ -24,6 +27,13 @@ jobs:
       - name: Build and check budgets
         # --report lists each bundle's biggest inputs (#179), so growth can be put down to a module
         run: npm run build -- --report
+      - name: A browser for our own runner
+        if: ${{ github.event.repository.private }}
+        run: |
+          dir="$HOME/.cache/home3d-chrome"
+          find_it() { find "$dir" -type f -name chrome 2>/dev/null | head -1; }
+          [ -n "$(find_it)" ] || npx --yes @puppeteer/browsers install chrome@stable --path "$dir" --install-deps
+          echo "HOME3D_BROWSER=$(find_it)" >> "$GITHUB_ENV"
       - name: Load the shipped bundles in a headless browser
         # the panel with a fake Home Assistant: every tab, look and lazy bundle; fails on a console error or a failed
         # request (#178). The runner's Chrome draws WebGL with SwiftShader.
@@ -35,7 +45,8 @@ jobs:
           test -z "$(git status --porcelain -- ../custom_components/home_3d/frontend)"
 
   python:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && 'home3d' || 'ubuntu-latest' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -45,13 +56,14 @@ jobs:
       - run: ruff check custom_components tests
       - run: ruff format --check custom_components tests
       - run: mypy custom_components/home_3d
-      - run: pytest -q
+      - run: pytest -q -n 4
 
   # The job above gets the newest test harness that still runs on Python 3.13 (an older Home Assistant). Current
   # Home Assistant needs Python 3.14 and checks schemas with Probatio: the tests run there too (pointed out by
   # hohoanganh). It only warns for now – a red run here means: look before the next release.
   python-current-ha:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && 'home3d' || 'ubuntu-latest' }}
+    timeout-minutes: 90
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -60,9 +72,11 @@ jobs:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
       - run: python -c "from homeassistant.const import __version__; print('Home Assistant', __version__)"
-      - run: pytest -q
+      - run: pytest -q -n 4
 
   hassfest:
+    # needs Docker, which our own runner does not have
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

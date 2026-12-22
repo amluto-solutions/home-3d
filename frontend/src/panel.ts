@@ -62,6 +62,7 @@ import { showsDemo, withDemo } from "./demo.ts";
 import { forwardHass, HASS_CHILDREN, HassWatch } from "./hass-watch.ts";
 import { loadSampleHome } from "./api.ts";
 import { tell } from "./ask.ts";
+import { guardImport } from "./guard-import.ts";
 import { announce, lookAnnouncement, viewChange, type ViewSpot } from "./announce.ts";
 import { savedSolo, saveSolo, viewRooms } from "./phone-solo.ts";
 import { BackLayers, navFollowAddress, navHost, navPage } from "./back-stack.ts";
@@ -831,6 +832,7 @@ export class Floorplan3dPanel extends LitElement {
       ...(this._cards.total && !this._plan2d ? [{ id: "cards", icon: "▤", label: this.t("cards_btn") }] : []),
       ...(this.hasCameras(b) ? [{ id: "cameras", icon: "📷", label: this.t("cameras_short") }] : []),
       { id: "tt", icon: "⏪", label: this.t("tt_chip") },
+      ...(this.canShare(b) ? [{ id: "share", icon: "📤", label: this.t("share_btn") }] : []),
       { id: "settings", icon: "⚙", label: this.t("settings") },
       { id: "menu", icon: "☰", label: "Home Assistant" },
       { id: "off", icon: "📱", label: this.t("nav_off") },
@@ -844,9 +846,31 @@ export class Floorplan3dPanel extends LitElement {
     } else if (id === "cards") this.view3d()?.toggleCardsMenu();
     else if (id === "cameras") this._cameraWall = true;
     else if (id === "tt") this.toggleTimeTravel();
+    else if (id === "share") void this.openShare();
     else if (id === "settings") this.openSettings();
     else if (id === "menu") this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
     else if (id === "off") this.setPhone(false);
+  }
+
+  /** Share (#717) belongs to the live 3D view: not on a wall tablet anyone can reach, the flat plan or time travel. */
+  private canShare(b: Building): boolean {
+    return !this._tablet && !this._plan2d && !this.tt.session && b.floors.some((f) => f.rooms.length > 0);
+  }
+
+  private sharing = false;
+
+  private async openShare(): Promise<void> {
+    const view = this.view3d();
+    if (!view || this.sharing) return;
+    this.sharing = true;
+    this.setViewOpen(false);
+    try {
+      await (await guardImport(import("./components/open-share.ts"))).openShare(view, (k, v) => this.t(k as I18nKey, v));
+    } catch (err) {
+      await tell(this.t("share_failed", { error: String((err as Error)?.message ?? err) }), { ok: this.t("ask_ok") });
+    } finally {
+      this.sharing = false;
+    }
   }
 
   private get roomPanelShown(): boolean {
@@ -1943,6 +1967,11 @@ export class Floorplan3dPanel extends LitElement {
           ${this._tablet ? nothing : html`<button class="fp3d-chip fp3d-tt-chip" aria-pressed=${tt} title=${this.t("tt_hint")} aria-label=${this.t("tt_chip")} @click=${() => this.toggleTimeTravel()}>
             ⏪ <span class="fp3d-tt-label">${this.t("tt_chip")}</span>
           </button>`}
+          ${this.canShare(b)
+            ? html`<button class="fp3d-chip fp3d-share-btn" aria-haspopup="dialog" aria-label=${this.t("share_btn")} title=${this.t("share_hint")} @click=${() => void this.openShare()}>
+                <span class="fp3d-bar-icon">${uiIcon("share")}</span><span class="fp3d-bar-word">${this.t("share_btn")}</span>
+              </button>`
+            : nothing}
           ${this._roomId || (this._floorId && b.floors.length > 1)
             ? html`<button class="fp3d-chip fp3d-back-btn" aria-label=${this.t("back")} @click=${() => this.back()}><span class="fp3d-bar-icon">${uiIcon("back")}</span><span class="fp3d-bar-word">${this.t("back")}</span></button>`
             : nothing}
@@ -1955,7 +1984,11 @@ export class Floorplan3dPanel extends LitElement {
               @view-change=${this.onViewChange}
               @styles-open=${() => (this.setViewOpen(false), (this._stylesOpen = true))}
               @view-close=${(e: CustomEvent<{ outside?: boolean } | null>) => this.setViewOpen(false, !e.detail?.outside)}
-              >${this._tablet ? planView : nothing}</fp3d-view-panel
+              >${this._tablet
+                ? planView
+                : this.canShare(b)
+                  ? html`<button class="fp3d-btn fp3d-share-row" aria-haspopup="dialog" @click=${() => void this.openShare()}>${uiIcon("share")} ${this.t("share_btn")}</button>`
+                  : nothing}</fp3d-view-panel
             >`)
           : nothing}
         ${this._stylesOpen && !this._clean && this._mode === "view"
@@ -2695,6 +2728,14 @@ export class Floorplan3dPanel extends LitElement {
         gap: 12px;
         margin: auto;
       }
+      .fp3d-share-row {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+      }
       /* phones (#93): the bottom bar keeps one row (time travel as its symbol); touch targets 44 px */
       @media ${unsafeCSS(PHONE_MEDIA)} {
         .fp3d-header {
@@ -2756,6 +2797,13 @@ export class Floorplan3dPanel extends LitElement {
         }
         .fp3d-overlay > .fp3d-seg {
           display: none;
+        }
+        /* with the cameras or Back the bar is full: Share (#717) is in the View panel too */
+        .fp3d-overlay:is(:has(.fp3d-cam-btn), :has(.fp3d-back-btn)) .fp3d-share-btn {
+          display: none;
+        }
+        .fp3d-share-row {
+          display: flex;
         }
         .fp3d-overlay .fp3d-chip {
           flex: none;

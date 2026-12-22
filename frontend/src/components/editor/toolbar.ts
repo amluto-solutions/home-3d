@@ -32,6 +32,7 @@ export class ToolbarPart {
     const say = (k: I18nKey, p?: Record<string, string | number>) => touchWording(touchOnly(), k, (key, params) => this.t(key, params), p);
     if (snapped) return say("hint_snapped", { what: snapped });
     if (this._bgMap) return this.bgMapStep();
+    if (this._find?.alone) return this._find.hint();
     if (this._bgQuad) return this.t(this._bgQuad.length < 4 ? "bg_quad_hint" : "bg_quad_ready", { n: this._bgQuad.length + 1 });
     const key = this.hintKeyNow();
     // the kind the next tap adds is always named: it is never inherited silently (#63)

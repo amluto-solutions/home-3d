@@ -4,7 +4,7 @@
 import { svg, type TemplateResult } from "lit";
 
 // the header's tabs and the editor's toolbar (#249) join the one line family of the redesign (#219)
-export type UiIcon = "split-off" | "split-on" | "window" | "panel-left" | "panel-right" | "holo" | "flow" | "undo" | "redo" | "expand" | "cube" | "pencil" | "puzzle" | "gear" | "pointer" | "wall" | "tree" | "sofa" | "bolt" | "more" | "help" | "down" | "x" | "right" | "sliders" | "camera" | "back";
+export type UiIcon = "split-off" | "split-on" | "window" | "panel-left" | "panel-right" | "holo" | "flow" | "undo" | "redo" | "expand" | "cube" | "pencil" | "puzzle" | "gear" | "pointer" | "wall" | "tree" | "sofa" | "bolt" | "more" | "help" | "down" | "x" | "right" | "sliders" | "camera" | "back" | "share";
 
 const PATHS: Record<UiIcon, TemplateResult> = {
   // a plan with a second pane beside it: outline, divider, the 3D pane filled when it is open
@@ -39,6 +39,8 @@ const PATHS: Record<UiIcon, TemplateResult> = {
   sliders: svg`<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`,
   camera: svg`<path d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m16 10.5 5-3v9l-5-3"/>`,
   back: svg`<path d="M19 12H5M11 6l-6 6 6 6"/>`,
+  // out of the box (#717): the sign phones use for their share sheet
+  share: svg`<path d="M12 15V3M8 7l4-4 4 4"/><path d="M7 11H5v10h14V11h-2"/>`,
 };
 
 /** A toolbar icon: sized by the font (1.15em), decorative (the button carries the label). */

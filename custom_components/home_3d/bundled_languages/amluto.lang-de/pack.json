@@ -7,7 +7,7 @@
   "name": "Deutsch",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 21,
+  "release": 22,
   "description": "German texts for Home 3D.",
-  "release_note": "Release 21: texts for Home 3D 1.21.0 (floor plan pictures: paste, straighten a photo, find a stretched picture)."
+  "release_note": "Release 22: texts for Home 3D 1.22.0 (share the house as a picture or a video, find the rooms in a floor plan picture)."
 }

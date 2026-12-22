@@ -6,6 +6,7 @@
 
 import { css, html, LitElement, nothing, svg } from "lit";
 import { once } from "../../lazy-part.ts";
+import type { Fp3dEditor } from "../editor.ts";
 import { defineElement } from "../../define.ts";
 import { uiIcon } from "../../ui-icons.ts";
 import { touchWording } from "../../editor-hint.ts";
@@ -38,6 +39,8 @@ export const loadMapStart = once(() => import("../map-start.ts"));
 export const loadPlanImport = once(() => import("../plan-import.ts"));
 /** The line about an AI agent's waiting plan (#696): a chunk of its own, drawn only with a server that knows agents. */
 export const loadAgentLine = once(() => import("./agent-line.ts"));
+/** "Find the rooms" in the template picture (#716): a chunk of its own, loaded when the button is pressed. */
+export const loadFindRooms = (ed: Fp3dEditor) => import("./find-rooms.ts").then((m) => m.startFindRooms(ed));
 /** Robot vacuum maps (#350): the floor's section and the alignment over the plan, a chunk of their own. */
 export const loadVacuumPanel = once(() => import("../vacuum-panel.ts"));
 /** The phone editor's bottom bar and More (#250): a chunk of its own, as only phone-wide screens draw it. */

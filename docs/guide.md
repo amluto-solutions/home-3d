@@ -28,7 +28,9 @@ Draw over a scan, a screenshot or a photo of your floor plan. In the editor, cho
 4. **Set the scale.** Press **Scale with a ruler**, tap both ends of a length you know, for example a wall with its measurement, and enter it.
 5. **Check the other direction.** Press **Measure a second stretch** and measure a known length across the first one. If the picture is stretched, Home 3D says by how much, and **Correct the picture** puts it right.
 
-Then draw the rooms over the picture. **Undo** takes back any of these steps, and **Remove template** takes the picture away when you are done.
+6. **Find the rooms.** Press **Find the rooms**. Home 3D reads the walls on your device and lays its proposal over the plan, with a number for each room. Compare it with the picture, leave out what is wrong with a tap, and press **Add rooms**.
+
+You can also draw the rooms over the picture yourself. Finding rooms works best on a clean plan with solid, dark walls. Dark furniture against a wall, walls drawn as two thin lines and wide openings without a door can lead to a wrong or a missing room. **Undo** takes back any of these steps, and **Remove template** takes the picture away when you are done.
 
 ![A photo of a floor plan with its four corners marked, and the same plan pulled straight](images/release-1210-straighten.jpg)
 
@@ -56,6 +58,16 @@ To keep Home 3D out of the sidebar for everyone, open the integration's **Config
 - **Locked tablet mode:** add `?tablet` to the panel address (for example in a kiosk browser's start URL) and the panel shows only the home name, the floors and the View menu: no editor, no view settings. `?tablet=0` turns it off again. You can also tick users for tablet mode in the settings. After a quiet spell the tablet returns to the whole house; `?idle=<seconds>` changes the wait and `?idle=0` disables it.
 - **WebGL:** the 3D view needs hardware WebGL. If a tablet shows a blank 3D view, check that the browser is up to date and that hardware acceleration is on (Android System WebView and Fully Kiosk Browser use the system's WebView, so update that). Old or very cheap tablets can run out of graphics memory; use the 2D plan there.
 - **Phones** can view and control the house, with a layout of their own: see [Phone view](#phone-view). Drawing works best on a computer or a tablet.
+
+## Share the house
+
+**Share**, in the bar at the bottom of the 3D view, makes a picture or a video of one slow turn round the house. Choose the shape (landscape, square or portrait), one floor or the whole house, and day or evening light. Drag the preview to turn it.
+
+Left out are names, labels, device states, people, pets, cars, cameras and safes. The lamps are lit for the picture and do not show which ones are on. The surroundings from the map are off, because the streets can show where the house is; your own 3D models are off until you check them. The file is made on your device and goes only where you send it.
+
+If the browser cannot make a video, only the picture is offered.
+
+![The same house as a landscape picture by day and as a portrait picture in the evening](images/release-1220-share.jpg)
 
 ## The 3D view on a second screen
 

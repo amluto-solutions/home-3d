@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   zip:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && 'home3d' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - name: Tag matches the manifest version

@@ -85,14 +85,16 @@ const shrinkEditorCss = {
     b.onLoad({ filter: /src.components.editor.styles.[a-z0-9-]+[.]ts$/ }, (args) => ({ contents: shrinkCssTemplates(readFileSync(args.path, "utf8")), loader: "ts" }));
   },
 };
-const editorConfig = (viewerHash, locateHash, itemsHash, alignHash, osmHash, kitsHash, exportHash) => ({
+// #716: finding the rooms in a template picture is a worker of its own, started by the editor when its button is pressed
+const findConfig = { ...common, entryPoints: ["src/find-rooms/worker.ts"], outfile: `${out}/home-3d-find-rooms.js` };
+const editorConfig = (viewerHash, locateHash, itemsHash, alignHash, osmHash, kitsHash, exportHash, findHash) => ({
   ...common,
   plugins: [...common.plugins, shrinkEditorCss],
   entryPoints: { "home-3d-editor": "src/components/editor.ts" },
   outdir: out,
   splitting: true,
   chunkNames: "home-3d-editor-[name]-[hash]",
-  define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash), __FP3D_LOCATE_HASH__: JSON.stringify(locateHash), __FP3D_ITEMS_HASH__: JSON.stringify(itemsHash), __FP3D_ALIGN_HASH__: JSON.stringify(alignHash), __FP3D_OSM_HASH__: JSON.stringify(osmHash), __FP3D_KITS_HASH__: JSON.stringify(kitsHash), __FP3D_EXPORT_HASH__: JSON.stringify(exportHash) },
+  define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash), __FP3D_LOCATE_HASH__: JSON.stringify(locateHash), __FP3D_ITEMS_HASH__: JSON.stringify(itemsHash), __FP3D_ALIGN_HASH__: JSON.stringify(alignHash), __FP3D_OSM_HASH__: JSON.stringify(osmHash), __FP3D_KITS_HASH__: JSON.stringify(kitsHash), __FP3D_EXPORT_HASH__: JSON.stringify(exportHash), __FP3D_FIND_HASH__: JSON.stringify(findHash) },
 });
 // the item editor (#13) only loads when an editor opens it; it draws its live picture with the 3D bundle
 const itemsConfig = (viewerHash) => ({ ...common, entryPoints: ["src/items/entry.ts"], outfile: `${out}/home-3d-items.js`, define: { __FP3D_VIEWER_HASH__: JSON.stringify(viewerHash) } });
@@ -102,6 +104,8 @@ const kitsConfig = (viewerHash) => ({ ...common, entryPoints: ["src/kits/entry.t
 // bundle of its own like the kits, not a chunk of the editor: as a chunk it split the editor's modules into more shared
 // chunks, whose names the main bundle lists (every page and the wall tablet grew by their names).
 const exportConfig = { ...common, entryPoints: ["src/export/entry.ts"], outfile: `${out}/home-3d-export.js` };
+// #717: the Share dialog (a picture of the house or a turn round it) only loads when somebody taps Share in the panel
+const shareConfig = { ...common, entryPoints: ["src/share/entry.ts"], outfile: `${out}/home-3d-share.js` };
 // the align and distribute tools of the multi-selection panel (#235) load when the editor first selects several items
 const alignConfig = { ...common, entryPoints: ["src/align/entry.ts"], outfile: `${out}/home-3d-align.js` };
 // #462: the neighbourhood's map loading (the Overpass query and reading its answer, laying the map under the plan) loads
@@ -179,6 +183,7 @@ const mainConfig = (hashes) => ({
     __FP3D_PLAN2D_HASH__: JSON.stringify(hashes.plan2d),
     __FP3D_SETTINGS_HASH__: JSON.stringify(hashes.settings),
     __FP3D_OSM_HASH__: JSON.stringify(hashes.osm),
+    __FP3D_SHARE_HASH__: JSON.stringify(hashes.share),
     // #245: the editor's shared chunks, fetched together with its entry (load-editor.ts): no second round trip
     __FP3D_EDITOR_CHUNKS__: JSON.stringify(hashes.editorChunks ?? []),
     __FP3D_SETTINGS_CHUNKS__: JSON.stringify(hashes.settingsChunks ?? []),
@@ -187,7 +192,7 @@ const mainConfig = (hashes) => ({
   },
 });
 // the bundles the main bundle loads by hash (the keys of mainConfig's `hashes`)
-const HASHED = ["viewer", "editor", "cardEditor", "timeTravel", "fun", "voice", "locate", "plan2d", "settings", "osm"];
+const HASHED = ["viewer", "editor", "cardEditor", "timeTravel", "fun", "voice", "locate", "plan2d", "settings", "osm", "share"];
 const hashOf = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
 
 // Self-hosted fonts (SIL OFL): latin subset of the variable weight axis, shipped with their licences.
@@ -580,7 +585,13 @@ function copyFonts() {
 // English table 195.0 -> 201.0 KB (its 100 new texts), 196 -> 202 KB; editor first open 1036.4 -> 1037.5 KB (the two hooks), 1037 -> 1038 KB.
 // run 37 (#711, 21 Dec 2026): the picture tools (paste, stretch, four corners) editor first open 1037.5 -> 1044.7 KB, 1038 -> 1046 KB; the late
 // English table 201.0 -> 202.2 KB (16 new texts), 202 -> 203 KB.
-const BUDGET = { "home-3d-editor-agent-line.js": 4 * 1024, "home-3d-cards-menu.js": 6 * 1024, "home-3d-floor-warmth.js": 4 * 1024, "home-3d-draco.js": 309 * 1024, "home-3d-model-import.js": 104 * 1024, "home-3d-mirror-page.js": 10 * 1024, "home-3d-printer-live.js": 2 * 1024, "home-3d-printer-card.js": 14 * 1024, "home-3d-surface-fx.js": 14 * 1024, "home-3d-export.js": 82 * 1024, "home-3d-irrigation-panel.js": 23 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-person-dots-layer.js": 16 * 1024, "home-3d-env-fx.js": 16 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 126 * 1024, "home-3d-kits.js": 249 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 203 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 13 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 360 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 1029 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 80 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 82 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024, "home-3d-models.js": 48 * 1024 };
+// 21 Dec 2026 (run 38, #717 Share the house): the Share dialog is a bundle of its own, home-3d-share.js (82.7 KB, a new budget of
+// 84 KB), loaded with the tap on Share, with a small lazy glue (home-3d-open-share.js, 1.3 KB, budget 2 KB). Its English texts take
+// home-3d-i18n-register-late.js to 204.1 KB (203 -> 205 KB). Not on a wall tablet or a dashboard card.
+// run 38 (#716, 21 Dec 2026): finding the rooms in the template picture: a worker of its own (19.3 KB, budget 21 KB) and the editor's
+// chunk for its preview (7.6 KB, budget 9 KB), both loaded when the button is pressed. The late English table 202.2 -> 203.9 KB (19 new
+// texts), with #717 together 207 KB; editor first open 1044.7 -> 1045.3 KB (the hooks), within its budget.
+const BUDGET = { "home-3d-find-rooms.js": 21 * 1024, "home-3d-editor-find-rooms.js": 9 * 1024, "home-3d-share.js": 84 * 1024, "home-3d-open-share.js": 2 * 1024, "home-3d-editor-agent-line.js": 4 * 1024, "home-3d-cards-menu.js": 6 * 1024, "home-3d-floor-warmth.js": 4 * 1024, "home-3d-draco.js": 309 * 1024, "home-3d-model-import.js": 104 * 1024, "home-3d-mirror-page.js": 10 * 1024, "home-3d-printer-live.js": 2 * 1024, "home-3d-printer-card.js": 14 * 1024, "home-3d-surface-fx.js": 14 * 1024, "home-3d-export.js": 82 * 1024, "home-3d-irrigation-panel.js": 23 * 1024, "home-3d-fx-view.js": 7 * 1024, "home-3d-person-dots-layer.js": 16 * 1024, "home-3d-env-fx.js": 16 * 1024, "home-3d-alarm-panel.js": 32 * 1024, "home-3d-radar-layer.js": 13 * 1024, "home-3d-board-draw.js": 8 * 1024, "home-3d-mesh-panel.js": 20 * 1024, "home-3d-health-panel.js": 12 * 1024, "home-3d-editor-plan-import.js": 126 * 1024, "home-3d-kits.js": 249 * 1024, "home-3d-floor-tabs.js": 5 * 1024, "home-3d-card-zoom.js": 8 * 1024, "home-3d-editor-rule-paste.js": 8 * 1024, "home-3d-editor-show-rules.js": 19 * 1024, "home-3d-settings-card-templates.js": 14 * 1024, "home-3d-phone-shell.js": 34 * 1024, "home-3d-settings-surroundings-card.js": 16 * 1024, "home-3d-editor-map-start.js": 6 * 1024, "home-3d-osm.js": 14 * 1024, "home-3d-styles-dialog.js": 16 * 1024, "home-3d-colour-field.js": 6 * 1024, "home-3d-settings-colour-field.js": 6 * 1024, "home-3d-editor-item-bar-view.js": 8 * 1024, "home-3d-editor-backup-send.js": 4 * 1024, "home-3d-editor-vacuum-panel.js": 13 * 1024, "home-3d-vacuum-maps.js": 8 * 1024, "home-3d-editor-pet-panel.js": 11 * 1024, "home-3d-i18n-register-late.js": 207 * 1024, "home-3d-energy-rates.js": 4 * 1024, "home-3d-editor-pack-browser.js": 18 * 1024, "home-3d-weather-tile.js": 6 * 1024, "home-3d-weather-forecast.js": 8 * 1024, "home-3d-float-window.js": 8 * 1024, "home-3d-find.js": 8 * 1024, "home-3d-settings-extensions-index.js": 4 * 1024, "home-3d-multi-select.js": 8 * 1024, "home-3d-settings-multi-select.js": 9 * 1024, "home-3d-view-nav.js": 3 * 1024, "home-3d-view-tools.js": 4 * 1024, "home-3d-quick-menu.js": 20 * 1024, "home-3d-settings-search-words.js": 13 * 1024, "home-3d-editor-season-dates.js": 13 * 1024, "home-3d-settings-homes.js": 14 * 1024, "home-3d-device-popup.js": 16 * 1024, "home-3d-editor-item-picker.js": 14 * 1024, "home-3d-editor-icon-picker.js": 8 * 1024, "home-3d-editor-phone-bar.js": 12 * 1024, "home-3d-editor-tool-panel.js": 16 * 1024, "home-3d-rooms-picker.js": 8 * 1024, "home-3d-view-panel.js": 29 * 1024, "home-3d-room-panel.js": 33 * 1024, "home-3d-home-switcher.js": 12 * 1024, "home-3d-editor-lazy-parts.js": 97 * 1024, "home-3d-settings-pickers.js": 12 * 1024, "home-3d-settings-reset.js": 4 * 1024, "home-3d.js": 2 * 1024, "home-3d-app.js": 145 * 1024, "home-3d-view3d.js": 360 * 1024, "home-3d-walk.js": 16 * 1024, "home-3d-listedit.js": 12 * 1024, "home-3d-fun.js": 44 * 1024, "home-3d-voice.js": 40 * 1024, "home-3d-locate.js": 48 * 1024, "home-3d-timetravel.js": 107 * 1024, "home-3d-3d.js": 1029 * 1024, "home-3d-editor.js": 860 * 1024, "home-3d-card-editor.js": 52 * 1024, "home-3d-items.js": 80 * 1024, "home-3d-align.js": 12 * 1024, "home-3d-2d.js": 82 * 1024, "home-3d-heat-field.js": 6 * 1024, "home-3d-settings.js": 95 * 1024, "home-3d-models.js": 48 * 1024 };
 const GZIP_BUDGET = { "home-3d-app.js": 45 * 1024, "home-3d-view3d.js": 114 * 1024, "home-3d-3d.js": 316 * 1024 }; // 10 Dec 2026: +#635 roof, facade and floor materials (colours, codes, the patterns' hook; 3d +2.4 KB, view3d +0.4 KB) // view3d gzip 104 KB: run 26 (9 Dec 2026), #616 + #618 together; 105 KB with #620; 106 KB with #621 (10 Dec 2026); 108 KB with #623
 
 // What is loaded before something shows, raw and as sent (gzip), with everything those files import (#179): a module
@@ -629,7 +640,7 @@ function topInputs(metafile, file, n = 15) {
 copyFonts();
 if (watch) {
   // in watch mode the hash is not tracked; a dev reload fetches the bundle anyway
-  for (const c of [bootConfig, dracoConfig, importConfig("dev"), modelsConfig("dev"), { ...viewerConfig, define: { __FP3D_MODELS_HASH__: JSON.stringify("dev") } }, itemsConfig("dev"), kitsConfig("dev"), exportConfig, editorConfig("dev", "dev", "dev", "dev", "dev", "dev", "dev"), osmConfig, alignConfig, cardEditorConfig, timeTravelConfig, funConfig, voiceConfig, locateConfig, plan2dConfig, settingsConfig("dev"), mainConfig(Object.fromEntries(HASHED.map((name) => [name, "dev"])))]) await (await context(c)).watch();
+  for (const c of [bootConfig, dracoConfig, importConfig("dev"), modelsConfig("dev"), { ...viewerConfig, define: { __FP3D_MODELS_HASH__: JSON.stringify("dev") } }, itemsConfig("dev"), kitsConfig("dev"), exportConfig, shareConfig, findConfig, editorConfig("dev", "dev", "dev", "dev", "dev", "dev", "dev", "dev"), osmConfig, alignConfig, cardEditorConfig, timeTravelConfig, funConfig, voiceConfig, locateConfig, plan2dConfig, settingsConfig("dev"), mainConfig(Object.fromEntries(HASHED.map((name) => [name, "dev"])))]) await (await context(c)).watch();
 } else {
   // the main bundle's chunks of an earlier build go (their names change with their content)
   for (const f of readdirSync(out)) if (CHUNK.test(f)) rmSync(`${out}/${f}`);
@@ -650,7 +661,9 @@ if (watch) {
   await run(alignConfig);
   await run(osmConfig);
   await run(exportConfig);
-  await run(editorConfig(hashOf(viewerConfig.outfile), hashOf(locateConfig.outfile), hashOf(items.outfile), hashOf(alignConfig.outfile), hashOf(osmConfig.outfile), hashOf(kits.outfile), hashOf(exportConfig.outfile)));
+  await run(shareConfig);
+  await run(findConfig);
+  await run(editorConfig(hashOf(viewerConfig.outfile), hashOf(locateConfig.outfile), hashOf(items.outfile), hashOf(alignConfig.outfile), hashOf(osmConfig.outfile), hashOf(kits.outfile), hashOf(exportConfig.outfile), hashOf(findConfig.outfile)));
   await run(cardEditorConfig);
   await run(timeTravelConfig);
   await run(funConfig);
@@ -670,6 +683,7 @@ if (watch) {
       plan2d: hashOf(plan2dConfig.outfile),
       settings: hashOf(SETTINGS),
       osm: hashOf(osmConfig.outfile),
+      share: hashOf(shareConfig.outfile),
       settingsChunks: withImports(metafiles, ["home-3d-settings.js"]).filter((f) => f !== "home-3d-settings.js"),
       editorChunks: withImports(metafiles, ["home-3d-editor.js"]).filter((f) => f !== "home-3d-editor.js"),
     }),

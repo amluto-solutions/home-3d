@@ -2,6 +2,12 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.22.0 (22 December 2026)
+
+- **Find the rooms (#716):** put a floor plan picture under a floor, set its scale, and Home 3D proposes the rooms it sees. You choose which ones to keep, and one Undo takes them back. It runs on your device. It works best on clean plans with solid walls; check the result against the picture.
+- **Share the house (#717):** a **Share** button in the 3D view makes a picture or a ten second turn round the house, in landscape, square or portrait. You see what is shared first. Names, states, people, pets, cars, cameras and the map stay out, and nothing is uploaded by Home 3D.
+- The new texts are in all 18 language packs.
+
 ## Home 3D 1.21.0 (21 December 2026)
 
 Ported from NeonPlan 3D 4.3.1 (MIT, Mastershort), except where noted.

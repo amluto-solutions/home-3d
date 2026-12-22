@@ -16,6 +16,7 @@ import type { HassArea, HassFloor } from "../../types.ts";
 import { shiftBy, transformPlan, turnAbout } from "../../plan-transform.ts";
 import { firstHaFloor, floorLinks, haFloorNamed } from "../../floor-link.ts";
 import { round } from "./helpers.ts";
+import { loadFindRooms } from "./lazy.ts";
 import { orderQuad, quadSize, stretchFrom, warpQuad } from "../../backdrop-tools.ts";
 import { isPicture } from "./plan-import-part.ts";
 import type { Fp3dEditor } from "../editor.ts";
@@ -426,7 +427,7 @@ export class FloorsPart {
 
   /** Points of the picture are being tapped: the start cards over the plan give way, they lie over its corners. */
   bgTapping(this: Fp3dEditor): boolean {
-    return !!(this._bgMap || this._bgQuad || this._bgRuler || this._bgLevel);
+    return !!(this._bgMap || this._bgQuad || this._bgRuler || this._bgLevel || this._find?.alone);
   }
 
   /** The picture has handles (move, scale, turn) only while "Move and scale" is switched on, with the select tool. */
@@ -569,7 +570,7 @@ export class FloorsPart {
     const bg = floor.background;
     const open = this._bgOpen;
     return this.foldRow("background", open, () => (this._bgOpen = !open), this.t("background"), "", bg ? 1 : 0, () => html`<div class="fp3d-form">
-        <label class="fp3d-btn fp3d-wide fp3d-upload"
+        ${this._find?.alone ? this._find.panel() : html`<label class="fp3d-btn fp3d-wide fp3d-upload"
           >${this.t("background_upload")}<input type="file" accept="image/png,image/jpeg,image/webp" @change=${this.uploadBackground}
         /></label>
         ${this.isEditor ? html`<p class="fp3d-sub fp3d-wide">${this.t("background_paste_hint")}</p>` : nothing}
@@ -628,7 +629,11 @@ export class FloorsPart {
                   ${this._bgQuad
                     ? html`<p class="fp3d-sub fp3d-wide">${this.t(this._bgQuad.length < 4 ? "bg_quad_hint" : "bg_quad_ready", { n: this._bgQuad.length + 1 })}</p>
                         ${this._bgQuad.length === 4 ? html`<button class="fp3d-btn fp3d-primary fp3d-wide" @click=${() => void this.tryPicture(() => this.applyBgQuad())}>${this.t("bg_quad_apply")}</button>` : nothing}`
-                    : nothing}`
+                    : nothing}
+                  ${this._find?.live
+                    ? this._find.panel()
+                    : html`<button class="fp3d-btn fp3d-wide" @click=${() => void loadFindRooms(this)}>${this.t("find_rooms")}</button>
+                        <p class="fp3d-sub fp3d-wide">${this.t("find_rooms_hint")}</p>`}`
                 : nothing}
               <label class="fp3d-field"
                 >${this.t("background_opacity")}
@@ -641,7 +646,7 @@ export class FloorsPart {
                   @change=${(e: Event) => this.updateFloor({ background: { ...bg, opacity: parseFloat((e.target as HTMLInputElement).value) } })}
               /></label>
               <button class="fp3d-btn fp3d-danger fp3d-wide" @click=${() => this.updateFloor({ background: null })}>${this.t("background_remove")}</button>`
-          : nothing}
+          : nothing}`}
       </div>`);
   }
 }

@@ -116,6 +116,7 @@ export class Fp3dEditor extends LitElement {
     _bgCheck: { state: true },
     _bgQuad: { state: true },
     _bgLevel: { state: true },
+    _find: { state: true },
     _bgMap: { state: true },
     _mapStartOff: { state: true },
     _bgOpen: { state: true },
@@ -497,6 +498,8 @@ export class Fp3dEditor extends LitElement {
   declare _bgQuad: Vec2[] | null;
   /** Straighten the background: two taps along a wall that should run straight (null = off). */
   declare _bgLevel: Vec2[] | null;
+  /** The rooms being looked for in the picture, or found and not yet taken (#716); null = off. */
+  declare _find: import("./editor/find-rooms.ts").FindRooms | null;
   /** Fitting the picture to the map (#465): the corners tapped so far (two in the picture, then two on the house from the map); null = off. */
   declare _bgMap: Vec2[] | null;
   /** The note to start with the map on an empty ground floor was put away (kept on this device). */
@@ -694,6 +697,7 @@ export class Fp3dEditor extends LitElement {
     this._bgCheck = null;
     this._bgQuad = null;
     this._bgLevel = null;
+    this._find = null;
     this._bgMap = null;
     this._mapStartOff = false;
     try {
@@ -1354,7 +1358,7 @@ export class Fp3dEditor extends LitElement {
               ${floor ? this.renderOutdoorHandles(floor) : nothing}
               ${this.room && this._tool === "select" ? this.renderSplitMarks(this.room) : nothing}
               ${floor ? this.renderHeadroom(floor) : nothing}
-              ${this._tool === "roof" ? svg`${this.renderRoofSections()}${this.renderRoofWindows()}` : this._tool === "energy" ? svg`${this.renderRoofSections()}${this.renderSolarFields()}${this.renderCables()}${this.renderEnergyMarkers()}` : this._tool === "pool" && floor && this.pipeRules ? this.renderPoolPlan(floor) : nothing} ${this.renderDraft()} ${this.renderGuides()}
+              ${this._tool === "roof" ? svg`${this.renderRoofSections()}${this.renderRoofWindows()}` : this._tool === "energy" ? svg`${this.renderRoofSections()}${this.renderSolarFields()}${this.renderCables()}${this.renderEnergyMarkers()}` : this._tool === "pool" && floor && this.pipeRules ? this.renderPoolPlan(floor) : nothing} ${this.renderDraft()} ${this._find?.plan()} ${this.renderGuides()}
               ${floor ? this.renderKerb(floor) : nothing}
               ${floor ? this.renderMapTemplate(floor) : nothing}
             </svg>

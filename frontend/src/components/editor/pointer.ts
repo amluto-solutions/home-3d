@@ -145,6 +145,12 @@ export class PointerPart {
       this.petPickAt(world);
       return;
     }
+    const find = this._find;
+    if (find?.alone) {
+      // the rooms found in the picture (#716): a tap takes or leaves one, a pull moves the plan
+      this.drag = { kind: "tap", startScreen: local, last: local, panning: false, then: () => find.tap(world) };
+      return;
+    }
     if (this._bgLevel && this.isEditor && this.floor?.background) {
       // straighten: the second tap turns the picture so the tapped wall runs exactly along x or z
       const pts = [...this._bgLevel, world];
@@ -1189,7 +1195,8 @@ export class PointerPart {
       }
       case "tap":
         if (drag.panning) break;
-        if (drag.ghost) {
+        if (drag.then) drag.then();
+        else if (drag.ghost) {
           void this.offerOutdoorFloor(drag.ghost.floor, drag.ghost.id);
           break;
         }
