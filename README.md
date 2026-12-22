@@ -99,7 +99,7 @@ More detail, and the full prompt: [Let an AI draw your home](docs/ai-import.md).
 | 🖨️ **3D printers** | Progress ring, chamber light and a card with the job picture, time left, temperatures and camera. A Bambu Lab AMS shows the real reel in each slot ([printers](docs/printers.md)) |
 | 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature, underfloor heating glows while it runs |
 | 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
-| 🛋️ **Furniture** | 3,972 items in 20 built-in packs, found by everyday UK and US words, plus [packs you can make and share](docs/packs.md) and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
+| 🛋️ **Furniture** | 3,982 items in 20 built-in packs, found by everyday UK and US words, plus [packs you can make and share](docs/packs.md) and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
 | 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows. Close any floating card, or switch cards on and off from one list |
 | 📸 **Share** | Tap **Share** for a clean picture or a short video of your home. It is made on your own device, with names, states and the map left out ([how](docs/guide.md#share-the-house)) |
 | 🧩 **Dashboard card** | The whole house or one room, with [templates](docs/card-options.md) for many screens |

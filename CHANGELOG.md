@@ -2,6 +2,17 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 1.24.0 (22 December 2026)
+
+- **Add several packs at once (#724):** one preview shows each pack with a tick box, and one button adds them. If one pack fails, the others are still added, and you can try that one again. **Sets** group packs that belong together, such as Garden.
+- **Add packs from a link (#725):** a link can open Home 3D with the preview of the packs it names. Nothing is added until you press the button, and only people who may edit the plan can add packs.
+- **Quicker downloads (#723):** one of our own packs now needs one request to GitHub. The IKEA pack needed 555.
+- **Updates from the pack list (#727):** a pack in our list updates only to the release that the list names.
+- **Ten everyday items (#739):** upright piano, aquarium, wall shelf, shoe rack, round dining table, roller blind, flower pot, shrub, hedge plant and sandpit.
+- **The library searches packs you do not have (#726):** it says which pack holds the item and offers to add it.
+- **Easter and Valentine packs (#718, #719):** 23 items each. They do not come with Home 3D: add them in *Browse packs*.
+- **UniFi cameras keep their shape (#735)** when the UniFi pack is not installed.
+
 ## Home 3D 1.23.0 (22 December 2026)
 
 - **Smaller and quicker (#734, #722, #736):** each furniture pack that comes with Home 3D is now one file. The download shrinks from 18.8 MB to 10.4 MB, 4,332 installed files become 340, and Home 3D sets up faster when Home Assistant starts. All 20 packs and 3,972 items are the same, and so is your plan.

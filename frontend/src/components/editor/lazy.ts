@@ -31,6 +31,8 @@ export const rulesChunk = () => rulesPart;
 export const loadIconPicker = once(() => import("./icon-picker.ts"));
 /** The Library's Browse tab (#336): a chunk of its own, as only an editor who opens the tab draws it. */
 export const loadPackBrowser = once(() => import("../pack-browser.ts"));
+/** The preview of one or several packs with tick boxes (#724): a chunk of its own, for a set and for an install link. */
+export const loadPackAdder = once(() => import("../pack-adder.ts"));
 /** A pet's panel (#337: its routine and triggers): a chunk of its own, as only an open pet draws it. */
 export const loadPetPanel = once(() => import("../pet-panel.ts"));
 /** "Start with the map" (#465): the note on an empty ground floor, a chunk of its own, drawn only for an admin there. */

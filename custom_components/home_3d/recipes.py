@@ -8,6 +8,8 @@ purpose (#26).
 A copy is {"pack", "item", "release", "hash", "recipe"} and, for a pack installed from GitHub, the "commit" its files
 came from. `hash` is recipe_hash() of the recipe, so an update check compares it with the installed item.
 
+The one copy nobody placed is the automatic shape of a UniFi Protect camera (#735, camera_looks.py).
+
 This module only depends on voluptuous (through packs.py).
 """
 
@@ -19,6 +21,7 @@ from typing import Any
 
 import voluptuous as vol
 
+from .camera_looks import PlanCameras, is_camera, match_model
 from .packs import CUSTOM_PACK_ID, ITEM_SCHEMA, PackError, no_links, recipe_hash
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,6 +120,7 @@ def with_recipes(
     kept: dict[str, Any] | None,
     packs: list[dict[str, Any]],
     bases: dict[str, str] | None = None,
+    cameras: PlanCameras | None = None,
 ) -> dict[str, Any]:
     """The building with a recipe copy for every pack item type it uses, and no others.
 
@@ -128,6 +132,8 @@ def with_recipes(
     `bases` are the hashes of the copies the client started from (#45): a copy it sends unchanged while the kept one
     has changed since (an update, a rollback or a custom item followed on the server meanwhile) gives way to the kept
     one.
+
+    `cameras` are the plan's cameras that are drawn as their device's model (#735): their models get copies too.
     """
     own = building.get("recipes") or {}
     kept = kept or {}
@@ -149,7 +155,29 @@ def with_recipes(
                 installed = installed_copies(packs)
             if type_ in installed:
                 recipes[type_] = recipe_copy(*installed[type_])
+    if cameras is not None and (cameras.models or cameras.unknown):
+        looks = _camera_copies(cameras, {**kept, **own}, installed_copies(packs) if installed is None else installed)
+        recipes = dict(sorted({**looks, **recipes}.items()))
     return kit_sizes({**building, "recipes": recipes})
+
+
+def _camera_copies(
+    cameras: PlanCameras,
+    copies: dict[str, dict[str, Any]],
+    installed: dict[str, tuple[dict[str, Any], dict[str, Any]]],
+) -> dict[str, dict[str, Any]]:
+    """The copies of the camera models that Protect cameras are drawn as (#735): as the installed pack has them, else
+    the copy the plan has."""
+    items = {type_: item for type_, (_, item) in installed.items()}
+    items |= {type_: copy["recipe"] for type_, copy in copies.items() if type_ not in items}
+    types = {match_model(model, items.items()) for model in cameras.models}
+    if cameras.unknown:
+        types |= {type_ for type_, copy in copies.items() if is_camera(copy["recipe"])}
+    return {
+        type_: recipe_copy(*installed[type_]) if type_ in installed else copies[type_]
+        for type_ in types
+        if type_ is not None
+    }
 
 
 def kit_sizes(building: dict[str, Any]) -> dict[str, Any]:

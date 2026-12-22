@@ -234,6 +234,22 @@ def test_a_pack_with_a_field_older_versions_refuse_is_held_back(tmp_path: Path, 
     assert "test.named" not in (target / "README.md").read_text(encoding="utf-8")
 
 
+def test_the_readme_goes_on_listing_the_older_copy_of_a_held_pack(tmp_path: Path, minimum_1_0: None) -> None:
+    source, target = tmp_path / "source", tmp_path / "packs"
+    _pack(source, "test.one")
+    named = _pack(source, "test.named")
+    target.mkdir()
+    assert publish_packs.publish(target, source) == ["test.named", "test.one"]
+    older = (target / "test.named" / "seating" / "cube_chair.json").read_bytes()
+    chair = {**CHAIR, "role_names": {"fabric": "cushion"}}
+    (named / "seating" / "cube_chair.json").write_text(json.dumps(chair), encoding="utf-8")
+
+    assert publish_packs.publish(target, source) == ["test.one"]
+
+    assert (target / "test.named" / "seating" / "cube_chair.json").read_bytes() == older
+    assert "- Pack id: `test.named`" in (target / "README.md").read_text(encoding="utf-8")
+
+
 def test_a_pack_with_live_parts_is_held_back(minimum_1_0: None) -> None:
     """Slots, bound parts and fan blades (#466, #1084) came in 1.6.0: older versions refuse them."""
     plain = {"items": [CHAIR]}

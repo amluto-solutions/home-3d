@@ -1283,6 +1283,54 @@ def looks_reserved(pack: dict[str, Any]) -> bool:
     }
 
 
+# words around "Home 3D" that name nothing else: with only these, a name claims to be Home 3D itself ("home-3d-packs",
+# not "home-3d-printing")
+_PLAIN_WORDS = (
+    *("the", "real", "original", "official", "team", "group", "project", "app", "hq", "org", "dev", "io", "github"),
+    *("pack", "packs", "addon", "addons", "furniture", "items", "library", "store", "shop", "solutions", "support"),
+    *("default", "core", "basic", "basics", "starter", "extra", "extras", "plus", "pro", "by", "from", "and"),
+)
+
+
+def _once(text: str) -> str:
+    """The text without doubled letters."""
+    return re.sub(r"(.)\1+", r"\1", text)
+
+
+def _one_slip(one: str, other: str) -> bool:
+    """Whether two words are the same but for one letter: another, missing, one too many, or two swapped."""
+    if len(one) > len(other):
+        one, other = other, one
+    at = next((i for i, letter in enumerate(one) if letter != other[i]), len(one))
+    if len(one) < len(other):
+        return len(other) - len(one) == 1 and one[at:] == other[at + 1 :]
+    swapped = one[at + 1 : at + 2] + one[at : at + 1] == other[at : at + 2] and one[at + 2 :] == other[at + 2 :]
+    return swapped or one[at + 1 :] == other[at + 1 :]
+
+
+def looks_like_us(name: str) -> bool:
+    """Whether the name of an account or a pack looks like Amluto or Home 3D (#749). It makes a question, not a
+    refusal, and other names must stay free of it: "homelab3d", "Smart home lights", the Italian "aiuto"."""
+    us = _skeleton("amluto")
+    words = [w for w in re.split(r"[\W_]+", unicodedata.normalize("NFKC", name)) if w]
+    # from the start of a word on: "aml-uto" is one, "team-luto" is not
+    if any(form("".join(words[i:])).startswith(us) for i in range(len(words)) for form in (_skeleton, _spelt_once)):
+        return True
+    plain = [_once(w.casefold().translate({ord("0"): "o", ord("1"): "l"})) for w in words]
+    if any(us in _skeleton(w) for w in words) or any(_one_slip(w, us) for w in plain):
+        return True
+    whole = _skeleton(name)
+    around = "|".join(sorted({_skeleton(w) for w in _PLAIN_WORDS}, key=len, reverse=True))
+    ours = _skeleton("home3d")
+    return re.fullmatch(f"(?:{around})*{ours}(?:{around})*", whole) is not None or (
+        ours in whole and _skeleton("official") in whole
+    )
+
+
+def _spelt_once(text: str) -> str:
+    return _once(_skeleton(text))
+
+
 def is_official(origin: Any) -> bool:
     """Whether a pack's origin is an official source: installed from GitHub from Home 3D's own account."""
     return (
@@ -1414,6 +1462,14 @@ def parts_of(text: str) -> dict[str, Any]:
 def source_of_folder(files: dict[str, str]) -> dict[str, Any]:
     """The source kept with a v2 pack: its data files as they were imported."""
     return {"files": _data_files(files)}
+
+
+def files_hash(files: dict[str, str]) -> str:
+    """A fingerprint of a pack's data files, as the pack list v2 names it (#727): the same on every system (line ends
+    do not count) and in every Home 3D version (unlike pack_hash, which covers the values a version fills in)."""
+    plain = {path: text.replace("\r\n", "\n") for path, text in source_of_folder(files)["files"].items()}
+    text = json.dumps(plain, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
 
 def checked_folder(files: dict[str, str]) -> tuple[dict[str, Any], dict[str, Any]]:

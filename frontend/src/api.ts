@@ -1,7 +1,9 @@
 // Websocket calls to the backend (custom_components/home_3d/websocket.py).
 
+import type { NamedPack } from "./away-packs.ts";
 import type { EditorUser } from "./editors.ts";
 import type { Building } from "./model.ts";
+import type { AddRequest } from "./pack-add.ts";
 import type { PackPreview, PackUpdateSettings, PackUpdateStatus } from "./pack-updates.ts";
 import type { FurniturePack, PackItem, PackOrigin, PlanRecipe } from "./packs.ts";
 import type { ScreenStyle } from "./style-override.ts";
@@ -18,7 +20,7 @@ const at = (home?: string | null): { home_id?: string } => (home ? { home_id: ho
  * (BuildingController.speaks) instead of trying it and falling back. contract.test.ts checks every command and field
  * used here against tests/fixtures/contract/websocket.json.
  */
-export const PROTOCOL = 7;
+export const PROTOCOL = 8;
 
 /** `can_edit`: the user is on the editors list (missing from backends before #7). `home_id`: the home loaded (#53;
  * missing from older backends), the one to save back to. */
@@ -219,6 +221,11 @@ export async function listPacks(hass: HomeAssistant): Promise<FurniturePack[]> {
   return res.packs;
 }
 
+/** What the library's search needs of our packs that are not installed (#726): their items' names, no sizes. */
+export async function fetchPackNames(hass: HomeAssistant): Promise<NamedPack[]> {
+  return (await hass.callWS<{ packs: NamedPack[] }>({ type: "home_3d/packs/names" })).packs;
+}
+
 export interface PackRecipes {
   pack_id: string;
   release: number;
@@ -286,6 +293,19 @@ export async function installPackFromUrl(
     ...(commit ? { commit } : {}),
     ...(packId ? { pack_id: packId } : {}),
   });
+}
+
+/** One pack's result of `addPacks`. */
+export interface AddResult {
+  pack_id: string;
+  ok: boolean;
+  pack?: ImportedPack;
+  error?: { code: string; message: string };
+}
+
+/** Installs several previewed packs at once (#724); the results come in the same order, one failure stops no other. */
+export async function addPacks(hass: HomeAssistant, packs: AddRequest[]): Promise<AddResult[]> {
+  return (await hass.callWS<{ results: AddResult[] }>({ type: "home_3d/packs/install_many", packs })).results;
 }
 
 /** What installing the pack at a GitHub URL (or updating to it) would change; nothing is installed (#189). */

@@ -12,15 +12,16 @@ import json
 import time
 import tracemalloc
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.home_3d import pack_updates, websocket
+from custom_components.home_3d import pack_fetch, websocket
 from custom_components.home_3d.const import DATA_PACK_UPDATES, DOMAIN
 from custom_components.home_3d.off_loop import OFF_LOOP
+from custom_components.home_3d.pack_github import PackPlace, parse_url
 from custom_components.home_3d.storage import FloorplanData, Home
 
 PACK_JSON = {
@@ -134,8 +135,17 @@ async def test_packs_are_checked_off_the_event_loop(hass: HomeAssistant, hass_ws
         await _call(client, type="home_3d/packs/import", files=_pack_files())
     assert folder.in_loop == [False]
 
-    # the scheduled check uses the same check
-    assert pack_updates.checked_folder is websocket.checked_folder
+    # what comes from GitHub, also for the scheduled check, gets the same check (pack_fetch.py)
+    folder = _Where(pack_fetch.checked_folder)
+    place = PackPlace(parse_url("https://github.com/acme/packs/tree/main/big"), "main", "a" * 40, "b" * 40)
+    with (
+        patch.object(pack_fetch, "checked_folder", folder),
+        patch.object(pack_fetch, "locate_pack", AsyncMock(return_value=place)),
+        patch.object(pack_fetch, "fetch_files", AsyncMock(return_value=_pack_files())),
+    ):
+        await pack_fetch.async_fetch(hass, place.where.url, pack_fetch.KeptPacks(hass))
+    assert folder.in_loop == [False]
+
     backup = _Where(websocket._checked_backup)
     plan = (await _call(client, type="home_3d/building/get"))["building"]
     source = hass.data[DOMAIN].packs[0]["source"]

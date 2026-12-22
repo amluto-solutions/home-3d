@@ -32,7 +32,9 @@ export interface PackUpdateState {
   checked_at?: number;
   latest_release?: number;
   /** A newer release a check found but did not install (#189): auto-update is off, an editor reviews and installs it. */
-  available?: { release: number; commit: string; note?: string };
+  available?: { release: number; commit: string; note?: string; /** Where it is, when the pack list names it (#727); else the pack's own address. */ url?: string };
+  /** The pack list named this pack once and does no more: it gets no updates (#727). */
+  unlisted?: boolean;
   /** Why auto-update left the available release to an editor (#373): it changes the pack's kind or publisher, or
    * removes placed items. */
   held?: { reason: "kind" | "publisher" | "removes_placed"; from?: string; to?: string; items?: string[] };
@@ -67,8 +69,9 @@ export interface PackUpdateStatus {
 
 /** The refusals that are questions: an older release than the installed one, another release of a pinned pack, a
  * pack that takes the place of one that comes with Home 3D or of one of its own packs from elsewhere (#372), the
- * installed release with other content or from another place (#373), the installed id from another author (#720). */
-export const CONFIRM_CODES = ["older_release", "pinned", "replaces_bundled", "replaces_official", "other_author", "same_release"] as const;
+ * installed release with other content or from another place (#373), the installed id from another author (#720), a
+ * commit that is not on the main branch of its repository, an account that looks like Home 3D's own (#725). */
+export const CONFIRM_CODES = ["older_release", "pinned", "replaces_bundled", "replaces_official", "other_author", "same_release", "foreign_commit", "looks_like_ours"] as const;
 export type ConfirmCode = (typeof CONFIRM_CODES)[number];
 
 /**
@@ -141,8 +144,11 @@ export interface PackPreview {
   installed: { release: number; publisher: string | null; bundled: boolean; pinned: boolean; commit: string | null } | null;
   changes: { added: PreviewItem[]; changed: PreviewItem[]; removed: PreviewItem[]; unchanged: number };
   /** Codes the page words: "older_release", "pinned", "replaces_bundled", "replaces_official", "other_author", "bundled_publisher",
-   * "placeholders". */
+   * "placeholders", "foreign_commit", "looks_like_ours", "named_like_ours". */
   warnings: string[];
+  /** From Home 3D's own account, and at exactly the commit the pack list names (#727); missing from an older backend. */
+  official?: boolean;
+  listed?: boolean;
   /** The text keys of a language pack the warning "placeholders" is about (#720). */
   placeholders?: string[];
 }
@@ -150,6 +156,11 @@ export interface PackPreview {
 /** What the warning about a language pack's placeholders says (#720): how many texts, and the first of their keys. */
 export function placeholderVars(keys: readonly string[] | undefined): { n: number; keys: string } {
   return { n: keys?.length ?? 0, keys: (keys ?? []).slice(0, 5).join(", ") + ((keys?.length ?? 0) > 5 ? " …" : "") };
+}
+
+/** What a preview's warnings name (`pp_warn_*`): the account and repository, and a language pack's texts. */
+export function warningVars(p: PackPreview): Record<string, string | number> {
+  return { ...placeholderVars(p.placeholders), place: `${p.origin.owner}/${p.origin.repo}` };
 }
 
 /** A commit as shown to people: the first seven characters. */

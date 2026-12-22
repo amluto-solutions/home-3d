@@ -1,0 +1,28 @@
+{
+  "id": "roller_blind_120",
+  "name": {"en": "Roller blind"},
+  "size": [1.2, 0.09, 1.35],
+  "group": "deco",
+  "room": ["living", "kitchen", "bedroom", "bath", "office", "dining", "nursery"],
+  "tags": ["roller blind", "blind", "window blind", "blackout blind", "shade", "window"],
+  "mount": "wall",
+  "wall_y": 0.95,
+  "colors": {"fabric": "#b9a78d"},
+  "role_names": {"fabric": "fabric", "white": "frame"},
+  "parts": [
+    {"shape": "rbox", "x": -0.4875, "z": -0.0833, "w": 0.025, "d": 0.8333, "y": 0.937, "h": 0.063, "color": "white", "round": 0.25, "fix": "wdh"},
+    {"shape": "rbox", "x": 0.4875, "z": -0.0833, "w": 0.025, "d": 0.8333, "y": 0.937, "h": 0.063, "color": "white", "round": 0.25, "fix": "wdh"},
+    {"shape": "cyl", "x": 0.0, "z": -0.0556, "w": 0.95, "d": 0.6222, "y": 0.9378, "h": 0.0415, "color": "fabric", "axis": "x", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": -0.0333, "w": 0.9533, "d": 0.8444, "y": 0.9615, "h": 0.0356, "color": "white", "round": 0.35, "fix": "dh", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.2722, "w": 0.9417, "d": 0.0556, "y": 0.0333, "h": 0.9296, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": 0.3111, "w": 0.9417, "d": 0.0444, "y": 0.0889, "h": 0.0059, "color": "fabric", "edges": "faint"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2778, "w": 0.9533, "d": 0.2667, "y": 0.0111, "h": 0.0237, "color": "white", "round": 0.45, "fix": "dh"},
+    {"shape": "cyl", "x": 0.0, "z": 0.3889, "w": 0.0067, "d": 0.0889, "y": 0.0, "h": 0.0148, "color": "metal", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.4867, "z": 0.0778, "w": 0.0033, "d": 0.0444, "y": 0.2667, "h": 0.6963, "color": "#d4d6d8", "fix": "wd"},
+    {"shape": "cyl", "x": 0.4867, "z": 0.3, "w": 0.0033, "d": 0.0444, "y": 0.2667, "h": 0.6963, "color": "#d4d6d8", "fix": "wd"},
+    {"shape": "rbox", "x": 0.4867, "z": 0.2, "w": 0.0133, "d": 0.3333, "y": 0.2444, "h": 0.0296, "color": "white", "round": 0.45, "fix": "wdh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": -0.0833, "w": 1.0, "d": 0.8333, "fill": true}
+  ]
+}

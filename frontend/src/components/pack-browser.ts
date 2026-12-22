@@ -10,9 +10,13 @@ import { css, html, LitElement, nothing } from "lit";
 import { fetchPackUpdates, installPackFromUrl, previewPackFromUrl, removePack, setPackUpdateSettings } from "../api.ts";
 import { askConfirm } from "../ask.ts";
 import { errorText } from "../failure.ts";
+import { packErrorText } from "../pack-error.ts";
 import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts";
 import { allCategories, allPublishers, browsePacks, categoriesOf, LANGUAGE_CATEGORY, loadPackIndex, packStatus, type IndexPack, type PackIndex } from "../pack-index.ts";
-import { askingFirst, placeholderVars, previewName, shortCommit, type ConfirmCode, type PackPreview } from "../pack-updates.ts";
+import { askingFirst, previewName, shortCommit, warningVars, type ConfirmCode, type PackPreview } from "../pack-updates.ts";
+import { setName, setsToAdd, type WantedPack } from "../pack-add.ts";
+import { need } from "../lazy-part.ts";
+import { loadPackAdder } from "./editor/lazy.ts";
 import type { FurniturePack, PackItem } from "../packs.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -26,6 +30,7 @@ export class PackBrowser extends LitElement {
     hass: { attribute: false },
     packs: { attribute: false },
     picture: { attribute: false },
+    want: { attribute: false },
     _index: { state: true },
     _failed: { state: true },
     _loading: { state: true },
@@ -38,6 +43,7 @@ export class PackBrowser extends LitElement {
     _msg: { state: true },
     _drawn: { state: true },
     _source: { state: true },
+    _set: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -45,6 +51,8 @@ export class PackBrowser extends LitElement {
   declare packs: FurniturePack[] | undefined;
   /** Draws a whole item (not installed) as a picture; null: no pictures. */
   declare picture: ((item: PackItem, size: number) => Promise<string | null>) | null;
+  /** The pack to open with its preview: the one "Add pack" named in the library's search (#726). */
+  declare want: string | null;
   private declare _index: PackIndex | null;
   /** The index could not be loaded and none is kept. */
   private declare _failed: boolean;
@@ -62,12 +70,15 @@ export class PackBrowser extends LitElement {
   private declare _drawn: number;
   /** The index URL setting being edited (null: the field is not open). */
   private declare _source: string | null;
+  /** The set whose packs are being added (#724), and what the preview asks for (one array while it is open). */
+  private declare _set: { name: string; wanted: WantedPack[] } | null;
   private drawing = new Set<string>();
 
   constructor() {
     super();
     this.packs = [];
     this.picture = null;
+    this.want = null;
     this._index = null;
     this._failed = false;
     this._loading = false;
@@ -80,6 +91,7 @@ export class PackBrowser extends LitElement {
     this._msg = null;
     this._drawn = 0;
     this._source = null;
+    this._set = null;
   }
 
   /** The first time there is a hass (a lazy element gets its properties on its first update, not when connected). */
@@ -108,6 +120,25 @@ export class PackBrowser extends LitElement {
     } finally {
       this._loading = false;
     }
+    await this.openWanted();
+  }
+
+  /** Opens the preview of the pack asked for, once the list is there (offline: after "Try again"). */
+  private async openWanted(): Promise<void> {
+    const id = this.want;
+    if (!id) return;
+    if (!this._index) {
+      await this.updateComplete;
+      return this.renderRoot.querySelector<HTMLElement>("button")?.focus();
+    }
+    this.want = null;
+    const entry = this._index.packs.find((p) => p.id === id);
+    this.openPack(entry ? id : null);
+    if (!entry) this._msg = { ok: false, text: this.t("lib_away_gone") };
+    else if (packStatus(entry, this.installed()).state === "available") await this.previewInstall(entry);
+    await this.updateComplete;
+    // the button that was pressed is gone: a keyboard goes on at the preview, and a touch screen shows its Install button
+    this.renderRoot.querySelector<HTMLElement>(this._preview ? ".pb-preview" : this._msg ? ".pb-msg" : "h4")?.focus();
   }
 
   private label = (category: string): string => {
@@ -151,9 +182,13 @@ export class PackBrowser extends LitElement {
       if (this._failed) return this.renderOffline();
       return html`<p class="pb-note" role="status">${this.t("loading")}</p>`;
     }
+    if (this._set) {
+      need(loadPackAdder);
+      return html`<fp3d-pack-adder .hass=${this.hass} .wanted=${this._set.wanted} .heading=${this._set.name} @adder-close=${() => this.closeSet()}></fp3d-pack-adder>`;
+    }
     const open = this._open ? index.packs.find((p) => p.id === this._open) : undefined;
     return html`${index.stale ? html`<p class="pb-note">${this.t("pb_stale", { time: new Date(index.fetched_at * 1000).toLocaleString(this.hass?.language) })}</p>` : nothing}
-      ${this._msg ? html`<p class="pb-msg ${this._msg.ok ? "" : "pb-bad"}" role="status">${this._msg.text}</p>` : nothing} ${open ? this.renderPack(open) : this.renderList(index)}`;
+      ${this._msg ? html`<p class="pb-msg ${this._msg.ok ? "" : "pb-bad"}" role="status" tabindex="-1">${this._msg.text}</p>` : nothing} ${open ? this.renderPack(open) : this.renderList(index)}`;
   }
 
   private renderOffline() {
@@ -187,6 +222,7 @@ export class PackBrowser extends LitElement {
             : nothing}
         </div>
       </div>
+      ${this._query || this._category || this._publisher ? nothing : this.renderSets(index)}
       ${shown.length
         ? html`<ul class="pb-list">
             ${shown.map((entry) => {
@@ -206,6 +242,40 @@ export class PackBrowser extends LitElement {
           </ul>`
         : html`<p class="pb-note">${this.t("pb_none")}</p>`}
       ${this.renderSource()}`;
+  }
+
+  /** The sets of the list (#724): several packs with one preview, while one of them has something to add here. */
+  private renderSets(index: PackIndex) {
+    const sets = setsToAdd(index, this.installed());
+    if (!sets.length) return nothing;
+    return html`<h4 class="pb-h">${this.t("pb_sets")}</h4>
+      <ul class="pb-list pb-sets">
+        ${sets.map(({ set, packs }) => {
+          const name = setName(set, this.hass?.language ?? "en");
+          const first = packs[0]!;
+          const pic = this.pictureOf(first, this.thumbOf(first));
+          return html`<li>
+            <button class="pb-card" data-set=${set.id} @click=${() => (this._set = { name, wanted: packs.map((p) => ({ url: p.url, id: p.id, name: p.name })) })}>
+              <span class="pb-thumb">${pic ? html`<img src=${pic} alt="" width="48" height="48" />` : nothing}</span>
+              <span class="pb-text">
+                <b>${name}</b>
+                <span class="pb-sub">${packs.map((p) => p.name).join(" · ")}</span>
+              </span>
+            </button>
+          </li>`;
+        })}
+      </ul>
+      <h4 class="pb-h">${this.t("pb_all_packs")}</h4>`;
+  }
+
+  private closeSet(): void {
+    const name = this._set?.name;
+    this._set = null;
+    // back on the set's card, or on the search when it has nothing left to add
+    void this.updateComplete?.then(() => {
+      const cards = [...(this.renderRoot?.querySelectorAll?.<HTMLElement>("[data-set]") ?? [])];
+      (cards.find((c) => c.querySelector("b")?.textContent === name) ?? this.renderRoot?.querySelector?.<HTMLElement>(".pb-search"))?.focus();
+    });
   }
 
   /** Where the list comes from (#336): Home 3D's index, or another one on GitHub (a fork); kept by Home Assistant. */
@@ -269,7 +339,7 @@ export class PackBrowser extends LitElement {
     const more = entry.items - entry.previews.length;
     return html`<div class="pb-page">
       <button class="fp3d-btn pb-back" @click=${() => this.openPack(null)}>← ${this.t("back")}</button>
-      <h4>${entry.name}</h4>
+      <h4 tabindex="-1">${entry.name}</h4>
       <p class="pb-sub">${entry.publisher} · ${this.meta(entry)} ${entry.source === "community" ? html`· ${this.t("pb_community")}` : nothing}</p>
       ${entry.description ? html`<p>${entry.description}</p>` : nothing}
       ${entry.release_note ? html`<p class="pb-sub">v${entry.release}: ${entry.release_note}</p>` : nothing}
@@ -306,12 +376,12 @@ export class PackBrowser extends LitElement {
   private renderPreview(entry: IndexPack, p: PackPreview) {
     const c = p.changes;
     const update = p.installed !== null;
-    return html`<div class="pb-preview">
+    return html`<div class="pb-preview" tabindex="-1">
       <p>
         <b>${update ? this.t("pp_update", { name: p.pack.name, from: p.installed!.release, to: p.pack.release }) : this.t("pp_install", { name: p.pack.name, release: p.pack.release })}</b>
       </p>
       <p class="pb-sub">${this.t("pp_from")} ${p.origin.owner}/${p.origin.repo}${p.origin.folder ? `/${p.origin.folder}` : ""} · ${this.t("pp_commit")} ${shortCommit(p.origin.commit)}</p>
-      ${p.warnings.map((w) => html`<p class="pb-bad">${this.t(`pp_warn_${w}` as I18nKey, placeholderVars(p.placeholders))}</p>`)}
+      ${p.warnings.map((w) => html`<p class="pb-bad">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</p>`)}
       <p class="pb-sub">
         ${[c.added.length ? this.t("pp_added", { n: c.added.length }) : "", c.changed.length ? this.t("pp_changed", { n: c.changed.length }) : "", c.removed.length ? this.t("pp_removed", { n: c.removed.length }) : ""]
           .filter(Boolean)
@@ -377,10 +447,7 @@ export class PackBrowser extends LitElement {
   }
 
   private packError(err: unknown): string {
-    const { code, message } = (err ?? {}) as { code?: string; message?: string };
-    const key = `pack_error_${code}` as I18nKey;
-    const text = this.t(key, { detail: message ?? String(err) });
-    return text === key ? this.t("pack_error_other", { detail: message ?? String(err) }) : text;
+    return packErrorText(this.hass, err);
   }
 
   static styles = [
@@ -447,6 +514,11 @@ export class PackBrowser extends LitElement {
         list-style: none;
         margin: 0;
         padding: 0;
+      }
+      .pb-h {
+        margin: 6px 0;
+        font-size: 13px;
+        color: var(--fp3d-muted);
       }
       .pb-card {
         display: flex;

@@ -165,7 +165,7 @@ async def test_the_index_is_fetched_once_and_kept(
     # a refresh fetches again; once the kept copy is old, so does a plain ask
     await _send(client, type="home_3d/packs/index", refresh=True)
     assert aioclient_mock.call_count == 2
-    hass.data[DATA_PACK_UPDATES].index._fetched_at -= pack_index.CACHE_SECONDS + 1
+    hass.data[DATA_PACK_UPDATES].index._kept[DEFAULT_INDEX_URL].fetched_at -= pack_index.CACHE_SECONDS + 1
     await _send(client, type="home_3d/packs/index")
     assert aioclient_mock.call_count == 3
 
@@ -177,13 +177,13 @@ async def test_the_index_is_read_outside_the_event_loop(
     aioclient_mock.get(DEFAULT_INDEX_URL, json=_index(ENTRY))
     client = await _client(hass, hass_ws_client)
     threads: list[bool] = []
-    real = pack_index.read_index
+    real = pack_index.read_list
 
-    def read(body: bytes, **kwargs) -> list:
+    def read(body: bytes, **kwargs) -> dict:
         threads.append(threading.current_thread() is threading.main_thread())
         return real(body, **kwargs)
 
-    with patch.object(pack_index, "read_index", read):
+    with patch.object(pack_index, "read_list", read):
         answer = await _send(client, type="home_3d/packs/index")
     assert answer["success"] and threads == [False]
 

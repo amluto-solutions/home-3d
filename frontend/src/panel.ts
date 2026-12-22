@@ -62,6 +62,7 @@ import { showsDemo, withDemo } from "./demo.ts";
 import { forwardHass, HASS_CHILDREN, HassWatch } from "./hass-watch.ts";
 import { loadSampleHome } from "./api.ts";
 import { tell } from "./ask.ts";
+import { takeAddLink } from "./pack-link.ts";
 import { guardImport } from "./guard-import.ts";
 import { announce, lookAnnouncement, viewChange, type ViewSpot } from "./announce.ts";
 import { savedSolo, saveSolo, viewRooms } from "./phone-solo.ts";
@@ -191,6 +192,7 @@ export class Floorplan3dPanel extends LitElement {
     _tablet: { state: true },
     _settingsReady: { state: true },
     _settingsError: { state: true },
+    _addLink: { state: true },
     _settingsAt: { state: true },
   };
 
@@ -385,6 +387,7 @@ export class Floorplan3dPanel extends LitElement {
     this._noticesHidden = "";
     this._settingsReady = !!customElements.get("fp3d-settings-page");
     this._settingsError = null;
+    this._addLink = null;
     const address = settingsAddress(location.hash);
     this._settingsAt = address ?? { section: null, id: null };
     // a deep link (#322): the page its address names opens, also after a reload
@@ -522,6 +525,7 @@ export class Floorplan3dPanel extends LitElement {
     // someone not (or no longer) on the editors list has no home switcher to leave a remembered home with (#160)
     if (b && !this.data.canEdit && this.data.home !== undefined) this.openHome(undefined);
     if (b !== this.seenBuilding) this.dropStaleSelection(b);
+    if (b && this.hass && this.addAsked && languageReady(this.hass.language)) this.openAddLink();
   }
 
   /** The home this device remembers was looked up (once, when the panel first gets hass). */
@@ -707,8 +711,29 @@ export class Floorplan3dPanel extends LitElement {
     if (this.canEdit) this.setMode("extensions");
   };
 
+  /** The query of an install link (#725), from the address until its packs are added or closed. */
+  private declare _addLink: string | null;
+  /** One that waits for the plan, which says who may edit it. */
+  private addAsked: string | null = null;
+
+  /** Shows the packs of an install link on the Extensions page, to an editor; a wall tablet leaves links alone. */
+  private openAddLink(): void {
+    const link = this.addAsked;
+    this.addAsked = null;
+    if (this._tablet) return;
+    if (!this.canEdit) {
+      // the dialog comes with the 3D view's code, which may still be on its way
+      return void loadView().then(() => tell(this.t("add_editors_only"), { ok: this.t("ask_ok") }), () => undefined);
+    }
+    this._addLink = link;
+    this.setMode("extensions");
+  }
+
   /** A link to #settings/… (or #editor, #extensions) typed or clicked while the panel is open (#322: back-stack.ts). */
-  private readonly onHash = () => navFollowAddress();
+  private readonly onHash = () => {
+    if ((this.addAsked = takeAddLink() ?? this.addAsked)) this.requestUpdate();
+    navFollowAddress();
+  };
 
   /** A button on the Settings page that leaves it or opens something of the panel's. */
   private settingsAction(e: CustomEvent<{ action: string; id?: string | null; focus?: string | null }>): void {
@@ -1237,6 +1262,7 @@ export class Floorplan3dPanel extends LitElement {
       (err: unknown) => console.error("Home 3D: the 3D view failed to load", err),
     );
     window.addEventListener("keydown", this.onKey);
+    this.addAsked = takeAddLink();
     // the panel's page follows Back, Forward and its address (#322); a page a link asked for while it was away opens
     const asked = pageOf(location.hash);
     if (asked) this.showPage(asked);
@@ -1483,6 +1509,8 @@ export class Floorplan3dPanel extends LitElement {
       .packs=${this.data.packs}
       .building=${this.data.building}
       .card=${this._extFocus}
+      .addLink=${this._addLink}
+      @adder-close=${() => (this._addLink = null)}
       @building-edit=${(e: CustomEvent<Building>) => this.editPlan(e.detail)}
       @packs-changed=${() => void this.data.reloadPacks()}
     ></fp3d-extensions>`;

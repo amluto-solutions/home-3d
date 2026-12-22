@@ -55,6 +55,9 @@ export function makeFakeHass(plan, build) {
   const protocol = 3;
   const answer = (msg) => {
     calls.push(msg.type);
+    // a script's own answers (render-pack-add.mjs); undefined: the usual one
+    const own = globalThis.__harnessAnswers?.(msg);
+    if (own !== undefined) return own;
     switch (msg.type) {
       case "home_3d/building/get":
         return { building: structuredClone(plan), revision, version: build.version, build: build.build, protocol, can_edit: true, home_id: "harness", home_name: "Harness home" };

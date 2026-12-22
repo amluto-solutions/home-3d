@@ -7,7 +7,7 @@ import { callServiceSafe } from "./failure.ts";
 import { formatNumber, translate, type I18nKey } from "./i18n.ts";
 import { iconSvg, mdiIcon } from "./icons.ts";
 import type { Building } from "./model.ts";
-import { getPacks, packsVersion } from "./packs.ts";
+import { getPacks, packsVersion, planCopies } from "./packs.ts";
 import { effectSettings } from "./room-effects.ts";
 import { pointInPolygon } from "./model.ts";
 import { formatTime, timeStyleOf } from "./time-text.ts";
@@ -169,12 +169,16 @@ function translateState(hass: HomeAssistant | undefined, state: string): string 
 
 const protectLooks = new Map<string, string | null>();
 
-/** The pack camera model drawn for a UniFi Protect camera of a known model (#273); null: the built-in one. */
+/**
+ * The pack camera model drawn for a UniFi Protect camera of a known model (#273); null: the built-in one. The plan
+ * keeps a copy of it (#735, camera_looks.py), so it is found there too: without the pack, and on a tablet, which never
+ * loads the library.
+ */
 function protectLook(hass: HomeAssistant, id: string): string | null {
   const e = hass.entities?.[id];
   if (e?.platform !== "unifiprotect") return null;
   const key = `${packsVersion()}${hass.devices?.[e.device_id ?? ""]?.model}`;
-  if (!protectLooks.has(key)) protectLooks.set(key, detectCameraModel(hass, id, getPacks()));
+  if (!protectLooks.has(key)) protectLooks.set(key, detectCameraModel(hass, id, [...planCopies(), ...getPacks()]));
   return protectLooks.get(key)!;
 }
 

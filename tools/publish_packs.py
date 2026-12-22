@@ -8,8 +8,9 @@ have a higher `release` than that copy: the update check compares releases only.
 Otherwise each pack folder is copied into the checkout (files that are gone from the pack are removed from its copy),
 and README.md, NOTICE and LICENSE at the top of the checkout are written again. Git data and folders of other packs
 in the checkout are left alone. When the checkout has tools/build_index.py (#336), index.json (the list the Library's
-Browse packs tab shows) is built again from the packs, keeping the community entries it lists. Commit, push and tag
-the checkout yourself; see docs/packs.md ("Publishing the packs").
+Browse packs tab shows) is built again from the packs, keeping the community entries it lists. When it has a dist
+folder (#723), its one-file packs are made again too. Commit, push and tag the checkout yourself; see docs/packs.md
+("Publishing the packs"), also for the pack list v2, which is made after that commit (tools/build_list.py).
 
 Every field that older Home 3D versions refuse (HELD_FIELDS and the other HELD_ tables) has the version that first
 reads it. The packs repository supports MIN_HOME3D_VERSION and later only, so a pack is held back only when it uses a
@@ -27,6 +28,7 @@ import shutil
 import subprocess
 import sys
 
+import build_list
 from pack_source import PACKS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -159,8 +161,8 @@ def readme(packs: list[dict]) -> str:
         "Furniture packs for [Home 3D](https://github.com/amluto-solutions/home-3d), a floor plan and 3D room planner",
         "for Home Assistant. One folder per pack. All packs are MIT licensed (see `LICENSE`).",
         "",
-        "Home 3D already ships with these packs and works offline. The copies here let you update a pack without",
-        "waiting for a new Home 3D version: Home 3D checks each pack's own `release` number and offers a newer one.",
+        "Home 3D comes with most of these packs and works offline. Here you find the others, and you can update a pack",
+        "without waiting for a new Home 3D version: Home 3D checks each pack's own `release` number and offers a newer one.",
         "",
         "## Packs",
         "",
@@ -277,9 +279,11 @@ def _uses_role(item: dict, role: str) -> bool:
 
 def publish(target: Path, source: Path = PACKS, moves_file: Path | None = None) -> list[str]:
     """Copy the packs in `source` into the checkout `target`; returns the published pack ids. Packs held back
-    (held_back) are left out. With `moves_file` (the moved-items table), packs that were retired are replaced by a
-    README. Raises PublishError, with nothing written, if any pack fails the check."""
-    checked = [(folder, pack) for folder, pack in _checked(source) if not held_back(pack)]
+    (held_back) are left out; an older copy the checkout already has stays, and the README goes on listing it. With
+    `moves_file` (the moved-items table), packs that were retired are replaced by a README. Raises PublishError, with
+    nothing written, if any pack fails the check."""
+    every = _checked(source)
+    checked = [(folder, pack) for folder, pack in every if not held_back(pack)]
     if not target.is_dir():
         raise PublishError(f"{target} is not a folder")
     if problems := _not_bumped(checked, target):
@@ -287,8 +291,11 @@ def publish(target: Path, source: Path = PACKS, moves_file: Path | None = None) 
     for folder, _ in checked:
         _copy_pack(folder, target / folder.name)
     packs = [pack for _, pack in checked]
-    (target / "README.md").write_text(readme(packs), encoding="utf-8", newline="\n")
-    (target / "NOTICE").write_text(notice(packs), encoding="utf-8", newline="\n")
+    # a held pack that is already in the checkout stays there in its older version
+    older = [target / folder.name for folder, pack in every if held_back(pack) and (target / folder.name).is_dir()]
+    listed = sorted([*packs, *(fp3dpack.check(folder) for folder in older)], key=lambda pack: pack["id"])
+    (target / "README.md").write_text(readme(listed), encoding="utf-8", newline="\n")
+    (target / "NOTICE").write_text(notice(listed), encoding="utf-8", newline="\n")
     licences = [
         f / "LICENSE" for f, p in sorted(checked, key=lambda c: c[1]["id"] != LICENCE_PACK) if (f / "LICENSE").exists()
     ]
@@ -297,6 +304,9 @@ def publish(target: Path, source: Path = PACKS, moves_file: Path | None = None) 
     if moves_file:
         _retire(target, [pack["id"] for pack in packs], moves_file)
     rebuild_index(target)
+    if (target / build_list.DIST).is_dir():
+        # the check of the packs repository compares it with the folders byte for byte
+        build_list.write_dist(target, fp3dpack.packs)
     return [pack["id"] for pack in packs]
 
 

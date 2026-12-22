@@ -1,0 +1,1 @@
+import{a as e}from"./home-3d-editor-chunk-TX7BMDPN.js";function d(n){let o;return()=>o??=e(n()).then(()=>{},r=>{throw o=void 0,r})}function t(n){n().catch(o=>console.error("Home 3D: a part of the page failed to load",o))}export{d as a,t as b};

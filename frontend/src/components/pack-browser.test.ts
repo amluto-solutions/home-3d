@@ -150,3 +150,33 @@ test("the tab asks for the index once it has a hass (a lazy element gets its pro
   assert.equal(calls.filter((c) => c.type === "home_3d/packs/index").length, 1);
   assert.match(flat(el.render()), /Pack acme\.chairs/);
 });
+
+/** The Browse tab as "Add pack" in the library's search opens it (#726). */
+async function wanted(list: PackIndex | null, want: string) {
+  forgetPackIndex();
+  const calls: Record<string, unknown>[] = [];
+  const el = new PackBrowser();
+  Object.assign(el, { hass: fakeHass(list, calls), packs: [], want, renderRoot: { querySelector: () => null } });
+  // (never on a page, so it never updates by itself)
+  Object.defineProperty(el, "updateComplete", { value: Promise.resolve(true) });
+  await el.load(false);
+  return { el, calls };
+}
+
+test("Add pack in the library's search opens that pack's preview (#726)", async () => {
+  const { el, calls } = await wanted(index(listed("bob.lamps"), listed("acme.chairs")), "acme.chairs");
+  assert.equal(el._open, "acme.chairs");
+  assert.deepEqual(calls.map((c) => c.type), ["home_3d/packs/index", "home_3d/packs/preview_url"]);
+  assert.equal(el.want, null);
+});
+
+test("a pack that is not in the list says so; offline it opens after Try again (#726)", async () => {
+  const gone = await wanted(index(listed("bob.lamps")), "acme.chairs");
+  assert.equal(gone.el._open, null);
+  assert.ok(gone.el._msg && !gone.el._msg.ok);
+  const off = await wanted(null, "acme.chairs");
+  assert.equal(off.el.want, "acme.chairs");
+  off.el.hass = fakeHass(index(listed("acme.chairs")), off.calls);
+  await off.el.load(true);
+  assert.equal(off.el._open, "acme.chairs");
+});

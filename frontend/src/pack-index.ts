@@ -15,6 +15,8 @@ export interface IndexPack {
   release: number;
   release_note?: string;
   url: string;
+  /** The commit the list names (list v2, #727); `url` holds it. */
+  commit?: string;
   /** Ours, or added by pull request. */
   source: "official" | "community";
   kind: "furniture" | "language";
@@ -29,10 +31,20 @@ export interface IndexPack {
   previews: PackItem[];
 }
 
+/** Packs that belong together, added with one preview (#724). The list names them (list v2), not the code. */
+export interface PackSet {
+  id: string;
+  /** Its name by language. */
+  name: Record<string, string>;
+  packs: string[];
+}
+
 export interface PackIndex {
   url: string;
   fetched_at: number;
   packs: IndexPack[];
+  /** Missing from an older backend. */
+  sets?: PackSet[];
   /** A refresh failed: this is the copy Home Assistant kept. */
   stale?: boolean;
   error?: string;

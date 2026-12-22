@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import json
+import re
 import time
 from unittest.mock import patch
 
@@ -484,6 +485,8 @@ def _github(aioclient_mock: AiohttpClientMocker, commit: int, starter: dict[str,
     aioclient_mock.get(f"{API}/git/trees/{tree}", json={"sha": tree, "tree": entries, "truncated": False})
     for path, text in files.items():
         aioclient_mock.get(f"https://raw.githubusercontent.com/{OWNER}/{REPO}/{sha}/{path}", text=text)
+    # no one-file pack (tests/test_pack_fetch.py has them)
+    aioclient_mock.get(re.compile(f"^https://raw.githubusercontent.com/{OWNER}/{REPO}/{sha}/dist/"), status=404)
 
 
 def _fetched(aioclient_mock: AiohttpClientMocker) -> list[str]:
@@ -856,8 +859,9 @@ async def test_an_install_insists_on_the_commit_the_preview_showed(
     _github(aioclient_mock, 2, _files(2))
     commit = (await _preview(client))["origin"]["commit"]
 
-    # the branch moved on after the preview: nothing is installed, the editor looks again
+    # the branch moved on after the preview and what it fetched is gone: nothing is installed, the editor looks again
     _github(aioclient_mock, 3, _files(3))
+    hass.data[DATA_PACK_UPDATES].kept.clear()
     moved = await _send(client, type="home_3d/packs/install_url", url=FOLDER_URL, commit=commit)
     assert moved["error"]["code"] == "changed_since_preview"
     assert hass.data[DOMAIN].packs[0]["release"] == 1
@@ -926,8 +930,9 @@ async def test_a_language_pack_previews_its_texts_and_installs_at_the_previewed_
     assert [i["id"] for i in changes["removed"]] == ["editor"]
     assert changes["unchanged"] == 0 and update["installed"]["commit"] == _sha(1)
 
-    # moved on after the preview: refused, the installed texts stay
+    # moved on after the preview, whose files are gone: refused, the installed texts stay
     _github(aioclient_mock, 3, _language_files(3, {"view": "Vue"}))
+    hass.data[DATA_PACK_UPDATES].kept.clear()
     moved = await _send(client, type="home_3d/packs/install_url", url=FOLDER_URL, commit=update["origin"]["commit"])
     assert moved["error"]["code"] == "changed_since_preview"
     got = await _call(client, type="home_3d/languages/get", language="uk")

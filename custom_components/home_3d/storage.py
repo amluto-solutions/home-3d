@@ -8,7 +8,7 @@ The packs, the custom items and the list of homes are shared.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 import copy
 import json
 import logging
@@ -19,10 +19,13 @@ from typing import Any
 import uuid
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import STORAGE_DIR, Store
 import voluptuous as vol
 
+from .camera_looks import PlanCameras, plan_cameras
 from .const import (
     DEFAULT_HOME_NAME,
     DEFAULT_RESTORE_PICTURE_DAYS,
@@ -190,8 +193,13 @@ def _invalid(err: vol.Invalid) -> dict[str, Any]:
     }
 
 
+def _cameras(hass: HomeAssistant, building: Any) -> PlanCameras:
+    """The cameras of a plan that are drawn as the model their device reports (#735)."""
+    return plan_cameras(er.async_get(hass), dr.async_get(hass), building)
+
+
 def _loaded_plan(
-    original: Any, packs: list[dict[str, Any]], moves: Moves
+    original: Any, packs: list[dict[str, Any]], moves: Moves, cameras: PlanCameras | None = None
 ) -> tuple[Any, dict[str, Any] | None, bool, bool]:
     """A stored plan as a home loads it (no event loop needed, #176): checked and migrated (#165, check_plan), its
     moved items given their new ids (#110) and its pack items their recipe copies (#2). Also the problem with it,
@@ -205,13 +213,13 @@ def _loaded_plan(
     changed = problem is not None or original.get("version") != PLAN_VERSION
     keep_original = problem is not None or (changed and _migration_changes(original))
     moved = migrate_building(building, moves)
-    completed = with_recipes(moved, moved.get("recipes"), packs)
+    completed = with_recipes(moved, moved.get("recipes"), packs, cameras=cameras)
     write = changed or moved is not building or completed.get("recipes") != building.get("recipes")
     return (completed if write else building), problem, keep_original, write and problem is None
 
 
 def _started_plan(
-    building: dict[str, Any], packs: list[dict[str, Any]], moves: Moves
+    building: dict[str, Any], packs: list[dict[str, Any]], moves: Moves, cameras: PlanCameras | None = None
 ) -> tuple[Any, dict[str, Any] | None]:
     """The first plan of a new home (no event loop needed, #176): brought to the current version (#165), else checked
     like a stored one; one it can read also gets its moved items' ids (#110) and its recipe copies (#2)."""
@@ -223,7 +231,7 @@ def _started_plan(
     if problem is not None and problem["code"] in _READ_ONLY:
         return building, problem
     building = migrate_building(building, moves)
-    return with_recipes(building, building.get("recipes"), packs), problem
+    return with_recipes(building, building.get("recipes"), packs, cameras=cameras), problem
 
 
 class _BuildingStore(Store):
@@ -391,7 +399,7 @@ class Home:
                 self.revision = int(stored.get("revision", 0))
                 self._content_revision = self.revision
                 building, self.problem, keep_original, write = await self.hass.async_add_executor_job(
-                    _loaded_plan, original, self._packs(), self._moves()
+                    _loaded_plan, original, self._packs(), self._moves(), _cameras(self.hass, original)
                 )
                 if self.problem is not None:
                     _LOGGER.warning("Home %s: %s", self.id, self.problem["message"])
@@ -455,7 +463,7 @@ class Home:
             # is brought up to date (#165), one this Home 3D cannot read stays as it is and the home read-only; in the
             # executor (#176)
             self.building, self.problem = await self.hass.async_add_executor_job(
-                _started_plan, building, self._packs(), self._moves()
+                _started_plan, building, self._packs(), self._moves(), _cameras(self.hass, building)
             )
             self.revision = 1
             self._content_revision = 1
@@ -520,7 +528,13 @@ class Home:
         # this Home 3D cannot read (#165) has no recipe copies to keep
         kept = None if self.read_only else self.building.get("recipes")
         building = await self.hass.async_add_executor_job(
-            self._prepared, building, recipe_bases, kept, self._packs(), self._moves()
+            self._prepared,
+            building,
+            recipe_bases,
+            kept,
+            self._packs(),
+            self._moves(),
+            _cameras(self.hass, building),
         )
         # an editor's save that puts rack gear where it does not fit is refused (#113); what broke the rules before
         # (a pack update) stays
@@ -549,6 +563,7 @@ class Home:
         kept: dict[str, Any] | None,
         packs: list[dict[str, Any]],
         moves: Moves,
+        cameras: PlanCameras | None = None,
     ) -> dict[str, Any]:
         """A building as it is stored (no event loop needed): items that moved to another pack take their new ids
         (#110: an imported plan, a backup, a restore point), and every pack item type keeps its recipe copy (#2): the
@@ -556,13 +571,15 @@ class Home:
         it gives way to a newer kept one (#45)."""
         sent, building = building, migrate_building(building, moves)
         recipe_bases = migrate_bases(recipe_bases, sent, building, moves)
-        return with_recipes(building, kept, packs, recipe_bases)
+        return with_recipes(building, kept, packs, recipe_bases, cameras)
 
     async def async_follow_custom_items(self) -> None:
-        """After a custom item changed (#13): placed copies of it follow the change at once (#26)."""
+        """After a custom item changed (#13) or a pack came in: placed copies of the item (#26) and the automatic
+        shapes of cameras (#735) follow at once; other placed items keep their copies."""
 
         def follow(current: dict[str, Any]) -> dict[str, Any] | None:
-            building = with_recipes(current, current.get("recipes"), self._packs())
+            cameras = _cameras(self.hass, current)
+            building = with_recipes(current, current.get("recipes"), self._packs(), cameras=cameras)
             # a kit item's placed copies take its new size too (#595)
             same = building.get("recipes") == current.get("recipes") and building.get("floors") == current.get("floors")
             return None if same else building
@@ -994,11 +1011,18 @@ class FloorplanData:
         """Keep an imported pack; a newer release of the same pack replaces the old one. Its source (the files of a
         v2 folder, the payload of an old pack) stays with it, so a backup can carry the pack and a restore can check
         it again."""
-        entry: dict[str, Any] = {**payload, "imported_at": time.time()}
-        if source is not None:
-            entry["source"] = source
-        self.packs = [p for p in self.packs if p["id"] != payload["id"]] + [entry]
+        await self.async_add_packs([(payload, source)])
+
+    async def async_add_packs(self, packs: Sequence[tuple[dict[str, Any], dict[str, Any] | None]]) -> None:
+        """Keep several packs (async_add_pack), written once: the file holds every imported pack (#724)."""
+        ids = {payload["id"] for payload, _source in packs}
+        kept_at = {"imported_at": time.time()}
+        added = [{**payload, **kept_at, **({"source": source} if source else {})} for payload, source in packs]
+        self.packs = [p for p in self.packs if p["id"] not in ids] + added
         await self._pack_store.async_save({"packs": self.packs})
+        for home in list(self.homes.values()):
+            if _cameras(self.hass, home.building).models:
+                await home.async_follow_custom_items()
 
     async def async_set_packs(self, packs: list[dict[str, Any]]) -> None:
         """Replace the imported packs (from a backup)."""

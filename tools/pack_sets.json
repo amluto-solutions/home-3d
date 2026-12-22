@@ -1,0 +1,18 @@
+{
+  "about": "Packs that belong together, added with one preview in Home 3D (Browse packs). tools/build_list.py puts them into the pack list; a pack that is not in the list is left out of its set.",
+  "sets": [
+    { "id": "garden", "name": { "en": "Garden" }, "packs": ["amluto.outdoor-plants", "amluto.outdoor-hardscape"] },
+    {
+      "id": "hobbies",
+      "name": { "en": "Hobbies" },
+      "packs": ["amluto.games", "amluto.hobby", "amluto.makers", "amluto.workshop"]
+    },
+    {
+      "id": "seasons",
+      "name": { "en": "Seasons" },
+      "packs": ["amluto.festive", "amluto.valentine", "amluto.easter", "amluto.halloween", "amluto.celebrations"]
+    },
+    { "id": "ikea-uk", "name": { "en": "IKEA UK" }, "packs": ["amluto.ikea-uk"] },
+    { "id": "unifi", "name": { "en": "UniFi" }, "packs": ["amluto.unifi"] }
+  ]
+}

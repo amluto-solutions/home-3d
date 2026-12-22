@@ -11,7 +11,7 @@ import { translate, type I18nKey } from "../../i18n.ts";
 import { retypePatch, typeOptionLabels } from "../../item-panel.ts";
 import { moveToFloor } from "../../item-floor.ts";
 import { bounds, centroid, FURNITURE_GROUPS, FURNITURE_TYPES, isLamp, LAMP_MODEL, uid, type Floor, type Furniture, type Placement, type Vec2, STAIR_TYPES, stairLimits, stairOptionPatch } from "../../model.ts";
-import { fetchPackUpdates, saveCustomItem, updatePlacedItems } from "../../api.ts";
+import { fetchPackNames, fetchPackUpdates, saveCustomItem, updatePlacedItems } from "../../api.ts";
 import { libraryUpdates, sameSet } from "../../pack-updates.ts";
 import { dropAdminActions } from "../../item-actions.ts";
 import { load3d } from "../../load3d.ts";
@@ -590,7 +590,33 @@ export class FurniturePart {
     this.refreshLibUpdates();
   }
 
+  /** "Add pack" in the library's search (#726): the preview of that pack, on the Browse tab. The one place that opens it. */
+  openPackPreview(this: Fp3dEditor, pack: string, query: string): void {
+    this.libWanted = { pack, query };
+    this._libBrowse = true;
+  }
+
+  /** Whether the Browse tab shows. Once the pack a search asked for is in the library, the search is back (#726). */
+  browsingPacks(this: Fp3dEditor): boolean {
+    const wanted = this.libWanted;
+    return this._libBrowse && this.isEditor && !(wanted?.added && this.packs?.some((p) => p.id === wanted.pack));
+  }
+
+  /** The Items and Browse tabs; Items goes back to the search "Add pack" was pressed in. */
+  showLibraryTab(this: Fp3dEditor, browse: boolean): void {
+    this.libWanted = browse || !this.libWanted ? null : { ...this.libWanted, added: false };
+    this._libBrowse = browse;
+    this.requestUpdate();
+  }
+
   renderFurnitureLibrary(this: Fp3dEditor) {
+    const browsing = this.browsingPacks();
+    // the library below takes the search on its first update; from then on it is its own
+    if (!browsing && this.libWanted)
+      setTimeout(() => {
+        this._libBrowse = false;
+        this.libWanted = null;
+      });
     const room = this.room;
     const lang = this.hass?.language ?? "en";
     need(loadLibrary);
@@ -610,11 +636,11 @@ export class FurniturePart {
         : nothing}
       ${this.isEditor
         ? html`<div class="fp3d-seg fp3d-lib-tabs" role="tablist">
-            <button role="tab" aria-selected=${!this._libBrowse} aria-pressed=${!this._libBrowse} @click=${() => (this._libBrowse = false)}>${this.t("pb_tab_items")}</button>
-            <button role="tab" aria-selected=${this._libBrowse} aria-pressed=${this._libBrowse} @click=${() => (this._libBrowse = true)}>${this.t("pb_tab_browse")}</button>
+            <button role="tab" aria-selected=${!browsing} aria-pressed=${!browsing} @click=${() => this.showLibraryTab(false)}>${this.t("pb_tab_items")}</button>
+            <button role="tab" aria-selected=${browsing} aria-pressed=${browsing} @click=${() => this.showLibraryTab(true)}>${this.t("pb_tab_browse")}</button>
           </div>`
         : nothing}
-      ${this._libBrowse && this.isEditor ? this.renderPackBrowser() : html`<fp3d-library
+      ${browsing ? this.renderPackBrowser() : html`<fp3d-library
         .entries=${this.libraryEntries(lang)}
         .language=${lang}
         .roomHint=${room ? roomKindOf(room.name) : null}
@@ -623,6 +649,9 @@ export class FurniturePart {
         .thumb=${this.libraryThumb}
         .updates=${this._libUpdates}
         .kits=${this.isEditor ? KIT_LIST : null}
+        .names=${async () => (this.hass ? fetchPackNames(this.hass) : [])}
+        .start=${this.libWanted}
+        @library-add-pack=${(e: CustomEvent<{ pack: string; query: string }>) => this.openPackPreview(e.detail.pack, e.detail.query)}
         @library-kit=${(e: CustomEvent<{ kit: string; item?: string }>) => void this.openKits(e.detail.kit, e.detail.item)}
         @library-update=${(e: CustomEvent<{ types: string[] }>) => void this.updateFromLibrary(e.detail.types)}
         @library-add=${(e: CustomEvent<{ type: string; mirror?: boolean }>) => this.addFurniture(e.detail.type, !!e.detail.mirror)}
@@ -711,7 +740,10 @@ export class FurniturePart {
   /** The Library's Browse tab (#336), a chunk of its own: the packs the curated index lists, to install or update. */
   renderPackBrowser(this: Fp3dEditor) {
     need(loadPackBrowser);
-    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture}></fp3d-pack-browser>`;
+    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack ?? null}
+      @packs-changed=${() => {
+        if (this.libWanted) this.libWanted = { ...this.libWanted, added: true };
+      }}></fp3d-pack-browser>`;
   }
 
   /** Picture of an item, drawn by the 3D bundle and shown left of its button. */

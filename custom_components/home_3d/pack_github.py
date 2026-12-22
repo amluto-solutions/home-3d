@@ -36,6 +36,7 @@ from .packs import (
     STRINGS_FILE,
     PackError,
     data_paths,
+    looks_like_us,
     verify_pack_file,
 )
 
@@ -51,6 +52,8 @@ MAX_STRINGS_BYTES = MAX_STRINGS_SIZE * 4
 MAX_FILES = MAX_ITEMS + 10
 # an answer of the GitHub API (the file list of a large repository is the biggest)
 MAX_API_BYTES = 5_000_000
+# the file lists kept for the next pack of the same preview (#750)
+MAX_FILE_LISTS = 2
 MAX_REDIRECTS = 3
 PARALLEL_DOWNLOADS = 8
 TIMEOUT = aiohttp.ClientTimeout(total=30)
@@ -62,6 +65,8 @@ _REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _REF = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$")
 _FOLDER_PART = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
+# what Git may read as a commit id: a part of one, in any case, also at the end of "v1.2-5-g1a2b3c4"
+_SHORT_SHA = re.compile(r"(?:^|-g)([0-9a-f]{4,40})$", re.IGNORECASE)
 
 # how long update checks wait after GitHub refused without saying for how long (#377), and the bounds of a wait
 DEFAULT_BACKOFF = 3600
@@ -212,23 +217,96 @@ def _pack_folders(paths: list[str]) -> list[str]:
 
 # the default branch of our own repositories
 OFFICIAL_BRANCH = "main"
-# commits of ours that were found on the default branch, as "owner/repo@commit": a commit never leaves it, so one
-# request answers for the preview, the install and every other pack at that commit
+# our repository of packs: the only one whose `dist/<folder>.json` (every file of a pack in one) is used (#723). In
+# another repository that file could hold something else than the folder people looked at
+OFFICIAL_REPO = f"{OFFICIAL_OWNER}/home-3d-packs"
+DIST_FOLDER = "dist"
+# such a file: the folder's texts as a folder import sends them, and its readme and licence text
+MAX_DIST_BYTES = MAX_FOLDER_BYTES + 200_000
+# commits that were found on the default branch of their repository, as "owner/repo@commit": one request answers for the
+# preview, the install and every other pack at that commit
 _ON_MAIN: set[str] = set()
+MAX_ON_MAIN = 500
 
 
-async def _refuse_foreign_commit(session: aiohttp.ClientSession, where: GitHubPackUrl, sha: str) -> None:
-    """GitHub also answers for the commits of every fork under the address of the repository they were forked from: a
-    stranger's commit behind our address would pass for one of our packs (#720). A pack from our own account is taken
-    only from a commit that is on the default branch. Raises PackError: "not_on_main", or "fetch_failed" when GitHub
-    gives no answer (nothing is installed on a guess).
+class FileLists:
+    """GitHub's last file lists, by address: packs of one repository at one commit share theirs (#750). Under `lock`
+    previews asked for together wait for one answer."""
 
-    Nothing is asked for another account, nor when the URL names no ref or the main branch: only we can move that."""
-    if where.owner.casefold() != OFFICIAL_OWNER or where.ref in (None, OFFICIAL_BRANCH):
-        return
+    def __init__(self) -> None:
+        self.held: dict[str, Any] = {}
+        self.lock = asyncio.Lock()
+
+    async def get(self, session: aiohttp.ClientSession, url: str, what: str) -> Any:
+        async with self.lock:
+            if url not in self.held:
+                answer = await _get_json(session, url, what)
+                while len(self.held) >= MAX_FILE_LISTS:
+                    del self.held[next(iter(self.held))]
+                self.held[url] = answer
+            return self.held[url]
+
+
+@dataclass(frozen=True)
+class PackPlace:
+    """A pack URL and the commit it stands for. `foreign`: the URL names a commit that is not on the default branch of
+    its repository, so it can come from anybody's copy of it."""
+
+    where: GitHubPackUrl
+    ref: str
+    commit: str
+    tree: str
+    foreign: bool = False
+
+    @property
+    def name(self) -> str:
+        return f"{self.where.owner}/{self.where.repo}"
+
+    @property
+    def raw(self) -> str:
+        return f"https://raw.githubusercontent.com/{self.name}/{self.commit}/"
+
+    @property
+    def origin(self) -> dict[str, Any]:
+        """Where the pack comes from, as it is kept with an installed pack (ORIGIN_SCHEMA)."""
+        return {
+            "type": "github",
+            "url": self.where.url,
+            "owner": self.where.owner,
+            "repo": self.where.repo,
+            # the branch, tag or commit the URL named, or the default branch when it named none
+            "ref": self.ref,
+            "default_branch": self.where.ref is None,
+            "folder": self.where.folder,
+            "commit": self.commit,
+            "fetched_at": time.time(),
+        }
+
+
+def looks_like_ours(owner: str) -> bool:
+    """Whether a GitHub account is not ours but its name looks like it ("arnluto-solutions", "home3d")."""
+    return owner.casefold() != OFFICIAL_OWNER and looks_like_us(owner)
+
+
+def names_commit(ref: str | None) -> bool:
+    """Whether a ref is a whole commit id, so that the URL can never stand for anything else."""
+    return ref is not None and _SHA.match(ref) is not None
+
+
+def _means_commit(ref: str | None, sha: str) -> bool:
+    """Whether a ref is a way to write this commit's id (#745). A branch or tag of that form ("2024", "cafe") points to
+    a commit with another id."""
+    short = _SHORT_SHA.search(ref or "")
+    return short is not None and sha.startswith(short[1].lower())
+
+
+async def _on_main(session: aiohttp.ClientSession, where: GitHubPackUrl, sha: str) -> bool:
+    """Whether a commit is on the default branch of the repository. GitHub also answers for the commits of every fork
+    under the address of the repository they were forked from, so a commit alone does not say who wrote it (#720).
+    Raises PackError when GitHub gives no answer."""
     name = f"{where.owner}/{where.repo}"
     if (known := f"{name.casefold()}@{sha}") in _ON_MAIN:
-        return
+        return True
     # the second page: the first one lists every changed file
     url = f"https://api.github.com/repos/{name}/compare/HEAD...{sha}?per_page=1&page=2"
     try:
@@ -236,21 +314,41 @@ async def _refuse_foreign_commit(session: aiohttp.ClientSession, where: GitHubPa
     except PackError as err:
         if err.code != "not_found":
             raise
-        answer = None
+        return False
     # "behind": the default branch has it and went on; "ahead" and "diverged": it has commits the branch does not
     if not isinstance(answer, dict) or answer.get("status") not in ("behind", "identical"):
-        raise PackError("not_on_main", f"{name} at {sha[:7]}")
+        return False
+    if len(_ON_MAIN) >= MAX_ON_MAIN:
+        _ON_MAIN.clear()
     _ON_MAIN.add(known)
+    return True
 
 
-async def fetch_pack(hass: HomeAssistant, url: str) -> tuple[dict[str, str], dict[str, Any]]:
-    """Fetch the pack at a GitHub URL: its data files (relative path -> text, not yet checked by verify_folder)
-    and its origin; raises PackError."""
-    where = parse_url(url)
+async def _refuse_foreign_commit(session: aiohttp.ClientSession, where: GitHubPackUrl, sha: str) -> None:
+    """A stranger's commit behind our address would pass for one of our packs (#720): a pack from our own account is
+    taken only from a commit that is on the default branch. Raises PackError: "not_on_main", or "fetch_failed" when
+    GitHub gives no answer (nothing is installed on a guess).
+
+    Nothing is asked for another account, nor when the URL names no ref or the main branch: only we can move that."""
+    if where.owner.casefold() != OFFICIAL_OWNER or where.ref in (None, OFFICIAL_BRANCH):
+        return
+    if not await _on_main(session, where, sha):
+        raise PackError("not_on_main", f"{where.owner}/{where.repo} at {sha[:7]}")
+
+
+async def locate_pack(hass: HomeAssistant, where: GitHubPackUrl, *, checked: bool = False) -> PackPlace:
+    """The commit a pack URL stands for now; raises PackError. `checked`: the pack list names exactly this commit, so
+    GitHub is not asked about it."""
     session = async_get_clientsession(hass)
-    api = f"https://api.github.com/repos/{where.owner}/{where.repo}"
     name = f"{where.owner}/{where.repo}"
-
+    api = f"https://api.github.com/repos/{name}"
+    if names_commit(where.ref):
+        # the URL names the commit itself; GitHub lists the files of a commit as those of its tree
+        sha = str(where.ref)
+        if checked:
+            return PackPlace(where, sha, sha, sha)
+        await _refuse_foreign_commit(session, where, sha)
+        return PackPlace(where, sha, sha, sha, foreign=not await _on_main(session, where, sha))
     ref = where.ref
     if ref is None:
         repo = await _get_json(session, api, name)
@@ -265,10 +363,38 @@ async def fetch_pack(hass: HomeAssistant, url: str) -> tuple[dict[str, str], dic
         raise PackError("fetch_failed", f'{name} at "{ref}": GitHub named no commit') from err
     if not (isinstance(sha, str) and _SHA.match(sha) and isinstance(tree_sha, str) and _SHA.match(tree_sha)):
         raise PackError("fetch_failed", f'{name} at "{ref}": GitHub named no commit')
-
     await _refuse_foreign_commit(session, where, sha)
+    foreign = _means_commit(where.ref, sha) and not await _on_main(session, where, sha)
+    return PackPlace(where, ref, sha, tree_sha, foreign)
 
-    tree = await _get_json(session, f"{api}/git/trees/{tree_sha}?recursive=1", f"{name}: the file list")
+
+def has_dist(place: PackPlace) -> bool:
+    """Whether the pack may be read from its one file in `dist`: a pack folder of our own repository of packs."""
+    folder = place.where.folder
+    return place.name.casefold() == OFFICIAL_REPO and bool(folder) and "/" not in folder
+
+
+async def fetch_dist(hass: HomeAssistant, place: PackPlace) -> dict[str, str]:
+    """The files of a pack from its one file in `dist` (tools/build_bundled.py --dist): relative path -> text, not
+    checked beyond that. Raises PackError when there is none or it is no such file."""
+    what = f"{DIST_FOLDER}/{place.where.folder}.json"
+    body = await _get(async_get_clientsession(hass), place.raw + what, MAX_DIST_BYTES, what)
+    try:
+        files = json.loads(body)["files"]
+    except (ValueError, RecursionError, KeyError, TypeError) as err:
+        raise PackError("invalid_content", f"{what}: not a pack in one file") from err
+    if not isinstance(files, dict) or not all(isinstance(text, str) for text in files.values()):
+        raise PackError("invalid_content", f"{what}: not a pack in one file")
+    return files
+
+
+async def fetch_files(hass: HomeAssistant, place: PackPlace, lists: FileLists | None = None) -> dict[str, str]:
+    """The data files of a pack, one request each (relative path -> text, not yet checked by verify_folder), after the
+    checks on GitHub's file list; raises PackError. `lists`: the file lists kept from the packs before."""
+    session = async_get_clientsession(hass)
+    where, name = place.where, place.name
+    list_url = f"https://api.github.com/repos/{name}/git/trees/{place.tree}?recursive=1"
+    tree = await (lists or FileLists()).get(session, list_url, f"{name}: the file list")
     if not isinstance(tree, dict) or not isinstance(tree.get("tree"), list):
         raise PackError("fetch_failed", f"{name}: GitHub sent no file list")
     if tree.get("truncated"):
@@ -294,13 +420,13 @@ async def fetch_pack(hass: HomeAssistant, url: str) -> tuple[dict[str, str], dic
         sizes[relative] = size
     shown = f"{name}/{where.folder}" if where.folder else name
     if not folder_found:
-        raise PackError("not_found", f'{name} has no folder "{where.folder}" at "{ref}"')
+        raise PackError("not_found", f'{name} has no folder "{where.folder}" at "{place.ref}"')
     if PACK_FILE not in sizes and (inner := _pack_folders(list(sizes))):
         listed = ", ".join(inner[:10]) + (" …" if len(inner) > 10 else "")
         raise PackError(
             "not_a_pack",
             f"{shown} holds several packs ({listed}); paste the URL of one pack folder, "
-            f"e.g. https://github.com/{where.owner}/{where.repo}/tree/{ref}/{prefix}{inner[0]}",
+            f"e.g. https://github.com/{where.owner}/{where.repo}/tree/{place.ref}/{prefix}{inner[0]}",
         )
     if len(sizes) > MAX_FILES:
         raise PackError("too_many_items", f"{shown}: {len(sizes)} files, at most {MAX_FILES}")
@@ -314,31 +440,18 @@ async def fetch_pack(hass: HomeAssistant, url: str) -> tuple[dict[str, str], dic
     if (total := sum(sizes[p] for p in wanted)) > MAX_FOLDER_BYTES:
         raise PackError("too_large", f"{shown}: {total} bytes, at most {MAX_FOLDER_BYTES}")
 
-    raw = f"https://raw.githubusercontent.com/{where.owner}/{where.repo}/{sha}/{prefix}"
     gate = asyncio.Semaphore(PARALLEL_DOWNLOADS)
 
     async def download(path: str) -> str:
         async with gate:
-            body = await _get(session, raw + path, _byte_limit(path), path)
+            body = await _get(session, place.raw + prefix + path, _byte_limit(path), path)
         try:
             return body.decode("utf-8")
         except UnicodeDecodeError as err:
             raise PackError("invalid_content", f"{path}: not UTF-8 text") from err
 
     texts = await asyncio.gather(*(download(path) for path in wanted))
-    origin = {
-        "type": "github",
-        "url": GitHubPackUrl(where.owner, where.repo, where.ref, where.folder).url,
-        "owner": where.owner,
-        "repo": where.repo,
-        # the branch, tag or commit the URL named, or the default branch when it named none
-        "ref": ref,
-        "default_branch": where.ref is None,
-        "folder": where.folder,
-        "commit": sha,
-        "fetched_at": time.time(),
-    }
-    return dict(zip(wanted, texts, strict=True)), origin
+    return dict(zip(wanted, texts, strict=True))
 
 
 # ---------------------------------------------------------------------------- update checks (#26)

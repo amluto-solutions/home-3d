@@ -4,17 +4,22 @@
 // this element only shows it. Pictures are drawn by the 3D bundle through the `thumb` callback and kept in the
 // browser (thumbs.ts). Fires "library-add" {type, mirror} and "library-preview" {type, element} (type null = gone; only without card pictures),
 // and "library-update" {types} from the badge of a card whose placed items have an update (#48, editors only).
+// A search also names items of our packs that are not installed (#726, away-packs.ts), below what the library has:
+// "library-add-pack" {pack, query} from their "Add pack" button.
 
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { KINDS, activeFilters, cardsOf, searchLibrary, warmIndex, sizeText, type LibraryCard, type LibraryChip, type LibraryEntry, type LibraryFilter, type Room, ROOMS } from "../library-index.ts";
+import { awayIndex, searchAway, type AwayHits, type AwayPack, type NamedPack } from "../away-packs.ts";
 import { updatesOnCard } from "../pack-updates.ts";
 import { tokens } from "../styles.ts";
 import { thumbFor } from "../thumbs.ts";
 
 const RECENT_MAX = 10;
 const PAGE = 24;
+/** Item names shown of a pack that is not installed; the rest are counted. */
+const AWAY_NAMES = 4;
 const THUMB_PX = 96;
 const STORE_OPEN = "home3d.lib.open";
 const STORE_FAV = "home3d.lib.fav";
@@ -79,6 +84,10 @@ export class FurnitureLibrary extends LitElement {
     thumb: { attribute: false },
     updates: { attribute: false },
     kits: { attribute: false },
+    // (a function of the editor's render: a new one each time says nothing new)
+    names: { attribute: false, hasChanged: () => false },
+    start: { attribute: false },
+    _away: { state: true },
     _query: { state: true },
     _room: { state: true },
     _electric: { state: true },
@@ -114,6 +123,16 @@ export class FurnitureLibrary extends LitElement {
   declare updates: ReadonlySet<string>;
   /** The kits an editor can build with (#595): "My furniture" offers them, as "library-kit" {kit} (and {kit, item} on a kit item's card). */
   declare kits: readonly { id: string; icon: string }[] | null;
+  /** Asks Home Assistant for the items of packs that are not installed, by name (#726); null: the search leaves them out. */
+  declare names: (() => Promise<NamedPack[]>) | null;
+  /** The search to open with: the one "Add pack" was pressed in; `added`: its pack is in now, and the results take the focus. */
+  declare start: { query: string; added?: boolean } | null;
+  /** The search entries of packs that are not installed, once somebody searched. */
+  private declare _away: LibraryEntry[];
+  /** The packs the library has items of. */
+  private installed: ReadonlySet<string> = new Set();
+  /** Those installed when `_away` was asked for, with the language; null: not asked yet. */
+  private awayFor: { language: string; installed: ReadonlySet<string> } | null = null;
   private declare _query: string;
   private declare _room: Room | null;
   private declare _electric: boolean;
@@ -166,6 +185,9 @@ export class FurnitureLibrary extends LitElement {
     this.thumb = null;
     this.updates = new Set();
     this.kits = null;
+    this.names = null;
+    this.start = null;
+    this._away = [];
     this._query = "";
     this._room = null;
     this._electric = false;
@@ -188,6 +210,12 @@ export class FurnitureLibrary extends LitElement {
   }
 
   willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has("start") && this.start) {
+      this._query = this.start.query;
+      // said to a screen reader too, unlike the results a library opens with
+      if (this.start.added) this.announcedKey = "";
+    }
+    if (changed.has("entries")) this.installed = new Set(this.entries.flatMap((e) => (e.pack ? [e.pack] : [])));
     if (changed.has("roomHint") && !this.roomTouched) this._room = this.roomHint;
     if (changed.has("entries")) {
       // the search's index is worked out while nothing is typed yet, not on the first letter (#131)
@@ -227,7 +255,25 @@ export class FurnitureLibrary extends LitElement {
     this.observer = null;
   }
 
-  updated(): void {
+  /** The first search asks for the names of what is not installed; so does the first one after a pack was removed. */
+  private askAway(): void {
+    if (!this.names || !this._query.trim()) return;
+    const last = this.awayFor;
+    if (last && last.language === this.language && [...last.installed].every((id) => this.installed.has(id))) return;
+    const asked = (this.awayFor = { language: this.language, installed: this.installed });
+    this.names()
+      .then((packs) => {
+        if (this.awayFor === asked) this._away = awayIndex(packs, this.language, (k) => this.t(`lib_kind_${k}`));
+      })
+      // an older Home Assistant side, or no connection to it: the search shows what is installed, as before
+      .catch(() => {
+        if (this.awayFor === asked) this._away = [];
+      });
+  }
+
+  updated(changed: Map<string, unknown>): void {
+    this.askAway();
+    if (changed.has("start") && this.start?.added) this.renderRoot.querySelector<HTMLElement>(".fp3d-lib-head")?.focus();
     // "N results" for a screen reader, a moment after the query or a filter changed (not on every re-render)
     const key = `${this._query.trim()}|${this.filterKey}`;
     if (this.announcedKey === null) this.announcedKey = key;
@@ -434,8 +480,11 @@ export class FurnitureLibrary extends LitElement {
     const n = active.length;
     const open = this._filtersOpen;
     const q = this._query.trim();
-    this.resultText = hits.length === 1 ? t("lib_results_one") : t("lib_results", { n: hits.length });
-    this.filterKey = JSON.stringify(filter);
+    const away = searchAway(this._away, filter, this.installed, hits);
+    const results = (count: number) => (count === 1 ? t("lib_results_one") : t("lib_results", { n: count }));
+    this.resultText = `${results(hits.length)}${away.count ? `. ${t("lib_away")}: ${results(away.count)}` : ""}`;
+    // (the names of what is not installed may come a moment after the search)
+    this.filterKey = JSON.stringify([filter, away.count]);
     return html`<div class="fp3d-lib-top">
         <div class="fp3d-lib-bar">
           <input
@@ -490,7 +539,7 @@ export class FurnitureLibrary extends LitElement {
       ${!searching && this.roomHint && this._room === this.roomHint && !this.roomTouched ? html`<p class="fp3d-lib-hint">${t("lib_hint_room")}</p>` : nothing}
       ${!hits.length
         ? html`<div class="fp3d-lib-empty">
-            <p class="fp3d-lib-hint">${q ? t("lib_no_match", { q }) : t("furniture_search_none")}</p>
+            <p class="fp3d-lib-hint">${!q ? t("furniture_search_none") : away.count ? t("lib_away_only", { q }) : t("lib_no_match", { q })}</p>
             ${found.hiddenByChips ? html`<p class="fp3d-lib-hint">${t("lib_hidden_by_filters", { n: found.hiddenByChips })}</p>` : nothing}
             ${active.length ? html`<button class="fp3d-lib-clear fp3d-lib-clear-big" @click=${() => this.clearFilters()}>${t("lib_clear_filters")}</button>` : nothing}
           </div>`
@@ -499,7 +548,33 @@ export class FurnitureLibrary extends LitElement {
       ${recent.length && !searching ? this.section("recent", `🕘 ${t("lib_recent")}`, recent.map(single), searching) : nothing}
       ${favs.length ? this.section("fav", `★ ${t("lib_favorites")}`, favs.map(single), searching) : nothing}
       ${sections.map((s) => this.section(s.kind, t(`lib_kind_${s.kind}`), s.cards, searching))}
-      ${others.length ? this.section("other-rooms", t("lib_other_rooms", { n: found.otherRooms.length }), others, searching) : nothing}`;
+      ${others.length ? this.section("other-rooms", t("lib_other_rooms", { n: found.otherRooms.length }), others, searching) : nothing}
+      ${away.count ? this.awaySection(away, results) : nothing}`;
+  }
+
+  /** What the search finds in packs that are not installed (#726): one box per pack, as a pack is added as a whole. */
+  private awaySection(away: AwayHits, results: (count: number) => string) {
+    const t = this.t;
+    const open = this.isOpen("away", true);
+    const more = (p: AwayPack) => p.names.length - AWAY_NAMES;
+    return html`<button class="fp3d-lib-head fp3d-lib-toggle" aria-expanded=${open} @click=${() => this.toggleOpen("away", true)}>
+        <span class="fp3d-lib-caret">${open ? "▾" : "▸"}</span>${t("lib_away")} <span class="fp3d-lib-count">${away.count}</span>
+      </button>
+      ${open
+        ? html`<ul class="fp3d-lib-away">
+              ${away.packs.map(
+                (p) => html`<li>
+                  <span class="fp3d-lib-away-text">
+                    <b>${p.name}</b> <span class="fp3d-lib-away-count">${results(p.names.length)}</span>
+                    <span class="fp3d-lib-away-names">${p.names.slice(0, AWAY_NAMES).join(" · ")}${more(p) > 0 ? ` ${t("pb_more", { n: more(p) })}` : ""}</span>
+                  </span>
+                  ${this.admin
+                    ? html`<button class="fp3d-lib-away-add" aria-label="${t("lib_away_add")}: ${p.name}" @click=${() => this.dispatchEvent(new CustomEvent("library-add-pack", { detail: { pack: p.id, query: this._query }, bubbles: true, composed: true }))}>${t("lib_away_add")}</button>`
+                    : nothing}
+                </li>`,
+              )}
+            </ul>`
+        : nothing}`;
   }
 
   /** The packs to narrow the library to (id -> label); the pack select shows only with two or more installed (#109). */
@@ -731,6 +806,7 @@ export class FurnitureLibrary extends LitElement {
         .fp3d-chip,
         .fp3d-lib-clear,
         .fp3d-lib-more,
+        .fp3d-lib-away .fp3d-lib-away-add,
         .fp3d-lib-head {
           min-height: var(--fp3d-touch, 44px);
         }
@@ -979,6 +1055,59 @@ export class FurnitureLibrary extends LitElement {
       .fp3d-lc-kit:hover,
       .fp3d-lc-kit:focus-visible {
         color: var(--fp3d-accent);
+      }
+      .fp3d-lib-away {
+        display: grid;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .fp3d-lib-away li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 8px 8px 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--fp3d-line);
+        border-radius: 10px;
+      }
+      .fp3d-lib-away-text {
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+      .fp3d-lib-away-text b {
+        font-weight: 600;
+      }
+      .fp3d-lib-away-count {
+        white-space: nowrap;
+      }
+      .fp3d-lib-away-count,
+      .fp3d-lib-away-names {
+        font-size: 12px;
+        color: var(--fp3d-muted);
+      }
+      .fp3d-lib-away-names {
+        display: block;
+      }
+      .fp3d-lib-away-add {
+        flex: none;
+        min-height: 34px;
+        padding: 0 12px;
+        font: inherit;
+        font-size: 13px;
+        color: var(--fp3d-text);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--fp3d-line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .fp3d-lib-away-add:hover,
+      .fp3d-lib-away-add:focus-visible {
+        border-color: var(--fp3d-accent);
       }
       .fp3d-lib-kits {
         display: flex;

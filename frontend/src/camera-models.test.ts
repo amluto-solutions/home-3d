@@ -182,3 +182,9 @@ test("the UniFi pack ships G5 Instant and G5 Doorbell Pro with approximate sizes
   assert.deepEqual(items[1].size, [0.0517, 0.0287, 0.1606]);
   for (const it of items.slice(0, 2)) assert.match(it.name.en, /approximate size/);
 });
+
+test("a model finds the same camera here as in Home Assistant (#735, tests/test_camera_looks.py reads the same list)", () => {
+  const { tags, finds } = JSON.parse(readFileSync(new URL("../../tests/fixtures/camera-models.json", import.meta.url), "utf8")) as { tags: Record<string, string[]>; finds: [string, string | null][] };
+  const items = Object.entries(tags).map(([type, t]) => ({ id: type.split(":")[2], name: { en: type }, size: [0.1, 0.1, 0.1] as [number, number, number], tags: t, parts: [] }));
+  for (const [model, type] of finds) assert.equal(matchCameraModel(model, [{ id: "a.cams", name: "a", publisher: "a", items }]), type, model);
+});

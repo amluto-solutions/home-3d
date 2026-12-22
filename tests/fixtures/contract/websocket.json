@@ -1,5 +1,5 @@
 {
-  "protocol": 7,
+  "protocol": 8,
   "plan_version": 10,
   "commands": {
     "home_3d/agent/clear": {
@@ -270,6 +270,12 @@
         "refresh"
       ]
     },
+    "home_3d/packs/install_many": {
+      "required": [
+        "packs"
+      ],
+      "optional": []
+    },
     "home_3d/packs/install_url": {
       "required": [
         "url"
@@ -289,6 +295,10 @@
       ]
     },
     "home_3d/packs/list": {
+      "required": [],
+      "optional": []
+    },
+    "home_3d/packs/names": {
       "required": [],
       "optional": []
     },

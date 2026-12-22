@@ -10,6 +10,7 @@ const en = {
   editor: "Editor",
   all_floors: "Whole house",
   no_building: "No floor plan yet.",
+  add_editors_only: "Only people who may edit the plan can add packs.",
   no_building_admin: "No floor plan yet. Draw your first floor in the editor.",
   open_editor: "Open editor",
   phone_hint: "Drawing works best on a PC or tablet – on a phone you can look around and control your home.",

@@ -6,6 +6,8 @@ GitHub is mocked (aioclient_mock): no test reaches the network.
 from __future__ import annotations
 
 import json
+import re
+import time
 
 import aiohttp
 from homeassistant.core import HomeAssistant
@@ -65,6 +67,8 @@ def _mock_repo(
     aioclient_mock.get(f"{API}/git/trees/{TREE}", json={"sha": TREE, "tree": tree, "truncated": False})
     for path, text in files.items():
         aioclient_mock.get(f"{RAW}/{path}", text=text)
+    # no one-file pack (tests/test_pack_fetch.py has them)
+    aioclient_mock.get(re.compile(f"^{RAW}/dist/"), status=404)
 
 
 def _pack_files(prefix: str = "") -> dict[str, str]:
@@ -328,8 +332,9 @@ async def test_a_rate_limit_says_try_again_later(
 
     result = await _install(client, f"https://github.com/{OWNER}/{REPO}")
 
-    assert result["error"]["code"] == "fetch_failed"
-    assert "later" in result["error"]["message"]
+    # with the time to ask again, for the page to word (#724)
+    assert result["error"]["code"] == "rate_limited"
+    assert int(result["error"]["message"]) > time.time()
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(API, exc=aiohttp.ClientConnectionError("no route to host"))

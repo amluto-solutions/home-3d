@@ -4,8 +4,8 @@
 
 Defaults to https://github.com/amluto-solutions/home-3d-packs and the packs amluto.bedroom and amluto.ikea-uk
 (Living is held back from the packs repository for now: tools/publish_packs.py HELD_FIELDS).
-For each pack it fetches the folder URL (<repo>/tree/main/<pack id>) with custom_components/home_3d/pack_github.py,
-checks the files with the pack schema, and runs the update check against an older commit. It also checks that the
+For each pack it fetches the folder URL (<repo>/tree/main/<pack id>) with custom_components/home_3d/pack_fetch.py,
+which checks the files with the pack schema, and runs the update check against an older commit. It also checks that the
 repository URL alone is refused with the folder URLs. Exits with an error when anything fails. Run it where
 Home Assistant's packages are installed (the project's test virtualenv).
 """
@@ -21,7 +21,7 @@ import aiohttp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from custom_components.home_3d import pack_github, packs
+from custom_components.home_3d import pack_fetch, pack_github, packs
 
 DEFAULT_REPO = "https://github.com/amluto-solutions/home-3d-packs"
 DEFAULT_PACKS = ["amluto.bedroom", "amluto.ikea-uk"]
@@ -30,14 +30,18 @@ DEFAULT_PACKS = ["amluto.bedroom", "amluto.ikea-uk"]
 async def check(repo: str, pack_ids: list[str]) -> bool:
     ok = True
     async with aiohttp.ClientSession() as session:
-        # fetch_pack takes Home Assistant's shared session; give it a plain one
+        # the fetch takes Home Assistant's shared session and its executor; give it plain ones
         pack_github.async_get_clientsession = lambda _hass: session
-        hass = SimpleNamespace()
+
+        async def run(job, *args):
+            return job(*args)
+
+        hass = SimpleNamespace(async_add_executor_job=run)
         for pack_id in pack_ids:
             url = f"{repo}/tree/main/{pack_id}"
             try:
-                files, origin = await pack_github.fetch_pack(hass, url)
-                pack = packs.verify_folder(files)
+                fetched = await pack_fetch.async_fetch(hass, url)
+                pack, origin = fetched.payload, fetched.origin
                 if pack["id"] != pack_id:
                     raise packs.PackError("invalid_content", f"the folder holds {pack['id']}")
                 sha, latest = await pack_github.latest_release(hass, {**origin, "commit": "0" * 40})
@@ -51,7 +55,7 @@ async def check(repo: str, pack_ids: list[str]) -> bool:
                 ok = False
                 print(f"FAIL  {url}: {err.code}: {err.detail}")
         try:
-            await pack_github.fetch_pack(hass, repo)
+            await pack_fetch.async_fetch(hass, repo)
             ok = False
             print(f"FAIL  {repo}: installed although it holds several packs")
         except packs.PackError as err:

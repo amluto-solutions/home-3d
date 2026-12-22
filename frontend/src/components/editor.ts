@@ -1445,6 +1445,8 @@ export class Fp3dEditor extends LitElement {
   editorsMsg: string | null = null;
 
   libIndex: { key: string; entries: LibraryEntry[] } | null = null;
+  /** The pack "Add pack" opened from a search of the library (#726), and that search; `added`: it was installed. */
+  libWanted: { pack: string; query: string; added?: boolean } | null = null;
 
   /** A card's picture: drawn by the 3D bundle like the hover preview, smaller. */
   libraryThumb = async (entry: LibraryEntry): Promise<string | null> => {

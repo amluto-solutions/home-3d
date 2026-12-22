@@ -1,12 +1,15 @@
-"""Build the furniture packs that ship inside Home 3D: one file per pack, from the folders in packs/.
+"""Build the furniture packs that ship inside Home 3D: one file per pack, from the folders in packs/; and the names of
+the items in the packs that do not ship (custom_components/home_3d/pack_names.json), for the library's search (#726).
 
     python tools/build_bundled.py                 write custom_components/home_3d/bundled_packs/<pack id>.json
+                                                  and pack_names.json
     python tools/build_bundled.py --check         write nothing, fail when those files are not up to date
     python tools/build_bundled.py --dist FOLDER   write FOLDER/<pack id>.json for every pack in packs/, shipped or
                                                   not: {"files": {path: text}}, what a folder import takes
 
 Run it after every change in packs/ and commit the result; tests/test_build_bundled.py fails until then. SHIPPED below
-is the only list of the packs that ship. To take a pack out of Home 3D, remove its line and run this again.
+is the only list of the packs that ship. To take a pack out of Home 3D, remove its line and run this again: the names
+list then has its items.
 
 A built file holds the pack as Home 3D's own check returns it (packs.verify_folder), with the defaults filled in, so
 Home Assistant reads it at start without checking it again. It is plain JSON with sorted keys and one item per line:
@@ -21,10 +24,12 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_list  # noqa: E402
 import fp3dpack  # noqa: E402
 from pack_source import PACKS, ROOT  # noqa: E402
 
@@ -51,7 +56,11 @@ SHIPPED = (
     "amluto.unifi",
     "amluto.workshop",
 )
+# Packs that do not ship and that the search does not name: "Add pack" could not open them, as they are not in the
+# public pack list yet. Remove a line when its pack is published.
+UNPUBLISHED: tuple[str, ...] = ()
 OUT = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+NAMES = ROOT / "custom_components" / "home_3d" / "pack_names.json"
 
 
 def _json(data: Any) -> str:
@@ -76,6 +85,31 @@ def build(source: Path = PACKS, shipped: tuple[str, ...] = SHIPPED) -> dict[str,
     return built
 
 
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower().replace("_", " ")))
+
+
+def _named(item: dict[str, Any]) -> dict[str, Any]:
+    """What the search reads of an item: its names, kind, family and tags. A tag that only repeats words of the name or
+    the id is left out: they find the item already."""
+    named = {key: item[key] for key in ("id", "name", "group", "family", "ikea") if item.get(key)}
+    said = _words(" ".join([item["id"], *item["name"].values()]))
+    if tags := [tag for tag in item.get("tags") or [] if not _words(tag) <= said]:
+        named["tags"] = tags
+    return named
+
+
+def names_text(source: Path = PACKS, shipped: tuple[str, ...] = SHIPPED) -> bytes:
+    """The names list: the packs of `source` that are published but do not ship, one item per line."""
+    left = sorted(p.parent.name for p in source.glob("*/pack.json") if p.parent.name not in {*shipped, *UNPUBLISHED})
+    packs = []
+    for pack_id in left:
+        pack = fp3dpack.check(source / pack_id)
+        items = ",\n".join(_json(_named(item)) for item in pack["items"])
+        packs.append(f'{{"id":{_json(pack_id)},"name":{_json(pack["name"])},"items":[\n{items}\n]}}')
+    return ('{"packs":[' + ",\n".join(packs) + "]}\n").encode()
+
+
 def out_of_date(built: dict[str, bytes], out: Path = OUT) -> list[str]:
     """The names in `out` that are missing, differ or should not be there."""
     there = {path.name: path.read_bytes() if path.is_file() else b"" for path in out.iterdir()} if out.is_dir() else {}
@@ -87,9 +121,7 @@ def write_dist(target: Path, source: Path = PACKS) -> int:
     folders = sorted(folder for folder in source.iterdir() if (folder / "pack.json").is_file())
     target.mkdir(parents=True, exist_ok=True)
     for folder in folders:
-        fp3dpack.check(folder)
-        text = _json({"files": fp3dpack.read_folder(folder)}) + "\n"
-        (target / f"{folder.name}.json").write_bytes(text.encode())
+        (target / f"{folder.name}.json").write_bytes(build_list.dist_text(folder, fp3dpack.packs).encode())
     return len(folders)
 
 
@@ -102,11 +134,14 @@ def main() -> None:
         print(f"wrote {write_dist(args.dist)} packs to {args.dist}")
         return
     built = build()
+    names = names_text()
     changed = out_of_date(built)
+    names_changed = not NAMES.is_file() or NAMES.read_bytes() != names
     if args.check:
-        if changed:
-            sys.exit(f"out of date, run python tools/build_bundled.py: {', '.join(changed)}")
-        print(f"{len(built)} built packs are up to date")
+        if changed or names_changed:
+            listed = ", ".join(changed + [NAMES.name] * names_changed)
+            sys.exit(f"out of date, run python tools/build_bundled.py: {listed}")
+        print(f"{len(built)} built packs and the names list are up to date")
         return
     if folders := [name for name in changed if (OUT / name).is_dir()]:
         # not removed: a branch from before the move may have brought new items there
@@ -117,6 +152,7 @@ def main() -> None:
             (OUT / name).write_bytes(built[name])
         else:
             (OUT / name).unlink()
+    NAMES.write_bytes(names)
     print(f"{len(built)} packs, {sum(map(len, built.values()))} bytes; changed: {', '.join(changed) or 'none'}")
 
 

@@ -598,8 +598,11 @@ export function singular(w: string): string | null {
   return w.endsWith("ies") ? `${w.slice(0, -3)}y` : /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : w.slice(0, -1);
 }
 
-/** Scores an entry against a query (higher is better), or null when a word of the query finds nothing in it. */
-function queryScorer(query: string): ((e: LibraryEntry) => number | null) | null {
+/**
+ * Scores an entry against a query (higher is better), or null when a word of the query finds nothing in it.
+ * `level`: only how its weakest word matches (wordScore).
+ */
+export function queryScorer(query: string, level = false): ((e: LibraryEntry) => number | null) | null {
   const typed = fold(query).split(/\s+/).filter(Boolean);
   if (!typed.length) return null;
   const words = typed.map((w) => {
@@ -620,6 +623,7 @@ function queryScorer(query: string): ((e: LibraryEntry) => number | null) | null
       weakest = Math.min(weakest, s);
       sum += s;
     }
+    if (level) return weakest;
     // the whole query as the name (or its start, or a run of its words) beats the same words scattered
     const label = p.labelWords.join(" ");
     // and an item that is the thing (a desk, a standing desk) beats one named after it (a desk fan)

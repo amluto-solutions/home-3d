@@ -11,7 +11,8 @@ time, or off): when the pack's own pack.json at the ref names a higher release, 
 (#189); an editor sees what it changes (items added, changed, removed) and installs it, or, with auto-update on, the new
 release is installed into the library by the check itself (placed items still keep their copies). A pack folder in a
 repository with several packs is compared by its own release, so a release of the repository that changes other packs
-is no update for it.
+is no update for it. A pack that the pack list names (list v2, #727) does not follow its ref: its updates come only from
+the list, at the commit that was checked. That stays so when the list no longer names it: it then gets no updates.
 
 A pinned pack is left alone: no check installs a newer release of it, auto-update skips its items, and an import of
 another release asks first. Rolling back puts back the release a pack had before its last update (and the placed
@@ -42,23 +43,23 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from . import pack_index
 from .const import STORAGE_KEY_PACK_UPDATES, STORAGE_VERSION, TIME_PATTERN
-from .custom_items import not_reserved
 from .moves import migrate_pins, moved_copy, moved_out_of, retired_packs
 from .off_loop import OFF_LOOP
-from .pack_github import RateLimited, checked_origin, fetch_pack, latest_release
-from .pack_index import PackIndex, checked_setting, index_url
+from .pack_fetch import FetchedPack, KeptPacks, async_fetch
+from .pack_github import RateLimited, checked_origin, latest_release, names_commit, parse_url
+from .pack_index import PackIndex, address_of, checked_setting, index_url
 from .pack_preview import pack_preview
 from .packs import (
     CUSTOM_PACK_ID,
     ITEM_SCHEMA,
     PackError,
-    checked_folder,
     is_bundled,
     is_language_pack,
+    is_official,
     is_reserved,
     kind_of,
-    official_only,
     pack_hash,
     placeholder_faults,
     recipe_hash,
@@ -116,7 +117,8 @@ def pending_items(building: dict[str, Any], packs: list[dict[str, Any]]) -> list
     counts = placed_counts(building)
     found: list[dict[str, Any]] = []
     for type_, copy_ in sorted((building.get("recipes") or {}).items()):
-        if copy_["pack"] == CUSTOM_PACK_ID or type_ not in installed:
+        # nor is the automatic shape of a camera (#735): nobody placed it, it follows the pack by itself
+        if copy_["pack"] == CUSTOM_PACK_ID or type_ not in installed or type_ not in counts:
             continue
         pack, item = installed[type_]
         new = recipe_copy(pack, item)
@@ -151,6 +153,23 @@ def _origin_url(pack: dict[str, Any]) -> str | None:
     return origin.get("url") if isinstance(origin, dict) else None
 
 
+def _same_place(one: Any, other: Any) -> bool:
+    """Whether two origins (None: files) are the same place. Another branch of a repository is another place; a URL
+    that names a commit is a point in the history of the folder it names, whatever branch the other one follows."""
+    if not isinstance(one, dict) or not isinstance(other, dict):
+        return not isinstance(one, dict) and not isinstance(other, dict)
+    if one.get("url") == other.get("url"):
+        return True
+    if not names_commit(one.get("ref")) and not names_commit(other.get("ref")):
+        return False
+    urls = (parse_url(str(one.get("url"))), parse_url(str(other.get("url"))))
+    return address_of(urls[0]) == address_of(urls[1])
+
+
+def _origin(pack: dict[str, Any]) -> Any:
+    return (pack.get("source") or {}).get("origin")
+
+
 def _author(pack: dict[str, Any], origin: Any) -> tuple[str, str]:
     """Who a pack comes from (#720), to compare and to show: the GitHub account, which only its owner has; for files
     the publisher they name, which anybody can write."""
@@ -165,7 +184,7 @@ def _differs(current: dict[str, Any], payload: dict[str, Any], origin: dict[str,
     it comes from (a GitHub URL, or files); None when it is the same."""
     if pack_hash(current) != pack_hash(payload):
         return "this one has other content"
-    if not current.get("bundled") and _origin_url(current) != (origin or {}).get("url"):
+    if not current.get("bundled") and not _same_place(_origin(current), origin):
         here = (origin or {}).get("url") or "files"
         return f"this one comes from {here}, the installed one from {_origin_url(current) or 'files'}"
     return None
@@ -226,6 +245,8 @@ class PackUpdates:
         self.backoff_until: float | None = None
         # the pack index the Browse tab shows (#336), kept in memory for a while
         self.index = PackIndex(hass)
+        # what previews fetched, for the install that follows (#723)
+        self.kept = KeptPacks(hass)
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
@@ -313,7 +334,7 @@ class PackUpdates:
                     # whether a check looks for new releases (installed from GitHub)
                     "checked": isinstance((pack.get("source") or {}).get("origin"), dict),
                     "previous_release": previous.get("release", 1) if previous else None,
-                    **self.checks.get(pack["id"], {}),
+                    **{k: v for k, v in self.checks.get(pack["id"], {}).items() if k != "outside"},
                 }
             )
         items = [{**item, "pinned": item["pack"] in self.pinned} for item in self._pending_everywhere()]
@@ -394,26 +415,89 @@ class PackUpdates:
         updated, _revision = await self.async_apply(None, skip_pinned=True)
         return updated
 
+    # ------------------------------------------------------------------------ fetching
+
+    def _lists(self) -> list[str]:
+        """The pack lists that may name a commit: the default one and the household's own."""
+        default = [] if pack_index.DEFAULT_LIST_URL is None else [pack_index.DEFAULT_INDEX_URL]
+        own = [index_url(self.settings["index_url"])] if self.settings["index_url"] else []
+        return list(dict.fromkeys([*default, *own]))
+
+    async def async_fetch(self, url: str, *, commit: str | None = None) -> FetchedPack:
+        """The checked pack at a GitHub URL, kept for the install after a preview (#723); raises PackError. `commit`:
+        the one a preview showed. What the preview fetched is used while it is kept; after that the URL must still
+        stand for that commit ("changed_since_preview")."""
+        where = parse_url(url)
+        if commit is not None and (kept := self.kept.get(where.url, commit)) is not None:
+            return kept
+        entry = None
+        if names_commit(where.ref):
+            # a listed commit needs no questions to GitHub, and its files must be the ones the list names (#727)
+            await self.index.async_listed(self._lists())
+            entry = self.index.listed_at(where)
+        fetched = await async_fetch(self.hass, url, self.kept, entry)
+        if commit is not None and fetched.origin["commit"] != commit:
+            raise PackError("changed_since_preview", "the pack changed since the preview; look at the changes again")
+        return fetched
+
     # ------------------------------------------------------------------------ installing
 
-    async def async_install(self, payload: dict[str, Any], source: dict[str, Any], *, confirm: bool = False) -> None:
+    async def async_install(
+        self, payload: dict[str, Any], source: dict[str, Any], *, confirm: bool = False, warnings: tuple[str, ...] = ()
+    ) -> None:
         """Install a checked pack (an import, a URL install or a check). When the library would then offer an older
         release than now, or another release of a pinned pack, it asks first: PackError("older_release" / "pinned")
-        unless `confirm`; so does a pack of another author ("other_author", #720). (An older copy of a bundled pack
-        changes nothing: the bundled release stays offered.)"""
+        unless `confirm`; so does a pack of another author ("other_author", #720) and what the fetch warned about
+        (`warnings`). (An older copy of a bundled pack changes nothing: the bundled release stays offered.)"""
         # never in the middle of a check, which could put its release over this one (#47)
         async with self._lock:
             self._refuse_other_kind(payload)
-            if not confirm and (asked := self._asks_first(payload, source.get("origin"))) is not None:
+            if not confirm and (asked := self._asks_first(payload, source.get("origin"), warnings)) is not None:
                 raise asked
-            await self._async_add(payload, source)
-            # an install of the release a check found (or a later one) answers its "update available"
-            check = self.checks.get(payload["id"])
-            if check and check.get("available", {}).get("release", 0) <= payload.get("release", 1):
-                del check["available"]
-                check.pop("held", None)
-                await self._async_save()
-        await self.async_auto_update()
+            await self._async_add([(payload, source)])
+        await self._async_after_install()
+
+    async def _async_after_install(self) -> None:
+        """Auto-update after an install. The packs are there, so its failure is not theirs (#750)."""
+        try:
+            await self.async_auto_update()
+        except Exception:
+            _LOGGER.exception("Updating the placed items after an install failed")
+
+    async def async_install_many(self, wanted: list[tuple[FetchedPack, set[str]]]) -> list[PackError | None]:
+        """Install several fetched packs at once (#724), each with the questions its preview showed and an editor
+        confirmed: None, or why this one was not installed. One that is refused does not stop the others, and the
+        packs are written once."""
+        answers: list[PackError | None] = []
+        ready: dict[str, FetchedPack] = {}
+        async with self._lock:
+            for pack, confirmed in wanted:
+                payload = pack.payload
+                try:
+                    if payload["id"] in ready:
+                        raise PackError("twice", payload["id"])
+                    if is_language_pack(payload) and not is_official(pack.origin):
+                        # it could word the buttons of this very dialog (#720): alone, with its own preview
+                        raise PackError("language_alone", payload["id"])
+                    self._refuse_other_kind(payload)
+                    questions = self._questions(payload, pack.origin, pack.warnings)
+                    if asked := [(code, detail) for code, detail in questions if code not in confirmed]:
+                        raise PackError(asked[0][0], "; ".join(detail for _code, detail in asked))
+                except PackError as err:
+                    answers.append(err)
+                    continue
+                except Exception as err:
+                    # whatever is wrong with one pack, the others are installed (#750)
+                    _LOGGER.exception("Pack %s could not be checked against the installed one", payload["id"])
+                    answers.append(PackError("other", type(err).__name__))
+                    continue
+                ready[payload["id"]] = pack
+                answers.append(None)
+            if ready:
+                await self._async_add([(pack.payload, pack.install_source) for pack in ready.values()])
+        if ready:
+            await self._async_after_install()
+        return answers
 
     def _refuse_other_kind(self, payload: dict[str, Any]) -> None:
         """Raises PackError("other_kind") when the library offers a pack of another kind under the payload's id: no
@@ -426,8 +510,21 @@ class PackUpdates:
                 f"{kind_of(payload)} pack",
             )
 
-    def _questions(self, payload: dict[str, Any], origin: dict[str, Any] | None) -> list[tuple[str, str]]:
-        """What an install of this pack from `origin` (None: files) must be confirmed against, as (code, detail)."""
+    def _questions(
+        self, payload: dict[str, Any], origin: dict[str, Any] | None, warnings: tuple[str, ...] = ()
+    ) -> list[tuple[str, str]]:
+        """What an install of this pack from `origin` (None: files) must be confirmed against, as (code, detail);
+        `warnings` are those of its fetch (FetchedPack)."""
+        place = f"{(origin or {}).get('owner')}/{(origin or {}).get('repo')}"
+        about = {
+            "foreign_commit": f"commit {str((origin or {}).get('commit'))[:7]} is not on the main branch of {place}",
+            "looks_like_ours": f"{place} is not an account of Home 3D",
+            "named_like_ours": f'"{payload["name"]}" does not come from Home 3D',
+        }
+        return [*self._pack_questions(payload, origin), *((code, about.get(code, code)) for code in warnings)]
+
+    def _pack_questions(self, payload: dict[str, Any], origin: dict[str, Any] | None) -> list[tuple[str, str]]:
+        """The questions about the pack that is installed under the id now."""
         current = self._installed(payload["id"])
         if current is None:
             return []
@@ -450,7 +547,7 @@ class PackUpdates:
             )
         # it takes the place of one of Home 3D's own packs (#372): the question names the pack it replaces
         what = f'"{current.get("name")}" ({current["id"]} release {installed} by {current.get("publisher")})'
-        elsewhere = _origin_url(current) != (origin or {}).get("url")
+        elsewhere = not _same_place(_origin(current), origin)
         if after is payload and current.get("bundled"):
             asked.append(("replaces_bundled", f"it replaces {what}, which comes with Home 3D"))
         elif after is payload and is_reserved(current) and elsewhere:
@@ -473,30 +570,53 @@ class PackUpdates:
         the same, with a warning."""
         return placeholder_faults(payload["strings"], self.data.bundled) if is_language_pack(payload) else []
 
-    def _asks_first(self, payload: dict[str, Any], origin: dict[str, Any] | None = None) -> PackError | None:
+    def _asks_first(
+        self, payload: dict[str, Any], origin: dict[str, Any] | None = None, warnings: tuple[str, ...] = ()
+    ) -> PackError | None:
         """The question an install of this pack must be confirmed against (its detail names every reason), or None."""
-        asked = self._questions(payload, origin)
+        asked = self._questions(payload, origin, warnings)
         if not asked:
             return None
-        return PackError(asked[0][0], "; ".join(detail for _code, detail in asked))
+        code = asked[0][0]
+        # the page asks about both in the same words
+        return PackError(
+            "looks_like_ours" if code == "named_like_ours" else code, "; ".join(detail for _code, detail in asked)
+        )
 
-    def preview(self, payload: dict[str, Any], origin: dict[str, Any]) -> dict[str, Any]:
+    def preview(self, fetched: FetchedPack) -> dict[str, Any]:
         """What installing this checked pack from GitHub would change (#189); nothing is written. Raises PackError for
         a pack no confirmation installs (#372)."""
+        payload, origin = fetched.payload, fetched.origin
         self._refuse_other_kind(payload)
         current = self._installed(payload["id"])
-        warnings = [code for code, _detail in self._questions(payload, origin)]
+        warnings = [code for code, _detail in self._questions(payload, origin, fetched.warnings)]
         if current is not None and current.get("bundled") and current.get("publisher") != payload["publisher"]:
             # the id of a pack that ships with Home 3D, from another publisher
             warnings.append("bundled_publisher")
         if faults := self.placeholders(payload):
             warnings.append("placeholders")
-        return pack_preview(
+        preview = pack_preview(
             payload, origin, current, pinned=payload["id"] in self.pinned, warnings=warnings, placeholders=faults
         )
+        return {**preview, "official": is_official(origin), "listed": fetched.listed}
 
-    async def _async_add(self, payload: dict[str, Any], source: dict[str, Any]) -> None:
-        """Install a pack, keeping the release the library offered so far for a roll back."""
+    async def _async_add(self, packs: list[tuple[dict[str, Any], dict[str, Any]]]) -> None:
+        """Install packs with their sources, keeping the releases the library offered so far for a roll back."""
+        if any([self._keep_previous(payload, source) for payload, source in packs]):
+            await self._async_save()
+        await self.data.async_add_packs(packs)
+        answered = False
+        for payload, _source in packs:
+            # an install of the release a check found (or a later one) answers its "update available"
+            check = self.checks.get(payload["id"])
+            if check and check.get("available", {}).get("release", 0) <= payload.get("release", 1):
+                answered = check.pop("available", None) is not None or answered
+                check.pop("held", None)
+        if answered:
+            await self._async_save()
+
+    def _keep_previous(self, payload: dict[str, Any], source: dict[str, Any]) -> bool:
+        """Remember the release a pack replaces; whether it replaces one."""
         current = self._installed(payload["id"])
         after = self._offered_after(payload)
         # another release, or the same one with other content or from another place (#373), can be rolled back
@@ -516,8 +636,8 @@ class PackUpdates:
                 }
             else:
                 self.previous[payload["id"]] = current
-            await self._async_save()
-        await self.data.async_add_pack(payload, source)
+            return True
+        return False
 
     # ------------------------------------------------------------------------ restoring a backup (#376)
 
@@ -558,12 +678,15 @@ class PackUpdates:
 
     async def async_restored(self, replaced: dict[str, dict[str, Any]]) -> None:
         """After a backup's packs were restored (#376): the entries they replaced are kept for a roll back, and the
-        last check of a replaced pack goes (it was about the release before)."""
+        last check of a replaced pack goes (it was about the release before), but not that the pack list named it: a
+        pack taken out of the list must not go back to its author's branch (#747)."""
         if not replaced:
             return
         for pack_id, entry in replaced.items():
             self.previous[pack_id] = entry
-            self.checks.pop(pack_id, None)
+            listed = self.checks.pop(pack_id, {}).get("listed")
+            if listed:
+                self.checks[pack_id] = {"listed": listed}
         await self._async_save()
 
     def _offered_after(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -606,6 +729,7 @@ class PackUpdates:
 
     def stop(self) -> None:
         """Stop the scheduled check (unloading)."""
+        self.kept.clear()
         if self._unsub is not None:
             self._unsub()
             self._unsub = None
@@ -652,11 +776,12 @@ class PackUpdates:
                 and pack["id"] not in self.pinned
             ]
             found: list[_Found] = []
+            lists_read = await self.index.async_listed(self._lists(), refresh=True) if todo else True
             for pack, origin in todo:
                 result: dict[str, Any] = {"checked_at": time.time()}
                 new: tuple[dict[str, Any], dict[str, Any]] | None = None
                 try:
-                    new = await self._async_check_pack(pack, origin, result)
+                    new = await self._async_check_pack(pack, origin, result, lists_read)
                 except RateLimited as err:
                     _LOGGER.warning("GitHub rate limit: pack update checks wait until %s", err.retry_at)
                     result["error"] = f"{err.code}: {err.detail}"
@@ -688,7 +813,7 @@ class PackUpdates:
                     # an import, a roll back or a pin that came first stays: nothing found is applied over it
                     if new is not None and current is pack and pack["id"] not in self.pinned:
                         try:
-                            await self._async_add(*new)
+                            await self._async_add([new])
                             installed.append(pack["id"])
                         except Exception as err:
                             _LOGGER.exception("Installing release %s of pack %s failed", new[0]["release"], pack["id"])
@@ -702,41 +827,79 @@ class PackUpdates:
         return installed
 
     async def _async_check_pack(
-        self, pack: dict[str, Any], origin: dict[str, Any], result: dict[str, Any]
+        self, pack: dict[str, Any], origin: dict[str, Any], result: dict[str, Any], lists_read: bool
     ) -> tuple[dict[str, Any], dict[str, Any]] | None:
         """Check one pack (network only, nothing is written): the newer release to install with its source, or None
         (with auto-update off it is only recorded as available). Raises PackError."""
         release = pack.get("release", 1)
-        commit, pack_json = await latest_release(self.hass, origin)
-        if pack_json is not None and pack_json["id"] != pack["id"]:
-            raise PackError("not_a_pack", f"the folder now holds the pack {pack_json['id']}")
-        latest = pack_json["release"] if pack_json is not None else release
-        result["latest_release"] = latest
-        if latest <= release:
+        found = await self._async_latest(pack, origin, result, lists_read)
+        result["latest_release"] = found["release"] if found is not None else release
+        if found is None or found["release"] <= release:
             # nothing newer for this pack (a check never installs an older release)
             return None
+        available = {k: found[k] for k in ("release", "commit", "url", "note") if found.get(k)}
         if not self.settings["auto_update"]:
             # updates are opt-in (#189): the check only records that one is waiting; an editor looks at what it
-            # changes and installs it (nothing is downloaded here, only the pack.json was read)
-            note = pack_json.get("release_note") if pack_json is not None else None
-            result["available"] = {"release": latest, "commit": commit, **({"note": note} if note else {})}
+            # changes and installs it (nothing is downloaded here, only the pack.json or the list was read)
+            result["available"] = available
             return None
-        files, new_origin = await fetch_pack(self.hass, origin["url"])
-        # a large pack takes a while to check: not in the event loop (#176)
-        payload, source = await self.hass.async_add_executor_job(checked_folder, files)
-        official_only(not_reserved(payload), new_origin)
+        fetched = await self.async_fetch(found.get("url") or origin["url"])
+        payload = fetched.payload
         if payload["id"] != pack["id"] or payload["release"] <= release:
+            return None
+        if "foreign_commit" in fetched.warnings:
+            # the household's own list names a commit that can come from anybody (#743): the preview says so
+            result["available"] = available
+            _LOGGER.warning("Release %s of pack %s waits for an editor: foreign commit", payload["release"], pack["id"])
             return None
         if (held := self._held(pack, payload)) is not None:
             # a release that changes what the pack is, or takes away placed items, waits for an editor (#373)
-            note = payload.get("release_note")
-            result["available"] = {"release": payload["release"], "commit": new_origin["commit"]}
-            result["available"].update({"note": note} if note else {})
+            available.pop("note", None)
+            result["available"] = {**available, "release": payload["release"], "commit": fetched.origin["commit"]}
+            if note := payload.get("release_note"):
+                result["available"]["note"] = note
             result["held"] = held
             _LOGGER.info("Release %s of pack %s waits for an editor: %s", payload["release"], pack["id"], held)
             return None
+        self.kept.drop(fetched)
         result["latest_release"] = payload["release"]
-        return payload, {**source, "origin": {**new_origin, "release": payload["release"]}}
+        return payload, fetched.install_source
+
+    async def _async_latest(
+        self, pack: dict[str, Any], origin: dict[str, Any], result: dict[str, Any], lists_read: bool
+    ) -> dict[str, Any] | None:
+        """The latest release of a pack: "release", "commit" and "note", and the "url" to fetch it from when the pack
+        list names it (#727). None: nothing new. Raises PackError."""
+        where = parse_url(origin["url"])
+        entry = self.index.listed(where)
+        address = "/".join(address_of(where))
+        # once in the list, always by the list: taken out of it, a pack must not go back to its author's branch
+        by_list = entry is not None or self.checks.get(pack["id"], {}).get("listed") == address
+        if by_list:
+            result["listed"] = address
+        if entry is not None:
+            if entry["id"] != pack["id"]:
+                raise PackError("id_mismatch", f"the list names {entry['id']} at this address")
+            return {**{k: entry[k] for k in ("release", "commit", "url")}, "note": entry.get("release_note")}
+        if self.index.names_unread(where, pack["id"]):
+            raise PackError("offline", "the pack list has an entry for this pack that could not be read")
+        # a pack that these very lists did not name may be checked at its branch without them; one that was never
+        # looked for in them could be listed (#746)
+        outside = " ".join([address, *self._lists()])
+        known_outside = self.checks.get(pack["id"], {}).get("outside") == outside
+        if not lists_read and (by_list or is_official(origin) or not known_outside):
+            raise PackError("offline", "the pack list could not be read")
+        if by_list:
+            result["unlisted"] = True
+            return None
+        if known_outside or self.index.holds(self._lists()):
+            result["outside"] = outside
+        commit, pack_json = await latest_release(self.hass, origin)
+        if pack_json is None:
+            return None
+        if pack_json["id"] != pack["id"]:
+            raise PackError("not_a_pack", f"the folder now holds the pack {pack_json['id']}")
+        return {"release": pack_json["release"], "commit": commit, "note": pack_json.get("release_note")}
 
     def _held(self, pack: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any] | None:
         """Why auto-update leaves a new release of an installed pack to an editor, or None (#373): it changes the

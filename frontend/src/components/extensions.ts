@@ -34,6 +34,8 @@ import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts"
 import { askConfirm } from "../ask.ts";
 import { ISSUES_URL } from "../help.ts";
 import { errorText } from "../failure.ts";
+import { packErrorText } from "../pack-error.ts";
+import { loadPackAdder, need } from "./editor/lazy.ts";
 import "./ask-dialog.ts";
 import { planPackFolders } from "../pack-folder.ts";
 import {
@@ -44,6 +46,7 @@ import {
   previewName,
   shortCommit,
   updateSummary,
+  warningVars,
   type ConfirmCode,
   type PackPreview,
   type PackUpdateStatus,
@@ -58,6 +61,7 @@ export class Extensions extends LitElement {
     hass: { attribute: false },
     canEdit: { attribute: false },
     card: { attribute: false },
+    addLink: { attribute: false },
     packs: { attribute: false },
     building: { attribute: false },
     _packMsg: { state: true },
@@ -78,6 +82,8 @@ export class Extensions extends LitElement {
   declare canEdit: boolean | undefined;
   /** The card to scroll to and light up (a Settings search hit, #302): a `data-ext` value; null: none. */
   declare card: string | null | undefined;
+  /** The query of an install link (#725): its packs are shown on top until the editor adds or closes them. */
+  declare addLink: string | null | undefined;
   declare packs: FurniturePack[] | undefined;
   /** The plan (the fun extras keep their settings in it, e.g. the pets). */
   declare building: Building | null | undefined;
@@ -298,8 +304,10 @@ export class Extensions extends LitElement {
               ${state.available.note ? html`<span class="fp3d-sub fp3d-upd-note">${state.available.note}</span>` : nothing}
               ${state.held ? html`<span class="fp3d-sub fp3d-pack-error">${this.t(`upd_held_${state.held.reason}`, { to: state.held.to ?? "", items: (state.held.items ?? []).join(", ") })}</span>` : nothing}
               ${this.isEditor && pack.source?.origin
-                ? html`<button class="fp3d-btn" ?disabled=${this._installing} @click=${() => void this.review(pack.source!.origin!.url)}>${this.t("pack_review_update")}</button>`
+                ? html`<button class="fp3d-btn" ?disabled=${this._installing} @click=${() => void this.review(state.available?.url ?? pack.source!.origin!.url)}>${this.t("pack_review_update")}</button>`
                 : nothing}`
+          : state.unlisted
+          ? html`<span class="fp3d-sub">${this.t("pack_unlisted")}</span>`
           : state.latest_release != null
             ? html`<span class="fp3d-sub">${this.t("pack_latest", { release: state.latest_release })}</span>`
             : nothing}
@@ -346,14 +354,26 @@ export class Extensions extends LitElement {
   protected render() {
     return html`<div class="fp3d-ext">
       <header class="fp3d-ext-head">
-        <h2>${this.t("ext_title")}</h2>
+        <h2 tabindex="-1">${this.t("ext_title")}</h2>
         <p class="fp3d-sub">${this.t("ext_intro")}</p>
         <div class="fp3d-ext-actions">
           <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
         </div>
       </header>
-      ${this.renderFun()} ${this.renderModules()} ${this.renderItems()} ${this.renderKits()} ${this.renderUpdates()} ${this.renderPacks()} ${this.renderLanguages()}
+      ${this.addLink && this.isEditor ? this.renderAdder(this.addLink) : nothing} ${this.renderFun()} ${this.renderModules()} ${this.renderItems()} ${this.renderKits()} ${this.renderUpdates()} ${this.renderPacks()} ${this.renderLanguages()}
     </div>`;
+  }
+
+  /** The packs of an install link (#725), first on the page: a preview, and nothing more until its button is pressed. */
+  private renderAdder(link: string) {
+    need(loadPackAdder);
+    return html`<section class="fp3d-ext-card fp3d-ext-add" data-ext="add">
+      <fp3d-pack-adder
+        .hass=${this.hass}
+        .link=${link}
+        @adder-close=${() => this.renderRoot.querySelector<HTMLElement>("h2")?.focus()}
+      ></fp3d-pack-adder>
+    </section>`;
   }
 
   /** A changed plan goes to the panel, which saves it. */
@@ -789,7 +809,7 @@ export class Extensions extends LitElement {
         <a href=${p.origin.url} target="_blank" rel="noreferrer noopener">${p.origin.owner}/${p.origin.repo}${p.origin.folder ? `/${p.origin.folder}` : ""} @ ${p.origin.ref}</a>
         · ${this.t("pp_commit")} <code>${shortCommit(p.origin.commit)}</code>${p.installed?.commit ? html` (${this.t("pp_now")} <code>${shortCommit(p.installed.commit)}</code>)` : nothing}
       </span>
-      ${p.warnings.map((w) => html`<span class="fp3d-sub fp3d-pack-error">${this.t(`pp_warn_${w}` as I18nKey, placeholderVars(p.placeholders))}</span>`)}
+      ${p.warnings.map((w) => html`<span class="fp3d-sub fp3d-pack-error">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</span>`)}
       ${changesNothing(p)
         ? html`<span class="fp3d-sub">${update ? this.t(texts ? "pp_nothing_texts" : "pp_nothing") : this.t("pp_empty")}</span>`
         : html`<ul>
@@ -869,10 +889,7 @@ export class Extensions extends LitElement {
 
   /** A refused import in words: the backend's code picks the text, its message names the file and the fault. */
   private packError(err: unknown): string {
-    const { code, message } = (err ?? {}) as { code?: string; message?: string };
-    const key = `pack_error_${code}` as I18nKey;
-    const text = this.t(key, { detail: message ?? String(err) });
-    return text === key ? this.t("pack_error_other", { detail: message ?? String(err) }) : text;
+    return packErrorText(this.hass, err);
   }
 
   private async deletePack(pack: FurniturePack): Promise<void> {

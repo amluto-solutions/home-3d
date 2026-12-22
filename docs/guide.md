@@ -256,7 +256,8 @@ Only the optional furniture packs reach outside, and only to GitHub. Home Assist
 `api.github.com` and `raw.githubusercontent.com` when:
 
 - an editor opens **Browse packs** in the library (the list is kept for six hours),
-- you install a pack from a GitHub link,
+- you install a pack from a GitHub link, or an editor opens an install link (`/home_3d?add=…`) or a set of packs, which
+  shows a preview,
 - it checks packs you installed from GitHub for updates, once a day by default. Set this to never under
   **Extensions → Pack updates**.
 
@@ -275,13 +276,16 @@ With locating on, Home 3D creates one room sensor per tracked device. Those sens
 
 ## Furniture packs
 
-Home 3D includes 3,972 items in 20 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
+Home 3D includes 3,982 items in 20 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
 sell item packs or put models behind a payment. More community packs are optional, and you can make and share your own
-for everyone to use. You can add packs in three ways:
+for everyone to use. You can add packs in four ways:
 
 - **Browse packs** in the editor's library lists the packs in
   [amluto-solutions/home-3d-packs](https://github.com/amluto-solutions/home-3d-packs) and community packs. Before
-  anything installs, you see what it adds, changes and removes.
+  anything installs, you see what it adds, changes and removes. **Sets** add several packs that belong together with one
+  button. The library's search also finds items in our packs that you have not installed.
+- **A link** can open Home 3D with a preview of the packs it names. Check where each pack comes from. Nothing is added
+  until you press the button, and only people who may edit the plan can add packs.
 - **Extensions → Install from GitHub** takes the link of any public pack. Home Assistant fetches only the pack's data
   files, checks them, and installs the version you were shown.
 - **Extensions → Import a pack folder** takes a folder you downloaded yourself. Nothing is fetched. Old single-file

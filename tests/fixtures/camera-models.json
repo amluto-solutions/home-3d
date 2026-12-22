@@ -1,0 +1,32 @@
+{
+  "about": "Which camera item a device's model finds: matchCameraModel (frontend/src/camera-models.ts) and match_model (camera_looks.py) both give these answers.",
+  "tags": {
+    "pack:a.cams:g4_pro": ["security camera", "unifi", "g4 pro", "uvc g4 pro"],
+    "pack:a.cams:g4_doorbell": ["security camera", "doorbell", "g4 doorbell"],
+    "pack:a.cams:g4_doorbell_pro": ["security camera", "G4  Doorbell Pro"],
+    "pack:a.cams:g5_turret": ["security camera", "g5 turret"],
+    "pack:a.cams:g5_turret_ultra": ["security camera", "g5 turret ultra"],
+    "pack:a.cams:ai_360": ["security camera", "ai 360"],
+    "pack:a.cams:ai_dslr": ["security camera", "ai dslr"],
+    "pack:a.cams:speaker": ["speaker", "g6 bullet"],
+    "pack:a.cams:plain": ["security camera", "camera", "unifi"]
+  },
+  "finds": [
+    ["G4 Pro", "pack:a.cams:g4_pro"],
+    ["  UVC   G4 pro ", "pack:a.cams:g4_pro"],
+    ["G4 Doorbell", "pack:a.cams:g4_doorbell"],
+    ["UVC G4 Doorbell Pro PoE", "pack:a.cams:g4_doorbell_pro"],
+    ["G5 Turret", "pack:a.cams:g5_turret"],
+    ["G5 Turret Ultra", "pack:a.cams:g5_turret_ultra"],
+    ["G5 Turret Max", "pack:a.cams:g5_turret"],
+    ["AI 360", "pack:a.cams:ai_360"],
+    ["AI DSLR Long Distance", "pack:a.cams:ai_dslr"],
+    ["AI", null],
+    ["G4 Professional", null],
+    ["G4", null],
+    ["G6 Bullet", null],
+    ["UniFi Camera", null],
+    ["Camera", null],
+    ["", null]
+  ]
+}

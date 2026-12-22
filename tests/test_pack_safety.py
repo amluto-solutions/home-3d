@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.home_3d import pack_github, packs, recipes
 from custom_components.home_3d.const import DOMAIN, STORAGE_KEY_PACK_UPDATES, STORAGE_KEY_PACKS
 from custom_components.home_3d.pack_index import checked_setting, index_url, read_index
-from custom_components.home_3d.packs import PackError
+from custom_components.home_3d.packs import PackError, looks_like_us
 
 PART = {"shape": "box", "x": 0, "z": 0, "w": 1, "d": 1, "y": 0, "h": 0.55, "color": "fabric"}
 CHAIR = {"id": "chair", "name": {"en": "Chair"}, "size": [0.8, 0.8, 0.75], "parts": [PART]}
@@ -395,7 +395,8 @@ def _github(mock: AiohttpClientMocker, owner: str, ref: str, files: dict[str, st
     api = f"https://api.github.com/repos/{owner}/packs"
     mock.get(f"{api}/commits/{ref}", json={"sha": sha, "commit": {"tree": {"sha": TREE}}})
     entries = [{"path": p, "type": "blob", "size": len(t.encode())} for p, t in files.items()]
-    mock.get(f"{api}/git/trees/{TREE}", json={"sha": TREE, "tree": entries, "truncated": False})
+    for tree in (TREE, sha):  # GitHub lists the files of a commit under its own id as well
+        mock.get(f"{api}/git/trees/{tree}", json={"sha": tree, "tree": entries, "truncated": False})
     for path, text in files.items():
         mock.get(f"https://raw.githubusercontent.com/{owner}/packs/{sha}/{path}", text=text)
     return f"https://github.com/{owner}/packs/tree/{ref}"
@@ -420,7 +421,7 @@ OURS = {"pack_id": "amluto.garden", "publisher": "Amluto Solutions"}
         ({"status": 404}, "not_on_main"),
         ({"json": ["?"]}, "not_on_main"),
         # no answer: nothing is installed, and the words say that GitHub did not answer
-        ({"status": 403}, "fetch_failed"),
+        ({"status": 403}, "rate_limited"),
         ({"status": 500}, "fetch_failed"),
         ({"exc": TimeoutError()}, "fetch_failed"),
     ],
@@ -452,15 +453,127 @@ async def test_a_commit_on_our_main_branch_is_asked_about_once(
     assert _compared(aioclient_mock) == 1
 
 
-async def test_our_main_branch_and_other_accounts_cost_no_extra_request(
+async def test_a_main_branch_costs_no_extra_request(
     hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
 ) -> None:
     client = await _client(hass, hass_ws_client)
     ours = _github(aioclient_mock, OFFICIAL, "main", _files(**OURS))
     assert (await _send(client, type="home_3d/packs/install_url", url=ours))["success"]
-    theirs = _github(aioclient_mock, "acme", SHA, _files())
+    theirs = _github(aioclient_mock, "acme", "main", _files())
     assert (await _send(client, type="home_3d/packs/install_url", url=theirs))["success"]
     assert _compared(aioclient_mock) == 0
+
+
+async def test_a_commit_outside_the_main_branch_of_another_account_is_asked_about(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """GitHub shows the commits of every copy of a repository under its address, so the account named in a link that
+    pins a commit (#725) may not be the author."""
+    client = await _client(hass, hass_ws_client)
+    url = _github(aioclient_mock, "acme", SHA, _files())
+    aioclient_mock.get(f"https://api.github.com/repos/acme/packs/compare/HEAD...{SHA}", json={"status": "diverged"})
+    assert (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]["warnings"] == ["foreign_commit"]
+    asked = await _send(client, type="home_3d/packs/install_url", url=url)
+    assert asked["error"]["code"] == "foreign_commit" and hass.data[DOMAIN].packs == []
+    assert (await _send(client, type="home_3d/packs/install_url", url=url, confirm=True))["success"]
+
+
+@pytest.mark.parametrize(
+    ("ref", "foreign"),
+    [(SHA[:7], True), (SHA.upper(), True), (f"v1.0-3-g{SHA[:7]}", True), ("2024", False), ("cafe", False)],
+    ids=["short", "capitals", "described", "year", "word"],
+)
+async def test_a_commit_written_in_another_way_is_asked_about_too(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker, ref: str, foreign: bool
+) -> None:
+    """GitHub also finds a commit of a stranger's copy by a part of its id, or in capitals (#745). A branch whose name
+    could be one is no such commit, and nothing is asked about it."""
+    client = await _client(hass, hass_ws_client)
+    url = _github(aioclient_mock, "acme", ref, _files())
+    aioclient_mock.get(f"https://api.github.com/repos/acme/packs/compare/HEAD...{SHA}", json={"status": "diverged"})
+    preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
+    assert preview["warnings"] == (["foreign_commit"] if foreign else [])
+    assert _compared(aioclient_mock) == foreign
+
+
+@pytest.mark.parametrize("owner", ["arnluto-solutions", "amIuto-solutions", "Amluto", "amluto-solutions-packs"])
+async def test_an_account_that_looks_like_ours_is_named(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker, owner: str
+) -> None:
+    client = await _client(hass, hass_ws_client)
+    url = _github(aioclient_mock, owner, "main", _files())
+    preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
+    assert preview["warnings"] == ["looks_like_ours"] and not preview["official"]
+    assert (await _send(client, type="home_3d/packs/install_url", url=url))["error"]["code"] == "looks_like_ours"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *("amIuto-solutions", "arnluto", "am1uto", "aml-uto-solutions", "amlut0", "xamlutox", "amlvto-solutions"),
+        *("ammluto", "amuto-solutions", "amlutto", "allmuto", "home3d", "home-3d-packs", "home3d-official"),
+        *(
+            "Home 3D \u2013 official packs",
+            "Amluto Living (official)",
+            "Amluto Solutions",
+            "The official Home 3D garden",
+        ),
+    ],
+)
+def test_names_that_look_like_ours(name: str) -> None:
+    assert looks_like_us(name)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *("homelab3d", "smarthome3d", "home-3d-printing", "home-assistant", "homeassistant-addons", "3d-home-design"),
+        *(
+            "team-luto",
+            "pluto",
+            "aiuto-domotica",
+            "absoluto",
+            "minuto",
+            "soluto",
+            "amulet",
+            "amlogic",
+            "acme",
+            "a",
+            "3d",
+        ),
+        *(
+            "Smart home lights",
+            "Home 3D printer",
+            "Official Raspberry Pi cases",
+            "Plants for the home",
+            "Aiuto!",
+            "—",
+            "家具",
+        ),
+    ],
+)
+def test_names_that_do_not_look_like_ours(name: str) -> None:
+    assert not looks_like_us(name)
+
+
+def test_the_names_of_our_own_packs_look_like_nobody() -> None:
+    """Somebody's pack may be called what ours are: the names are plain words."""
+    assert [p["name"] for p in packs.load_bundled() if looks_like_us(p["name"])] == []
+
+
+async def test_a_pack_name_that_looks_like_ours_is_asked_about(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    client = await _client(hass, hass_ws_client)
+    url = _github(aioclient_mock, "acme", "main", _files(name="Home 3D official packs"))
+    preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
+    assert preview["warnings"] == ["named_like_ours"]
+    asked = await _send(client, type="home_3d/packs/install_url", url=url)
+    assert asked["error"] == {
+        "code": "looks_like_ours",
+        "message": '"Home 3D official packs" does not come from Home 3D',
+    }
+    assert (await _send(client, type="home_3d/packs/install_url", url=url, confirm=True))["success"]
 
 
 # ---------------------------------------------------------------------------- H7: the same id from another author

@@ -449,6 +449,11 @@ export function getPlanRecipes(): Record<string, PlanRecipe> | undefined {
   return planRecipes;
 }
 
+/** The items of the plan's recipe copies, each under the pack it came from. */
+export function planCopies(): FurniturePack[] {
+  return Object.values(planRecipes ?? {}).map((c) => ({ id: c.pack, name: c.pack, publisher: "", items: [c.recipe] }));
+}
+
 /** Changes with every setPacks() and every new set of plan recipes, to notice new packs. */
 export function packsVersion(): number {
   return version;

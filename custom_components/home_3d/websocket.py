@@ -38,7 +38,10 @@ from .editors import Editors, EditorsError, action_owner, can_edit, performed_ac
 from .locate.recorder import ws_locate_rec
 from .locate.ws import COMMANDS as LOCATE_COMMANDS
 from .models import async_missing_models, model_files
-from .pack_github import checked_origin, fetch_pack
+from .pack_add import COMMANDS as PACK_ADD_COMMANDS
+from .pack_add import error_of, summary_of
+from .pack_github import checked_origin
+from .pack_names import load_names
 from .pack_updates import SETTINGS_FIELDS, PackUpdates
 from .packs import (
     LANGUAGE_CODE,
@@ -49,7 +52,6 @@ from .packs import (
     checked_folder,
     checked_source,
     is_bundled,
-    is_language_pack,
     official_only,
     verify_item,
 )
@@ -89,6 +91,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_history_restore,
         ws_packs_list,
         ws_packs_items,
+        ws_packs_names,
         ws_packs_import,
         ws_packs_install_url,
         ws_packs_preview_url,
@@ -126,7 +129,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, command)
     for command in LOCATE_COMMANDS:
         websocket_api.async_register_command(hass, command)
-    for command in AGENT_COMMANDS:
+    for command in (*AGENT_COMMANDS, *PACK_ADD_COMMANDS):
         # all of them are for editors only, and logged like the others
         websocket_api.async_register_command(hass, require_editor(command))
 
@@ -547,11 +550,14 @@ def ws_packs_items(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     connection.send_result(msg["id"], result)
 
 
-def _language_fields(payload: dict[str, Any]) -> dict[str, Any]:
-    """What an import result says of a language pack (#196): its language and how many texts it has."""
-    if not is_language_pack(payload):
-        return {}
-    return {"kind": "language", "language": payload["language"], "texts": len(payload["strings"])}
+@websocket_api.websocket_command({vol.Required("type"): "home_3d/packs/names"})
+@websocket_api.async_response
+async def ws_packs_names(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The names of the items in our packs that are not installed (#726): the library asks when somebody searches."""
+    if (data := _data(hass, connection, msg)) is None:
+        return
+    installed = {pack["id"] for pack in data.offered_packs}
+    connection.send_result(msg["id"], {"packs": await hass.async_add_executor_job(load_names, installed)})
 
 
 @websocket_api.websocket_command(
@@ -586,12 +592,7 @@ async def ws_packs_import(hass: HomeAssistant, connection: websocket_api.ActiveC
         connection.send_error(msg["id"], err.code, err.detail or err.code)
         return
     result = {
-        "id": payload["id"],
-        "name": payload["name"],
-        "publisher": payload["publisher"],
-        "licence": payload["licence"],
-        "items": len(payload["items"]),
-        **_language_fields(payload),
+        **summary_of(payload),
         # files have no preview that could say so before (#720)
         **({"placeholders": faults} if (faults := updates.placeholders(payload)) else {}),
     }
@@ -603,7 +604,8 @@ async def ws_packs_import(hass: HomeAssistant, connection: websocket_api.ActiveC
         vol.Required("type"): "home_3d/packs/install_url",
         vol.Required("url"): vol.All(str, vol.Length(min=1, max=500)),
         vol.Optional("confirm", default=False): bool,
-        # the commit a preview showed (#189): installed only if the ref still points there
+        # the commit a preview showed (#189): installed from what the preview fetched (#723), or fetched again only if
+        # the ref still points there
         vol.Optional("commit"): vol.All(str, vol.Match(r"^[0-9a-f]{40}$")),
         # the pack id the index lists for this URL (#372): installed only if the URL holds that pack
         vol.Optional("pack_id"): vol.All(str, vol.Length(max=64)),
@@ -619,24 +621,16 @@ async def ws_packs_install_url(
     if _data(hass, connection, msg) is None or (updates := _updates(hass, connection, msg)) is None:
         return
     try:
-        files, origin = await fetch_pack(hass, msg["url"])
-        if "commit" in msg and origin["commit"] != msg["commit"]:
-            raise PackError("changed_since_preview", "the pack changed since the preview; look at the changes again")
-        # checked in the executor (#176)
-        payload, source = await hass.async_add_executor_job(checked_folder, files)
-        _listed_as(official_only(not_reserved(payload), origin), msg.get("pack_id"))
-        source = {**source, "origin": {**origin, "release": payload["release"]}}
-        await updates.async_install(payload, source, confirm=msg["confirm"])
+        fetched = await updates.async_fetch(msg["url"], commit=msg.get("commit"))
+        payload, source = fetched.payload, fetched.install_source
+        _listed_as(payload, msg.get("pack_id"))
+        await updates.async_install(payload, source, confirm=msg["confirm"], warnings=fetched.warnings)
+        updates.kept.drop(fetched)
     except PackError as err:
-        connection.send_error(msg["id"], err.code, err.detail or err.code)
+        connection.send_error(msg["id"], **error_of(err))
         return
     result = {
-        "id": payload["id"],
-        "name": payload["name"],
-        "publisher": payload["publisher"],
-        "licence": payload["licence"],
-        "items": len(payload["items"]),
-        **_language_fields(payload),
+        **summary_of(payload),
         "origin": source["origin"],
     }
     connection.send_result(msg["id"], result)
@@ -656,16 +650,15 @@ async def ws_packs_preview_url(
 ) -> None:
     """What installing (or updating to) the pack at a GitHub URL would change (#189): the repository and commit, the
     installed release and the items added, changed and removed. Nothing is installed; `install_url` with the
-    previewed `commit` installs exactly this."""
+    previewed `commit` installs exactly this, from the files fetched here (#723)."""
     if _data(hass, connection, msg) is None or (updates := _updates(hass, connection, msg)) is None:
         return
     try:
-        files, origin = await fetch_pack(hass, msg["url"])
-        payload, _source = await hass.async_add_executor_job(checked_folder, files)
-        _listed_as(official_only(not_reserved(payload), origin), msg.get("pack_id"))
-        preview = updates.preview(payload, origin)
+        fetched = await updates.async_fetch(msg["url"])
+        _listed_as(fetched.payload, msg.get("pack_id"))
+        preview = updates.preview(fetched)
     except PackError as err:
-        connection.send_error(msg["id"], err.code, err.detail or err.code)
+        connection.send_error(msg["id"], **error_of(err))
         return
     connection.send_result(msg["id"], preview)
 

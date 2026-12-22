@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { translate, type I18nKey } from "../i18n.ts";
+import "../i18n-register-late.ts";
 import type { LibraryEntry } from "../library-index.ts";
 
 const { FurnitureLibrary, withRecent } = await import("./library.ts");
@@ -227,4 +229,54 @@ test("ten recently used items are shown whatever is kept next to them, and the l
   assert.deepEqual(list.filter((k) => known.has(k)), Array.from({ length: 10 }, (_, i) => `k${19 - i}`));
   assert.equal(list.length, 40);
   assert.deepEqual(withRecent("k12", list, known).slice(0, 2), ["k12", "k19"]);
+});
+
+/** A library that asked Home Assistant for the names of what is not installed (#726). */
+async function searched(query: string, admin: boolean, names: () => Promise<unknown>) {
+  let asked = 0;
+  const lib = new FurnitureLibrary() as unknown as Record<string, any>;
+  const t = (key: string, vars?: Record<string, string | number>) => translate(undefined, key as I18nKey, vars);
+  Object.assign(lib, { entries: [stool], admin, t, names: () => (asked++, names()), renderRoot: { querySelector: () => null } });
+  lib.willUpdate(new Map([["entries", null]]));
+  lib.updated(new Map());
+  assert.equal(asked, 0, "asked before anybody searched");
+  lib._query = query;
+  lib.updated(new Map());
+  lib.updated(new Map());
+  await new Promise((r) => setTimeout(r));
+  assert.equal(asked, 1, "one question for one search");
+  return lib;
+}
+const text = (v: unknown): string => {
+  if (Array.isArray(v)) return v.map(text).join("");
+  const t = v as { strings?: readonly string[]; values?: unknown[] } | null;
+  if (t && typeof t === "object") return t.strings ? t.strings.map((s, i) => s + (i < t.values!.length ? text(t.values![i]) : "")).join("") : "";
+  return typeof v === "string" || typeof v === "number" ? String(v) : "";
+};
+const hobby = async () => [{ id: "amluto.hobby", name: "Hobby and fitness", items: [{ id: "guitar", name: { en: "Guitar" }, group: "leisure" }] }];
+
+test("a search also names items of packs that are not installed; Add pack asks for the pack (#726)", async () => {
+  const lib = await searched("guitar", true, hobby);
+  const out = text(lib.render());
+  for (const said of ["In packs you can add", "Hobby and fitness", "Guitar", "Add pack", "“guitar” is not in your packs"]) assert.ok(out.includes(said), said);
+  assert.match(lib.resultText, /^0 results\. In packs you can add: 1 result$/);
+});
+
+test("somebody who may not edit reads which pack has it, without a button (#726)", async () => {
+  const out = text((await searched("guitar", false, hobby)).render());
+  assert.ok(out.includes("Hobby and fitness") && out.includes("Guitar"));
+  assert.ok(!out.includes("Add pack"));
+});
+
+test("an older Home Assistant side without the names list: the search stays as it was (#726)", async () => {
+  const out = text((await searched("guitar", true, async () => Promise.reject({ code: "unknown_command" }))).render());
+  assert.ok(out.includes("No match for “guitar”") && !out.includes("In packs you can add"));
+});
+
+test("the library opens with the search Add pack was pressed in (#726)", () => {
+  const lib = new FurnitureLibrary() as unknown as Record<string, any>;
+  lib.entries = [stool];
+  lib.start = { query: "stool", added: true };
+  lib.willUpdate(new Map([["entries", null], ["start", null]]));
+  assert.equal(lib.filter.query, "stool");
 });

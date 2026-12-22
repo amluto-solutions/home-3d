@@ -114,6 +114,10 @@ existed, from the packs installed then. A save that sends no copies (an older fr
 plan has. Copies of items no longer in the plan are dropped. `hash` is the SHA-256 of the recipe's JSON with sorted
 keys, so it can be compared with the installed item.
 
+One copy is of an item nobody placed: a UniFi Protect camera without a look of its own is drawn as the model its
+device reports, and the plan keeps that model's copy. So the camera looks the same without the pack, and on a tablet.
+This copy follows the installed pack; it goes when the camera does.
+
 ## How the library loads
 
 The browser never gets every recipe at once. Two websocket commands serve the library:
@@ -964,16 +968,32 @@ of each file; hidden files and folders and the readme and licence texts are not 
 the same checks as a folder import. A repository root that holds several packs is refused with the URLs of its pack
 folders. Branch names that contain a `/` cannot be told from the folder and are not supported.
 
+A pack of our own repository of packs comes in one request: `dist/<pack id>.json` at the same commit holds every
+file of its folder (see [Publishing the packs](#publishing-the-packs)), so the IKEA UK pack is one file and not more
+than 500. It goes through the same checks as the folder. When there is no such file, or it is not a good pack with the
+folder's id, the single files are read as before. In any other repository that file is never read: it could hold
+something else than the folder people look at.
+
+A URL that names a commit is asked about: GitHub answers for the commits of every copy of a repository under the
+address of the original, so the account in the URL may not be the author. A commit that is not on the default branch is
+refused for our own account (`not_on_main`), and is a question for every other account (`foreign_commit`). An account
+whose name looks like ours is a question as well (`looks_like_ours`), and so is such a name of a pack from another
+account (`named_like_ours`, asked as `looks_like_ours`).
+
 | Problem | Error code |
 | --- | --- |
 | Not a URL of a GitHub repository, folder or release | `bad_url` |
 | The repository (or branch, tag, folder) does not exist or is private | `not_found` |
-| GitHub cannot be reached, refuses (rate limit) or redirects elsewhere | `fetch_failed` |
+| GitHub cannot be reached or redirects elsewhere | `fetch_failed` |
+| GitHub refuses for now (rate limit); the message is the time to ask again, in seconds since 1970 | `rate_limited` |
+| The files are not the ones the pack list names for this commit | `not_as_listed` |
 
 Before anything is installed, the page shows what it would change: the repository, the ref and the commit, the
 release now installed, and the items added, changed and removed (`home_3d/packs/preview_url`, nothing is written).
-**Install** then sends the previewed commit (`commit` on `install_url`); if the ref moved on since, the install is
-refused with `changed_since_preview` and the editor looks again. The commit stays visible next to the pack's origin
+**Install** then sends the previewed commit (`commit` on `install_url`) and gets exactly what the preview showed: Home
+Assistant keeps the fetched files in memory for 15 minutes (8 million characters at most) and asks GitHub for nothing.
+When they are gone and the ref moved on since, the install is refused with `changed_since_preview` and the editor looks
+again. The commit stays visible next to the pack's origin
 in the pack list.
 
 The installed pack keeps where it came from in `source.origin`, so an update check knows where to look:
@@ -1007,6 +1027,14 @@ copy (see below).
 Packs installed from GitHub are checked for new releases on a schedule set under **Extensions** → **Pack updates**:
 daily, weekly (on a chosen day) or monthly (on the 1st), at a chosen time, or never (default: daily at 04:00). An
 editor can also press **Check now**.
+
+A pack that the pack list names (list v2, see [Browse packs](#browse-packs-the-pack-index)) does not follow its branch:
+the check compares its release with the one in the list and takes the commit named there, whatever its author pushed
+since. When the list stops naming it, it gets no more updates, and the pack list on the page says so. While the list
+cannot be read, a listed pack, our own packs and a pack that was never looked for in the list report that and do not go
+to the branch. A pack that is known not to be in the list is checked at its branch, as described here. A household's own
+list can name any commit: one that is not on the main branch of its repository waits for an editor, also with
+auto-update.
 
 - A check reads the commit the pack's `ref` points at. When it is the installed commit, nothing more is fetched.
   Otherwise it reads only the pack's own `pack.json` there and compares its `release` with the installed one. A
@@ -1074,6 +1102,12 @@ the files from its own disk when the integration starts, so the packs are there 
 access and nothing has to be imported. The build checks every pack like an imported one, so the start does not check
 the items again; a file that cannot be read is logged and left out. Tools and tests find the source through
 `tools/pack_source.py` and `frontend/src/pack-source.ts`.
+
+The same tool writes `custom_components/home_3d/pack_names.json`: the names, groups and tags of the items in our packs
+that do not ship. When somebody searches the library, Home 3D asks for this list, so the search also finds items of
+packs that are not installed and offers "Add pack", which opens the preview of that pack. The list needs no internet
+and is empty when every pack ships. A pack in `packs/` that is not in the public pack list yet stands in `UNPUBLISHED`
+in that file, so the search does not offer what cannot be added.
 
 `packs/` is in this repository but not in GitHub's archive of a release (`.gitattributes`, `export-ignore`), which is
 what HACS downloads: a home needs only the built files. To work on the packs, clone the repository.
@@ -1229,12 +1263,25 @@ use, and the packs repository is a generated copy so other installs can add or u
    `LICENSE`. A pack that was retired (all its items are in `moved_items.json` and its folder is gone, like the former
    core pack) has its folder in the checkout replaced by a README pointing at the packs its items went to. Git data
    and folders of other packs in the checkout are not touched. Last it rebuilds `index.json` (the Browse packs list,
-   see below) with the checkout's `tools/build_index.py`, keeping its community entries.
+   see below) with the checkout's `tools/build_index.py`, keeping its community entries. When the checkout has a
+   `dist` folder, its one-file packs are made again too.
 3. Commit and push the checkout. Every pack that changed needs a higher `release` in its `pack.json` (raise it in
    this repository; the script names the packs that need one): the update check compares each pack's own
    `release`, so a pack whose release did not move shows no update.
 4. Tag a release in the packs repository (`vYYYY.MM.DD`, for example `v2026.10.29`) so a version can be named in a URL:
    `https://github.com/amluto-solutions/home-3d-packs/tree/v2026.10.29/amluto.living`.
+
+### One-file packs and the pack list v2
+
+`tools/build_list.py` makes `dist/<pack id>.json` and `list/v2/index.json`; the packs repository has both, and a copy of
+the tool and of `tools/pack_sets.json` (copy them again when they change here). `publish_packs.py` keeps `dist` up to date.
+The repository's checks run `python tools/build_list.py check . --home3d .home-3d`. It fails when a dist file is not byte
+for byte what its folder gives, or when the list is not up to date.
+
+After every publish: commit the packs with `dist`, run `python tools/build_list.py list . --home3d ../home-3d`, commit
+`list/v2/index.json`, push both commits together. The list names the last commit of each pack, so it can only be made
+after that commit. Do not squash such a pull request: a squash makes other commits than the ones the list names.
+`index.json` stays for Home 3D versions that do not read list v2.
 
 After pushing, `python tools/check_pack_urls.py` fetches every pack by its folder URL from real GitHub with the
 code Home Assistant uses and runs the update check against an older commit (needs the network and Home
@@ -1274,6 +1321,58 @@ publishing, so `index.json` follows our packs. Each entry holds `id`, `name`, `d
 `licence`, `release` (and `release_note`), `url` (the GitHub folder URL), `source` (`official` or `community`),
 `kind` (`furniture` or `language`, with `language` and `texts`), `items`, `categories` (item group -> count),
 `thumbnail` (an item id) and `previews` (whole items). An entry Home 3D cannot read is left out, not the whole list.
+
+**List v2** (`list/v2/index.json`, `"format": "home3d-pack-list"`, `"version": 2`) is asked for first; when it is not
+there, `index.json` is read as before. "Pack list (index URL)" takes either form. An entry has the same fields, but
+instead of `url` and `source`:
+
+- `repo` (`<owner>/<repository>`), `folder` and `commit` (40 characters): the pack is installed and updated at exactly
+  this commit;
+- `hash`: `sha256:` and the SHA-256 of the pack's data files (`files_hash` in `packs.py`: `pack.json` and the item
+  files as compact JSON with sorted keys, line ends as `\n`). Files with another hash are refused (`not_as_listed`).
+
+Up to 10,000 packs and 6 MB are read. The list may also name sets:
+
+```json
+{
+  "sets": [
+    { "id": "garden", "name": { "en": "Garden" }, "packs": ["amluto.outdoor-plants", "amluto.outdoor-hardscape"] }
+  ]
+}
+```
+
+## Adding several packs at once
+
+A **set** at the top of Browse packs opens one preview with a tick box per pack; it is shown while it has something to
+add. The sets are defined by the list (`tools/pack_sets.json` here), not by the code. The button says how many packs it
+adds, and each pack has its own result: one that fails does not stop the others and can be tried again. A pack with a
+question (an older release, another author, a foreign commit) is not ticked; the question stands next to it and ticking
+it is the answer. Somebody else's language pack is installed alone, with its own preview.
+
+GitHub answers 60 API requests an hour. A pack of ours at the commit in the pack list costs none of them. Any other pack
+costs two for each repository at a commit: whether the commit is on the main branch, and the file list. So twenty listed
+packs cost 0 requests, twenty others 2 (one repository at one commit) to 40 (twenty repositories). The page shows the
+packs of five such places at a time, and the listed ones at once; **Show more** asks for the next ones.
+
+The websocket command is `home_3d/packs/install_many` (editors only): `packs` is a list of 1 to 20 packs, each with
+`url`, `commit` and `pack_id` as previewed and `confirmed`, the codes of the questions shown. Its `results` are in the
+same order: `pack_id`, `ok`, and `pack` or `error` (`code`, `message`). All packs are written to the storage at once.
+
+## Install links
+
+`/home_3d?add=<owner>/<repository>/<commit>/<folder>` opens that preview on the Extensions page. `add` can be there up
+to 20 times, once per pack:
+
+```text
+/home_3d?add=amluto-solutions/home-3d-packs/<40 characters>/amluto.games&add=acme/packs/<40 characters>/chairs
+```
+
+- The commit has all 40 characters, in lower case. A branch or a tag is refused, so a link always means the same files.
+- The folder can be left out (the pack is at the top of the repository) or be up to five folders deep.
+- The link holds only parts of a GitHub address. One value of another form, or the same pack at two commits, refuses
+  the whole link and nothing is fetched.
+- A link never installs: it leaves the address bar, and the preview waits for an editor's press on **Add**. Someone who
+  may not edit the plan gets a message, a wall tablet ignores the link. The plan and unsaved changes stay as they are.
 
 ## Your own items
 
