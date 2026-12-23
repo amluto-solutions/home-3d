@@ -49,6 +49,19 @@ A floor plan editor and a live 3D house inside Home Assistant. Free, open source
 
 Pick a style for each screen, change it by time of day, voice or automation, or [make your own](docs/guide.md#looks-and-styles).
 
+## Packs: furniture, styles and languages
+
+Home 3D comes with 3,982 items in 20 packs. The [packs site](https://packs.home3d.amluto.com) shows each of them with a picture and its size, and it has more. Every pack is free.
+
+| Find a pack, or a single item | See what is in it, then install |
+|:---:|:---:|
+| [![The packs site with its search field and packs of furniture](docs/images/readme-packs-site.jpg)](https://packs.home3d.amluto.com/packs) | [![The page of the Easter pack with its items and the Install button](docs/images/readme-packs-pack.jpg)](https://packs.home3d.amluto.com/packs/amluto.easter) |
+
+- **Install with one button.** The site opens your Home 3D with a preview, and you press **Add**. Take a whole pack, several packs, or only the one lamp you want. You need no account. ([Install help](https://packs.home3d.amluto.com/help/install))
+- **Share your own.** Put your pack in a public GitHub repository and [add its address](https://packs.home3d.amluto.com/add). The site explains [how to make one](https://packs.home3d.amluto.com/help/authors).
+- **Rate and collect.** With a free account you can review packs and make [collections](https://packs.home3d.amluto.com/collections) for others to install.
+- **Checked before it is listed.** A pack holds only data, no programs, and your Home Assistant checks it again when you install. ([How safety works](https://packs.home3d.amluto.com/safety))
+
 ## Let an AI build your home
 
 You do not need to know anything about AI for this. If you can send a photo in a chat, you can do it. The AI does the drawing, and Home 3D checks its work before anything changes.
