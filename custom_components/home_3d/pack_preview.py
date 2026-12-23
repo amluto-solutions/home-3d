@@ -41,7 +41,8 @@ def pack_preview(
 ) -> dict[str, Any]:
     """The answer of a preview: the pack, where it comes from (the commit is the pin an install can insist on), what
     is installed now and the changes. `warnings` are codes the page words (older release, pinned, shadowing);
-    `placeholders` are the text keys the warning "placeholders" is about (#720)."""
+    `placeholders` are the text keys the warning "placeholders" is about (#720). `current` is the pack as the library
+    offers it: of one taken in part (#777) only the chosen items, and the others count as added."""
     installed_origin = ((current or {}).get("source") or {}).get("origin")
     return {
         "pack": {
@@ -68,6 +69,9 @@ def pack_preview(
             "bundled": bool(current.get("bundled")),
             "pinned": pinned,
             "commit": installed_origin.get("commit") if isinstance(installed_origin, dict) else None,
+            # what the library shows of it (#777), and whether that is the whole pack
+            "items": [item["id"] for item in current.get("items", [])],
+            "whole": "total" not in current,
         },
         "changes": text_changes(current, payload) if is_language_pack(payload) else item_changes(current, payload),
         "warnings": warnings,

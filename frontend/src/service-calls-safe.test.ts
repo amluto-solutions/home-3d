@@ -13,6 +13,7 @@ const ALLOWED: Record<string, string> = {
   "failure.ts": "callServiceSafe itself",
   "demo.ts": "the demo home forwards a call to the real hass.callService and returns its promise to the caller",
   "item-actions.ts": "the environment an action runs in; every environment the app builds wraps callServiceSafe",
+  "components/tv-view.ts": "one place (send) that shows a refused call and tells a held key to stop",
 };
 
 function sources(dir: string): string[] {

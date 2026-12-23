@@ -1,13 +1,13 @@
 // Visual review of Share (#717): the panel of the built bundles with the sample home and a fake Home Assistant, the
-// Share dialog opened from the bar, its preview in each shape, and the files it hands over – the pictures and the video
-// – caught in the page and written to the out dir. It also checks that the 3D view behind the dialog stands where it
-// stood, after a file, a cancel and an error.
+// Share page opened from the bar, its preview in each shape, and the files it hands over – the pictures and the video –
+// caught in the page and written to the out dir. It also checks that the 3D view behind the page stands where it stood,
+// after a file, a film broken off and an error.
 //
 //   npm run build
 //   HOME3D_BROWSER=".../chrome.exe" node scripts/render-share.mjs <out-dir> [--ways] [--phone] [--quick] [--style=cozy] [--map]
-//     --ways   films with MediaRecorder too (MP4, then WebM) and shows the dialog of a browser that can not film
-//     --phone  the phone's dialog (390 x 844, touch), light look
-//     --quick  the dialog's pictures only, no video
+//     --ways   films with MediaRecorder too (MP4, then WebM) and shows the page of a browser that can not film
+//     --phone  the phone's page (390 x 844, touch), light look
+//     --quick  the pictures only, no video
 //     --map    the plan gets a made-up neighbourhood
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
@@ -99,18 +99,32 @@ const until = async (want, ms = 300_000) => {
   }
   throw new Error(`still ${await phase()}, not ${want}`);
 };
-const press = async (text) => {
+// a button by the name it has for a screen reader
+const press = async (name) => {
   const ok = await page.evaluate((t) => {
-    const b = [...window.__dlg().shadowRoot.querySelectorAll("button")].find((b) => b.textContent.trim() === t && !b.disabled);
+    const b = [...window.__dlg().shadowRoot.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent.trim()) === t && !b.disabled);
     b?.click();
     return !!b;
-  }, text);
-  if (!ok) throw new Error(`no button “${text}”`);
+  }, name);
+  if (!ok) throw new Error(`no button “${name}”`);
   await sleep(150);
 };
 const tick = async (text) => {
-  await page.evaluate((t) => [...window.__dlg().shadowRoot.querySelectorAll(".sh-check")].find((l) => l.textContent.includes(t)).querySelector("input").click(), text);
+  await press("More");
+  await page.evaluate((t) => [...window.__dlg().shadowRoot.querySelectorAll("label.sh-row")].find((l) => l.textContent.includes(t)).querySelector("input").click(), text);
+  await page.evaluate(() => window.__dlg().setMore(false));
   await sleep(200);
+};
+/** Waits until the file for what is shown is made, and the thumbnails too. */
+const made = async () => {
+  const end = Date.now() + 300_000;
+  while (Date.now() < end) {
+    const d = await page.evaluate(() => { const d = window.__dlg(); return [!!d._file && !d.working && !d.gliding, d._msg && !d._msg.ok ? d._msg.text : ""]; });
+    if (d[1]) throw new Error(d[1]);
+    if (d[0]) return;
+    await sleep(60);
+  }
+  throw new Error("no file");
 };
 const open = async () => {
   const t0 = Date.now();
@@ -122,7 +136,7 @@ const open = async () => {
   while (!(await page.evaluate(() => !!window.__dlg()))) await sleep(50);
   await until("ready");
   console.log("ready after", Date.now() - t0, "ms");
-  await sleep(500);
+  await made();
 };
 const keep = async (name) => {
   const f = await page.evaluate(async () => {
@@ -140,12 +154,13 @@ const keep = async (name) => {
 };
 const film = async (name) => {
   const t0 = Date.now();
-  await press("Make the video");
-  await sleep(1500);
+  await press("Video");
+  while (!(await page.evaluate(() => window.__dlg()._progress > 0.3))) await sleep(30);
   if (name === "video") await shot("dialog-making");
-  await until("done");
+  await made();
   console.log("made in", ((Date.now() - t0) / 1000).toFixed(1), "s");
-  await press("Download");
+  await page.evaluate(() => void window.__dlg().save());
+  await sleep(200);
   await keep(name);
 };
 
@@ -159,50 +174,53 @@ const same = async (when) => {
 await open();
 await shot("dialog");
 console.log("left in the shared view:", await page.evaluate(() => JSON.stringify([...new Set(window.__dlg().plan().floors.flatMap((f) => f.furniture.map((x) => x.type)))].filter((t) => /leaf|bell|camera|parking|siren|safe/.test(t)))));
+const save = async (name) => {
+  await made();
+  await page.evaluate(() => void window.__dlg().save());
+  while (!(await page.evaluate(() => window.__files.length))) await sleep(100);
+  await keep(name);
+};
 if (has("map")) {
   await tick("Show the surroundings");
-  await until("ready");
-  await sleep(800);
+  await made();
   await shot("dialog-map");
-  await press("Download");
-  await keep("picture-map");
+  await save("picture-map");
   await tick("Show the surroundings");
-  await until("ready");
+  await made();
 }
-for (const [label, name] of [["Landscape", "landscape"], ["Square", "square"], ["Portrait", "portrait"]]) {
-  await press(label);
-  await sleep(700);
-  await shot(`dialog-${name}`);
-  await press("Download");
-  while (!(await page.evaluate(() => window.__files.length))) await sleep(100);
-  await until("ready");
-  await keep(`picture-${name}`);
+const shape = async (name) => {
+  while (!(await page.evaluate((n) => window.__dlg().shapeName === n, name))) await press(await page.evaluate(() => `Shape: ${window.__dlg().shapeName}`));
+};
+for (const name of ["Landscape", "Square", "Portrait"]) {
+  await shape(name);
+  await made();
+  await shot(`dialog-${name.toLowerCase()}`);
+  await save(`picture-${name.toLowerCase()}`);
 }
 if (!has("quick")) {
-  await press("Landscape");
+  await shape("Landscape");
+  // broken off half way
   await press("Video");
-  await sleep(1500);
-  await shot("dialog-video");
-  // cancel half way
-  await press("Make the video");
-  await sleep(1200);
-  await press("Cancel");
-  await until("ready");
-  console.log("cancelled:", await page.evaluate(() => window.__dlg()._msg?.text ?? "no message"));
+  while (!(await page.evaluate(() => window.__dlg()._progress > 0.2))) await sleep(30);
+  await press("Picture");
+  await made();
+  console.log("broken off:", await page.evaluate(() => window.__dlg()._file.file.name));
   await film("video");
   await sleep(500);
   await shot("dialog-done");
-  await press("Make another");
-  await press("Portrait");
+  await press("Picture");
+  await shape("Portrait");
   await film("video-portrait");
   // an error on the way
-  await press("Make another");
+  await press("Picture");
+  await made();
   await page.evaluate(() => {
     const d = window.__dlg();
-    d._ways = [{ kind: "encoder", size: [720, 1280], codec: "avc1.nonsense", bitrate: 1 }];
+    d.asked.clear();
+    d.options.ways = async () => [{ kind: "encoder", size: [720, 1280], codec: "avc1.nonsense", bitrate: 1 }];
   });
-  await press("Make the video");
-  await until("ready");
+  await press("Video");
+  while (!(await page.evaluate(() => window.__dlg()._msg?.ok === false))) await sleep(60);
   console.log("error:", await page.evaluate(() => window.__dlg()._msg?.text));
   await shot("dialog-error");
 }
@@ -223,7 +241,6 @@ if (has("ways")) {
       MediaRecorder.isTypeSupported = (m) => m.includes(only) && window.__sup(m);
     }, only);
     await open();
-    await press("Video");
     console.log("ways:", await page.evaluate(() => JSON.stringify(window.__dlg()._ways)));
     await film(`recorder-${only}`);
     await page.keyboard.press("Escape");

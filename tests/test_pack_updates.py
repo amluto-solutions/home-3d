@@ -807,6 +807,8 @@ async def test_a_preview_names_the_commit_and_the_items_an_update_adds_changes_a
         "bundled": False,
         "pinned": False,
         "commit": _sha(1),
+        "items": ["cube_chair", "stool"],
+        "whole": True,
     }
     changes = preview["changes"]
     assert [i["id"] for i in changes["added"]] == ["bench"]

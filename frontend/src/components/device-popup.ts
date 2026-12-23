@@ -9,6 +9,7 @@ import { entityName, isUnavailable } from "../devices.ts";
 import { durationText, lightControls, popupKind, stillUrl, vacuumAreasOf, vacuumBusy, vacuumControls, vacuumRun } from "../device-popup-model.ts";
 import { callServiceSafe } from "../failure.ts";
 import { translate, type I18nKey } from "../i18n.ts";
+import { liveCamera } from "../live-camera.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
@@ -58,10 +59,6 @@ export class Fp3dDevicePopup extends LitElement {
   private stream: (HTMLElement & { hass?: unknown }) | null = null;
   private streamFor = "";
   private timer: ReturnType<typeof setInterval> | undefined;
-  private readonly onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && this.mode !== "hover") this.close();
-  };
-
   constructor() {
     super();
     this.mode = "card";
@@ -73,7 +70,6 @@ export class Fp3dDevicePopup extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener("keydown", this.onKey);
     // a camera's still is refreshed while the stream loads or when it cannot play
     this.timer = setInterval(() => {
       if (popupKind(this.entity) === "camera" && !document.hidden) this._tick++;
@@ -82,7 +78,6 @@ export class Fp3dDevicePopup extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("keydown", this.onKey);
     clearInterval(this.timer);
     // the stream ends with its element: nothing keeps playing behind a closed preview
     this.stream = null;
@@ -123,13 +118,9 @@ export class Fp3dDevicePopup extends LitElement {
     this.stream = null;
     this._streamUp = false;
     const id = this.entity;
-    const w = window as unknown as { loadCardHelpers?: () => Promise<{ createCardElement: (c: unknown) => HTMLElement & { hass?: unknown } }> };
-    if (!w.loadCardHelpers) return;
-    w.loadCardHelpers()
-      .then((h) => {
-        if (this.streamFor !== id || !this.isConnected) return;
-        const el = h.createCardElement({ type: "picture-entity", entity: id, camera_view: "live", show_name: false, show_state: false, tap_action: { action: "none" }, hold_action: { action: "none" } });
-        el.hass = this.hass;
+    liveCamera(this.hass, id)
+      .then((el) => {
+        if (!el || this.streamFor !== id || !this.isConnected) return;
         this.stream = el;
         this._streamUp = true;
       })

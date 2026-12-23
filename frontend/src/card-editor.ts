@@ -11,7 +11,7 @@ import { colourField } from "./colour-field-tag.ts";
 import { labOn, UNRELEASED } from "./features.ts";
 import { CARD_CONTROLS, cardTemplate, isHaPath, PHONE_PARTS, PHONE_PLACE_KINDS, type CardConfig, type CardControl, type PhonePart, type PhonePlace } from "./card-config.ts";
 import type { Building, CardTemplate } from "./model.ts";
-import { languageReady, loadLanguage, translate, uiLanguage, type I18nKey } from "./i18n.ts";
+import { languageReady, loadLanguage, markLanguage, translate, uiLanguage, type I18nKey } from "./i18n.ts";
 import { setCustomStyles, styleById, styleChoices } from "./looks.ts";
 import { ZOOM_LATE_DEFAULT, zoomChoices } from "./zoom-pref.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -27,7 +27,7 @@ const DEFAULTS: Partial<CardConfig> = {
   camera_wall: false,
   quality: "auto",
   stats: false,
-  markers: "important",
+  markers: "auto",
   heatmap: "none",
   theme: "theme",
   energy: true,
@@ -133,8 +133,7 @@ export class Floorplan3dCardEditor extends LitElement {
     // a language other than English: its texts are loaded first, then everything renders
     if (this.hass && !languageReady(this.hass.language)) void loadLanguage(this.hass.language, this.hass).then(() => this.requestUpdate());
     // the language its texts are in (#196)
-    const lang = uiLanguage(this.hass);
-    if (this.getAttribute("lang") !== lang) this.setAttribute("lang", lang);
+    markLanguage(this, uiLanguage(this.hass));
     // inside Settings the plan being edited is handed in (#495): nothing to fetch
     if (this.embedded) {
       if (this.building !== this.seenPlan) {
@@ -681,7 +680,7 @@ export class Floorplan3dCardEditor extends LitElement {
       <section ?hidden=${!on("show")}>
       <h3>${this.t("card_section_show")}</h3>
       <div class="grid">
-        ${this.select("markers", "markers", [["none", "markers_none"], ["room", "markers_room"], ["important", "markers_important"], ["all", "markers_all"]], v.markers)}
+        ${this.select("markers", "markers", [["auto", "markers_auto"], ["none", "markers_none"], ["room", "markers_room"], ["important", "markers_important"], ["all", "markers_all"]], v.markers)}
         ${this.select("marker_size", "pin_size", [["small", "pin_size_small"], ["normal", "pin_size_normal"], ["large", "pin_size_large"]], v.marker_size ?? "normal")}
         ${this.select("heatmap", "heatmap", [["none", "heat_off"], ...HEAT_COLOR_MODES.map((m) => [m, `heat_${m}`] as [string, I18nKey]), ["values", "heat_values"]], v.heatmap)}
         <label class="field wide"

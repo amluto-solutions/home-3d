@@ -34,6 +34,7 @@ import "../colour-field.ts";
 import { loadItemPicker, need } from "./lazy.ts";
 import { hasOnOffState, itemProfile, type ItemProfile } from "../../item-profile.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 /** The colour an item shown "only in this colour" starts with. */
 const ONLY_COLOUR_DEFAULT = "#ffd400";
@@ -898,7 +899,7 @@ export class ItemFormPart {
         ? (() => {
             // which strings feed this inverter, so it can be told apart from the others (#213)
             const strings = (this._doc.settings.roof.strings ?? []).filter((st) => st.inverter === f.id).map((st) => st.name);
-            return html`<p class="fp3d-sub fp3d-wide">${strings.length ? this.t("inverter_strings", { names: strings.join(", ") }) : this.t("inverter_strings_none")}</p>`;
+            return html`<p class="fp3d-sub fp3d-wide">${strings.length ? this.t("inverter_strings", { names: strings.map(iso).join(", ") }) : this.t("inverter_strings_none")}</p>`;
           })()
         : nothing}
       ${role === "home_battery"

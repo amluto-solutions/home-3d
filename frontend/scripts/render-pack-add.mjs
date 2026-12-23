@@ -1,6 +1,6 @@
 // Visual review of adding several packs with one preview (#724) and of the install link (#725): the panel of the built
 // bundles with a fake Home Assistant, used as a person does. A link is opened by an editor, a pack fails and is tried
-// again; the same link for someone who may not edit; strange links; a set in the Library. On a phone and a computer,
+// again; a link for some items of a pack (#777); the same link for someone who may not edit; strange links; a set in the Library. On a phone and a computer,
 // dark and light.
 //
 //   npm run build
@@ -72,8 +72,8 @@ function answers({ editor }) {
       return wait.then(() => ({
         pack: { id: id.includes(".") ? id : `acme.${id}`, name: p.name, publisher: p.publisher ?? "Amluto Solutions", licence: "MIT", release: 3, items: p.items },
         origin: { url: msg.url, owner, repo: p.owner ? "packs" : "home-3d-packs", ref: SHA, folder: id, commit: SHA, default_branch: false },
-        installed: p.here ? { release: 3, publisher: "Amluto Solutions", bundled: true, pinned: false, commit: null } : null,
-        changes: { added: p.names.map((en) => ({ id: en, name: { en } })), changed: [], removed: [], unchanged: p.here ? p.items : 0 },
+        installed: p.here ? { release: 3, publisher: "Amluto Solutions", bundled: true, pinned: false, commit: null, items: [], whole: true } : null,
+        changes: { added: p.names.map((en) => ({ id: en.toLowerCase().replaceAll(" ", "_"), name: { en } })), changed: [], removed: [], unchanged: p.here ? p.items : 0 },
         warnings: p.warnings ?? [],
         official: !p.owner,
         listed: !p.owner,
@@ -93,7 +93,7 @@ function answers({ editor }) {
     const packs = window.__harnessAnswers;
     window.__harnessAnswers = (msg) => {
       if (msg.type !== "home_3d/building/get") return packs(msg);
-      return fetch("/plan.json").then((r) => r.json()).then((building) => ({ building, revision: 1, protocol: 8, can_edit: false, home_id: "harness", home_name: "Harness home" }));
+      return fetch("/plan.json").then((r) => r.json()).then((building) => ({ building, revision: 1, protocol: 9, can_edit: false, home_id: "harness", home_name: "Harness home" }));
     };
   }
 }
@@ -198,6 +198,27 @@ for (const [name, link] of [["bad", add(`${OURS}/amluto.games`, `evil/packs/main
   check(/Nothing was added/.test(s.text) && s.button === null, `link "${name}": ${s.text.split("\n").filter(Boolean)[1]}`);
   check((await a.asked("home_3d/packs/preview_url")).length === 0, `link "${name}": nothing is asked`);
   await a.shot(`link-${name}`);
+  await a.page.close();
+}
+
+for (const [name, how] of [["desktop-dark", {}], ["phone-light", { phone: true, light: true }]]) {
+  // a link for some items of a pack (#777), one of which the pack does not have
+  const a = await open(`${add(`${OURS}/amluto.outdoor-plants`)}&only=amluto.outdoor-plants:lavender,rose`, how);
+  const el = await a.adder();
+  await a.page.waitForFunction((x) => x._armed, { timeout: 30000 }, el);
+  const s = await a.state(el);
+  check(s.button === "Add 1 item" && /Not in this pack: rose/.test(s.text), `${name}: "${s.button}", and the item that is not there is named`);
+  check((await a.search()) === "?copies=one#extensions", `${name}: the items left the address too`);
+  const ticks = await a.page.waitForFunction((x) => x.shadowRoot.querySelector("fp3d-item-ticks")?.shadowRoot?.querySelector("summary") && x.shadowRoot.querySelector("fp3d-item-ticks"), { timeout: 20000 }, el);
+  await ticks.evaluate((x) => x.shadowRoot.querySelector("summary").click());
+  await sleep(300);
+  await ticks.evaluate((x) => x.shadowRoot.querySelectorAll("li input")[0].click());
+  await sleep(100);
+  check((await a.state(el)).button === "Add 2 items", `${name}: one more ticked`);
+  await a.shot(`${name}-7-items`);
+  await a.press(el, "Add 2 items");
+  await a.page.waitForFunction((x) => x._done, { timeout: 30000 }, el);
+  check((await a.asked("home_3d/packs/install_many"))[0].packs[0].items.sort().join() === "lavender,olive_tree", `${name}: the ticked items were asked for`);
   await a.page.close();
 }
 

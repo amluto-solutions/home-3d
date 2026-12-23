@@ -46,7 +46,7 @@
     {"shape": "box", "x": 0.0115, "z": 0.4475, "w": 0.0192, "d": 0.0225, "y": 0.0653, "h": 0.6612, "color": "#efe8d8", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
     {"shape": "box", "x": 0.1154, "z": 0.4475, "w": 0.2269, "d": 0.0225, "y": 0.0653, "h": 0.0286, "color": "#efe8d8", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
     {"shape": "box", "x": 0.1154, "z": 0.4475, "w": 0.2269, "d": 0.0225, "y": 0.698, "h": 0.0286, "color": "#efe8d8", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
-    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0038, "d": 0.005, "y": 0.7755, "h": 0.1633, "color": "#1b1d20"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0038, "d": 0.005, "y": 0.7755, "h": 0.1794, "color": "#1b1d20"},
     {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0769, "d": 0.1, "y": 0.702, "h": 0.0816, "color": "#ffd9a0", "bind": {"slot": "lights", "kind": "glow"}},
     {"shape": "cyl", "x": 0.0, "z": -0.175, "w": 0.2308, "d": 0.3, "y": 0.049, "h": 0.2939, "color": "#c8a57a", "finish": "wood"},
     {"shape": "rbox", "x": -0.2385, "z": -0.175, "w": 0.1923, "d": 0.25, "y": 0.049, "h": 0.1714, "color": "#d8d0bd", "round": 0.3, "finish": "fabric"},

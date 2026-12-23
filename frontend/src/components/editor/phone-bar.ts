@@ -134,6 +134,7 @@ export function definePhoneBar(kit: PhoneBarKit) {
       rows.push(
         // Help brings a hidden hint back too (the drawings' note)
         { id: "help", icon: "help", label: this.t("help_and_shortcuts"), run: () => (close(), ed.setHintOff(false), (ed._help = true)) },
+        { id: "extensions", icon: "puzzle", label: this.t("ext_tab"), onward: true, run: () => (close(), ed.dispatchEvent(new CustomEvent("open-extensions", { bubbles: true, composed: true }))) },
         { id: "settings", icon: "gear", label: this.t("settings_home"), onward: true, run: () => (close(), ed.openSettings("general")) },
       );
       return rows;

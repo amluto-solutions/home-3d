@@ -65,7 +65,8 @@ import type { HeatField } from "../heat-field.ts";
 import type { FloorHeatState } from "../room-effects.ts";
 import type { FloorWarmth } from "./floor-warmth.ts";
 import { litShade, PLAIN_SHADE, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitOwn, unlitShade } from "./lamp-colors.ts";
-import { clearLabels, pinSize, roomRank, type LabelBox } from "./label-clear.ts";
+import type { QuietEl, QuietLayer } from "./quiet-pins.ts";
+import { BODY_FONT, clearLabels, pinSize, roomRank, stackIcons, textWidth, type LabelBox } from "./label-clear.ts";
 import { centroid, GANG_TYPES, groundLevel, labelPoint, outdoorZones, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
 import { placeWallPlate } from "../geometry/walls.ts";
 import { buildEarth } from "./earth.ts";
@@ -78,7 +79,7 @@ import { nextTask, pageClock, runSliced, SLICE_MS, type SliceJob } from "./slice
 import { openStore, readFloor, writeFloor, type StoredFloor } from "./piece-store.ts";
 import { compileInSlices } from "./warm.ts";
 import { rackDetailWanted } from "./rack-lod.ts";
-import { BASE_FOV, lookFov, OrbitControls, type OrbitView } from "./controls.ts";
+import { BASE_FOV, lookFov, OrbitControls, type OrbitView, type Push } from "./controls.ts";
 import { makeFoldable, type FoldMasks } from "./fold.ts";
 import { NeonGlassLayers, neonGlass, neonGlassMaterial } from "./neon-glass.ts";
 import { CameraProjections, PROJECTION_LAYER, type ProjectionSurface, type ProjectorPose } from "./projection.ts";
@@ -272,6 +273,8 @@ export interface DeviceMarker {
   fanSpeed?: number;
   /** Show the HTML marker (false: the 3D object alone stands for the device). */
   pin?: boolean;
+  /** On a floor with many devices (#756, quiet-pins.ts): it asks for a look, and how much; 0: it may join its room's number. */
+  busy?: number;
   /** A placed device fixed against moving. */
   fixed?: boolean;
   /** The marker setting of its placement or furniture item (undefined = automatic). */
@@ -903,9 +906,9 @@ export class FloorplanViewer {
     cheekDirs: Vec2[];
   } | null = null;
   /** The hologram's anchor: a point on the solar field (building coordinates) and the field's normal. */
-  private anchors: { p: [number, number, number]; n: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; plan?: boolean }[] = [];
+  private anchors: { p: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; plan?: boolean }[] = [];
   /** Told where the anchor lies on screen after every frame, how large the hologram should be and whether its front faces the camera. */
-  private anchorCb: ((index: number, x: number, y: number, visible: boolean, scale: number, facing: boolean) => void) | null = null;
+  private anchorCb: ((index: number, x: number, y: number, visible: boolean, scale: number) => void) | null = null;
   /** Energy: production level (0..1) per solar field; the overlays animate while any is above zero. */
   private solarLevels = new Map<string, number>();
   private solarActive = false;
@@ -950,6 +953,8 @@ export class FloorplanViewer {
   private readonly placed = new WeakMap<HTMLElement, string>();
   private readonly pinMode = new WeakMap<HTMLElement, string>();
   /** Each room pin's size on screen, measured once per text (#341); the fonts arriving measure again. */
+  /** An icon's height in the open room (px), measured on the first one that shows. */
+  private iconPx = 0;
   private pinSizes = new WeakMap<HTMLElement, { w: number; h: number }>();
   private size = { w: 1, h: 1 };
   /** Width taken on the left by the host (the floor pictures); floor labels keep clear of it. */
@@ -1315,9 +1320,11 @@ export class FloorplanViewer {
     this.redrawOnce();
     this.applyRealism();
     const view = this.controls.view;
+    const lock = this.controls.angleLock;
     this.controls.dispose();
     this.controls = this.makeControls();
     this.controls.view = view;
+    this.controls.angleLock = lock;
     // a drag that was under way is over with the old controls: nothing stays grabbed (#200)
     if (this.surfaceDragging) this.surfaceGrab?.end();
     this.surfaceDragging = false;
@@ -1363,6 +1370,12 @@ export class FloorplanViewer {
   /** 3D lock: the angle stays where it is; dragging moves the view, zooming still works. */
   setAngleLock(on: boolean): void {
     this.controls.angleLock = on;
+  }
+
+  /** A SpaceMouse pushes the house (#766, spacemouse.ts); null: it rests. */
+  steer(push: Push | null): void {
+    this.controls.push = push;
+    this.invalidate();
   }
 
   setFloor(floorId: string | null, animate = true): void {
@@ -1612,7 +1625,7 @@ export class FloorplanViewer {
 
   /** Energy cables; the stripes run while any cable carries power. */
   /** The hologram hangs on a solar field: the callback gets the anchor's screen position after every frame. */
-  setAnchorCallback(cb: ((index: number, x: number, y: number, visible: boolean, scale: number, facing: boolean) => void) | null): void {
+  setAnchorCallback(cb: ((index: number, x: number, y: number, visible: boolean, scale: number) => void) | null): void {
     this.anchorCb = cb;
     this.labelsDirty = true;
     this.invalidate();
@@ -1622,7 +1635,7 @@ export class FloorplanViewer {
    * The holograms' anchors: points on the solar fields with their normals (they ride up with the roof and
    * show in the house view only), and points over devices (shown on their floor as well).
    */
-  setAnchors(anchors: { p: [number, number, number]; n: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; plan?: boolean }[]): void {
+  setAnchors(anchors: { p: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; plan?: boolean }[]): void {
     this.anchors = anchors;
     this.labelsDirty = true;
     this.invalidate();
@@ -5936,7 +5949,8 @@ export class FloorplanViewer {
         y0: fv.floor.elevation + fv.ty,
         height: fv.floor.height,
         rooms: fv.floor.rooms.map((r) => r.points),
-        outdoor: (fv.floor.outdoor ?? []).map((a) => a.points),
+        // a phone held upright: an opened floor's rooms are what one came for, the garden may run out of the picture (#754)
+        outdoor: this.houseView || this.camera.aspect > 0.8 ? (fv.floor.outdoor ?? []).map((a) => a.points) : [],
       })),
     );
     if (framed) box.set(new Vector3(...framed.min), new Vector3(...framed.max));
@@ -7120,7 +7134,7 @@ export class FloorplanViewer {
     if (floorsMoving) busy.push("floors");
     if (openingsMoving) busy.push("openings");
     if (flashing) busy.push("flash");
-    if (warming) busy.push("floor heating");
+    if (warming) busy.push("warm");
     if (roofMoving) busy.push("roof");
     if (this.flowActive) busy.push("flow");
     if (this.soundActive) busy.push("sound");
@@ -7343,33 +7357,31 @@ export class FloorplanViewer {
         const fv = this.floorMap.get(a.floorId);
         // an opened room shows the device cards of that room only; "floor" cards stay out of the house view (#226, #235)
         if ((this.roomId !== null && a.room !== this.roomId) || (a.views === "floor" && this.floorId === null)) {
-          this.anchorCb!(i, 0, 0, false, 1, true);
+          this.anchorCb!(i, 0, 0, false, 1);
           return;
         }
         // a single floor is the house view as well (#255)
         if (this.floorId !== null && this.floors.length > 1 && (a.views === "house" || a.floorId !== this.floorId)) {
-          this.anchorCb!(i, 0, 0, false, 1, true);
+          this.anchorCb!(i, 0, 0, false, 1);
           return;
         }
         // the roof lifts and fades when the camera comes close: an anchor on it rides up with it
         // (in a floor view the roof is gone: its cards stay where the roof would be, #193)
         const p = new Vector3(a.p[0], a.p[1] + (fv?.y ?? 0) + (a.roof && (this.floorId === null || this.floors.length <= 1) ? this.roofLift() : 0), a.p[2]);
-        const toCamera = this.camera.position.clone().sub(p);
-        const dist = toCamera.length();
+        const dist = this.camera.position.distanceTo(p);
         // a small card that only shows close up (a waste bin's): hidden while the camera is farther away
         if (a.near !== undefined && dist > a.near) {
-          this.anchorCb!(i, 0, 0, false, 1, true);
+          this.anchorCb!(i, 0, 0, false, 1);
           return;
         }
-        const facing = toCamera.normalize().dot(new Vector3(a.n[0], a.n[1], a.n[2])) >= 0;
         v.copy(p).project(this.camera);
         const off = v.z > 1 || Math.abs(v.x) > 1.3 || Math.abs(v.y) > 1.3;
         // a fixed size in the world: it grows when the camera comes close and shrinks when it moves away
         const scale = Math.min(1.6, Math.max(0.25, 15 / Math.max(1, dist))) * a.size;
-        this.anchorCb!(i, ((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, !off, scale, facing);
+        this.anchorCb!(i, ((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, !off, scale);
       });
     }
-    this.updateDevicePins(w, h);
+    const quiet = this.updateDevicePins(w, h);
     const names: { pin: HTMLElement; box: LabelBox; room: Room }[] = [];
     for (const fv of this.floors) {
       // in the house view, room labels would pile up between the floors; in a room its panel names it;
@@ -7395,9 +7407,31 @@ export class FloorplanViewer {
       const s = this.pinSizes.get(n.pin)!;
       Object.assign(n.box, s.w ? s : pinSize(n.room.name || "–", this.roomInfo.get(n.room.id)));
     }
+    this.updateQuiet(quiet, names, w, h);
     // names that would sit on each other: the smaller room's gives way until zooming in makes room (#263)
     const keep = clearLabels(names.map((n) => n.box));
     names.forEach((n, i) => this.place(n.pin, keep[i] ? `translate(${n.box.x}px, ${n.box.y}px) translate(-50%, -50%)` : null));
+  }
+
+  /** Room names show (the style hides them, so their pins are placed all the same). */
+  namesOn = true;
+  /** Icons, names and numbers of a floor with many devices (#756): a chunk of its own, which the view brings when a home has one. */
+  quiet: QuietLayer | null = null;
+
+  private updateQuiet(pins: QuietEl[], names: { pin: HTMLElement; box: LabelBox; room: Room }[], w: number, h: number): void {
+    const fv = this.floors.find((f) => f.to >= 0.99 && !this.otherFloor(f));
+    if (!this.quiet) for (const p of pins) this.place(p.el, null);
+    this.quiet?.pass(pins, names, fv && pins.length ? fv.roomPins : [], {
+      open: this.roomId,
+      names: this.namesOn,
+      at: (x, z) => {
+        const v = new Vector3(x, fv!.floor.elevation + fv!.y + 0.05, z).project(this.camera);
+        return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, off: v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 };
+      },
+      place: (el, to) => this.place(el, to),
+      add: (el) => this.labels.append(el),
+      tap: (room) => this.options.onRoomTap?.(fv!.floor.id, room),
+    });
   }
 
   /** A floor other than the opened one (shown below it when floors are stacked). */
@@ -7405,7 +7439,8 @@ export class FloorplanViewer {
     return this.floorId !== null && fv.floor.id !== this.floorId;
   }
 
-  private updateDevicePins(w: number, h: number): void {
+  /** Places people and icons; hands back the icons of floors with many devices, which go by what else is there (#756). */
+  private updateDevicePins(w: number, h: number): QuietEl[] {
     const v = new Vector3();
     const house = this.houseView;
     for (const p of this.persons) {
@@ -7450,9 +7485,13 @@ export class FloorplanViewer {
       const off = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
       this.place(pin, off ? null : `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`);
     }
+    const quiet: QuietEl[] = [];
+    // the open room's icons, which stand clear of each other (#775)
+    const open: { el: HTMLElement; x: number; y: number; w: number; h: number; q: QuietEl | null }[] = [];
     for (const d of this.devices) {
-      const pin = this.devicePins.get(d.id)?.el;
-      if (!pin) continue;
+      const shown = this.devicePins.get(d.id);
+      if (!shown) continue;
+      const pin = shown.el;
       const fv = this.floorMap.get(d.floorId);
       // device markers belong to the floor and room views; the house view only shows floor labels –
       // except what a camera detects right now and (household feature) a bin that goes out or post in the box: those
@@ -7474,8 +7513,25 @@ export class FloorplanViewer {
         pin.classList.toggle("fp3d-dev-full", mode === "full");
         pin.classList.toggle("fp3d-dev-dim", mode === "dim");
       }
-      this.place(pin, `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`);
+      const x = ((v.x + 1) / 2) * w;
+      const y = ((1 - v.y) / 2) * h;
+      const text = (mode === "full" ? d.text : "") + shown.watt;
+      const q = d.busy !== undefined && !this.furnish ? { el: pin, x, y, text, busy: d.busy, room: d.roomId } : null;
+      if (q) quiet.push(q);
+      if (this.roomId !== null && mode === "full" && !this.furnish) {
+        const h = (this.iconPx ||= pin.offsetHeight) || 38;
+        open.push({ el: pin, x, y, w: h + (text ? textWidth(text, `600 12px ${BODY_FONT}`) * (h / 34) + 12 : 0), h, q });
+        continue;
+      }
+      if (q) continue;
+      this.place(pin, `translate(${x}px, ${y}px) translate(-50%, -50%)`);
     }
+    if (!open.length) this.iconPx = 0;
+    stackIcons(open);
+    for (const o of open)
+      if (o.q) o.q.y = o.y;
+      else this.place(o.el, `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`);
+    return quiet;
   }
 
   private reportStats(now: number, busy: string[]): void {

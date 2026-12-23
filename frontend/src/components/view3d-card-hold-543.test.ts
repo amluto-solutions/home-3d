@@ -29,7 +29,7 @@ function plan(opts: { tv?: ShowRule; plug?: ShowRule; main?: ShowRule; household
   const b = emptyBuilding();
   const floor = newFloor("g", "Ground", 0);
   floor.rooms = [{ id: "r1", name: "Lounge", points: [[0, 0], [5, 0], [5, 4], [0, 4]] } as Building["floors"][number]["rooms"][number]];
-  const tv: Furniture = { id: "tv1", type: "tv", x: 1, z: 1, rotation: 0, w: 1.2, d: 0.1, h: 0.7, variant: null, entity: "media_player.tv" };
+  const tv: Furniture = { id: "tv1", type: "speaker", x: 1, z: 1, rotation: 0, w: 1.2, d: 0.1, h: 0.7, variant: null, entity: "media_player.tv" };
   if (opts.tv) tv.show_rules = { card: opts.tv };
   const plug: Placement = { entity_id: "switch.kettle", x: 2, z: 1, y: 1, holo: true };
   if (opts.plug) plug.show_rules = { card: opts.plug };
@@ -43,7 +43,7 @@ function plan(opts: { tv?: ShowRule; plug?: ShowRule; main?: ShowRule; household
 }
 
 const BASE: States = {
-  "media_player.tv": { state: "playing", attributes: { device_class: "tv", media_title: "News" } },
+  "media_player.tv": { state: "playing", attributes: { device_class: "speaker", media_title: "News" } },
   "switch.kettle": "on",
   "sensor.kettle_power": { state: "1200", attributes: { device_class: "power", unit_of_measurement: "W" } },
   "sensor.pv": { state: "51", attributes: { device_class: "power", unit_of_measurement: "W" } },
@@ -82,7 +82,7 @@ function view(b: Building, states: States, extra: Record<string, unknown> = {}) 
 }
 
 const has = (cards: Card[], rule: string) => cards.some((c) => c.rule === rule);
-const PAUSED = { ...BASE, "media_player.tv": { state: "paused", attributes: { device_class: "tv", media_title: "News" } } };
+const PAUSED = { ...BASE, "media_player.tv": { state: "paused", attributes: { device_class: "speaker", media_title: "News" } } };
 
 // this device's preferences ("home3d.<key>"), as the browser keeps them
 const prefs = new Map<string, string>();
@@ -174,7 +174,7 @@ test("a zoomed card that goes by itself does not stay held for good (#543)", (t)
   const { el, sync, shown } = held();
   el.zoomTo((el._holos as Card[]).find((c) => c.rule === "f:tv1"));
   t.mock.timers.tick(60_000);
-  // the TV leaves Home Assistant for a moment: no card to zoom any more, so the zoom view closes by itself
+  // the speaker leaves Home Assistant for a moment: no card to zoom any more, so the zoom view closes by itself
   const { "media_player.tv": _gone, ...without } = BASE;
   sync(without);
   assert.equal(el._zoom, null);

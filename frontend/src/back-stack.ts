@@ -40,7 +40,7 @@ interface Nav {
   next: number;
   /** history.back() calls of our own whose popstate is not a Back press. */
   skip: number;
-  /** Entries written while one of our own steps back is on its way (it would otherwise step back from them). */
+  /** What came while one of our own steps back was on its way, in order: the history stands on another entry after it. */
   waiting: (() => void)[];
   listening: boolean;
   host: Host | null;
@@ -72,8 +72,7 @@ function here(n: Nav): NavEntry {
 }
 
 /** Writes the entry as things stand now: a new one (`push`) or over the one the history is on. */
-function write(n: Nav, push: boolean): void {
-  const entry = here(n);
+function write(n: Nav, push: boolean, entry = here(n)): void {
   const url = n.host ? `${location.pathname}${location.search}${entry.page}` : undefined;
   const run = () => {
     try {
@@ -131,7 +130,8 @@ function listen(n: Nav): void {
   window.addEventListener("popstate", (e: PopStateEvent) => {
     if (n.skip > 0) {
       n.skip--;
-      if (n.skip === 0) for (const run of n.waiting.splice(0)) run();
+      // one that steps back itself makes the ones after it wait again
+      while (n.skip === 0 && n.waiting.length) n.waiting.shift()!();
       return;
     }
     const entry = navEntryOf(e.state);
@@ -145,11 +145,36 @@ function release(n: Nav, key: string): void {
   const i = n.panes.findIndex((p) => p.key === key);
   if (i < 0) return;
   n.panes.splice(i, 1);
+  giveBack(n, key);
+}
+
+/** Takes the entry of a closed pane out of the history. */
+function giveBack(n: Nav, key: string): void {
+  // two that close together (a floor and its room): the second looks where the history stands after the first step back
+  if (n.skip > 0) return void n.waiting.push(() => giveBack(n, key));
+  // open again meanwhile
+  if (n.panes.some((p) => p.key === key)) return;
+  const panes = navEntryOf(history.state)?.panes ?? [];
   // its entry is the one the history stands on: step back over it (that popstate is ours, not a Back press)
-  if (navEntryOf(history.state)?.panes.at(-1) === key) {
+  if (panes.at(-1) === key) {
     n.skip++;
     history.back();
+    return;
   }
+  // it lies under a window that took its place (#761): back to before it, then the entries of those above it again
+  const at = panes.indexOf(key);
+  if (at < 0) return;
+  n.skip++;
+  history.go(at - panes.length);
+  const page = n.host?.page ?? "";
+  n.waiting.push(() => {
+    const entry = panes.slice(0, at);
+    for (const k of panes.slice(at + 1)) {
+      if (!n.panes.some((p) => p.key === k)) continue;
+      entry.push(k);
+      write(n, true, { page, panes: [...entry] });
+    }
+  });
 }
 
 /**

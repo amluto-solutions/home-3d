@@ -131,6 +131,6 @@ test("the card passes its bar options to the phone view, and the panel follows a
   const panel = readFileSync(new URL("./panel.ts", import.meta.url), "utf8");
   assert.match(panel, /phoneLink\(/);
   assert.match(panel, /this\.followLink\(\)/);
-  // ?view=now opens the list through the shell's `start`: the shell is a lazy chunk, so its methods may not be there yet
-  assert.ok(panel.includes('.start=${this.nowLinkOpen ? "now" : undefined}'));
+  // ?view=now opens the bar's list once the bar's code is there: it is a lazy chunk (#754)
+  assert.match(panel, /if \(link\.now && !bar\?\.updateComplete\) return;\s*this\.linkFollowed = true;\s*if \(link\.now\) bar!\.open\("now"\);/);
 });

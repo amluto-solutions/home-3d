@@ -36,8 +36,8 @@
     {"shape": "rbox", "x": -0.4903, "z": 0.1216, "w": 0.0167, "d": 0.4324, "y": 0.26, "h": 0.0183, "color": "dark", "round": 0.35, "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 88, "hinge": "back"}},
     {"shape": "rbox", "x": -0.3542, "z": 0.1216, "w": 0.0167, "d": 0.4324, "y": 0.26, "h": 0.0183, "color": "dark", "round": 0.35, "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 88, "hinge": "back"}},
     {"shape": "cyl", "x": -0.3542, "z": 0.2838, "w": 0.0061, "d": 0.0297, "y": 0.2783, "h": 0.01, "color": "#c0392b", "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 88, "hinge": "back"}},
-    {"shape": "rbox", "x": -0.4222, "z": 0.0, "w": 0.0833, "d": 0.3243, "y": 0.0667, "h": 0.01, "color": "dark", "round": 0.3, "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 80, "hinge": "back"}},
-    {"shape": "box", "x": -0.4222, "z": 0.1486, "w": 0.0833, "d": 0.027, "y": 0.0767, "h": 0.005, "color": "dark", "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 80, "hinge": "back"}}
+    {"shape": "rbox", "x": -0.4222, "z": -0.0464, "w": 0.0833, "d": 0.3243, "y": 0.0714, "h": 0.01, "color": "dark", "round": 0.3, "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 80, "hinge": "back"}},
+    {"shape": "box", "x": -0.4222, "z": 0.1022, "w": 0.0833, "d": 0.027, "y": 0.0814, "h": 0.005, "color": "dark", "bind": {"slot": "position", "kind": "travel", "run": [0.86111, 0.82667, 0], "fold": 80, "hinge": "back"}}
   ],
   "symbol": [
     {"shape": "rect", "x": 0, "z": -0.4088, "w": 0.9944, "d": 0.1014, "fill": true},

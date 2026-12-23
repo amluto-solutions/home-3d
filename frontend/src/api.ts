@@ -4,7 +4,7 @@ import type { NamedPack } from "./away-packs.ts";
 import type { EditorUser } from "./editors.ts";
 import type { Building } from "./model.ts";
 import type { AddRequest } from "./pack-add.ts";
-import type { PackPreview, PackUpdateSettings, PackUpdateStatus } from "./pack-updates.ts";
+import type { PackPreview, PackUpdateSettings, PackUpdateStatus, PreviewItem } from "./pack-updates.ts";
 import type { FurniturePack, PackItem, PackOrigin, PlanRecipe } from "./packs.ts";
 import type { ScreenStyle } from "./style-override.ts";
 import type { ScreenShow } from "./saved-views.ts";
@@ -20,7 +20,7 @@ const at = (home?: string | null): { home_id?: string } => (home ? { home_id: ho
  * (BuildingController.speaks) instead of trying it and falling back. contract.test.ts checks every command and field
  * used here against tests/fixtures/contract/websocket.json.
  */
-export const PROTOCOL = 8;
+export const PROTOCOL = 9;
 
 /** `can_edit`: the user is on the editors list (missing from backends before #7). `home_id`: the home loaded (#53;
  * missing from older backends), the one to save back to. */
@@ -226,6 +226,17 @@ export async function fetchPackNames(hass: HomeAssistant): Promise<NamedPack[]> 
   return (await hass.callWS<{ packs: NamedPack[] }>({ type: "home_3d/packs/names" })).packs;
 }
 
+/** Every item of an installed pack by name, and the ids that were chosen when it is here in part (#777). */
+export async function fetchItemNames(hass: HomeAssistant, packId: string): Promise<{ items: PreviewItem[]; chosen?: string[] } | undefined> {
+  return (await hass.callWS<{ packs: { items: PreviewItem[]; chosen?: string[] }[] }>({ type: "home_3d/packs/names", pack_id: packId })).packs[0];
+}
+
+/** Puts items of an installed pack in the library or takes them out (#777). Without `confirm` it is refused for placed
+ * ones ("removes_placed"). */
+export async function choosePackItems(hass: HomeAssistant, packId: string, change: { add?: string[]; remove?: string[]; all?: boolean; confirm?: boolean }): Promise<void> {
+  await hass.callWS({ type: "home_3d/packs/choose", pack_id: packId, ...change });
+}
+
 export interface PackRecipes {
   pack_id: string;
   release: number;
@@ -277,7 +288,8 @@ export async function importPackFolder(hass: HomeAssistant, files: Record<string
 /**
  * Install a pack from a GitHub URL (a repo, or a pack folder in one); Home Assistant fetches and checks it (#25).
  * With `commit` (from a preview, #189) it is refused unless the ref still points at that commit; with `packId` (an
- * index entry's, #372) unless the URL holds that pack ("id_mismatch").
+ * index entry's, #372) unless the URL holds that pack ("id_mismatch"). `items` (#777): only these, next to those that
+ * are here; without it the whole pack.
  */
 export async function installPackFromUrl(
   hass: HomeAssistant,
@@ -285,6 +297,7 @@ export async function installPackFromUrl(
   confirm = false,
   commit?: string,
   packId?: string,
+  items?: string[],
 ): Promise<ImportedPack & { origin: PackOrigin }> {
   return hass.callWS<ImportedPack & { origin: PackOrigin }>({
     type: "home_3d/packs/install_url",
@@ -292,6 +305,7 @@ export async function installPackFromUrl(
     ...(confirm ? { confirm } : {}),
     ...(commit ? { commit } : {}),
     ...(packId ? { pack_id: packId } : {}),
+    ...(items ? { items } : {}),
   });
 }
 

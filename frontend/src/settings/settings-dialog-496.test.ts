@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { englishTable } from "../i18n.ts";
 import { liveSections, SECTIONS, TOPIC_GROUPS, type SettingsEnv } from "./registry.ts";
 import { sampleBuilding, sampleHass } from "./settings.fixture.ts";
+import * as results from "./search-results.ts";
 
 const { SettingsPage } = await import("./settings-page.ts");
 const en = englishTable() as Record<string, string>;
@@ -47,6 +48,7 @@ const env = (): SettingsEnv => ({ building: sampleBuilding(), hass: sampleHass()
 function page(): any {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = new (SettingsPage as any)();
+  p._results = results; // as the search box loads it
   p.hass = sampleHass();
   p.building = sampleBuilding();
   p.canEdit = true;
@@ -131,7 +133,7 @@ test("card templates: the topics fold away; 'All settings' brings them back, ano
   fold()();
   assert.equal(p._navOpen, true);
   text = flat(p.render());
-  assert.match(text, /class="st st-wide\s+"/);
+  assert.match(text, /class="st st-wide\s+st-short"/);
   assert.match(text, /st-fold" aria-expanded=true/);
   fold()();
   assert.equal(p._navOpen, false);

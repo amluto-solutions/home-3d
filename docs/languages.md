@@ -5,7 +5,7 @@ pack**: a small folder with the texts of that language, which installs like a [f
 make one and publish it, and a text the pack lacks shows in English, so a pack that covers only part of the screens
 is still useful.
 
-Seventeen languages ship with Home 3D as language packs (see [What ships](#what-ships)). Home 3D shows the language Home Assistant runs in (the user's
+Eighteen languages ship with Home 3D as language packs (see [What ships](#what-ships)). Home 3D shows the language Home Assistant runs in (the user's
 language in their profile).
 
 ## A language pack is a folder
@@ -43,7 +43,7 @@ It is the `pack.json` of a furniture pack (see [pack.json](packs.md#packjson): `
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `kind` | yes | `"language"`. (A furniture pack leaves it out, or says `"furniture"`.) |
-| `language` | yes | The base language code, lower case: `"fr"`, `"de"`, `"pt"`, `"nb"`. A page in a regional variant (`fr-CA`, `de-AT`, `pt-BR`) uses the pack of its base language. Norwegian `no` reads as `nb`. Traditional Chinese has its own code, `"zh-hant"` (`zh` is Simplified Chinese). |
+| `language` | yes | The base language code, lower case: `"fr"`, `"de"`, `"pt"`, `"nb"`. A page in a regional variant (`fr-CA`, `de-AT`, `pt-BR`) uses the pack of its base language. Norwegian `no` reads as `nb`, and the old code `iw` for Hebrew reads as `he`. Traditional Chinese has its own code, `"zh-hant"` (`zh` is Simplified Chinese). |
 
 Write `name` in the language itself ("Français", "Español"), so people find it on the list.
 
@@ -88,6 +88,10 @@ with these rules for its texts:
 
 Check a pack before publishing it: `python tools/fp3dpack.py validate path/to/community.lang-fr`.
 
+The [packs site](https://packs.home3d.amluto.com/languages) shows the languages of Home 3D. It does not take language packs
+from other people yet, because such a pack changes the words you read before you press a button. Share the GitHub URL of
+yours, or [write to us](https://packs.home3d.amluto.com/contact) if you want to translate.
+
 ## Installing, updating and removing
 
 Language packs use the furniture packs' buttons on the **Extensions** page:
@@ -117,12 +121,16 @@ packs ([Updates](packs.md#updates)). A backup carries the installed language pac
 - Every text of the page is in the English table or in a language pack: the item editor, the Settings page, time travel, the locating setup and the microphone probe included (#217). There is no other file of texts next to the bundles.
 - The panel, the cards and the card editor set their `lang` attribute to the language their texts are in: Home
   Assistant's language when there are texts for it, otherwise `en`. Screen readers pick their voice by it.
+- They set `dir` by the same language, not by the page around them. Home Assistant in Hebrew, Arabic, Persian or Urdu
+  runs from right to left, but Home 3D has no pack for these languages: its texts there are English and read from left to
+  right. With an installed pack for one of them, Home 3D reads from right to left too. Hebrew and Arabic names of rooms,
+  devices and homes stay whole inside a text of the other direction.
 
 ## What ships
 
 The bundled packs are `amluto.lang-cs`, `-da`, `-de`, `-es`, `-fi`, `-fr`, `-hu`, `-it`, `-nb`, `-nl`, `-nn`,
-`-pl`, `-pt`, `-ro`, `-sl`, `-sv`, `-zh` (Simplified Chinese) and `-zh-hant` (Traditional Chinese: Home Assistant in `zh-Hant`, or a browser in `zh-TW`, `zh-HK` or `zh-MO`). `amluto.lang-de` has every text; the others have nearly every text, and a text they lack
-shows in English, and a pack installed later (or a newer release of a bundled one) can add the missing ones.
+`-pl`, `-pt`, `-ro`, `-sl`, `-sv`, `-zh` (Simplified Chinese) and `-zh-hant` (Traditional Chinese: Home Assistant in `zh-Hant`, or a browser in `zh-TW`, `zh-HK` or `zh-MO`). Each of them has every text. If a pack lacks a text, for
+example after an update of Home 3D, that text shows in English.
 The language a device chose is kept by its code (`de`), not by pack id, so it stays.
 
 The names of furniture come from their packs (`name` by language), not from a language pack.

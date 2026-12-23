@@ -64,13 +64,14 @@ const placed = (it: PackItem, extra: Partial<Furniture> = {}): Furniture => {
 };
 const st = (entity_id: string, state: string, attributes: Record<string, unknown> = {}): HassEntity => ({ entity_id, state, attributes, last_changed: "", last_updated: "" }) as unknown as HassEntity;
 
-test("the #629 items are in their packs, in library-section folders, with unique ids and one release note each", () => {
+test("the #629 items are in their packs, in library-section folders, with unique ids and a release note each", () => {
   for (const [pack, ids] of Object.entries(NEW)) {
     const { meta, files, all } = loaded.get(pack)!;
     assert.equal(meta.id, pack);
     assert.equal(meta.licence, "MIT");
     assert.ok(meta.release >= 8 || (pack === "amluto.decor" && meta.release >= 7), pack);
-    assert.ok(meta.release_note && meta.release_note.length <= 200 && meta.release_note.includes("#629"), `${pack}: release note`);
+    // later releases push the #629 text out of the note, so only its form is pinned
+    assert.ok(meta.release_note && meta.release_note.length <= 200 && meta.release_note.startsWith(`Release ${meta.release}:`), `${pack}: release note`);
     assert.equal(new Set(all.map((i) => i.id)).size, all.length, pack);
     for (const id of ids) {
       const it = all.find((i) => i.id === id);

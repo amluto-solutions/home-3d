@@ -3,8 +3,8 @@
 //
 // The 3D view draws the card itself, with its own card code and data (cardBody, zoomDraw: unfolded, the solar card
 // grown with its forecast), as this element's children; this element is only the frame: the dimmed page behind, the
-// card's name, the close button, and the card scaled to fill the screen. It closes with the button, a tap outside,
-// Escape, Back (the 3D view's back layer) and, when this device set a time, by itself after that time without a touch
+// card's name, the close button, and the card scaled to fill the screen. It closes with the button, a tap outside (not with
+// the second click of a double click on the card that opened it), Escape (view-windows.ts), Back (the 3D view's back layer) and, when this device set a time, by itself after that time without a touch
 // (home3d.card_zoom_close in seconds; none or 0: never). The focus goes in when it opens and back when it closes.
 
 import { css, html, LitElement } from "lit";
@@ -13,6 +13,7 @@ import { focusables, pageFocus, wrapTab } from "../dialog-focus.ts";
 import { translate } from "../i18n.ts";
 import type { HomeAssistant } from "../types.ts";
 import { devicePref, ZOOM_CLOSE_KEY, zoomCloseMs } from "../card-times.ts";
+import { names } from "../names-css.ts";
 /** The card grows at most this much (a small card on a large screen would be a blur of glass). */
 const MAX_SCALE = 4;
 
@@ -79,7 +80,6 @@ export class Fp3dCardZoom extends LitElement {
     // the house behind stays still: a drag or the wheel on the zoom view is its own (#550, viewer/controls.ts)
     this.setAttribute("data-own-pointer", "");
     this.back = pageFocus();
-    addEventListener("keydown", this.onEscape, true);
     addEventListener("resize", this.fit);
     this.addSheet();
     this.arm();
@@ -87,7 +87,6 @@ export class Fp3dCardZoom extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    removeEventListener("keydown", this.onEscape, true);
     removeEventListener("resize", this.fit);
     clearTimeout(this.timer);
     this.sizes?.disconnect();
@@ -130,13 +129,6 @@ export class Fp3dCardZoom extends LitElement {
     this.dispatchEvent(new CustomEvent("close"));
   }
 
-  private onEscape = (e: KeyboardEvent): void => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    this.close();
-  };
-
   /** Tab and Shift+Tab stay in the view: the close button, then the card's controls. */
   private onKey(e: KeyboardEvent): void {
     if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -163,12 +155,6 @@ export class Fp3dCardZoom extends LitElement {
       if (this.watched) this.sizes?.unobserve(this.watched);
       this.watched = card;
       this.sizes?.observe(card);
-      // the zoom view is not a toggle: the card's own role and focus stop go
-      for (const el of [card, ...card.querySelectorAll<HTMLElement>(".fp3d-holo-head[role=button]")]) {
-        el.removeAttribute("role");
-        el.removeAttribute("tabindex");
-        el.removeAttribute("aria-expanded");
-      }
     }
     const style = card.style as CSSStyleDeclaration & { zoom: string };
     style.zoom = "";
@@ -199,7 +185,7 @@ export class Fp3dCardZoom extends LitElement {
 
   protected render() {
     const t = (k: "close") => translate(this.hass, k);
-    return html`<div class="dim" @click=${() => this.close()}></div>
+    return html`<div class="dim" @click=${(e: MouseEvent) => e.detail < 2 && this.close()}></div>
       <div class="box" role="dialog" aria-modal="true" aria-label=${this.label}>
         <div class="top">
           <h2>${this.label}</h2>
@@ -210,6 +196,7 @@ export class Fp3dCardZoom extends LitElement {
   }
 
   static styles = css`
+    ${names}
     :host {
       position: fixed;
       inset: 0;

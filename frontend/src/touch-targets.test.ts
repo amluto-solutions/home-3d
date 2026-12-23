@@ -59,10 +59,12 @@ const want = (name: string, css: string, selectors: string[]) =>
   });
 
 want("shared controls", text(controls), [".fp3d-seg button", ".fp3d-chip", ".fp3d-btn", ".fp3d-field select", ".fp3d-swatch"]);
-want("panel", text((Floorplan3dPanel as unknown as Styled).styles), [".fp3d-view-btn", ".fp3d-rooms-btn", ".fp3d-note-badge", ".fp3d-nav .fp3d-chip", ".fp3d-floors button", ".fp3d-tab"]);
+want("panel", text((Floorplan3dPanel as unknown as Styled).styles), [".fp3d-note-badge"]);
+test("the way back to the 3D view is 44 px high on every screen (#755)", () => {
+  assert.match(text((Floorplan3dPanel as unknown as Styled).styles), /\.fp3d-to-view \{[^}]*min-height: 44px/);
+});
 want("View panel", text((Fp3dViewPanel as unknown as Styled).styles), [".vp-select", ".vp-seg button", ".vp-row", ".vp-link", ".vp-quiet", ".vp-close"]);
 want("viewer", text((Fp3dView3d as unknown as Styled).styles), [".fp3d-alert-x", ".fp3d-eye", ".fp3d-sheet-x", ".fp3d-walk-btn", ".fp3d-sheet-chip", ".fp3d-holo-media-controls button", ".fp3d-thumbs-fold"]);
-want("panel search", text((Floorplan3dPanel as unknown as Styled).styles), [".fp3d-find-toggle"]);
 want("search field", text((Fp3dFind as unknown as Styled).styles), [".close", ".icon", "input"]);
 want("room panel", text((Fp3dRoomPanel as unknown as Styled).styles), [".fp3d-rp-close", ".fp3d-rp-icon", ".fp3d-rp-swatch", ".fp3d-rp-small", ".fp3d-rp-sheet", ".fp3d-rp-chips .fp3d-chip", ".fp3d-rp-stepper .fp3d-btn"]);
 want("quick menu", text((Fp3dQuickMenu as unknown as Styled).styles), [".qm-swatch"]);
@@ -77,8 +79,3 @@ test("the room panel's coarse rules come after the base sizes, so they are not o
   assert.ok(base > -1 && last > base, "the coarse block sits before .fp3d-rp-close");
 });
 
-test("the floor bar never wraps: one row of floors that scrolls sideways, and the Rooms picker (#181, #249)", () => {
-  const css = text((Floorplan3dPanel as unknown as Styled).styles);
-  assert.doesNotMatch(css, /fp3d-nav-wrap|fp3d-nav-toggle/);
-  assert.match(css, /\.fp3d-floors \{[^}]*overflow-x: auto/);
-});

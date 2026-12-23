@@ -2,6 +2,8 @@
 // well at home?". It is built only from what the 3D view has already worked out (warnings, openings, locks, people,
 // the household card, lights, energy, cars): nothing extra is asked from Home Assistant. Pure code, no DOM.
 
+import { iso } from "./text-direction.ts";
+
 /** Where a tap on a line goes: an entity of the plan, a room, or a window or door of the plan. */
 export interface NowTarget {
   entity?: string | null;
@@ -83,7 +85,7 @@ export interface NowWords {
 }
 
 /** At most `max` names, then an ellipsis. */
-const join = (parts: string[], max = 4) => (parts.length > max ? [...parts.slice(0, max), "…"] : parts).join(", ");
+const join = (parts: string[], max = 4) => (parts.length > max ? [...parts.slice(0, max), "…"] : parts).map(iso).join(", ");
 
 /** Each opening that is open or tilted, once (two contacts and a blind of one window are one window). */
 function openNow(i: NowInput): NowInput["openings"] {
@@ -108,7 +110,7 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
 
   const openings = openNow(i);
   if (openings.length) {
-    const rooms = [...new Set(openings.map((o) => (o.tilted ? `${o.room} (${w.tilted})` : o.room)).filter(Boolean))];
+    const rooms = [...new Set(openings.map((o) => (o.tilted ? `${iso(o.room)} (${w.tilted})` : o.room)).filter(Boolean))];
     const targets = openings.map((o) => ({ entity: o.entity, opening: o.id, floorId: o.floorId, roomId: o.roomId, label: openLabel(o, w, " ") }));
     out.push({ kind: "open", level: 1, title: w.open(openings.length), detail: join(rooms), targets });
   }
@@ -126,8 +128,8 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
   if (i.people.length) {
     const home = i.people.filter((p) => p.home);
     const gone = i.people.filter((p) => !p.home);
-    const title = home.length ? `${w.home}: ${join(home.map((p) => (p.room ? `${p.name} (${p.room})` : p.name)))}` : w.nobodyHome;
-    const targets = home.filter((p) => p.roomId).map((p) => ({ floorId: p.floorId, roomId: p.roomId, label: `${p.name} · ${p.room ?? ""}` }));
+    const title = home.length ? `${w.home}: ${join(home.map((p) => (p.room ? `${iso(p.name)} (${iso(p.room)})` : p.name)))}` : w.nobodyHome;
+    const targets = home.filter((p) => p.roomId).map((p) => ({ floorId: p.floorId, roomId: p.roomId, label: `${iso(p.name)} · ${iso(p.room ?? "")}` }));
     out.push({ kind: "people", level: 0, title, detail: gone.length ? `${w.away}: ${join(gone.map((p) => p.name))}` : "", targets });
   }
 
@@ -144,7 +146,7 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
       level: 0,
       title: w.lights(lightsOn),
       detail: join(lit.map((l) => l.room)),
-      targets: lit.map((l) => ({ floorId: l.floorId, roomId: l.roomId, label: l.count > 1 ? `${l.room} (${l.count})` : l.room })),
+      targets: lit.map((l) => ({ floorId: l.floorId, roomId: l.roomId, label: l.count > 1 ? `${iso(l.room)} (${l.count})` : l.room })),
       ...(entities.length ? { action: { kind: "lights_off" as const, entities } } : {}),
     });
   }
@@ -156,8 +158,8 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
       kind: "event",
       level: 0,
       title: w.events(events.length),
-      detail: join(events.map((e) => (e.what ? `${e.name} (${e.what})` : e.name))),
-      targets: events.map((e) => ({ entity: e.entity, floorId: e.floorId, roomId: e.roomId, label: e.what ? `${e.name} · ${e.what}` : e.name })),
+      detail: join(events.map((e) => (e.what ? `${iso(e.name)} (${iso(e.what)})` : e.name))),
+      targets: events.map((e) => ({ entity: e.entity, floorId: e.floorId, roomId: e.roomId, label: e.what ? `${iso(e.name)} · ${iso(e.what)}` : e.name })),
     });
   }
 
@@ -172,7 +174,7 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
   if (sick.length && w.health) {
     const seen = new Set<string>();
     const names = sick.filter((h) => !seen.has(h.name) && seen.add(h.name)).map((h) => h.name);
-    out.push({ kind: "health", level: 0, title: w.health(names.length), detail: join(names), targets: sick.map((h) => ({ entity: h.entity, label: `${h.name} · ${h.text}` })) });
+    out.push({ kind: "health", level: 0, title: w.health(names.length), detail: join(names), targets: sick.map((h) => ({ entity: h.entity, label: `${iso(h.name)} · ${h.text}` })) });
   }
 
   const e = i.energy;

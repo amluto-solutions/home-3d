@@ -296,8 +296,8 @@ test("Screen and controls holds the old View menu's Controls row and FPS, Appear
   assert.deepEqual(
     screen.map((s) => s.id).filter((id) => id !== "director_here" && id !== "reset_device"),
     // the floor bar's wrap switch went with the room chips (#249, Rooms picker option B); the floor pictures panel's
-    // switch came (#250); the phone view's switch (#493)
-    ["stats", "controls", "keep_view", "angle_lock", "floor_pictures", "tap_in_room", "phone_view"],
+    // switch came (#250); the phone view's switch (#493) went again: every phone has the view bar (#754); the SpaceMouse came (#766)
+    ["stats", "controls", "keep_view", "angle_lock", "floor_pictures", "tap_in_room", "spacemouse"],
   );
   // Quality sits on Appearance, as drawn (#248)
   assert.equal(settingById("quality")!.section, "look");
@@ -305,7 +305,7 @@ test("Screen and controls holds the old View menu's Controls row and FPS, Appear
   assert.equal(audienceOf(SECTIONS.find((s) => s.id === "screen")!), "device");
   for (const s of screen) {
     assert.equal(s.scope, "device", s.id);
-    if (s.id !== "director_here" && s.id !== "reset_device") assert.deepEqual(s.prefKeys, [s.id], `${s.id} keeps its key`);
+    if (s.id !== "director_here" && s.id !== "reset_device") assert.equal(s.prefKeys![0], s.id, `${s.id} keeps its key`);
   }
   // device-only rows that sat under This home moved here (#295), the old places keep a link
   assert.deepEqual(settingById("director_here")!.prefKeys, ["director"]);

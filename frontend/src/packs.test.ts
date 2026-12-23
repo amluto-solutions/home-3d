@@ -194,6 +194,8 @@ test("a pack installed from GitHub shows where it came from (#25); an imported o
   assert.deepEqual(packOrigin({ ...pack, source: { origin } }), { label: "amluto-solutions/home-3d-packs/amluto.living @ main · aaaaaaa", url: origin.url });
   const root = { ...origin, url: "https://github.com/amluto-solutions/one-pack", repo: "one-pack", ref: "trunk", default_branch: true, folder: "" };
   assert.deepEqual(packOrigin({ ...pack, source: { origin: root } }), { label: "amluto-solutions/one-pack · aaaaaaa", url: root.url });
+  // added from the pack list or a link: the commit is the ref, and is said once
+  assert.equal(packOrigin({ ...pack, source: { origin: { ...origin, ref: origin.commit! } } })?.label, "amluto-solutions/home-3d-packs/amluto.living · aaaaaaa");
   assert.equal(packOrigin(pack), null);
   assert.equal(packOrigin({ ...pack, source: { files: {} } }), null);
 });

@@ -1,0 +1,1 @@
+var l="dialog,[role=dialog],[role=alertdialog],[aria-modal=true]";function s(a,o){let t=a.composedPath();return t.includes(o)?!0:!t.some(e=>typeof e.matches=="function"&&(e.matches(l)||/dialog/i.test(e.tagName)))}export{s as a};

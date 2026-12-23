@@ -10,12 +10,13 @@ import { furnitureName } from "../../furniture-names.ts";
 import { type I18nKey } from "../../i18n.ts";
 import { itemProfile, type ItemProfile, type PanelFold } from "../../item-profile.ts";
 import { GESTURES } from "../../item-actions.ts";
-import { isLamp, type Furniture } from "../../model.ts";
+import { isLamp, type Furniture, type Placement } from "../../model.ts";
 import { isElectric, packInfo, tallerThanCut } from "../../packs.ts";
 import { isPackBin, isPackPlant } from "../../household.ts";
+import { isTvItemType } from "../../devices.ts";
 import { isVehicleItem } from "../../furniture-links.ts";
 import { volumeMeter } from "./helpers.ts";
-import { loadShowRules, rulesChunk } from "./lazy.ts";
+import { loadShowRules, loadTvLinks, rulesChunk, tvChunk } from "./lazy.ts";
 import { renderLiveSlots } from "./live-slots.ts";
 import { renderPrinterLinks } from "./printer-links.ts";
 import type { Fp3dEditor } from "../editor.ts";
@@ -69,7 +70,7 @@ export class ItemFoldsPart {
             this.requestUpdate();
           }}>${this.t("block_select")}</button></p>`
         : nothing}
-      ${this.renderItemMain(f, p)} ${renderPrinterLinks(this, f)} ${renderLiveSlots(this, f)} ${this.renderModuleFurnitureFields(f)}
+      ${this.renderItemMain(f, p)} ${renderPrinterLinks(this, f)} ${isTvItemType(f.type) ? this.renderTvLinks(f) : nothing} ${renderLiveSlots(this, f)} ${this.renderModuleFurnitureFields(f)}
       ${this.rackOf(f) ? this.renderRackFrameForm(f) : nothing} ${this.renderRackElevation(f)} ${this.renderRackCardForm(f)}
       ${this.rackOf(f) ? html`<div class="fp3d-actions"><button class="fp3d-btn" @click=${() => this.openRackSheet()}>▤ ${this.t("rack_edit")}</button></div>` : nothing}
       ${itemFolds(f, p).map((fold) => this.renderItemFold(f, p, fold))}
@@ -236,9 +237,17 @@ export class ItemFoldsPart {
 
   /** "Show and hide" (#539), drawn by its lazy chunk (lazy.ts): nothing until it is there, then the panel draws again. */
   renderRules(this: Fp3dEditor, draw: (m: NonNullable<ReturnType<typeof rulesChunk>>) => unknown) {
-    const m = rulesChunk();
-    if (m) return draw(m);
-    loadShowRules().then(
+    return this.lazyPart(rulesChunk(), loadShowRules, draw);
+  }
+
+  /** The TV view's settings (#764) of a TV item or a placed TV, by their lazy chunk too. */
+  renderTvLinks(this: Fp3dEditor, tv: Furniture | Placement) {
+    return this.lazyPart(tvChunk(), loadTvLinks, (m) => m.renderTvLinks(this, tv));
+  }
+
+  lazyPart<T>(this: Fp3dEditor, part: T | null, load: () => Promise<void>, draw: (m: T) => unknown) {
+    if (part) return draw(part);
+    load().then(
       () => this.requestUpdate(),
       (err: unknown) => console.error("Home 3D: a part of the page failed to load", err),
     );

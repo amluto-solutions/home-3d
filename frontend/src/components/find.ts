@@ -1,6 +1,5 @@
-// "Find an object" (#305): the search field and its results. In the floor bar (variant "bar") it drops down under the
-// magnifier button at the bar's right end; on a card that has no floor bar (variant "float") it keeps the old place,
-// the view's bottom corner. A chunk of its own (load-parts.ts): it loads the first time the search opens.
+// "Find an object" (#305): the search field of a card and its results, in the view's bottom corner (the panel's view bar has
+// its own search, view-more.ts). A chunk of its own (load-parts.ts): it loads the first time the search opens.
 
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
@@ -9,24 +8,22 @@ import { translate } from "../i18n.ts";
 import { searchIndex, searchItems, type SearchItem } from "../search.ts";
 import type { Building } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
+import { names } from "../names-css.ts";
 
 export class Fp3dFind extends LitElement {
   static properties = {
     hass: { attribute: false },
     building: { attribute: false },
-    variant: { reflect: true },
     _q: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
   declare building: Building | undefined;
-  declare variant: "bar" | "float";
   declare _q: string;
   private index: SearchItem[] | null = null;
 
   constructor() {
     super();
-    this.variant = "bar";
     this._q = "";
   }
 
@@ -62,7 +59,7 @@ export class Fp3dFind extends LitElement {
           if (e.key === "Enter" && results[0]) this.pick(results[0]);
         }}
       />
-      ${this.variant === "float" ? html`<button class="close" aria-label=${translate(hass, "close")} @click=${() => this.close()}>✕</button>` : nothing}
+      <button class="close" aria-label=${translate(hass, "close")} @click=${() => this.close()}>✕</button>
       ${this._q.trim()
         ? html`<div class="list">
             ${results.length
@@ -78,40 +75,16 @@ export class Fp3dFind extends LitElement {
   }
 
   static styles = css`
+    ${names}
     :host {
       display: flex;
-      flex-direction: column;
+      flex-direction: column-reverse;
       gap: 6px;
       z-index: 3;
       position: absolute;
-    }
-    :host([variant="float"]) {
       left: 12px;
       bottom: calc(10px + var(--fp3d-bottom-inset, 0px));
       width: min(340px, calc(100% - 24px));
-      flex-direction: column-reverse;
-    }
-    /* in the floor bar: the field takes the bar's right end beside the magnifier; the list drops under it */
-    :host([variant="bar"]) {
-      top: 4px;
-      right: 56px;
-      width: min(340px, calc(100% - 72px));
-      z-index: 40;
-    }
-    :host([variant="bar"]) .list {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      right: 0;
-      max-height: min(60vh, 420px);
-      overflow-y: auto;
-    }
-    @media (max-width: 600px) {
-      /* phone: the field covers the whole row, bar to button */
-      :host([variant="bar"]) {
-        left: 8px;
-        width: auto;
-      }
     }
     input {
       box-sizing: border-box;
@@ -120,17 +93,14 @@ export class Fp3dFind extends LitElement {
       padding: 0 42px 0 14px;
       border: 1px solid var(--fp3d-line);
       border-radius: 14px;
-      background: var(--fp3d-chrome-solid, var(--fp3d-chrome));
+      background: var(--fp3d-chrome);
       color: var(--fp3d-text);
       font: inherit;
       font-size: 15px;
       box-shadow: var(--fp3d-shadow);
-    }
-    :host([variant="float"]) input {
-      background: var(--fp3d-chrome);
       backdrop-filter: blur(8px);
     }
-    /* one cross: the field's own clear button goes (#259, V08); the bar's magnifier closes, the float has a cross */
+    /* one cross: the field's own clear button goes (#259, V08) */
     input::-webkit-search-cancel-button {
       -webkit-appearance: none;
       appearance: none;

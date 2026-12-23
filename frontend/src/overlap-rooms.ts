@@ -2,6 +2,7 @@
 // Ported from NeonPlan 3D 4.0.0 (MIT, Mastershort).
 
 import type { Room } from "./model.ts";
+import { iso } from "./text-direction.ts";
 
 export interface OverlapInfo {
   /** The first two pairs by name, "A / B". */
@@ -26,7 +27,7 @@ export function overlapInfo(rooms: Pick<Room, "id" | "name">[], warnings: string
     seen.add(key);
     pairs.push([p, q]);
   }
-  const label = ([p, q]: string[]) => `${name(p)} / ${name(q)}`;
+  const label = ([p, q]: string[]) => `${iso(name(p))} / ${iso(name(q))}`;
   const shown = pairs.slice(0, 2).map(label);
   const first = pairs[0]?.[0];
   return { shown, more: pairs.length - shown.length, all: pairs.map(label).join(", "), first: first && rooms.some((r) => r.id === first) ? first : null };

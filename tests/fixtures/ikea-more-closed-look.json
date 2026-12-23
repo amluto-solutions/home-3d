@@ -55,13 +55,13 @@
  },
  "amluto.ikea-uk/office/alex_desk_100x48": {
   "fields": "fd4e36658b6a1a3a",
-  "look": "35ee73cc7c64dfdf",
+  "look": "f0959a3ebefeaf1a",
   "parts": 7,
   "symbol": null
  },
  "amluto.ikea-uk/office/alex_desk_132x58": {
   "fields": "16e944cb382be45b",
-  "look": "c8de9552c90c3157",
+  "look": "dd92b0e1b9274a81",
   "parts": 7,
   "symbol": null
  },
@@ -79,7 +79,7 @@
  },
  "amluto.ikea-uk/office/alex_drawer_unit_castors": {
   "fields": "b7fda5e52fd6f294",
-  "look": "f8cd707574b70853",
+  "look": "09640e84be62f7ab",
   "parts": 15,
   "symbol": null
  },
@@ -127,7 +127,7 @@
  },
  "amluto.ikea-uk/office/trotten_drawer_unit_castors": {
   "fields": "48232ace33327419",
-  "look": "6b36615c9d1f9910",
+  "look": "53f53c89d0d62013",
   "parts": 15,
   "symbol": null
  }

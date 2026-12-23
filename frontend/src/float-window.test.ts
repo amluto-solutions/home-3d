@@ -152,18 +152,8 @@ test("storage failures just mean nothing is remembered", () => {
   assert.doesNotThrow(() => w.reset());
 });
 
-test("active buttons keep dark text on the fill: the Cameras button and no accent-on-accent in the wall (#314)", () => {
-  const panel = readFileSync(new URL("./panel.ts", import.meta.url), "utf8");
-  const rule = panel.match(/\.fp3d-cam-btn\[aria-pressed="true"\]\s*\{([^}]*)\}/)![1];
-  assert.match(rule, /background:\s*var\(--fp3d-primary\)/);
-  assert.match(rule, /color:\s*var\(--fp3d-primary-text\)/);
-  assert.doesNotMatch(rule, /color:\s*var\(--fp3d-accent\)/);
-  const view = readFileSync(new URL("./components/view3d.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(view, /fp3d-wall-dock/, "the dock buttons are gone");
-});
-
 test("the wall's stored size is its whole box, so a window clamped to the view stays inside it", () => {
-  const src = readFileSync(new URL("./components/view3d.ts", import.meta.url), "utf8");
+  const src = readFileSync(new URL("./components/camera-wall-view.ts", import.meta.url), "utf8");
   const rule = src.match(/.fp3d-wall {[^}]*}/)?.[0] ?? "";
   assert.match(rule, /box-sizing: border-box/);
 });

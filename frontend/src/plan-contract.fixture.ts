@@ -455,6 +455,7 @@ export const PLAN_CONTRACT = {
           "fov": 97.5,
           "reach": 12.875,
           "tilt": 22.5,
+          "binds": { "tv_remote": "remote.sample_tv" },
           "confirm": true,
           "actions": {
             "tap": {

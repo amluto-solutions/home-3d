@@ -4,7 +4,13 @@
  * TV item, or within GROUP_RADIUS of each other when both are TV players (device_class tv) or share a friendly name.
  * A speaker or a PC on the TV bench or a desk keeps its own card.
  */
+import { isTvItemType, isUnavailable, mediaScreenLit } from "./devices.ts";
+import type { Floor, Furniture, Placement } from "./model.ts";
+import type { HomeAssistant } from "./types.ts";
+
 export const GROUP_RADIUS = 0.5;
+/** How far from a TV item its players may lie (m): a flat screen is a few centimetres deep, a pin is dropped beside it (#775). */
+export const AT_TV = 0.4;
 
 export interface MediaCandidate {
   id: string;
@@ -23,17 +29,101 @@ export interface MediaCandidate {
   rank: number;
 }
 
-/** The furniture item (of the given ones) whose footprint holds the point, turned by its rotation in degrees. */
-export function hostAt(items: readonly { id: string; x: number; z: number; w: number; d: number; rotation?: number }[], x: number, z: number): string | undefined {
-  for (const f of items) {
-    const a = ((f.rotation ?? 0) * Math.PI) / 180;
-    const dx = x - f.x;
-    const dz = z - f.z;
-    const lx = dx * Math.cos(a) + dz * Math.sin(a);
-    const lz = -dx * Math.sin(a) + dz * Math.cos(a);
-    if (Math.abs(lx) <= f.w / 2 && Math.abs(lz) <= f.d / 2) return f.id;
-  }
-  return undefined;
+type Foot = { id: string; x: number; z: number; w: number; d: number; rotation?: number };
+
+/** How far a point is from an item's footprint, turned by its rotation in degrees; 0 on it. */
+function gapTo(f: Foot, x: number, z: number): number {
+  const a = ((f.rotation ?? 0) * Math.PI) / 180;
+  const dx = x - f.x;
+  const dz = z - f.z;
+  const lx = Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) - f.w / 2;
+  const lz = Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)) - f.d / 2;
+  return Math.hypot(Math.max(0, lx), Math.max(0, lz));
+}
+
+/** The furniture item (of the given ones) whose footprint holds the point. */
+export const hostAt = (items: readonly Foot[], x: number, z: number): string | undefined => items.find((f) => gapTo(f, x, z) === 0)?.id;
+
+// ------------------------------------------------------------------ one TV, all its players (#775)
+
+/** Integrations whose player is one more way to a device that has a player of its own. */
+const WAYS = /^(music_assistant|cast|dlna_dmr|plex|jellyfin|emby)$/;
+export const isWay = (hass: HomeAssistant, id: string): boolean => WAYS.test(hass.entities?.[id]?.platform ?? "");
+
+/** One TV of the plan with every player of it: its own first. */
+export interface TvGroup {
+  floor: Floor;
+  item: Furniture | null;
+  ids: string[];
+  pins: Placement[];
+}
+
+type Links = ReadonlyMap<string, { entity: string | null }> | null | undefined;
+
+/**
+ * The TVs of the plan. A TV item takes its own player and those placed on it; beside it, those that say they are a TV
+ * and those that are one more way to a device (Music Assistant and Cast know no TV by itself: only the place tells).
+ * TV players on no item are one TV within GROUP_RADIUS. A soundbar or speaker beside the TV never is the TV, nor are
+ * the other ways to that speaker.
+ */
+export function tvGroups(hass: HomeAssistant, floors: readonly Floor[], links: Links): TvGroup[] {
+  const attr = (id: string, key: string) => String(hass.states[id]?.attributes[key] ?? "").trim().toLowerCase();
+  const isTv = (p: Placement) => attr(p.entity_id, "device_class") === "tv";
+  const alike = (a: string, b: string) => {
+    const device = hass.entities?.[a]?.device_id;
+    return (!!device && device === hass.entities?.[b]?.device_id) || (!!attr(a, "friendly_name") && attr(a, "friendly_name") === attr(b, "friendly_name"));
+  };
+  const media = (id: string | null | undefined): id is string => !!id && id.startsWith("media_player.");
+  return floors.flatMap((floor) => {
+    const own = (f: Furniture) => links?.get(f.id)?.entity ?? f.entity;
+    // a TV item, or something else a TV player is linked to (a projector screen)
+    const shows = (f: Furniture) => isTvItemType(f.type) || attr(own(f) ?? "", "device_class") === "tv";
+    const groups: TvGroup[] = floor.furniture.filter(shows).map((item) => ({ floor, item, ids: [own(item)].filter(media), pins: [] }));
+    const placed = floor.placements.filter((p) => media(p.entity_id));
+    const linked = floor.furniture.filter((f) => !shows(f)).map(own).filter(media);
+    const speaks = (id: string) => (!isWay(hass, id) && /^(speaker|receiver)$/.test(attr(id, "device_class"))) || /sound ?bar|subwoofer/.test(attr(id, "friendly_name"));
+    const speakers = [...linked, ...placed.map((p) => p.entity_id).filter(speaks)];
+    let free = placed.filter((p) => {
+      const g = groups.find((g) => g.ids.includes(p.entity_id));
+      g?.pins.push(p);
+      return !g && !speakers.some((s) => s === p.entity_id || (isWay(hass, p.entity_id) && alike(s, p.entity_id)));
+    });
+    /** Takes the free players that pass into a group, again and again: a chain of them is one TV. */
+    const take = (g: TvGroup, pass: (p: Placement) => boolean) => {
+      for (let p; (p = free.find(pass)); ) {
+        free = free.filter((q) => q !== p);
+        g.ids.push(p.entity_id);
+        g.pins.push(p);
+      }
+    };
+    const near = (p: Placement, pins: readonly Placement[]) => pins.some((q) => Math.hypot(p.x - q.x, p.z - q.z) <= GROUP_RADIUS);
+    for (const p of [...free]) {
+      const [g, gap] = groups.map((g) => [g, gapTo(g.item!, p.x, p.z)] as const).sort((a, b) => a[1] - b[1])[0] ?? [];
+      if (g && ((!gap && isTvItemType(g.item!.type)) || (gap <= AT_TV && (isTv(p) || isWay(hass, p.entity_id) || g.ids.some((id) => alike(id, p.entity_id)))))) take(g, (q) => q === p);
+    }
+    const chain = (g: TvGroup) => take(g, (p) => isTv(p) && near(p, g.pins.filter(isTv)));
+    groups.forEach(chain);
+    for (let p; (p = free.find(isTv)); ) {
+      const g: TvGroup = { floor, item: null, ids: [], pins: [] };
+      take(g, (q) => q === p);
+      chain(g);
+      groups.push(g);
+    }
+    for (const g of groups) {
+      const core = g.pins.filter(isTv);
+      take(g, (p) => near(p, core) && (isWay(hass, p.entity_id) || core.some((q) => alike(q.entity_id, p.entity_id))));
+      // its own player first, the other ways to it last
+      const own1 = g.item ? own(g.item) : null;
+      g.ids.sort((a, b) => +(b === own1) - +(a === own1) || +isWay(hass, a) - +isWay(hass, b));
+    }
+    return groups;
+  });
+}
+
+/** How much a TV's player says about it, as its card ranks them (MediaCandidate.rank), where nothing else is known. */
+export function tvRest(hass: HomeAssistant, id: string): number {
+  const st = hass.states[id];
+  return !st || isUnavailable(st) ? 0 : isWay(hass, id) ? 0.5 : mediaScreenLit(st) ? 1.5 : 1;
 }
 
 /**

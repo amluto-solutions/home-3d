@@ -1,6 +1,7 @@
 import { css, unsafeCSS } from "lit";
 import { colourResetCss } from "./colour-reset.ts";
 import { layoutVars } from "./design-tokens.ts";
+import { names } from "./names-css.ts";
 import { DARK, HIGH, LIGHT, schemeVars, type Scheme } from "./scheme.ts";
 
 /**
@@ -17,6 +18,7 @@ const TOKENS = (Object.keys(DARK) as (keyof Scheme)[])
 const LAYOUT = layoutVars();
 
 export const tokens = css`
+  ${names}
   :host {
     ${unsafeCSS(TOKENS)}
     ${unsafeCSS(LAYOUT)}
@@ -110,7 +112,6 @@ export const controls = css`
   .fp3d-form + .fp3d-actions {
     margin-top: 12px;
   }
-  .fp3d-help .fp3d-btn,
   .fp3d-ext-actions .fp3d-btn {
     padding: 8px 16px;
   }

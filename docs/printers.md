@@ -82,12 +82,16 @@ unavailable.
 
 - the printer's name and status in the head, and the progress with the time left and a bar while it prints,
 - the job's name (its file without the folders and the `.gcode` or `.3mf`) and the layer, for example "Layer 182 / 284",
-- the **print preview**, a picture of the model that prints. Tap it, or the ⤢ button, to see the card larger,
-- a still of the camera in the corner of the preview, renewed every 10 seconds. Tap it to open the live camera,
+- the **print preview**, a picture of the model that prints,
+- a still of the camera in the corner of the preview, renewed every 10 seconds,
 - how long it has printed, and the time of day it finishes (with the weekday when that is not today),
 - the nozzle, bed and chamber temperatures,
 - the filament in use, with its colour (Bambu Lab's active tray, PrusaLink's material),
 - the chamber light (on or off).
+
+A click anywhere on the card opens it large. A click on a filament slot opens it with the details of that slot. In the
+large view, tap the camera's still to open the live camera, and a slot to see its details. A tap on the printer in the
+house opens the same large view.
 
 The times, layers and job show only while the printer prints or is paused. Home 3D reads the time left in seconds,
 minutes, hours or days (from the entity's unit), as "1:02:03", or from a finish time. It reads the time printed from a
@@ -109,7 +113,7 @@ section. Some names they are found by:
 
 Target temperatures and the electronics' temperatures are never taken for the heaters.
 
-Fold the card with a tap on its head. ✕ closes the card on this device only. Open it again under **Cards** in the bar of the 3D view, or tap the printer. The
+Fold the card with a tap on its head. ✕ closes the card on this device only. Open it again under **More → Cards**, or tap the printer. The
 pictures come through Home Assistant's own signed addresses, so no password or key leaves it. The card follows Home
 Assistant's states by itself, so a temperature that changes does not make the whole house draw again.
 

@@ -10,6 +10,10 @@ checks a pack on import and in `tools/fp3dpack.py`.
 
 A pack can also hold the texts of a language instead of furniture: see [Languages](languages.md).
 
+To find packs, or to share yours, go to the packs site: [packs.home3d.amluto.com](https://packs.home3d.amluto.com). Its
+page [Make a pack](https://packs.home3d.amluto.com/help/authors) is the short way to a first pack. This page has every
+detail.
+
 This page describes **pack format v2**. Old single-file packs (format `fp3dpack`, version 1) still import; see the end
 of the page.
 
@@ -47,7 +51,7 @@ in the importer and every folder with a `pack.json` in it is imported as its own
   "format": "home3d-pack",
   "version": 2,
   "id": "amluto.living",
-  "name": "Home 3D core",
+  "name": "Living",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
   "release": 1,
@@ -907,9 +911,9 @@ Assistant's more-info); hold it in 3D for its status entity's more-info. Only ed
 **The rack card.** A rack with linked gear gets a glass card over it in 3D, in the energy cards' look. Without a
 choice it shows a default set: the UPS's load, battery and runtime, the PoE watts (else the UPS's output power), the
 hottest temperature among the gear, how many devices are online, a NAS volume's used % and one throughput figure
-(WAN or uplink first), leaving out what the rack has nothing for. Folded it shows the first few values; a tap unfolds
-every value with the device it comes from and a sparkline of the last six hours (the recorder's statistics, fetched
-when the card unfolds and at most every five minutes). In the editor, the rack's item panel lists **Card values**
+(WAN or uplink first), leaving out what the rack has nothing for. Small, as it comes, it shows the first few values. A
+click opens it large, and **+** makes it normal in the house: every value with the device it comes from and a sparkline
+of the last six hours (the recorder's statistics, fetched then and at most every five minutes). In the editor, the rack's item panel lists **Card values**
 grouped by device and kind: tick up to eight (`rack.card.metrics`; unticking all hides the card, **Default values**
 goes back to the default set). The dashboard card's **Rack cards** option (`rack_cards: false`) hides them.
 
@@ -1255,11 +1259,11 @@ use, and the packs repository is a generated copy so other installs can add or u
    (`MIN_HOME3D_VERSION`). Every field older versions refuse (`HELD_FIELDS`, `HELD_PART_FIELDS`, `HELD_BIND_KINDS`,
    `HELD_BIND_FIELDS`, `HELD_ROLE`) has the Home 3D version that first reads it, and a pack is held back only when
    its items use a field newer than the minimum: it is left out of the checkout and named in the output until
-   `MIN_HOME3D_VERSION` is raised. Today every field came in 1.12.0 or before, so no pack is held. When you add a
+   `MIN_HOME3D_VERSION` is raised. Today only the makers pack is held: its filament reels (`reel`, `rim`) came in 1.16.0. When you add a
    field, give it its version (for example `"1.14.0"`); the packs that use it are then held until the constant moves
    up. Otherwise it copies each pack folder
-   over its copy in the checkout (files removed from a pack are removed there too) and writes `README.md` (the
-   packs, their install URLs, licence), `NOTICE` (with the IKEA trademark note while the IKEA UK pack is in) and
+   over its copy in the checkout (files removed from a pack are removed there too) and writes `README.md` (how to
+   install and share, and a table of the packs with their pages on the packs site and their install URLs), `NOTICE` (with the IKEA trademark note while the IKEA UK pack is in) and
    `LICENSE`. A pack that was retired (all its items are in `moved_items.json` and its folder is gone, like the former
    core pack) has its folder in the checkout replaced by a README pointing at the packs its items went to. Git data
    and folders of other packs in the checkout are not touched. Last it rebuilds `index.json` (the Browse packs list,
@@ -1291,12 +1295,37 @@ Each pack installs by its folder URL, for example
 `https://github.com/amluto-solutions/home-3d-packs/tree/main/amluto.ikea-uk`. The repository URL alone is refused
 with the list of folders to pick from.
 
+## The packs website
+
+The packs website checks community packs in PHP, and must never list a pack that Home 3D refuses. So it does not have rules
+of its own for what a pack may be: it reads ours.
+
+- `tools/export_rules.py` writes the two schemas, the limits, the patterns and the reserved names of `packs.py` into
+  `tests/pack_vectors/rules.json`. The checks between fields (`_check` and others) are code, which the website has written a
+  second time; the file holds a fingerprint of each, so that a change here fails a test there.
+- `tools/pack_vectors.py` writes test packs with our verdict into the same folder: hostile packs, every field with wrong
+  values, names, and random broken variants of real items. The website runs the same files.
+- `tests/test_pack_vectors.py` fails when a file is no longer what `packs.py` says.
+
+After a change of the rules:
+
+```
+python tools/export_rules.py --out tests/pack_vectors/rules.json
+python tools/pack_vectors.py make
+python tools/pack_vectors.py random ../home-3d-packs --out tests/pack_vectors/random.jsonl.gz --count 3000 --seed 40 --longest 1500
+```
+
+Then run `python tools/pack_vectors.py judge FILE --merge` for each `.jsonl` file except `names.jsonl` with the other library.
+(Home Assistant has voluptuous before 2026.9 and Probatio since.) Copy the files to the website as its README says. Give a new field of an item cases of its own in
+`pack_vectors.py`. A release without changed rules needs nothing.
+
 ## Browse packs (the pack index)
 
 The editor's Library has two tabs: **Items** (what can be placed) and **Browse packs** (editors only). Browse packs
-lists the packs in `index.json` of [`amluto-solutions/home-3d-packs`](https://github.com/amluto-solutions/home-3d-packs): our
-packs and community packs added there by pull request (its `CONTRIBUTING.md` says how; CI there checks every listed
-pack with the rules of this repository's `packs.py`, plus MIT licence and unique ids).
+lists the packs in `index.json` of [`amluto-solutions/home-3d-packs`](https://github.com/amluto-solutions/home-3d-packs).
+Those are our packs today. The list can hold community packs too (`community.json`), but it takes no new ones by pull
+request: people share a pack on the [packs site](https://packs.home3d.amluto.com/help/authors). CI there checks every
+listed pack with the rules of this repository's `packs.py`, plus MIT licence and unique ids.
 
 - **Search and filters.** The search matches a pack's name, description, publisher, id and categories; the
   categories are the item groups of the packs (a language pack is under Languages), the publishers those listed.
@@ -1358,6 +1387,24 @@ The websocket command is `home_3d/packs/install_many` (editors only): `packs` is
 `url`, `commit` and `pack_id` as previewed and `confirmed`, the codes of the questions shown. Its `results` are in the
 same order: `pack_id`, `ok`, and `pack` or `error` (`code`, `message`). All packs are written to the storage at once.
 
+## Some items of a pack
+
+A pack can be installed in part. The whole pack is fetched, checked and stored as always; the choice is a list next to
+it, `chosen` on the stored pack (no list: the whole pack). Everything that reads the offered packs gets the chosen items
+only: the library, the search, the counts, `home_3d/packs/list` (with `total`, the number of items in the pack),
+`home_3d/packs/items` and the types a plan may use. So hash, publisher, commit, the withdrawn list and the updates see
+the pack as its author made it, and **Add all** needs no download. A version of Home 3D that does not know the list
+offers the whole pack.
+
+- `items` in `home_3d/packs/install_url` and in a pack of `install_many` is a list of item ids. They join the ones that
+  are here. Without `items` the pack becomes whole. An empty list updates the chosen ones and adds nothing.
+- An id the pack does not have refuses that pack with `unknown_items`; nothing is installed instead.
+- `home_3d/packs/choose` (editors only) changes the choice of an installed pack: `pack_id` with `add` and `remove`
+  (lists of ids) or `all: true`. Placed items are taken out only with `confirm: true` (`removes_placed` otherwise). At
+  least one item stays; to take out the last one, remove the pack.
+- An update, a rollback, a backup and its restore keep the choice. An update never adds an item.
+- Packs that come with Home 3D and language packs are always whole.
+
 ## Install links
 
 `/home_3d?add=<owner>/<repository>/<commit>/<folder>` opens that preview on the Extensions page. `add` can be there up
@@ -1367,12 +1414,31 @@ to 20 times, once per pack:
 /home_3d?add=amluto-solutions/home-3d-packs/<40 characters>/amluto.games&add=acme/packs/<40 characters>/chairs
 ```
 
+A link can ask for some items of a pack with `only=<pack id>:<item id>,<item id>`, once per pack:
+
+```text
+/home_3d?add=amluto-solutions/home-3d-packs/<40 characters>/amluto.easter&only=amluto.easter:simnel_cake,hot_cross_buns
+```
+
+- Those items are ticked in the preview, the others are not. An item the pack does not have is named there, and nothing
+  is added in its place. The same goes for a pack id that none of the packs has.
+- One `only` of another form, one without an item, the same pack twice with different items, or more `only` than `add`
+  refuses the whole link. `only` without `add` does nothing. The whole query has at most 8,000 characters.
+- Home 3D 1.24 and older do not know `only`: they offer the whole pack.
 - The commit has all 40 characters, in lower case. A branch or a tag is refused, so a link always means the same files.
 - The folder can be left out (the pack is at the top of the repository) or be up to five folders deep.
 - The link holds only parts of a GitHub address. One value of another form, or the same pack at two commits, refuses
   the whole link and nothing is fetched.
 - A link never installs: it leaves the address bar, and the preview waits for an editor's press on **Add**. Someone who
   may not edit the plan gets a message, a wall tablet ignores the link. The plan and unsaved changes stay as they are.
+- Signed out: Home Assistant's sign-in keeps the link, and nothing is fetched before.
+- Home Assistant reloads the page by itself after an update and at a browser's first visit. The tab keeps the link for
+  that one reload, at most two minutes, until the packs are added or the preview is closed.
+- What the preview says of a pack that is installed already, older than the installed one, from another author, gone from
+  GitHub, or not reachable now (no internet, or GitHub's hourly limit, with the time) stands next to that pack. The
+  others can still be added.
+- The packs website makes such links. `tests/pack_vectors/links.json` holds what a link may be and what is refused; the
+  tests of both read it, so change the form of a link in both places.
 
 ## Your own items
 

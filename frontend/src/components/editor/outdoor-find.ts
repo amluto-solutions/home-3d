@@ -8,6 +8,7 @@ import { bounds, polygonArea, type Floor, type OutdoorArea, type Vec2 } from "..
 import type { ItemRow } from "../item-list-view.ts";
 import type { AreaRow } from "../tool-panel.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 /** Paths, fences and hedges, and anything less than a metre across: hit from a margin round their outline (#401). */
 export function thinArea(a: OutdoorArea): boolean {
@@ -46,7 +47,7 @@ export class OutdoorFindPart {
     return floors.flatMap((f) =>
       f.outdoor.map((a) => {
         const size = a.type === "fence" || a.type === "hedge" ? this.m(outlineLength(a), 1) : this.area(polygonArea(a.points));
-        return { id: a.id, floor: f.id, name: this.outdoorName(a), note: `${size} · ${f.name}`, selected: f.id === this._floorId && chosen.includes(a.id) };
+        return { id: a.id, floor: f.id, name: this.outdoorName(a), note: `${size} · ${iso(f.name)}`, selected: f.id === this._floorId && chosen.includes(a.id) };
       }),
     );
   }

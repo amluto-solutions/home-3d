@@ -48,7 +48,10 @@ def _item(key: str) -> dict:
 
 
 def test_every_converted_item_looks_the_same_closed() -> None:
-    """The parts an item had are as they were but for their `bind`; everything else it holds is unchanged."""
+    """The parts an item had are as they were but for their `bind`; everything else it holds is unchanged.
+
+    The "no loose parts" repair moved a few parts of the range cookers (down into the worktop) and the lower handle of
+    the pull-out bins (back onto its front), so their digests pin the repaired look."""
     assert len(CLOSED) >= 70
     for key, was in CLOSED.items():
         item = _item(key)

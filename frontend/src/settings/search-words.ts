@@ -147,6 +147,7 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   controls: ["side", "layout", "handed", "lefty", "menu", "hand"],
   keep_view: ["height", "stay", "view", "position", "follow", "switching"],
   tap_in_room: ["tap", "room", "opened", "wall", "tablet", "switch"],
+  spacemouse: ["controller", "joystick", "knob", "webhid", "cap"],
   angle_lock: ["rotation", "fixed", "spin", "orbit", "drag", "freeze"],
   nav: ["arrows", "zoom", "rotate", "touch", "pad", "onscreen", "turn", "pan"],
   sun_height: ["sun", "arc", "path", "ring", "roof", "above", "dome", "sky"],
@@ -160,7 +161,6 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   alarm_map: ["siren", "keypad", "perimeter", "panel", "sensor", "contact", "door", "window"],
   mesh: ["radio", "repeater", "coverage", "rssi", "router", "coordinator", "border"],
   floor_pictures: ["picker", "thumbs", "gallery", "panel", "level", "selector"],
-  phone_view: ["handset", "smartphone", "status", "check", "glance", "tabs"],
   // voice
   voice_here: ["voice", "mic", "talk", "dictation", "spoken", "command", "button"],
   screen_name: ["label", "title", "identifier", "tablet", "display", "ask"],

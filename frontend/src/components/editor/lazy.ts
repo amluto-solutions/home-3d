@@ -27,12 +27,20 @@ let rulesPart: typeof import("./show-rules.ts") | null = null;
 export const loadShowRules = once(() => import("./show-rules.ts").then((m) => void (rulesPart = m)));
 /** The rules chunk once it is there (null: still loading; loadShowRules starts it). */
 export const rulesChunk = () => rulesPart;
+/** The TV's section (#764): a chunk of its own, drawn when a TV is chosen. */
+let tvPart: typeof import("./tv-links.ts") | null = null;
+export const loadTvLinks = once(() => import("./tv-links.ts").then((m) => void (tvPart = m)));
+export const tvChunk = () => tvPart;
 /** The icon picker (#327): a chunk of its own, drawn by every icon field. */
 export const loadIconPicker = once(() => import("./icon-picker.ts"));
 /** The Library's Browse tab (#336): a chunk of its own, as only an editor who opens the tab draws it. */
 export const loadPackBrowser = once(() => import("../pack-browser.ts"));
 /** The preview of one or several packs with tick boxes (#724): a chunk of its own, for a set and for an install link. */
 export const loadPackAdder = once(() => import("../pack-adder.ts"));
+/** The items of a pack with tick boxes (#777), in a preview and for an installed pack: loaded when one of them shows. */
+export const loadItemTicks = once(() => import("../item-ticks.ts"));
+/** "Add all" and "Choose items" of an installed pack (#777): a chunk of its own, for packs that did not come with Home 3D. */
+export const loadPackChoice = once(() => import("../pack-choice.ts"));
 /** A pet's panel (#337: its routine and triggers): a chunk of its own, as only an open pet draws it. */
 export const loadPetPanel = once(() => import("../pet-panel.ts"));
 /** "Start with the map" (#465): the note on an empty ground floor, a chunk of its own, drawn only for an admin there. */

@@ -101,6 +101,9 @@ for (const name of passes) {
   page.on("response", (r) => r.status() >= 400 && errors.push(`HTTP ${r.status()}: ${r.url()}`));
   const url = `${origin}/options/_shared/__tracks.html${pass.src ? `?src=${encodeURIComponent(pass.src)}` : ""}`;
   await page.goto(url, { waitUntil: "load" });
+  // the demo shares its history with the page around it: nothing in it may take the page away, or fill its Back button
+  page.on("framenavigated", (f) => f === page.mainFrame() && fail(`${name}: the page around the demo went to ${f.url()}`));
+  const historyLength = await page.evaluate(() => history.length);
   // the demo is ready when it answers a probe
   let ready = null;
   for (let i = 0; i < 60 && !ready; i++) {
@@ -130,9 +133,12 @@ for (const name of passes) {
     const state = await page.evaluate(() => window.probe());
     save(`${name}-${track}-before.jpg`, before);
     save(`${name}-${track}-after.jpg`, after);
-    console.log(`  ${track.padEnd(8)} ok=${ok} change=${(change * 100).toFixed(1)}% ${Date.now() - t0} ms  ${JSON.stringify({ floor: state?.floor, room: state?.room, plan2d: state?.plan2d, tt: state?.timeTravel, wall: state?.cameraWall, through: state?.through, walk: state?.walk, editor: state?.editor, library: state?.library, flows: state?.flows, cheap: state?.cheapRate, solar: state?.solarCard, heat: state?.heat, alerts: state?.alerts?.length, lightsOn: state?.lightsOn, answer: state?.answer })}`);
+    console.log(`  ${track.padEnd(8)} ok=${ok} change=${(change * 100).toFixed(1)}% ${Date.now() - t0} ms  ${JSON.stringify({ floor: state?.floor, room: state?.room, plan2d: state?.plan2d, tt: state?.timeTravel, wall: state?.cameraWall, through: state?.through, walk: state?.walk, page: state?.page, more: state?.more, line: state?.line, editor: state?.editor, library: state?.library, flows: state?.flows, cheap: state?.cheapRate, solar: state?.solarCard, heat: state?.heat, alerts: state?.alerts?.length, lightsOn: state?.lightsOn, answer: state?.answer })}`);
     if (ok !== true) fail(`${name}/${track}: runTrack resolved ${ok}`);
     if (!(change >= MIN_CHANGE)) fail(`${name}/${track}: the view changed only ${(change * 100).toFixed(1)}%`);
+    if (state?.more) fail(`${name}/${track}: "More" is open over the view`);
+    // the line at the foot (the button More on a phone) stands under the house, but not in a walk, the time travel or the editor
+    if (!!state?.line === !!(state?.walk || state?.timeTravel || state?.editor) && !(pass.mobile && state?.timeTravel)) fail(`${name}/${track}: the line at the foot is ${JSON.stringify(state?.line)}`);
     before = after;
   }
 
@@ -170,18 +176,122 @@ for (const name of passes) {
     if (state?.leak === "on" && last !== "sense") fail(`${name}/rapid${round}: the leak is still wet after ${last}`);
   }
 
-  // 3. back to the plain view: a reset leaves the whole house in 3D
-  const plain = await page.evaluate(async () => {
+  // 3. the visitor's own steps: a floor, a room in it, then the whole house at once; and the buttons the page may press
+  const click = (label, options = {}) => page.evaluate((m) => new Promise((ok) => {
     const win = window.live.frame.contentWindow;
-    return new Promise((ok) => {
-      const on = (e) => { if (e.source === win && e.data?.home3d === "scenario" && e.data.id === "plain") { removeEventListener("message", on); ok(e.data.ok); } };
-      addEventListener("message", on);
-      win.postMessage({ home3d: "cmd", cmd: "scenario", name: "reset", lights: true, id: "plain" }, "*");
-      setTimeout(() => ok(false), 6000);
+    const on = (e) => { if (e.source === win && e.data?.home3d === "clicked" && e.data.id === "own") { removeEventListener("message", on); ok(e.data.ok); } };
+    addEventListener("message", on);
+    win.postMessage({ home3d: "cmd", cmd: "click", id: "own", ...m }, "*");
+    setTimeout(() => ok(null), 4000);
+  }), { label, ...options });
+  const scenario = (scenarioName, data = {}) => page.evaluate((m) => new Promise((ok) => {
+    const win = window.live.frame.contentWindow;
+    const on = (e) => { if (e.source === win && e.data?.home3d === "scenario" && e.data.id === "own") { removeEventListener("message", on); ok(e.data.ok); } };
+    addEventListener("message", on);
+    win.postMessage({ home3d: "cmd", cmd: "scenario", id: "own", ...m }, "*");
+    setTimeout(() => ok(false), 6000);
+  }), { name: scenarioName, ...data });
+  const until = async (test, ms = 6000) => {
+    let p = null;
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (test((p = (await page.evaluate(() => window.probe())) ?? {}))) return null;
+    return JSON.stringify(p);
+  };
+  const covered = async () => {
+    const inDemo = page.frames().find((f) => f.url().includes("/demo/index.html"));
+    const at = await page.evaluate(() => {
+      const b = document.querySelector(".live-fs");
+      const f = document.querySelector(".live-frame").getBoundingClientRect();
+      const r = b.querySelector(".live-fs-face").getBoundingClientRect();
+      const k = f.width / document.querySelector(".live-frame").clientWidth;
+      return getComputedStyle(b).visibility === "hidden" ? null : [r.left, r.top, r.right, r.bottom].map((v, i) => (v - (i % 2 ? f.top : f.left)) / k);
     });
-  });
+    return at && inDemo.evaluate(([l, t, r, b]) => {
+      const deep = (root, out = []) => { for (const el of root.querySelectorAll("*")) { if (el.matches("button, input, a, select")) out.push(el); if (el.shadowRoot) deep(el.shadowRoot, out); } return out; };
+      const hit = deep(document).find((el) => {
+        const q = el.getBoundingClientRect();
+        return q.width && q.left < r && q.right > l && q.top < b && q.bottom > t && !el.closest(".fp3d-marker, .fp3d-holo, [hidden]") && el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
+      });
+      return hit ? (hit.getAttribute("aria-label") || hit.textContent).trim().slice(0, 60) : null;
+    }, at);
+  };
+  if (!pass.src?.includes("edit=1")) {
+    const STEPS = [
+      ["Whole house", (p) => p.floor === "Whole house"],
+      ["Ground floor", (p) => p.floor === "Ground floor"],
+      ["Lounge", (p) => p.room === "lounge" || (p.room && pass.src)],
+      ["Whole house", (p) => p.floor === "Whole house" && !p.room],
+      ["2D", (p) => p.plan2d],
+      ["3D", (p) => !p.plan2d],
+      ["Time travel", (p) => p.timeTravel],
+      ["Time travel", (p) => !p.timeTravel],
+      ["Cameras", (p) => p.cameraWall],
+      ["Cameras", (p) => !p.cameraWall],
+      ["Walk", (p) => p.walk],
+      ["✕ Exit walk", (p) => !p.walk],
+    ];
+    console.log(`== ${name}: the panel's own steps`);
+    await scenario("reset");
+    for (const [label, test] of STEPS) {
+      const pressed = await click(label);
+      const left = pressed ? await until(test) : "not pressed";
+      if (left) fail(`${name}/step ${label}: ${left}`);
+      // the Fullscreen button never lies on a control of the panel
+      await sleep(400);
+      const over = await covered();
+      if (over) fail(`${name}/step ${label}: the Fullscreen button covers "${over}"`);
+      // an open room has its close button in that corner: the button moves, it does not go away
+      if (label === "Lounge" && (await page.evaluate(() => getComputedStyle(document.querySelector(".live-fs")).visibility === "hidden"))) fail(`${name}/step ${label}: no Fullscreen button beside the open room`);
+      await sleep(400);
+    }
+    // what a visitor opens from More, with a finger or the mouse: the next track (a reset) must find its way back
+    const inDemo = page.frames().find((f) => f.url().includes("/demo/index.html"));
+    const press = (selector) => inDemo.evaluate(async (sel) => {
+      const deep = (root, out = []) => { for (const el of root.querySelectorAll("*")) { if (el.matches(sel) && el.getBoundingClientRect().width) out.push(el); if (el.shadowRoot) deep(el.shadowRoot, out); } return out; };
+      for (let i = 0; i < 60; i++) {
+        const el = deep(document)[0];
+        if (el) return el.click(), true;
+        await new Promise((ok) => setTimeout(ok, 100));
+      }
+      return false;
+    }, selector);
+    const tools = await (async () => {
+      if (!(await press(".say, .slot[data-id=more]"))) fail(`${name}: More did not open`);
+      await until((p) => p.more);
+      await sleep(600);
+      const list = await inDemo.evaluate(() => {
+        const more = (function find(root) { for (const el of root.querySelectorAll("*")) { if (el.localName === "fp3d-view-more") return el; const hit = el.shadowRoot && find(el.shadowRoot); if (hit) return hit; } })(document);
+        return [...more.shadowRoot.querySelectorAll(".tool")].map((el) => el.textContent.replace(/\s+/g, " ").trim());
+      });
+      save(`${name}-more.jpg`, await shot());
+      if (!(await scenario("reset")) || (await until((p) => !p.more))) fail(`${name}: a reset left More open`);
+      return list;
+    })();
+    console.log(`  in More: ${tools.join(", ")}`);
+    for (let i = 0; i < tools.length; i++) {
+      await press(".say, .slot[data-id=more]");
+      await until((p) => p.more);
+      await sleep(400);
+      if (!(await inDemo.evaluate((n) => {
+        const more = (function find(root) { for (const el of root.querySelectorAll("*")) { if (el.localName === "fp3d-view-more") return el; const hit = el.shadowRoot && find(el.shadowRoot); if (hit) return hit; } })(document);
+        const el = more?.shadowRoot.querySelectorAll(".tool")[n];
+        el?.click();
+        return !!el;
+      }, i))) { fail(`${name}: "${tools[i]}" is not in More`); continue; }
+      await sleep(2500);
+      save(`${name}-more-${i}.jpg`, await shot());
+      await scenario("reset");
+      const left = await until((p) => p.page === "view" && p.line && !p.more && !p.timeTravel && !p.cameraWall && !p.walk && !p.viewPanel && !p.covered && !p.plan2d && !p.room, 8000);
+      if (left) fail(`${name}: after "${tools[i]}" a reset did not bring the plain view back: ${left}`);
+    }
+  }
+
+  // 4. back to the plain view: a reset leaves the whole house in 3D
+  const plain = await scenario("reset", { lights: true });
   const end = await page.evaluate(() => window.probe());
-  if (!plain || end?.floor !== "Whole house" || end?.timeTravel || end?.cameraWall || end?.plan2d || end?.room || end?.walk) fail(`${name}: reset did not return to the whole house (${JSON.stringify(end)})`);
+  if (!plain || end?.floor !== "Whole house" || end?.timeTravel || end?.cameraWall || end?.plan2d || end?.room || end?.walk || end?.more) fail(`${name}: reset did not return to the whole house (${JSON.stringify(end)})`);
+
+  const grown = (await page.evaluate(() => history.length)) - historyLength;
+  if (grown) fail(`${name}: the demo added ${grown} entries to the page's history`);
 
   // the page must not scroll sideways at this width
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

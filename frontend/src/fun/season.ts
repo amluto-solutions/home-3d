@@ -19,6 +19,8 @@ export interface SeasonContext {
   effect?: () => SeasonEffectMode | null | undefined;
   /** Controls the greeting must not cover (the energy values, the Walk button): it moves below them when they meet. */
   avoid?: () => HTMLElement[];
+  /** Width (px) at the right that an open room panel takes. */
+  beside?: () => number;
 }
 
 export interface Box {
@@ -130,6 +132,8 @@ export function startSeason(ctx: SeasonContext): SeasonController {
   const { host } = ctx;
   const root = document.createElement("div");
   root.setAttribute("aria-hidden", "true");
+  // the walk hides the pieces indoors by this name (components/walk-view.ts)
+  root.className = "fp3d-season";
   root.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden";
   const glow = document.createElement("div");
   glow.style.cssText = "position:absolute;inset:0;transition:opacity 2s;opacity:0";
@@ -193,7 +197,9 @@ export function startSeason(ctx: SeasonContext): SeasonController {
     });
     for (const e of ctx.avoid?.() ?? []) obstacleObs?.observe(e);
     const pw = pill.offsetWidth;
-    const mid = at.width / 2;
+    // beside an open room panel: the middle of what is left of it
+    const mid = (at.width - (ctx.beside?.() ?? 0)) / 2;
+    pill.style.left = `${mid}px`;
     pill.style.top = `${pillTop({ left: mid - pw / 2, right: mid + pw / 2, height: pill.offsetHeight }, boxes)}px`;
   };
   const resizeObs = typeof ResizeObserver === "function" ? new ResizeObserver(() => (size(), place())) : null;

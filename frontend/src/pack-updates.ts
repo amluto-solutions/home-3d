@@ -141,7 +141,16 @@ export interface PackPreview {
   /** Where it comes from; `commit` is the pin: the install insists on exactly this commit. */
   origin: { url: string; owner: string; repo: string; ref: string; folder: string; commit: string; default_branch: boolean };
   /** The pack the library offers now under this id, null when it is new. */
-  installed: { release: number; publisher: string | null; bundled: boolean; pinned: boolean; commit: string | null } | null;
+  installed: {
+    release: number;
+    publisher: string | null;
+    bundled: boolean;
+    pinned: boolean;
+    commit: string | null;
+    /** The ids of its items the library shows, and whether that is the whole pack (#777); missing from an older backend. */
+    items?: string[];
+    whole?: boolean;
+  } | null;
   changes: { added: PreviewItem[]; changed: PreviewItem[]; removed: PreviewItem[]; unchanged: number };
   /** Codes the page words: "older_release", "pinned", "replaces_bundled", "replaces_official", "other_author", "bundled_publisher",
    * "placeholders", "foreign_commit", "looks_like_ours", "named_like_ours". */

@@ -48,7 +48,7 @@
     {"shape": "cyl", "x": 0.1126, "z": -0.1299, "w": 0.0281, "d": 0.0281, "y": 0.5375, "h": 0.175, "color": "#c39bd3"},
     {"shape": "cyl", "x": 0.1126, "z": -0.1299, "w": 0.0078, "d": 0.0078, "y": 0.7125, "h": 0.02, "color": "#2b2b2b"},
     {"shape": "lathe", "x": 0.1126, "z": -0.1299, "w": 0.05, "d": 0.05, "y": 0.725, "h": 0.085, "color": "#ffb648", "profile": [[0, 0], [0.75, 0.12], [1, 0.32], [0.8, 0.56], [0.36, 0.84], [0, 1]], "bind": {"slot": "lights", "kind": "glow", "amount": 75, "flicker": true}},
-    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0375, "d": 0.0375, "y": 0.975, "h": 0.01, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 75}}
+    {"shape": "sphere", "x": -0.0149, "z": 0.1597, "w": 0.0375, "d": 0.0375, "y": 0.8067, "h": 0.01, "color": "#ffb648", "bind": {"slot": "lights", "kind": "glow", "amount": 75}}
   ],
   "symbol": [
     {"shape": "circle", "x": 0, "z": 0, "r": 0.5}

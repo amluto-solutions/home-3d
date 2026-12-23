@@ -39,7 +39,7 @@ test("Build and Outside open a panel of cards, not a menu of chips; closed, ther
   const el = await editor();
   let bar = flat(el.renderToolBar(el.floor));
   assert.doesNotMatch(bar, /fp3d-tool-panel|fp3d-menu-sub/);
-  assert.match(bar, /data-group=build aria-pressed= aria-haspopup="dialog"/);
+  assert.match(bar, /data-group=build aria-label= aria-pressed= aria-haspopup="dialog"/);
   el._toolMenu = "build";
   const tpl = el.renderToolBar(el.floor);
   bar = flat(tpl);
@@ -55,7 +55,7 @@ test("Build and Outside open a panel of cards, not a menu of chips; closed, ther
   assert.equal((props(el.renderToolBar(el.floor)).cards as { id: string }[]).at(-1)!.id, "pool_pipes", "the pipes behind their rule");
 });
 
-test("a card sets its tool, kind and shape and closes the panel; the group's button names it (#402)", async () => {
+test("a card sets its tool, kind and shape and closes the panel; the group's button names it (#402, #755)", async () => {
   const el = await editor();
   el._toolMenu = "outside";
   el.pickToolCard("out_driveway");
@@ -63,10 +63,10 @@ test("a card sets its tool, kind and shape and closes the panel; the group's but
   assert.equal(el._tool, "outdoor");
   assert.equal(el._outdoorType, "driveway");
   assert.equal(el._outdoorFree, false);
-  assert.match(flat(el.renderToolBar(el.floor)), /Outside: Driveway/);
+  assert.match(flat(el.renderToolBar(el.floor)), /data-group=outside[^>]*aria-label=[^>]*Outside: Driveway/);
   el.pickToolCard("measure");
   assert.equal(el._tool, "measure");
-  assert.match(flat(el.renderToolBar(el.floor)), /Build: Room by measurements/);
+  assert.match(flat(el.renderToolBar(el.floor)), /data-group=build[^>]*aria-label=[^>]*Build: Room by measurements/);
   el.pickToolCard("pool_oval");
   assert.deepEqual([el._tool, el._poolShape, el._outdoorFree, el._pipeMode], ["pool", "oval", false, false]);
   el.pickToolCard("pool_free");

@@ -52,12 +52,16 @@ from .models import async_prune_models, model_files
 from .moves import Moves, load_moves, migrate_bases, migrate_building, moved_into
 from .off_loop import OFF_LOOP as _OFF_LOOP
 from .packs import (
+    CHOSEN,
+    chosen_only,
+    is_bundled,
     language_of,
     library_pack,
     load_bundled,
     load_languages,
     strings_hash,
     with_bundled,
+    with_choice,
 )
 from .racks import RackError, new_rack_problems
 from .recipes import with_recipes
@@ -771,6 +775,8 @@ class FloorplanData:
         self.moves: Moves = {}
         # the light form of each offered pack (#44), kept while the pack (the same object) stays
         self._library: dict[str, tuple[Any, dict[str, Any]]] = {}
+        # each pack of which only some items were taken (#777), as it is offered; kept like the light form
+        self._shown: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
 
     async def async_load(self) -> None:
         """Load the shared stores, then every home. An install from before #53 has no list of homes: its plan
@@ -973,9 +979,20 @@ class FloorplanData:
 
     @property
     def offered_packs(self) -> list[dict[str, Any]]:
-        """The bundled packs, the imported ones and the custom items, as the library offers them."""
+        """The bundled packs, the imported ones and the custom items, as the library offers them: of a pack taken in
+        part only the chosen items (#777). `packs` has the whole ones."""
         custom = self.custom.pack()
-        return with_bundled(self.bundled, self.packs) + ([custom] if custom else [])
+        return [self.shown(p) for p in with_bundled(self.bundled, self.packs)] + ([custom] if custom else [])
+
+    def shown(self, pack: dict[str, Any]) -> dict[str, Any]:
+        """A pack with only its chosen items (#777), the same object while the pack stays. The packs that come with
+        Home 3D are always whole, an imported copy of one too."""
+        if CHOSEN not in pack or is_bundled(self.bundled, pack["id"]):
+            return pack
+        kept = self._shown.get(pack["id"])
+        if kept is None or kept[0] is not pack:
+            kept = self._shown[pack["id"]] = (pack, chosen_only(pack))
+        return kept[1]
 
     @property
     def library(self) -> list[dict[str, Any]]:
@@ -1020,6 +1037,15 @@ class FloorplanData:
         added = [{**payload, **kept_at, **({"source": source} if source else {})} for payload, source in packs]
         self.packs = [p for p in self.packs if p["id"] not in ids] + added
         await self._pack_store.async_save({"packs": self.packs})
+        await self._async_follow_cameras()
+
+    async def async_choose(self, pack: dict[str, Any], chosen: set[str] | None) -> None:
+        """Offer only these items of an imported pack (#777; None: all of them)."""
+        self.packs = [with_choice(p, chosen) if p is pack else p for p in self.packs]
+        await self._pack_store.async_save({"packs": self.packs})
+        await self._async_follow_cameras()
+
+    async def _async_follow_cameras(self) -> None:
         for home in list(self.homes.values()):
             if _cameras(self.hass, home.building).models:
                 await home.async_follow_custom_items()

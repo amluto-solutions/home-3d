@@ -51,7 +51,7 @@ test("'Fit with garden' (was Fit everything) frames the whole plot and the items
   for (const p of [[-10, -8], [20, 16], [23, 18], [0, 0], [8, 6]] as [number, number][]) assert.ok(onScreen(el, p), `${p} is off the plan`);
 });
 
-test("no Fit in the top bar (the plan's zoom buttons have it, #321); 'Fit with garden' is in More, only when something stands outside; Wall view sits apart (#91, #249)", () => {
+test("no Fit in the top bar (the plan's zoom buttons have it, #321); 'Fit with garden' is in More, only when something stands outside; so is Wall view (#91, #249, #755)", () => {
   const el = editor();
   const bar = flat(el.renderToolBar());
   const groups = bar.split(/<div class="fp3d-seg/);
@@ -60,10 +60,11 @@ test("no Fit in the top bar (the plan's zoom buttons have it, #321); 'Fit with g
   assert.match(flat(el.renderNav()), /fp3d-nav-btn[^>]*>⤢/, "the plan's own Fit is beside + and −");
   assert.match(views, /3D beside/);
   assert.doesNotMatch(views, /Wall view/);
-  assert.match(bar, /Wall view/);
+  assert.doesNotMatch(bar, /Wall view/, "in More since #755");
   assert.doesNotMatch(bar, /Fit with garden|Whole plan|Fit everything/, "no second look-alike button in the row");
   el._toolMenu = "more";
   assert.match(flat(el.renderToolBar()), /Fit with garden/, "the plot has a lawn and a shed outside");
+  assert.match(flat(el.renderToolBar()), /Wall view/);
   // nothing outside the rooms: nothing more to fit
   el._doc.floors[0].outdoor = [];
   el._doc.floors[0].furniture = [];

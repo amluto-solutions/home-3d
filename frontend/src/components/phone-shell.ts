@@ -12,14 +12,17 @@ import { entityName, favoriteCall, tempUnit } from "../devices.ts";
 import { callServiceSafe } from "../failure.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import type { Building } from "../model.ts";
-import { nowItems, nowStops, nowSummary, type NowAction, type NowInput, type NowStop, type NowTarget, type NowWords } from "../now.ts";
-import { climateOnMode, fitSlots, floorCovers, floorGroup, navCover, navFloors, navSlots, ownSlots, type NavDevice, type NavFloor } from "../phone-bar.ts";
+import { nowItems, nowStops, nowSummary, type NowAction, type NowInput, type NowStop, type NowTarget } from "../now.ts";
+import { nowAct, nowLabels, nowWords } from "../now-words.ts";
+import { climateOnMode, fitSlots, floorGroup, navFloors, navSlots, ownSlots, type NavDevice, type NavFloor } from "../phone-bar.ts";
 import { roomTiles } from "../room-tiles.ts";
 import type { HomeAssistant } from "../types.ts";
+import { coverFloors, moveCovers } from "./covers-list.ts";
 import "./now-list.ts";
-import type { NowLabels, NowMode } from "./now-list.ts";
+import type { NowMode } from "./now-list.ts";
 import "./phone-nav.ts";
 import type { NavGroup, NavLabels, NavMoreItem, NavSheet } from "./phone-nav.ts";
+import { names } from "../names-css.ts";
 
 /** What the shell needs from the 3D view. */
 export interface PhoneView {
@@ -96,40 +99,11 @@ export class Fp3dPhoneShell extends LitElement {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
-  private watts(w: number): string {
-    return Math.abs(w) >= 1000 ? `${formatNumber(this.hass, w / 1000, 1)} kW` : `${Math.round(w)} W`;
-  }
-
-  private words(away: boolean): NowWords {
-    const n = (one: I18nKey, many: I18nKey) => (count: number) => this.t(count === 1 ? one : many).replace("{n}", String(count));
-    return {
-      open: n("now_open_one", "now_open"),
-      tilted: this.t("now_tilted"),
-      unlocked: n("now_unlocked_one", "now_unlocked"),
-      home: this.t("now_home"),
-      away: this.t("now_away"),
-      nobodyHome: this.t("now_nobody"),
-      lights: n("now_lights_one", "now_lights"),
-      events: n("now_events_one", "now_events"),
-      energyUse: this.t("energy_consumption"),
-      energySolar: this.t("energy_solar"),
-      energyGrid: this.t("energy_grid_import"),
-      energyFeed: this.t("energy_grid_export"),
-      battery: this.t("now_battery"),
-      charging: this.t("wallbox_charging"),
-      carAway: this.t("now_car_away"),
-      calm: this.t(away ? "now_calm_away" : "now_calm"),
-      calmDetail: this.t("now_calm_detail"),
-      watts: (w) => this.watts(w),
-      health: n("now_health_one", "now_health"),
-    };
-  }
-
   private setMode(mode: NowMode): void {
     if (mode === "check") {
       // the stops as they are now: what is switched off on the way must not reorder them
       const input = this.view()?.nowInput();
-      this.stops = input ? nowStops(input, this.words(input.away)) : [];
+      this.stops = input ? nowStops(input, nowWords(this.hass!, input.away)) : [];
     }
     // the check went from room to room: back to the house as it was
     if (this.mode === "check" && mode !== "check") this.fire("phone-room", { floorId: this.floorId, roomId: null });
@@ -165,14 +139,6 @@ export class Fp3dPhoneShell extends LitElement {
   private go(target: NowTarget): void {
     if (this.mode === "page") this.setMode("bar");
     this.view()?.showNow(target);
-  }
-
-  private act(action: NowAction): void {
-    const hass = this.hass;
-    if (!hass || !action.entities.length) return;
-    const msg = (error: string) => translate(hass, "service_failed", { error });
-    if (action.kind === "lock") callServiceSafe(hass, "lock", "lock", { entity_id: action.entities }, msg);
-    else callServiceSafe(hass, "homeassistant", "turn_off", { entity_id: action.entities }, msg);
   }
 
   private failed(error: string): string {
@@ -265,12 +231,12 @@ export class Fp3dPhoneShell extends LitElement {
     const b = this.building;
     if (!hass || !b) return nothing;
     const input = this.view()?.nowInput() ?? null;
-    const items = input ? nowItems(input, this.words(input.away)) : [];
+    const items = input ? nowItems(input, nowWords(hass, input.away)) : [];
     const summary = input ? nowSummary(items) : { text: "", level: 0 as const };
 
     const floors = navFloors(b.floors, roomTiles(hass, b, null));
     const out = new Set<string>(this.hide ?? []);
-    const covers = floorCovers(floors).map((f) => ({ id: f.id, name: f.name, items: f.entities.map((id) => navCover(id, entityName(hass, id), hass.states[id]?.state, hass.states[id]?.attributes.current_position)) }));
+    const covers = coverFloors(hass, b, floors);
     const shut = covers.reduce((n, f) => n + f.items.filter((c) => c.shut).length, 0);
     const places = phonePlaces(this.places);
     const groups = places.map((p) => this.groupOf(p, floors));
@@ -287,20 +253,6 @@ export class Fp3dPhoneShell extends LitElement {
       this.mode === "page" ? "now" : this._sheet === "rooms" ? (slots.some((sl) => sl.id === "rooms") ? "rooms" : `floor:${this._navFloor}`) : this._sheet === "group" ? `own:${this.own}` : this._sheet;
     const favorites = out.has("favorites") ? [] : (b.settings.favorites ?? []).filter((id) => !!hass.states[id]).map((id) => ({ entity: id, name: entityName(hass, id) }));
 
-    const nowLabels: NowLabels = {
-      title: this.t("now_title"),
-      close: this.t("close"),
-      lightsOff: this.t("now_lights_off"),
-      lock: this.t("now_lock"),
-      check: this.t("now_check"),
-      checkHint: this.t("now_check_hint"),
-      next: this.t("now_next"),
-      done: this.t("now_done"),
-      checkDone: this.t("now_check_done"),
-      checkNothing: this.t("now_check_nothing"),
-      windowHint: this.t("now_window_hint"),
-      allLightsOff: this.t("now_all_lights_off"),
-    };
     const navLabels: NavLabels = {
       now: this.t("nav_now"),
       rooms: this.t("nav_rooms"),
@@ -331,11 +283,11 @@ export class Fp3dPhoneShell extends LitElement {
             .items=${items}
             .stops=${this.stops}
             .favorites=${favorites}
-            .labels=${nowLabels}
+            .labels=${nowLabels(hass)}
             .mode=${this.mode}
             @now-mode=${(e: CustomEvent<NowMode>) => this.setMode(e.detail)}
             @now-go=${(e: CustomEvent<NowTarget>) => this.go(e.detail)}
-            @now-act=${(e: CustomEvent<NowAction>) => this.act(e.detail)}
+            @now-act=${(e: CustomEvent<NowAction>) => nowAct(hass, e.detail)}
             @now-fav=${(e: CustomEvent<string>) => this.fav(e.detail)}
           ></fp3d-now-list>`
         : nothing}
@@ -362,7 +314,7 @@ export class Fp3dPhoneShell extends LitElement {
               this._sheet = null;
               this.fire("phone-room", e.detail);
             }}
-            @nav-cover=${(e: CustomEvent<{ entities: string[]; service: string }>) => callServiceSafe(hass, "cover", e.detail.service, { entity_id: e.detail.entities }, (error) => translate(hass, "service_failed", { error }))}
+            @nav-cover=${(e: CustomEvent<{ entities: string[]; service: string }>) => moveCovers(hass, e.detail.entities, e.detail.service)}
             @nav-group=${(e: CustomEvent<{ entities: string[]; on: boolean }>) => this.switchGroup(e.detail.entities, e.detail.on)}
             @nav-more=${(e: CustomEvent<string>) => this.tapMore(e.detail)}
           ></fp3d-phone-nav>`
@@ -370,6 +322,7 @@ export class Fp3dPhoneShell extends LitElement {
   }
 
   static styles = css`
+    ${names}
     /* over the 3D view without taking its touches: only the bar, the sheets, the list and the card catch them */
     :host {
       position: absolute;

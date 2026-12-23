@@ -8,12 +8,15 @@ import { css, html, LitElement, nothing } from "lit";
 import { addPacks, previewPackFromUrl, type AddResult } from "../api.ts";
 import { defineElement } from "../define.ts";
 import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts";
-import { MAX_ADDED, canTick, isCurrent, nextStep, onlyAlone, parseAddLink, requestOf, sameAs, stillAsked, tick, toAdd, withPreview, type AddRow, type WantedPack } from "../pack-add.ts";
+import { MAX_ADDED, canTick, hasWork, isCurrent, itemCount, itemsOnly, nextStep, onlyAlone, parseAddLink, parseOnly, pick, requestOf, sameAs, stillAsked, strayOnly, tick, toAdd, withPreview, type AddRow, type WantedPack } from "../pack-add.ts";
 import { packErrorText } from "../pack-error.ts";
+import { need } from "../lazy-part.ts";
 import { loadPackIndex, type IndexPack } from "../pack-index.ts";
+import { itemChoices } from "../pack-items.ts";
 import { previewName, shortCommit, warningVars, type PackPreview } from "../pack-updates.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
+import { loadItemTicks } from "./editor/lazy.ts";
 
 /** Previews asked for at the same time: each can be many requests to GitHub. */
 const AT_ONCE = 2;
@@ -32,6 +35,7 @@ export class PackAdder extends LitElement {
     _refused: { state: true },
     _armed: { state: true },
     _done: { state: true },
+    _stray: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -47,6 +51,10 @@ export class PackAdder extends LitElement {
   private declare _armed: boolean;
   /** Something was added or tried: the result is shown. */
   private declare _done: boolean;
+  /** Packs the link names items of while none of its packs is that one (#777). */
+  private declare _stray: string[];
+  /** The items the link names, by pack. */
+  private only: ReadonlyMap<string, readonly string[]> = new Map();
   private arming: ReturnType<typeof setTimeout> | null = null;
   /** Counts the sets and links shown: an answer for an earlier one is dropped. */
   private round = 0;
@@ -64,6 +72,7 @@ export class PackAdder extends LitElement {
     this._refused = null;
     this._armed = false;
     this._done = false;
+    this._stray = [];
   }
 
   private shownFor: WantedPack[] | string | null = null;
@@ -77,6 +86,9 @@ export class PackAdder extends LitElement {
     this.limited = null;
     this._done = false;
     this._refused = typeof packs === "string" ? packs : null;
+    this._stray = [];
+    const only = typeof from === "string" ? parseOnly(from) : new Map<string, string[]>(from.flatMap((p) => (p.id && p.only ? [[p.id, p.only]] : [])));
+    this.only = only === "bad" ? new Map() : only;
     this._rows = typeof packs === "string" ? [] : packs.map((p) => ({ ...p, state: "waiting", ticked: false }));
     void this.begin();
   }
@@ -148,7 +160,16 @@ export class PackAdder extends LitElement {
       for (let url = waiting.shift(); url !== undefined; url = waiting.shift()) await this.lookAt(url, round);
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
-    if (round === this.round) this.arm();
+    if (round !== this.round) return;
+    this.checkStray();
+    this.arm();
+  }
+
+  /** The link names items of a pack that is not among its packs (#777): the packs it says nothing about lose their tick. */
+  private checkStray(): void {
+    const before = this._stray.length;
+    this._stray = strayOnly(this._rows, this.only);
+    if (this._stray.length && !before) this._rows = this._rows.map((r) => (this.only.has(r.preview!.pack.id) ? r : { ...r, ticked: false }));
   }
 
   private async lookAt(url: string, round: number): Promise<void> {
@@ -160,7 +181,7 @@ export class PackAdder extends LitElement {
       if (round !== this.round) return;
       const twin = this._rows.some((r) => r.url !== url && r.ticked && r.preview?.pack.id === preview.pack.id);
       this.set(url, (r) => {
-        const seen = withPreview(r, preview);
+        const seen = withPreview(r, preview, this.only.get(preview.pack.id));
         return twin ? { ...seen, ticked: false } : seen;
       });
     } catch (err) {
@@ -196,7 +217,7 @@ export class PackAdder extends LitElement {
     const round = this.round;
     const urls = rows.map((r) => r.url);
     const requests = rows.map(requestOf);
-    for (const url of urls) this.set(url, (r) => ({ ...r, state: "adding", asked: { commit: r.preview!.origin.commit, warnings: r.preview!.warnings } }));
+    for (const url of urls) this.set(url, (r) => ({ ...r, state: "adding", asked: { commit: r.preview!.origin.commit, warnings: r.preview!.warnings, items: itemsOnly(r) } }));
     let results: AddResult[];
     try {
       results = await addPacks(hass, requests);
@@ -238,6 +259,7 @@ export class PackAdder extends LitElement {
   protected render() {
     const adding = toAdd(this._rows);
     const n = adding.length;
+    const items = itemCount(adding.map(itemsOnly));
     const nothingLeft = !this._rows.some((r) => canTick(r) || r.state === "waiting" || r.state === "loading" || r.state === "adding");
     const more = nextStep(this._rows, this.listed).length;
     return html`<section class="pa" aria-labelledby="pa-title">
@@ -248,12 +270,13 @@ export class PackAdder extends LitElement {
             ${this._done ? nothing : html`<p class="pa-sub">${this.link ? `${this.t("add_link_from")} ` : ""}${nothingLeft ? nothing : this.t("add_hint")}</p>`}
             <ul class="pa-list" aria-busy=${this.busy() ? "true" : "false"}>
               ${this._rows.map((r, i) => (r.state === "waiting" ? nothing : this.renderRow(r, i)))}
-            </ul>`}
+            </ul>
+            ${this._stray.map((pack) => html`<p class="pa-bad" role="status">${this.t("add_stray", { pack })}</p>`)}`}
       <div class="pa-actions">
         ${this._refused || nothingLeft
           ? nothing
           : html`<button class="fp3d-btn fp3d-primary" ?disabled=${!n || !this._armed || this.busy()} @click=${() => void this.add()}>
-              ${n === 0 ? this.t("add_title") : n === 1 ? this.t("add_one") : this.t("add_many", { n })}
+              ${n === 0 ? this.t("add_title") : items === 1 ? this.t("add_item") : items ? this.t("add_items", { n: items }) : n === 1 ? this.t("add_one") : this.t("add_many", { n })}
             </button>`}
         ${more && !this.busy() ? html`<button class="fp3d-btn pa-more" @click=${() => void this.step()}>${this.t("lib_more", { n: more })}</button>` : nothing}
         <button class="fp3d-btn" ?disabled=${this._rows.some((r) => r.state === "adding")} @click=${() => this.close()}>${this.t(this._refused || this._done || nothingLeft ? "close" : "cancel")}</button>
@@ -262,9 +285,11 @@ export class PackAdder extends LitElement {
   }
 
   private result(): string {
-    const added = this._rows.filter((r) => r.state === "added").length;
+    const rows = this._rows.filter((r) => r.state === "added");
+    const added = rows.length;
+    const items = itemCount(rows.map((r) => r.asked?.items));
     const failed = this._rows.filter((r) => r.state === "failed").length;
-    return [added === 1 ? this.t("add_done_one") : added ? this.t("add_done_many", { n: added }) : "", failed === 1 ? this.t("add_failed_one") : failed ? this.t("add_failed_many", { n: failed }) : ""].filter(Boolean).join(" ");
+    return [items === 1 ? this.t("add_done_item") : items ? this.t("add_done_items", { n: items }) : added === 1 ? this.t("add_done_one") : added ? this.t("add_done_many", { n: added }) : "", failed === 1 ? this.t("add_failed_one") : failed ? this.t("add_failed_many", { n: failed }) : ""].filter(Boolean).join(" ");
   }
 
   private renderRow(row: AddRow, i: number) {
@@ -285,6 +310,7 @@ export class PackAdder extends LitElement {
       </label>
       <div class="pa-about" id="pa-about-${i}">
         ${p ? this.renderAbout(row, p) : html`<span class="pa-sub">${row.url.replace(/^https:\/\/|\/tree\/.*$/g, "")}</span>`}
+        ${row.unknown ? html`<span class="pa-bad">${this.t("pi_unknown", { ids: row.unknown.join(", ") })}</span>` : nothing}
         ${twin ? html`<span class="pa-bad">${this.t("add_same")}</span>` : nothing}
         ${row.state === "failed" && row.error ? html`<span class="pa-bad">${row.error}</span>` : nothing}
       </div>
@@ -294,7 +320,7 @@ export class PackAdder extends LitElement {
 
   private renderState(row: AddRow) {
     const text =
-      row.state === "loading" ? this.t("add_loading") : row.state === "adding" ? this.t("add_adding") : row.state === "added" ? `✓ ${this.t("add_added")}` : row.state === "ready" && isCurrent(row.preview!) ? this.t("add_current") : "";
+      row.state === "loading" ? this.t("add_loading") : row.state === "adding" ? this.t("add_adding") : row.state === "added" ? `✓ ${this.t("add_added")}` : row.state === "ready" && row.preview!.installed && !hasWork(row) && !row.unknown ? this.t("add_current") : "";
     return text ? html`<span class="pa-state">${text}</span>` : nothing;
   }
 
@@ -311,19 +337,25 @@ export class PackAdder extends LitElement {
         : nothing;
     const c = p.changes;
     const open = row.state === "ready" && !isCurrent(p);
+    const choices = open && !onlyAlone(p) ? itemChoices(p) : [];
+    if (choices.length) need(loadItemTicks);
+    const added = choices.length ? [] : c.added;
     return html`<span class="pa-sub">${p.pack.publisher} · ${meta}</span>
       <span class="pa-sub">
         <a href=${o.url} target="_blank" rel="noreferrer noopener">github.com/${o.owner}/${o.repo}</a>
         · ${this.t("pp_commit")} ${shortCommit(o.commit)}${p.official === false && p.listed === false ? html` · <b>${this.t("add_unlisted")}</b>` : nothing}
       </span>
-      ${p.installed && open ? html`<span class="pa-sub">${this.t("pp_now")} v${p.installed.release}</span>` : nothing}
+      ${p.installed && open ? html`<span class="pa-sub">${this.t("pp_now")} v${p.installed.release}${p.installed.whole === false ? ` · ${this.t("pi_some", { n: p.installed.items?.length ?? 0, total: p.pack.items })}` : ""}</span>` : nothing}
       ${open && onlyAlone(p) ? html`<span class="pa-bad">${this.t("pack_error_language_alone")}</span>` : nothing}
       ${open ? p.warnings.map((w) => html`<span class="pa-bad">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</span>`) : nothing}
-      ${open && (c.added.length || c.changed.length || c.removed.length)
+      ${choices.length
+        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${row.picks ?? new Set()} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._rows = pick(this._rows, row.url, e.detail.picks))}></fp3d-item-ticks>`
+        : nothing}
+      ${open && (added.length || c.changed.length || c.removed.length)
         ? html`<details>
             <summary class="pa-sub">${this.t("add_what")}</summary>
             <ul class="pa-sub">
-              ${names("pp_added", c.added)} ${names("pp_changed", c.changed)} ${names("pp_removed", c.removed)}
+              ${names("pp_added", added)} ${names("pp_changed", c.changed)} ${names("pp_removed", c.removed)}
             </ul>
           </details>`
         : nothing}`;
@@ -433,10 +465,15 @@ export class PackAdder extends LitElement {
       .pa-result:empty {
         margin: 0;
       }
+      /* in view under a long list: the button is what the person came for */
       .pa-actions {
+        position: sticky;
+        bottom: 0;
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
+        padding: 8px 0;
+        background: var(--fp3d-chrome-solid);
       }
       details ul {
         margin: 2px 0;

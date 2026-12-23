@@ -5,7 +5,7 @@
   "name": "Makers",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 8,
+  "release": 9,
   "description": "3D printers (FDM and resin), wash and cure stations and workshop kit for makers, modelled for Home 3D from simple shapes. Printers show their progress, chamber light and camera when linked to a printer entity. Ships with the app and works offline.",
-  "release_note": "Release 8: the case of the Bambu Lab P1P takes a colour of your own (#677)."
+  "release_note": "Release 9: no more loose parts: the frames, spools and cameras of the 3D printers."
 }

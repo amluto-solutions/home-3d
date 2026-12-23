@@ -149,6 +149,8 @@ export type Control =
   | { kind: "surroundings" }
   /** The card templates (#495): the templates by kind, the card form in tabs and a preview; a lazy chunk draws it. */
   | { kind: "card_templates" }
+  /** Connect a SpaceMouse (#766); a lazy chunk draws it. */
+  | { kind: "spacemouse" }
   /** A block the editor bundle draws (lists with their own logic: favourites, own buttons, backup …). */
   | { kind: "embed"; topic: EmbedTopic }
   /** Only words: where something is set instead (the card options, the modules' settings). */
@@ -1643,7 +1645,27 @@ const CARDS: Setting[] = [
 ];
 
 /** Every setting, in the order the page shows them. */
-export const SETTINGS: Setting[] = [...GENERAL, ...SCENE, ...ENERGY, ...FUN, ...WARNINGS, ...EFFECTS, ...CAMERAS, ...HOUSEHOLD, ...HOUSEHOLD_RULE, ...FAVOURITES, ...LOOK, ...LANGUAGE, ...CARDS, ...SCREEN, ...CARD_TIMES, ...VOICE, ...HOMES, ...ACCESS, ...PACKS, ...BACKUP, ...ADVANCED] as Setting[];
+/**
+ * A SpaceMouse moves the house (#766). The row is there where the browser can read one: Chrome and Edge on a computer,
+ * which give WebHID on a secure address only. On another address the row says so.
+ */
+const SPACEMOUSE: Setting = {
+  id: "spacemouse",
+  section: "screen",
+  card: "controls",
+  scope: "device",
+  permission: "everyone",
+  label: "st_spacemouse",
+  hint: "st_spacemouse_hint",
+  keywords: ["3dconnexion"],
+  control: { kind: "spacemouse" },
+  default: null,
+  prefKeys: ["spacemouse", "spacemouse_other"],
+  read: () => null,
+  visible: () => "hid" in navigator || (!isSecureContext && /Chrome(?!.*Mobile)/.test(navigator.userAgent)),
+};
+
+export const SETTINGS: Setting[] = [...GENERAL, ...SCENE, ...ENERGY, ...FUN, ...WARNINGS, ...EFFECTS, ...CAMERAS, ...HOUSEHOLD, ...HOUSEHOLD_RULE, ...FAVOURITES, ...LOOK, ...LANGUAGE, ...CARDS, ...SCREEN, SPACEMOUSE, ...CARD_TIMES, ...VOICE, ...HOMES, ...ACCESS, ...PACKS, ...BACKUP, ...ADVANCED] as Setting[];
 
 // ---------------------------------------------------------------------------------------------------- lengths
 

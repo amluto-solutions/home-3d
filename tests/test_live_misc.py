@@ -62,7 +62,10 @@ def test_there_are_many_converted_items_in_five_packs() -> None:
 
 @pytest.mark.parametrize("key", sorted(CLOSED))
 def test_every_converted_item_looks_the_same_closed(key: str) -> None:
-    """The parts an item had are as they were but for their `bind`; everything else it holds is unchanged."""
+    """The parts an item had are as they were but for their `bind`; everything else it holds is unchanged.
+
+    The "no loose parts" repair moved or lengthened parts of the tool chests, GRILLSKAR units, air fryers and the
+    desk drawer units (wheels, basket fronts, a body down to the floor), so their digests pin the repaired look."""
     was = CLOSED[key]
     item = _item(key)
     old = [{k: v for k, v in p.items() if k != "bind"} for p in item["parts"][: was["parts"]]]

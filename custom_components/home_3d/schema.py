@@ -592,6 +592,20 @@ _ITEM_ACTIONS = vol.Any(
     {vol.Optional("tap"): _ITEM_ACTION, vol.Optional("hold"): _ITEM_ACTION, vol.Optional("double_tap"): _ITEM_ACTION},
 )
 
+# an item's links by slot id (slot id -> entity id): a pack item's live parts (#466), a 3D printer's own picks
+# (print_...) and a TV's remote, camera and power button (tv_..., #764). Any slot id the pack format allows is kept:
+# no closed list
+_BINDS = vol.Any(
+    None,
+    vol.All(
+        vol.Schema(
+            {vol.All(str, vol.Match(r"^[a-z0-9_]{1,24}$")): vol.All(str, vol.Length(max=255))},
+            extra=vol.PREVENT_EXTRA,
+        ),
+        vol.Length(max=16),
+    ),
+)
+
 FURNITURE_SCHEMA = vol.Schema(
     {
         vol.Required("id"): _ID,
@@ -718,16 +732,7 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("sign_entity"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # live parts of a pack item (#466): the entity of each of its slots (slot id -> entity id); the slots are the
         # pack's, so any slot id the pack format allows is kept (no closed list, no plan format bump)
-        vol.Optional("binds"): vol.Any(
-            None,
-            vol.All(
-                vol.Schema(
-                    {vol.All(str, vol.Match(r"^[a-z0-9_]{1,24}$")): vol.All(str, vol.Length(max=255))},
-                    extra=vol.PREVENT_EXTRA,
-                ),
-                vol.Length(max=16),
-            ),
-        ),
+        vol.Optional("binds"): _BINDS,
         # Household: on while the bin is out (an input_boolean a nightly automation resets)
         vol.Optional("bin_out"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # where the bin stands while it is out (#142): a point on its floor's plan, drawn there while bin_out is on
@@ -850,6 +855,8 @@ PLACEMENT_SCHEMA = vol.Schema(
         vol.Optional("marker", default=None): vol.Any(None, vol.In(["always", "no_power", "never"])),
         # when its icon and its card show (#535; None or left out = as before); "self" is entity_id
         vol.Optional("show_rules"): vol.Any(None, SHOW_RULES_SCHEMA),
+        # a TV: its remote, camera and power button (tv_remote, tv_camera, tv_power; #764)
+        vol.Optional("binds"): _BINDS,
         # an own symbol for the marker: a Material Design icon name without "mdi:"
         vol.Optional("icon", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         # an own name in the plan, without renaming the entity; show_name puts it under the marker
@@ -1150,8 +1157,8 @@ HOLOGRAM_SCHEMA = vol.Schema(
         vol.Optional("size", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.3, max=3)),
         vol.Optional("right", default=0.0): vol.All(vol.Coerce(float), vol.Range(min=-30, max=30)),
         vol.Optional("up", default=0.0): vol.All(vol.Coerce(float), vol.Range(min=-30, max=30)),
-        # seen from behind the field the card shows its back, mirrored like glass (off: always readable)
-        vol.Optional("mirror", default=True): bool,
+        # no longer used: the cards are readable from every side (#758); older plans still hold it
+        vol.Optional("mirror"): bool,
         # device cards hide while their device draws less than this (W; 0 = always shown)
         vol.Optional("device_house", default=True): bool,
         vol.Optional("device_room", default=False): bool,

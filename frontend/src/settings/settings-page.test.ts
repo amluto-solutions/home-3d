@@ -7,6 +7,7 @@ import { setAskHost } from "../ask.ts";
 import type { HomeAssistant } from "../types.ts";
 import { liveSections, settingsIn, type SettingsEnv } from "./registry.ts";
 import { sampleBuilding } from "./settings.fixture.ts";
+import * as results from "./search-results.ts";
 
 const { SettingsPage } = await import("./settings-page.ts");
 const en = englishTable() as Record<string, string>;
@@ -37,6 +38,7 @@ function hass(admin: boolean): HomeAssistant {
 function page(editor = true, admin = true): any {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = new (SettingsPage as any)();
+  p._results = results; // as the search box loads it
   p.hass = hass(admin);
   p.building = sampleBuilding();
   p.canEdit = editor;

@@ -6,7 +6,8 @@ Every pack folder in packs/, whether it ships with Home 3D or not, is checked fi
 Home Assistant uses on import (tools/fp3dpack.py), and a pack whose content differs from its copy in the checkout must
 have a higher `release` than that copy: the update check compares releases only. If any pack fails, nothing is written.
 Otherwise each pack folder is copied into the checkout (files that are gone from the pack are removed from its copy),
-and README.md, NOTICE and LICENSE at the top of the checkout are written again. Git data and folders of other packs
+and README.md (readme() below: change its text there), NOTICE and LICENSE at the top of the checkout are written again.
+CONTRIBUTING.md and community.json are written by hand in that repository. Git data and folders of other packs
 in the checkout are left alone. When the checkout has tools/build_index.py (#336), index.json (the list the Library's
 Browse packs tab shows) is built again from the packs, keeping the community entries it lists. When it has a dist
 folder (#723), its one-file packs are made again too. Commit, push and tag the checkout yourself; see docs/packs.md
@@ -35,6 +36,17 @@ ROOT = Path(__file__).resolve().parent.parent
 MOVES_FILE = ROOT / "custom_components" / "home_3d" / "moved_items.json"
 REPO = "amluto-solutions/home-3d-packs"
 BRANCH = "main"
+# the packs website: a page for every pack (/packs/<pack id>), installing with one button, and where people share packs
+SITE = "https://packs.home3d.amluto.com"
+# the packs that come with Home 3D are the built files here (tools/build_bundled.py)
+BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+# pictures at the top of the README, from the public Home 3D repository: pack, file in docs/images, what it shows
+PICTURE_ROOT = "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/docs/images"
+PICTURES = (
+    ("amluto.games", "readme-games.jpg", "A games room with a pool table, air hockey and arcade machines"),
+    ("amluto.hobby", "readme-gym.jpg", "A home gym with a rower, a treadmill and a climbing wall"),
+    ("amluto.festive", "release-1170-christmas.jpg", "A lounge with three Christmas trees, presents and a Santa Claus"),
+)
 # the pack whose licence text becomes the licence of the whole repository (else the first pack that has one)
 LICENCE_PACK = "amluto.living"
 # The oldest Home 3D version the packs repository supports (the owner's decision, 10 Dec 2026): a pack in it must load
@@ -154,58 +166,100 @@ def _plural(count: int, word: str) -> str:
     return f"{count} {word}" + ("" if count == 1 else "s")
 
 
-def readme(packs: list[dict]) -> str:
+def bundled_ids(folder: Path = BUNDLED) -> set[str]:
+    """The ids of the packs that come with Home 3D, one built file each."""
+    return {file.stem for file in folder.glob("*.json")}
+
+
+def _picture_row(packs: list[dict]) -> list[str]:
+    """A row of pictures with the packs they show, for the packs that are listed."""
+    names = {pack["id"]: pack["name"] for pack in packs}
+    shown = [(pack_id, file, alt) for pack_id, file, alt in PICTURES if pack_id in names]
+    if not shown:
+        return []
+    return [
+        "| " + " | ".join(f"[{names[pack_id]}]({SITE}/packs/{pack_id})" for pack_id, _, _ in shown) + " |",
+        "|" + ":---:|" * len(shown),
+        "| "
+        + " | ".join(f"[![{alt}]({PICTURE_ROOT}/{file})]({SITE}/packs/{pack_id})" for pack_id, file, alt in shown)
+        + " |",
+        "",
+    ]
+
+
+def readme(packs: list[dict], bundled: set[str] | None = None) -> str:
+    """The front page of the packs repository. `bundled`: the packs that come with Home 3D (default: the built ones)."""
+    bundled = bundled_ids() if bundled is None else bundled
+    items = sum(len(pack["items"]) for pack in packs)
+    ours = sum(pack["id"] in bundled for pack in packs)
     lines = [
         "# Home 3D packs",
         "",
-        "Furniture packs for [Home 3D](https://github.com/amluto-solutions/home-3d), a floor plan and 3D room planner",
-        "for Home Assistant. One folder per pack. All packs are MIT licensed (see `LICENSE`).",
+        f"{items:,} free {'item' if items == 1 else 'items'} in {_plural(len(packs), 'pack')} for",
+        "[Home 3D](https://github.com/amluto-solutions/home-3d), the 3D plan of your house in Home Assistant.",
         "",
-        "Home 3D comes with most of these packs and works offline. Here you find the others, and you can update a pack",
-        "without waiting for a new Home 3D version: Home 3D checks each pack's own `release` number and offers a newer one.",
+        f"**[See every item and install packs on packs.home3d.amluto.com]({SITE})**",
+        "",
+        *_picture_row(packs),
+        "The site shows each item with a picture and its size. This repository holds the files.",
+        "",
+        "## Install a pack",
+        "",
+    ]
+    if ours:
+        lines += [
+            f"{ours} of these packs {'comes' if ours == 1 else 'come'} with Home 3D. Install only the others.",
+            "",
+        ]
+    lines += [
+        f"1. Open the pack on [the site]({SITE}/packs) and press **Install**. The first time, the site asks for the",
+        "   address of your Home Assistant, which stays in your browser.",
+        "2. Home 3D opens with a preview. Press **Add**.",
+        "",
+        "The button needs Home 3D 1.24 or newer. By hand it works from Home 3D 1.13 on: copy the link of a",
+        "pack in the last column below, open **Extensions** in Home 3D, paste it and press **Install from GitHub**.",
+        f"[Install help]({SITE}/help/install)",
         "",
         "## Packs",
         "",
+        "| Pack | Items | Comes with Home 3D | Files |",
+        "|---|---:|:---:|---|",
     ]
-    for pack in packs:
+    # what there is to install comes first
+    for pack in sorted(packs, key=lambda pack: (pack["id"] in bundled, pack["name"].casefold())):
         url = f"https://github.com/{REPO}/tree/{BRANCH}/{pack['id']}"
-        lines += [
-            f"### {pack['name']}",
-            "",
-            f"- Pack id: `{pack['id']}`",
-            f"- {_plural(len(pack['items']), 'item')}, release {pack['release']}, licence {pack['licence']}",
-            f"- Install URL: {url}",
-        ]
-        if pack.get("description"):
-            lines += ["", pack["description"]]
-        lines.append("")
+        name = pack["name"].replace("|", "\\|")
+        here = "Yes" if pack["id"] in bundled else "No"
+        page, files = f"[{name}]({SITE}/packs/{pack['id']})", f"[`{pack['id']}`]({url})"
+        lines.append(f"| {page} | {len(pack['items'])} | {here} | {files} |")
     lines += [
-        "## Install a pack",
         "",
-        "In Home 3D's editor open the Library's **Browse packs** tab, pick a pack and choose **Install**. It lists our",
-        "packs and community packs (`index.json`).",
+        "## Share your own pack",
         "",
-        "Or open **Extensions**, choose **Install from GitHub**, paste a pack's install URL and confirm. Home",
-        "Assistant downloads and checks the pack; nothing else is fetched. Pasting the repository URL",
-        f"(`https://github.com/{REPO}`) lists the packs and asks for one folder URL.",
+        "Share it on the site, not with a pull request here.",
         "",
-        "## Get your pack listed",
+        "1. Make a folder with a `pack.json` and one file for each item. Put it in a public GitHub repository,",
+        f"   under the MIT licence. [Make a pack]({SITE}/help/authors) shows each step.",
+        f"2. Paste its address on [Add your pack]({SITE}/add).",
         "",
-        "Made a pack? Add it to `community.json` by pull request and it shows under Browse packs. CI checks every",
-        "listed pack: MIT licence, Home 3D's pack check, a unique id, data only. See `CONTRIBUTING.md`.",
+        "We look at the first pack of every author ourselves, usually within 3 days.",
         "",
-        "## Update a pack",
+        "## Safety",
         "",
-        "The update check compares each installed pack's `release` in its `pack.json` with the one here, so a new",
-        "release of one pack does not show as an update for the others.",
+        "A pack is data: it holds no programs, no pictures and no links. The site checks each release, and your Home",
+        f"Assistant checks the files again when you install. [How safety works]({SITE}/safety)",
         "",
-        "## Contributing and format",
+        "## Something wrong with one of these packs?",
         "",
-        "The pack format is described in the Home 3D repository (`docs/packs.md`). These folders are generated from",
-        "the packs in Home 3D with `tools/publish_packs.py`; send changes to Home 3D rather than editing them here.",
+        "[Tell us in the Home 3D repository](https://github.com/amluto-solutions/home-3d/issues/new/choose). The",
+        "folders here are made from the packs there, so a change made here is lost with the next release.",
+        "",
+        "## Licence",
+        "",
+        "Made by Amluto Solutions Ltd. MIT, see [LICENSE](LICENSE).",
     ]
     if any(p["id"] == IKEA_PACK for p in packs):
-        lines += ["", "## Trademarks", "", IKEA_NOTICE.replace("\n", " ")]
+        lines += ["", IKEA_NOTICE.replace("\n", " ")]
     return "\n".join(lines) + "\n"
 
 

@@ -106,7 +106,7 @@
  },
  "amluto.kitchen-bath/appliance/range_cooker_1000": {
   "fields": "878d5acecb2ae66f",
-  "look": "cfed7ef32116d578",
+  "look": "5c9f8728b370e268",
   "parts": 38
  },
  "amluto.kitchen-bath/appliance/range_cooker_1000_induction": {
@@ -121,7 +121,7 @@
  },
  "amluto.kitchen-bath/appliance/range_cooker_900": {
   "fields": "d2a54e760e91a4f4",
-  "look": "bc4b10d99aa4465b",
+  "look": "118879ab4bc73e04",
   "parts": 34
  },
  "amluto.kitchen-bath/appliance/under_counter_freezer": {
@@ -281,17 +281,17 @@
  },
  "amluto.kitchen-bath/kitchen/pull_out_bin_300": {
   "fields": "330756d780391bcc",
-  "look": "1d711703802f98f1",
+  "look": "772d4dde8b6ed06c",
   "parts": 15
  },
  "amluto.kitchen-bath/kitchen/pull_out_bin_400": {
   "fields": "492dcc125d501733",
-  "look": "57c78732c2e34655",
+  "look": "5fbb47c8b5f24cf4",
   "parts": 15
  },
  "amluto.kitchen-bath/kitchen/pull_out_bin_600": {
   "fields": "4d1562c954356507",
-  "look": "4cf0dc94689ec5b4",
+  "look": "c7137a0e148d1460",
   "parts": 15
  },
  "amluto.kitchen-bath/kitchen/pull_out_larder_300": {

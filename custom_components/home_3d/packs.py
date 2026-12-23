@@ -979,7 +979,7 @@ def library_pack(pack: dict[str, Any], *, whole: bool = False) -> dict[str, Any]
     """A pack as `packs/list` sends it: its fields, its hash and the index of its items (`whole`: the items with
     their recipes). The files it was imported from stay on the server (a backup carries them); where it came from
     (#25) is kept."""
-    light = {k: v for k, v in pack.items() if k not in ("items", "source", "strings")}
+    light = {k: v for k, v in pack.items() if k not in ("items", "source", "strings", CHOSEN)}
     if is_language_pack(pack):
         # the texts come with `languages/get`, for the language a page shows (#196); the list only counts them
         light["texts"] = len(pack.get("strings", {}))
@@ -1110,7 +1110,12 @@ def _data_files(files: dict[str, str]) -> dict[str, str]:
     total = sum(len(text) for text in kept.values())
     if total > MAX_FOLDER_SIZE:
         raise PackError("too_large", f"the pack: {total} characters, at most {MAX_FOLDER_SIZE}")
-    if (sent := folder_bytes(kept)) > MAX_FOLDER_BYTES:
+    try:
+        sent = folder_bytes(kept)
+    except UnicodeEncodeError as err:
+        # the file itself, not an escape in it (_no_half): from a one-file pack or an import (#753)
+        raise PackError("invalid_content", "the pack: a file holds half a character") from err
+    if sent > MAX_FOLDER_BYTES:
         raise PackError("too_large", f"the pack: {sent} bytes as sent, at most {MAX_FOLDER_BYTES}")
     return kept
 
@@ -1214,6 +1219,50 @@ def with_bundled(bundled: list[dict[str, Any]], imported: list[dict[str, Any]]) 
 def is_bundled(bundled: list[dict[str, Any]], pack_id: str) -> bool:
     """Whether a pack id is one of the bundled packs."""
     return any(p["id"] == pack_id for p in bundled)
+
+
+# ---------------------------------------------------------------------------- some items of a pack (#777)
+
+# A pack is always checked and kept whole. When the household took only some of its items, their ids stand next to it
+# under this key; without the key every item is offered. An id stays in the choice when a release drops its item, so a
+# roll back brings the item back. A Home 3D from before this does not know the key and offers the whole pack.
+CHOSEN = "chosen"
+MAX_CHOSEN = 2 * MAX_ITEMS
+# the ids of some items of a pack, as a page names them
+ITEM_IDS = vol.All([_ID], vol.Length(max=MAX_ITEMS))
+
+
+def chosen_ids(pack: dict[str, Any]) -> set[str] | None:
+    """The items the household took of a pack; None: all of them."""
+    chosen = pack.get(CHOSEN)
+    return None if chosen is None else set(chosen)
+
+
+def with_choice(pack: dict[str, Any], chosen: set[str] | None) -> dict[str, Any]:
+    """A whole pack with the items the household wants of it (None: all of them)."""
+    plain = {k: v for k, v in pack.items() if k != CHOSEN}
+    return plain if chosen is None else {**plain, CHOSEN: sorted(chosen)}
+
+
+def chosen_only(pack: dict[str, Any]) -> dict[str, Any]:
+    """The pack as the library offers it: only its chosen items, with `total`, the number of all. The pack itself when
+    nothing was chosen. Whatever shows, counts or places items gets this form (FloorplanData.shown)."""
+    if (chosen := chosen_ids(pack)) is None:
+        return pack
+    items = [item for item in pack["items"] if item["id"] in chosen]
+    return {**with_choice(pack, None), "items": items, "total": len(pack["items"])}
+
+
+def checked_choice(entry: dict[str, Any], pack: dict[str, Any]) -> set[str] | None:
+    """The choice a backup's entry of a (checked) pack names; None, the whole pack, when it names none that can be
+    read."""
+    chosen = entry.get(CHOSEN)
+    if is_language_pack(pack) or not isinstance(chosen, list) or not 0 < len(chosen) <= MAX_CHOSEN:
+        return None
+    try:
+        return {_ID(item_id) for item_id in chosen}
+    except vol.Invalid:
+        return None
 
 
 # ---------------------------------------------------------------------------- our own packs (#372)

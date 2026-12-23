@@ -61,7 +61,7 @@ export class AskQueue {
   }
 }
 
-type AskGlobal = { __fp3dAskHost?: AskHost | null; __fp3dAskFactory?: () => AskHost | null };
+type AskGlobal = { __fp3dAskHost?: AskHost | null; __fp3dAskFactory?: () => AskHost | null; __fp3dAskLoad?: () => Promise<unknown> };
 const g = globalThis as AskGlobal;
 
 /** Sets the host every question goes to (tests; the dialog element registers a factory instead). */
@@ -74,15 +74,20 @@ export function registerAskFactory(factory: () => AskHost | null): void {
   if (!g.__fp3dAskFactory) g.__fp3dAskFactory = factory;
 }
 
+/** Fetches the dialog's module with the first question, for a page that seldom asks (the 3D view). Without it the answer is no. */
+export function askWith(load: () => Promise<unknown>): void {
+  g.__fp3dAskLoad ??= load;
+}
+
 function host(): AskHost | null {
   return g.__fp3dAskHost ?? g.__fp3dAskFactory?.() ?? null;
 }
 
 const NO: AskAnswer = { ok: false, value: "" };
 
-function send(req: AskRequest): Promise<AskAnswer> {
-  const h = host();
-  return h ? h.ask(req) : Promise.resolve(NO);
+async function send(req: AskRequest): Promise<AskAnswer> {
+  if (!host()) await g.__fp3dAskLoad?.().catch(() => undefined);
+  return host()?.ask(req) ?? NO;
 }
 
 /** A yes / no question; true for yes. */

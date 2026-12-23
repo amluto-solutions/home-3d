@@ -50,7 +50,10 @@ def test_the_fixture_names_the_items_the_tool_converts() -> None:
 
 @pytest.mark.parametrize("key", KEYS)
 def test_a_converted_item_looks_the_same_closed(key: str) -> None:
-    """The parts the item had are as they were but for their `bind`; everything else it holds is unchanged."""
+    """The parts the item had are as they were but for their `bind`; everything else it holds is unchanged.
+
+    The "no loose parts" repair made the castors of two drawer units taller and made the drawer of the two ALEX desks
+    one piece that reaches the desk top; their digests pin the repaired look."""
     item, was = _item(key), CLOSED[key]
     old = [{k: v for k, v in p.items() if k != "bind"} for p in item["parts"][: was["parts"]]]
     assert live_ikea_more._digest(old) == was["look"]
@@ -204,7 +207,8 @@ def test_the_pack_is_held_back_only_below_the_minimum_version(monkeypatch) -> No
     assert {"bind", "slots"} <= set(publish_packs.held_back(loaded))
 
 
-def test_the_release_was_bumped_with_a_short_note_that_names_the_ticket() -> None:
+def test_the_release_was_bumped_with_a_short_note() -> None:
     meta = json.loads((BUNDLED / "amluto.ikea-uk" / "pack.json").read_text(encoding="utf-8"))
-    assert meta["release_note"].startswith(f"Release {meta['release']}:")
-    assert live_ikea_more.MARKER in meta["release_note"] and len(meta["release_note"]) < 200
+    # the items went live in release 10 (its note named the ticket); later notes push that text out, so only the form
+    assert meta["release"] >= 10
+    assert meta["release_note"].startswith(f"Release {meta['release']}:") and len(meta["release_note"]) < 200

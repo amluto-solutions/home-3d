@@ -11,6 +11,7 @@ import type { HomeAssistant } from "../types.ts";
 import { audienceOf, GROUPS, liveSections, parseSettingsHash, searchSettings, SECTIONS, sectionOf, SETTINGS, settingById, TOPIC_GROUPS, type SettingsEnv } from "./registry.ts";
 import { SETTINGS_ICONS } from "./settings-icons.ts";
 import { sampleBuilding, sampleHass } from "./settings.fixture.ts";
+import * as results from "./search-results.ts";
 
 const { SettingsPage } = await import("./settings-page.ts");
 const en = englishTable() as Record<string, string>;
@@ -50,6 +51,7 @@ const env = (): SettingsEnv => ({ building: sampleBuilding(), hass: sampleHass()
 function page(): any {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = new (SettingsPage as any)();
+  p._results = results; // as the search box loads it
   p.hass = sampleHass();
   p.building = sampleBuilding();
   p.canEdit = true;
@@ -379,7 +381,7 @@ test("the clock's details show only while the clock does", () => {
   const rows = ["clock_hours", "clock_style", "clock_seconds", "clock_date"];
   const on = (v: string | null): SettingsEnv => ({ ...env(), prefs: { get: (k: string) => (k === "clock" ? v : null), set: () => undefined } });
   for (const id of rows) {
-    assert.equal(settingById(id)!.visible!(on(null)), false, id);
+    assert.equal(settingById(id)!.visible!(on(null)), true, `${id}: the clock shows unless one turns it off (#754)`);
     assert.equal(settingById(id)!.visible!(on("off")), false, id);
     assert.equal(settingById(id)!.visible!(on("tr")), true, id);
   }

@@ -49,27 +49,23 @@ function panel(floorId: string | null) {
 const ctx = (o: Partial<ViewContext> = {}): ViewContext => ({ floors: 2, floorOpen: false, roof: true, plan2d: false, kiosk: false, ...o });
 const rows = (c: ViewContext, section: string) => viewSections(c).find((s) => s.id === section)?.rows ?? [];
 
-test("one View button on the 3D view: no header popover, no Show chip (#247)", () => {
-  const out = flat(panel(null).render());
-  assert.ok(!out.includes("fp3d-opts-btn") && !out.includes("fp3d-view-opts"), "the header has no View popover");
-  assert.ok(!out.includes("fp3d-show-wrap") && !out.includes(">Show <"), "the stage has no Show chip");
-  assert.match(out, /class="fp3d-chip fp3d-view-btn"\s+aria-haspopup="dialog"\s+aria-expanded=false\s+aria-controls="fp3d-view-panel"/);
-  assert.ok(!out.includes("<fp3d-view-panel"), "closed: no panel");
+test("the View panel opens from More and shuts again (#247, #754)", () => {
   const p = panel(null);
-  p.setViewOpen(true);
-  const open = flat(p.render());
-  assert.match(open, /aria-expanded=true/);
-  assert.match(open, /<fp3d-view-panel\s+id="fp3d-view-panel"/);
+  assert.ok(!flat(p.render()).includes("<fp3d-view-panel"), "closed: no panel");
+  p.onBarDo({ detail: { what: "view-settings", value: null } });
+  assert.match(flat(p.render()), /<fp3d-view-panel\s+id="fp3d-view-panel"/);
+  p.setViewOpen(false);
+  assert.ok(!flat(p.render()).includes("<fp3d-view-panel"));
 });
 
 test("Escape closes the View panel first and goes no further up; the next Escape goes up a level (#247)", () => {
   const p = panel("f1");
   p._roomId = "f1r";
   p._viewOpen = true;
-  p.onKey({ key: "Escape" });
+  p.onKey({ key: "Escape", composedPath: () => [p] });
   assert.equal(p._viewOpen, false);
   assert.equal(p._roomId, "f1r", "the room stays open");
-  p.onKey({ key: "Escape" });
+  p.onKey({ key: "Escape", composedPath: () => [p] });
   assert.equal(p._roomId, null);
 });
 
@@ -122,16 +118,8 @@ test("each row once (#215); the 2D plan drops the 3D-only rows; one floor and no
   assert.deepEqual(single, ["walls", "heat", "display", "trail", "weather", "nav", "flows", "holos", "door_pins", "health", "alarm_map"]);
 });
 
-test("a wall tablet's View panel offers only what the 3D shows (and 3D or 2D, slotted in) (#92)", () => {
+test("a wall tablet's View panel offers only what the 3D shows (#92); 3D or 2D is in More", () => {
   assert.deepEqual(viewSections(ctx({ kiosk: true })).map((s) => s.id), ["show"]);
-  const p = panel(null);
-  p._tablet = true;
-  p._viewOpen = true;
-  const out = flat(p.renderView(p.data.building));
-  const at = out.indexOf("<fp3d-view-panel");
-  assert.ok(at > 0);
-  assert.ok(out.slice(at).includes("aria-label=2D or 3D"), "3D or 2D inside the panel");
-  assert.match(out, /<span class="fp3d-bar-word">View<\/span> <span class="fp3d-caret"/, "the chip is called View");
 });
 
 test("Appearance is one drop-down: Automatic (each saying what it shows now), then the styles by group (#247, #439)", () => {
@@ -157,10 +145,10 @@ test("Appearance is one drop-down: Automatic (each saying what it shows now), th
   assert.equal(theme.prefKeys?.[0], "theme");
 });
 
-test("Device icons has its four choices in full and a sentence saying what “important” means (#247)", () => {
+test("Device icons has its five choices in full, As needed first, and a sentence on the two that need one (#247, #756)", () => {
   const markers = settingById("markers")!;
   const labels = markers.control.kind === "select" ? markers.control.options({} as never).map((o) => en[o.label]) : [];
-  assert.deepEqual(labels, ["None", "Only in the room I open", "Important only", "All devices"]);
+  assert.deepEqual(labels, ["As needed", "None", "Only in the room I open", "Important only", "All devices"]);
   assert.equal(viewSections(ctx()).find((s) => s.id === "markers")?.hint, "markers_important_hint");
-  assert.match(en.markers_important_hint, /^Important: /);
+  assert.match(en.markers_important_hint, /^As needed: .* Important: /);
 });

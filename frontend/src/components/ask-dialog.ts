@@ -9,6 +9,7 @@ import { live } from "lit/directives/live.js";
 import { AskQueue, registerAskFactory, type AskAnswer, type AskHost, type AskRequest } from "../ask.ts";
 import { trapTab } from "../dialog-focus.ts";
 import { controls, tokens } from "../styles.ts";
+import { markLanguage } from "../text-direction.ts";
 
 const TAG = "fp3d-ask-dialog";
 
@@ -43,6 +44,17 @@ export function hostScheme(start: Element | null | undefined): "light" | "contra
     if (el.hasAttribute?.("light")) return "light";
   }
   return null;
+}
+
+/**
+ * A dialog that sits on the page, outside the panel, copies what it would inherit there: the look of the screen that
+ * opened it (#263, #420, CONS-7), and the language and direction of its texts (#770).
+ */
+export function dress(el: HTMLElement, from?: Element | null): void {
+  const scheme = hostScheme(from) ?? focusScheme();
+  el.toggleAttribute("light", scheme === "light");
+  el.toggleAttribute("contrast", scheme === "contrast");
+  markLanguage(el);
 }
 
 /** Where the dialog goes: into the element shown full screen (a card on a wall tablet), else the page. */
@@ -114,9 +126,7 @@ export class Fp3dAskDialog extends LitElement implements AskHost {
     if (req && !this.shown) {
       this.returnFocus = deepActive();
       // the dialog shows in the look of the screen that asked (#263): New home in Settings under the Day look is light
-      const scheme = focusScheme();
-      this.toggleAttribute("light", scheme === "light");
-      this.toggleAttribute("contrast", scheme === "contrast");
+      dress(this);
     }
     this.typed = req?.input ?? "";
     this.wrong = false;

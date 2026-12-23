@@ -224,18 +224,8 @@ export const shellStyles = css`
       .fp3d-seg-views {
         gap: 6px;
       }
-      .fp3d-tb-sep {
-        flex: none;
-        width: 1px;
-        height: 26px;
-        background: var(--fp3d-line);
-      }
       .fp3d-tb-grow {
         flex: 1 1 0;
-      }
-      /* 3D beside: in the row on wide screens, in More below that (#249) */
-      .fp3d-more-split {
-        display: none !important;
       }
       @media (max-width: 1024px) {
         .fp3d-toolbar {
@@ -247,33 +237,17 @@ export const shellStyles = css`
           padding: 5px 8px;
           font-size: 13px;
         }
-        .fp3d-seg-undo .fp3d-tool-word,
-        .fp3d-toolbar .fp3d-menu-label,
-        .fp3d-tb-sep {
+        .fp3d-split-btn .fp3d-tool-word,
+        .fp3d-toolbar .fp3d-menu-label {
           display: none;
-        }
-        .fp3d-split-btn {
-          display: none !important;
-        }
-        .fp3d-more-split {
-          display: flex !important;
         }
       }
       /* the toolbar row, while it is drawn below the compact width, scrolls rather than pushing the page wider */
-      @media (min-width: 601px) and (max-width: 1024px) {
+      @media (min-width: 601px) and (max-width: 820px) {
         .fp3d-toolbar .fp3d-seg-tools > button .fp3d-ui-icon,
         .fp3d-toolbar .fp3d-seg-tools .fp3d-menu-wrap > button .fp3d-ui-icon {
           display: none;
         }
-      }
-      /* "Settings for this home" on the floor's page (#249): the old ⚙ menu's places, each a link */
-      .fp3d-home-link-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 14px;
-      }
-      .fp3d-home-link {
-        min-height: 32px;
       }
       .fp3d-pick-tip {
         position: absolute;

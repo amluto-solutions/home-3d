@@ -10,6 +10,7 @@ import { entityName } from "../../devices.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { ruleNeedsSelf } from "../../rule-clip.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 /** One item the rule can go onto: furniture or a placed device on a floor. */
 export interface PasteItem {
@@ -94,7 +95,7 @@ export function renderPastePicker(host: Fp3dEditor, s: PickState, rule: ShowRule
   const apply = () => {
     let out: ReturnType<typeof pasteOnto> = { done: [], skipped: [] };
     host.change((next) => void (out = pasteOnto(next, items, s.chosen, rule, which)));
-    const names = out.skipped.map((it) => it.name).join(", ");
+    const names = out.skipped.map((it) => iso(it.name)).join(", ");
     done([host.t("rules_pasted", { n: out.done.length }), out.skipped.length ? host.t("rules_pasted_skip", { list: names }) : ""].filter(Boolean).join(" "));
   };
   const n = s.chosen.size;

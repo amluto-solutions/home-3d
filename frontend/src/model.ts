@@ -464,7 +464,10 @@ export interface Furniture {
   upright?: boolean;
   /** Ceiling fan with light (D606): its fan entity – the blades turn with its speed (the light is `entity`). */
   fan?: EntityRef;
-  /** Live parts of a pack item (#466): the entity of each of its slots (slot id -> entity id; live-parts.ts). */
+  /**
+   * Live parts of a pack item (#466): the entity of each of its slots (slot id -> entity id; live-parts.ts). A 3D printer
+   * keeps its own picks here too (`print_…`, printer.ts), and a TV its remote, camera and power button (`tv_…`, tv-remote.ts).
+   */
   binds?: Record<string, string> | null;
   /** Wi-Fi access point (D582): a sensor with the number of connected clients (its status is `entity`). */
   clients?: EntityRef;
@@ -559,6 +562,8 @@ export interface Placement {
    * and `reach` its field of view (null: 120° and 6 m). Left out or null: not a radar.
    */
   radar?: RadarSettings | null;
+  /** A TV: its remote, camera and power button in the TV view (`tv_remote`, `tv_camera`, `tv_power`; tv-remote.ts, #764). */
+  binds?: Record<string, string> | null;
 }
 
 /** An mmWave radar's links (#624). */
@@ -792,7 +797,7 @@ export interface HologramSettings {
   /** Offset from the field's middle along the eave (m, + = right) and up the slope (m). */
   right: number;
   up: number;
-  /** Seen from behind its field the card shows its back, mirrored like glass (default); false keeps it readable. */
+  /** No longer used (#758: a card is readable from every side); older plans still hold it. */
   mirror?: boolean;
   /** Device cards hide while their device draws less than this many watts (0 / unset: always shown, #244). */
   device_min_w?: number;

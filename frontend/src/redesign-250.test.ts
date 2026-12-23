@@ -127,7 +127,9 @@ test("every control of the desktop toolbar and its menus is reachable on a phone
   // tooltips and the group's own name repeat a label that is checked
   for (const k of ["tools", "fit_hint", "split_3d_hint", "wall_view_open"]) keys.delete(k);
   // a window for a second screen (#643) is not offered on a phone, which has none
-  for (const k of ["mirror_3d", "mirror_3d_hint"]) keys.delete(k);
+  for (const k of ["mirror_3d"]) keys.delete(k);
+  // "Done" puts a tool down; on a phone the bar's Select does
+  keys.delete("done");
   assert.ok(keys.size >= 14, `${keys.size} toolbar labels`);
   for (const k of keys) assert.ok(phone.includes(en[k]!), `${k} ("${en[k]}") is reachable on a phone`);
   // the floor menu: every floor, Add floor (from Home Assistant or empty), Floor settings
@@ -302,7 +304,6 @@ test("the sheet shows every kind of selection and every tool's panel (devices, g
   el.syncSheet();
   assert.equal(el._sheet, "half");
   assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-own"><header[^]*<h2>Ground<\/h2>/);
-  assert.match(flat(el.renderSheet(el.floor)), /fp3d-home-links/, "with the Settings for this home links");
 });
 
 test("the plan moves so the selection stays above the sheet", () => {
@@ -335,10 +336,6 @@ test("the hint shows on one line only while nothing is chosen; ✕ hides it for 
   press(el, "help");
   hint = flat(el.renderHint());
   assert.match(hint, /fp3d-hint-text/);
-  // the desktop keeps its hint bar with Help
-  el._phone = false;
-  el._sheeted = false;
-  assert.match(flat(el.renderHint()), /fp3d-hint-help/);
 });
 
 // ---- Android's back gesture

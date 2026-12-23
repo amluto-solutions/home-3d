@@ -21,6 +21,8 @@ topic to the next.
 Each topic says at the top who its settings affect: the whole home, or this device only. The old switch between "This home"
 and "This device" is gone. The topics of both sides are in the one list.
 
+The longer explanations are hidden. Press **Help** at the top to show them under each setting; press it again to hide them.
+
 ## Search
 
 Type in the search box to find a setting by its name. Use the arrow keys to move, **Enter** to open a result and

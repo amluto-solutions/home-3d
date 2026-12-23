@@ -13,9 +13,9 @@ const css = (() => {
   return (Array.isArray(s) ? s : [s]).map((x) => x.cssText ?? "").join("\n");
 })();
 
-/** The rules inside the first `@container` block that starts with `head`. */
-function block(text: string, head: string): string {
-  const i = text.indexOf(head);
+/** The rules inside the first `@container` block that starts with `head`, from `after` on. */
+function block(text: string, head: string, after = ""): string {
+  const i = text.indexOf(head, text.indexOf(after));
   assert.ok(i >= 0, head);
   let depth = 0;
   for (let j = text.indexOf("{", i); j < text.length; j++) {
@@ -34,7 +34,7 @@ test("the Walk button sits in the corner without card buttons, and just past the
 });
 
 test("narrow stages wrap the energy values into another row instead of scrolling them out of sight (#549)", () => {
-  const narrow = block(css, "@container fp3d (max-width: 900px)");
+  const narrow = block(css, "@container fp3d (max-width: 900px)", "fp3d-has-alerts .fp3d-corner {\n          top");
   assert.doesNotMatch(narrow, /\.fp3d-energy \{[^}]*overflow-x: auto/);
   assert.doesNotMatch(narrow, /flex-wrap: nowrap/);
   const phone = block(css, "@container fp3d (max-width: 600px)");

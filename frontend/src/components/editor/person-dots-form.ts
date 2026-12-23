@@ -7,6 +7,7 @@ import { entityName } from "../../devices.ts";
 import type { PersonDotLink, PersonDotsSettings, TrackerAlign, Vec2 } from "../../model.ts";
 import { findDistances, xyCandidates } from "../../person-dots.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 const MAX_DISTANCES = 16;
 
@@ -53,7 +54,7 @@ export class PersonDotsPart {
         const bare = !l.on && !l.xy && !l.distances?.length && l.radar !== false;
         return { ...d, people: bare ? rest : [...rest, l].sort((a, b) => a.person.localeCompare(b.person)) };
       });
-    const placed = this._doc.floors.flatMap((f) => f.placements.map((p) => ({ id: p.entity_id, label: `${entityName(hass, p.entity_id)} (${f.name})` })));
+    const placed = this._doc.floors.flatMap((f) => f.placements.map((p) => ({ id: p.entity_id, label: `${iso(entityName(hass, p.entity_id))} (${iso(f.name)})` })));
     const trackers = this.entityOptions(trackerFilter);
     const sensors = this.entityOptions(distanceFilter);
     const align = dots.align ?? null;

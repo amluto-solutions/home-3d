@@ -6,10 +6,10 @@
   "room": ["bedroom"],
   "tags": ["bed lever", "bed rail", "bed handle", "grab handle", "bed stick", "mobility", "later living", "care"],
   "parts": [
-    {"shape": "cyl", "x": -0.4348, "z": -0.0286, "w": 0.0543, "d": 0.8571, "y": 0.4395, "h": 0.0263, "color": "metal", "axis": "z"},
+    {"shape": "cyl", "x": -0.4348, "z": -0.0155, "w": 0.0543, "d": 0.8833, "y": 0.4395, "h": 0.0263, "color": "metal", "axis": "z"},
     {"shape": "cyl", "x": -0.4348, "z": 0.4429, "w": 0.0609, "d": 0.04, "y": 0, "h": 0.9789, "color": "metal"},
     {"shape": "cyl", "x": -0.4348, "z": 0.4429, "w": 0.0978, "d": 0.0643, "y": 0, "h": 0.0211, "color": "#2a2d31"},
-    {"shape": "cyl", "x": 0.4348, "z": -0.0286, "w": 0.0543, "d": 0.8571, "y": 0.4395, "h": 0.0263, "color": "metal", "axis": "z"},
+    {"shape": "cyl", "x": 0.4348, "z": -0.0155, "w": 0.0543, "d": 0.8833, "y": 0.4395, "h": 0.0263, "color": "metal", "axis": "z"},
     {"shape": "cyl", "x": 0.4348, "z": 0.4429, "w": 0.0609, "d": 0.04, "y": 0, "h": 0.9789, "color": "metal"},
     {"shape": "cyl", "x": 0.4348, "z": 0.4429, "w": 0.0978, "d": 0.0643, "y": 0, "h": 0.0211, "color": "#2a2d31"},
     {"shape": "cyl", "x": 0.0, "z": 0.4429, "w": 0.9348, "d": 0.04, "y": 0.9705, "h": 0.0295, "color": "metal", "axis": "x"},

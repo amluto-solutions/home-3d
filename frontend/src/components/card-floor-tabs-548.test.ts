@@ -84,7 +84,7 @@ test("the tabs: whole house first, then the floors with rooms from the top down;
 test("with tabs the floors' name boxes over the house make way, and no floor pictures are drawn (#548)", () => {
   assert.match(css, /\.fp3d-tabs-on \.fp3d-pin-floor \{\s*visibility: hidden;/);
   const src = readFileSync(new URL("./view3d.ts", import.meta.url), "utf8");
-  assert.match(src, /if \(!this\.floorThumbs \|\| floors < 2 \|\| this\.phoneLabels\(\) \|\| this\.tabsMode\(\)\) \{/);
+  assert.match(src, /if \(!this\.floorThumbs \|\| floors < 2 \|\| this\.phoneLabels\(\) \|\| \(this\.bar && this\._phoneStage\) \|\| this\.tabsMode\(\)\) \{/);
   // the tabs stop before the Walk button
   assert.match(css, /\.fp3d-stage:has\(> \.fp3d-walk-btn\) > fp3d-floor-tabs \{\s*--fp3d-ftabs-end: calc\(var\(--fp3d-walk-right, 12px\) \+ var\(--fp3d-walk-w, 96px\) \+ 8px\);/);
 });

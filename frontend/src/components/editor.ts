@@ -1028,6 +1028,7 @@ export class Fp3dEditor extends LitElement {
   protected updated(changed: PropertyValues): void {
     if (this._mirror) this.syncMirror();
     this.afterPhoneRender(changed);
+    if (changed.has("_toolMenu") || changed.has("_floorMenu") || changed.has("_size")) this.fitMenu();
     // the side panel's drag follows the aside drawn now, at this device's place (#421)
     syncSideDrag(this);
     if (this._tool === "measure" && changed.has("_draft")) this.afterMeasureDraft(changed.get("_draft") as Vec2[] | undefined);
@@ -1446,7 +1447,7 @@ export class Fp3dEditor extends LitElement {
 
   libIndex: { key: string; entries: LibraryEntry[] } | null = null;
   /** The pack "Add pack" opened from a search of the library (#726), and that search; `added`: it was installed. */
-  libWanted: { pack: string; query: string; added?: boolean } | null = null;
+  libWanted: { pack: string; query: string; items?: string[]; added?: boolean } | null = null;
 
   /** A card's picture: drawn by the 3D bundle like the hover preview, smaller. */
   libraryThumb = async (entry: LibraryEntry): Promise<string | null> => {

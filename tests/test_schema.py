@@ -331,6 +331,18 @@ def test_live_part_binds_are_kept_and_checked() -> None:
             FURNITURE_SCHEMA({**base, "binds": bad})
 
 
+def test_a_placed_tv_keeps_its_remote_camera_and_power_button() -> None:
+    """A TV's own picks (#764) are links by name, in an item as in a placed device; a plan without them is unchanged."""
+    base = {"entity_id": "media_player.sample_tv", "x": 1, "z": 1, "y": None}
+    binds = {"tv_remote": "remote.sample_tv", "tv_camera": "camera.sample_lounge", "tv_power": "script.sample_tv"}
+    assert "binds" not in PLACEMENT_SCHEMA(base)
+    assert PLACEMENT_SCHEMA({**base, "binds": binds})["binds"] == binds
+    assert PLACEMENT_SCHEMA({**base, "binds": None})["binds"] is None
+    for bad in ({"tv remote": "x"}, {"tv_remote": 5}, {"tv_remote": "x" * 256}, "remote.sample_tv"):
+        with pytest.raises(vol.Invalid):
+            PLACEMENT_SCHEMA({**base, "binds": bad})
+
+
 def test_household_fields_are_kept_and_checked() -> None:
     """A waste bin keeps its kind, colours and calendar; a mailbox its door; wrong values are refused."""
     base = {
@@ -1224,3 +1236,10 @@ def test_placement_radar_schema() -> None:
     ):
         with pytest.raises(vol.Invalid):
             PLACEMENT_SCHEMA({**base, "radar": bad})
+
+
+def test_hologram_mirror_is_accepted_and_not_added() -> None:
+    """The mirrored back of the cards went (#758): an older plan that holds the choice still loads."""
+    assert "mirror" not in HOLOGRAM_SCHEMA({})
+    for kept in (True, False):
+        assert HOLOGRAM_SCHEMA({"mirror": kept})["mirror"] is kept

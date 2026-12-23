@@ -7,7 +7,7 @@ import { released } from "../../features.ts";
 import type { I18nKey } from "../../i18n.ts";
 import type { Floor } from "../../model.ts";
 import { activeCard, TOOL_CARDS, type ToolGroup } from "../../tool-cards.ts";
-import { LEGEND, SHORTCUTS } from "../../help.ts";
+import { ISSUES_URL, LEGEND, SHORTCUTS } from "../../help.ts";
 import { hintKey, touchOnly, touchWording, type Tool } from "../../editor-hint.ts";
 import { uiIcon, type UiIcon } from "../../ui-icons.ts";
 import { startChecklist, type StartStep } from "../../start-checklist.ts";
@@ -89,12 +89,11 @@ export class ToolbarPart {
   }
 
   /**
-   * One toolbar row (#249, drawn for #219): the floor menu, then the tools with an icon and a label – "Select", the
-   * drawing tools in menus by what they are for, "Build" (room, wall, door & window, floor opening, roof) and "Outside"
-   * (areas, pool), "Furniture" and "Energy" – Wall view (a mode), Undo and Redo, and at the end "3D beside"
-   * and More (Fit with garden when something stands outside, Help and shortcuts, Settings for this home). Tools with
-   * choices unfold them in the menu; a group's button names the tool in use. The old ⚙ menu is gone: the panels link to
-   * their settings, the room panel's "Edit room" opens the editor at the room, and Locating is in Settings › People.
+   * One toolbar row (#249, tidied #755): Undo and Redo, what is built – "Build" (room, wall, door & window, floor opening,
+   * roof), "Outside" (areas, pool) and "Furniture" –, "3D beside", and More with the rest: Select several, Wall view,
+   * Energy, the 3D in a window of its own, Fit with garden, Help and shortcuts, Extensions, Settings for this home. Select
+   * is where every tool ends, so it is "Done" and shows only while a tool or a mode is on; the group's button names the
+   * tool in use.
    */
   renderToolBar(this: Fp3dEditor, floor: Floor | undefined, warn: unknown = nothing) {
     const admin = this.isEditor;
@@ -107,47 +106,33 @@ export class ToolbarPart {
     const active = activeCard({ tool: this._tool, outdoorType: this._outdoorType ?? "lawn", poolShape: this._poolShape ?? "rect", pipeMode: !!this._pipeMode });
     const activeOf = (g: ToolGroup) => TOOL_CARDS.find((c) => c.id === active && c.group === g);
     const close = () => ((this._toolMenu = null), (this._toolOpen = null));
-    const plain = (tool: Tool, label: string, icon: UiIcon) =>
-      html`<button aria-pressed=${this._tool === tool} ?disabled=${off} @click=${() => (close(), this.setTool(tool))}>${uiIcon(icon)} ${label}</button>`;
-    // no Fit in the row (#321): the plan has its own beside the zoom buttons; fitting the garden too is in More, when something stands outside
-    return html`<span class="fp3d-tb-sep"></span>
+    const using = this._tool !== "select" || this._multiMode || this._wallPick;
+    const stop = () => {
+      close();
+      if (this._multiMode) this.toggleMultiMode();
+      this._wallPick = false;
+      this.setTool("select");
+    };
+    return html`<div class="fp3d-seg fp3d-seg-menu fp3d-seg-undo">
+        <button class="fp3d-undo" ?disabled=${!this._canUndo} @click=${() => this.undo()} title=${`${this.t("undo")} (Ctrl+Z)`} aria-label=${this.t("undo")}>${uiIcon("undo")}</button>
+        <button class="fp3d-undo" ?disabled=${!this._canRedo} @click=${() => this.redo()} title=${`${this.t("redo")} (Ctrl+Y)`} aria-label=${this.t("redo")}>${uiIcon("redo")}</button>
+      </div>
       <div class="fp3d-seg fp3d-seg-menu fp3d-seg-tools" role="group" aria-label=${this.t("tools")}>
-        <button aria-pressed=${this._tool === "select"} ?disabled=${!floor} @click=${() => (close(), this.setTool("select"))}>${uiIcon("pointer")} ${this.t("tool_select")}</button>
-        <!-- Select several (#398, quick win 12): a mode of the plan, so beside Select rather than in an item's panel -->
-        <button class="fp3d-multi-btn" aria-pressed=${this._multiMode} ?disabled=${off} title=${this.t("multi_mode")} aria-label=${this.t("tool_multi")} @click=${() => (close(), this.toggleMultiMode())}>
-          ${MULTI_ICON}<span class="fp3d-tool-word"> ${this.t("tool_multi")}</span>
-        </button>
         ${groups.map((g) => {
           const card = activeOf(g.id);
           const open = this._toolMenu === g.id;
-          // the group's button names the tool in use
-          const text = card ? `${g.label}: ${this.t(card.name)}` : g.label;
           return html`<div class="fp3d-menu-wrap">
-            <button data-group=${g.id} aria-pressed=${!!card} aria-haspopup="dialog" aria-expanded=${open} ?disabled=${off} @pointerenter=${() => need(loadToolPanel)} @click=${() => this.openToolMenu(open ? null : g.id)}>
-              ${uiIcon(g.icon)} ${text} <span class="fp3d-caret">▾</span>
-            </button>
+            <button data-group=${g.id} aria-label=${card ? `${g.label}: ${this.t(card.name)}` : nothing} aria-pressed=${!!card} aria-haspopup="dialog" aria-expanded=${open} ?disabled=${off} @pointerenter=${() => need(loadToolPanel)} @click=${() => this.openToolMenu(open ? null : g.id)}>${uiIcon(g.icon)} ${card ? this.t(card.name) : g.label}</button>
             ${open ? html`<div class="fp3d-menu-veil" @click=${close}></div>${this.renderToolPanel(g.id, active)}` : nothing}
           </div>`;
         })}
-        ${plain("furniture", this.t("tool_furniture"), "sofa")} ${plain("energy", this.t("tool_energy"), "bolt")}
+        <button aria-pressed=${this._tool === "furniture"} ?disabled=${off} @click=${() => (close(), this.setTool("furniture"))}>${uiIcon("sofa")} ${this.t("tool_furniture")}</button>
       </div>
-      <span class="fp3d-tb-sep"></span>
-      <!-- Wall view is a mode: beside the tools, kept away from the view buttons by undo / redo (#91) -->
-      <div class="fp3d-seg fp3d-seg-menu">
-        <button aria-pressed=${this._wallPick} title=${this.t("wall_view_open")} @click=${(e: Event) => (close(), this.toggleWallPick(e.currentTarget as HTMLElement))}>${this.t("wall_view")}</button>
-      </div>
-      <span class="fp3d-tb-sep"></span>
-      <div class="fp3d-seg fp3d-seg-menu fp3d-seg-undo">
-        <button class="fp3d-undo" ?disabled=${!this._canUndo} @click=${() => this.undo()} title=${`${this.t("undo")} (Ctrl+Z)`} aria-label=${this.t("undo")}>${uiIcon("undo")}<span class="fp3d-tool-word">${this.t("undo")}</span></button>
-        <button class="fp3d-undo" ?disabled=${!this._canRedo} @click=${() => this.redo()} title=${`${this.t("redo")} (Ctrl+Y)`} aria-label=${this.t("redo")}>${uiIcon("redo")}<span class="fp3d-tool-word">${this.t("redo")}</span></button>
-      </div>
+      ${using ? html`<div class="fp3d-seg fp3d-seg-menu"><button class="fp3d-tool-done" @click=${stop}>${this._tool === "energy" ? this.t("tool_energy") + ": " : this._multiMode ? this.t("tool_multi") + ": " : this._wallPick ? this.t("wall_view") + ": " : ""}${this.t("done")}</button></div>` : nothing}
       ${warn}
       <span class="fp3d-tb-grow"></span>
       <div class="fp3d-seg fp3d-seg-menu fp3d-seg-views">
-        <button class="fp3d-split-btn" aria-pressed=${this._split} title=${this.t("split_3d_hint")} @click=${() => (close(), this.toggleSplit())}>${uiIcon(this._split ? "split-on" : "split-off")} ${this.t("split_3d")}</button>
-        ${this.mirrorOffered()
-          ? html`<button class="fp3d-split-btn fp3d-mirror-btn" aria-pressed=${this._mirror} title=${this.t("mirror_3d_hint")} aria-label=${this.t("mirror_3d")} @click=${() => (close(), this.openMirror())}>${uiIcon("window")}</button>`
-          : nothing}
+        <button class="fp3d-split-btn" aria-pressed=${this._split} title=${this.t("split_3d_hint")} aria-label=${this.t("split_3d")} @click=${() => (close(), this.toggleSplit())}>${uiIcon(this._split ? "split-on" : "split-off")}<span class="fp3d-tool-word"> ${this.t("split_3d")}</span></button>
       </div>
       ${this.renderMoreMenu(close)}`;
   }
@@ -166,6 +151,18 @@ export class ToolbarPart {
         panel?.focusStart();
       });
     else if (id) void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".fp3d-toolbar .fp3d-menu [role^='menuitem']")?.focus());
+  }
+
+  /** Keeps the open Floor or More menu inside the editor, which cuts off what stands out at its sides (#770). */
+  fitMenu(this: Fp3dEditor): void {
+    const menu = this.renderRoot.querySelector<HTMLElement>(".fp3d-toolbar .fp3d-menu");
+    const box = menu?.closest(".fp3d-editor")?.getBoundingClientRect();
+    if (!menu || !box) return;
+    menu.style.transform = "";
+    menu.style.maxWidth = `${Math.floor(box.width) - 14}px`; // its padding and border come on top
+    const at = menu.getBoundingClientRect();
+    const by = Math.max(box.left - at.left, Math.min(0, box.right - at.right));
+    if (by) menu.style.transform = `translateX(${by}px)`;
   }
 
   /** The keys of an open toolbar menu: arrows, Home and End move through its lines; Escape closes it, back on its button. */
@@ -203,8 +200,8 @@ export class ToolbarPart {
   }
 
   /**
-   * More (#249): Fit with garden (only when something stands outside), 3D beside on narrower screens (on wide ones it
-   * is in the row), Help and shortcuts, and Settings for this home.
+   * More (#249, #755): the tools and modes a plan rarely needs, Fit with garden (only when something stands outside), Help
+   * and shortcuts, Extensions and Settings for this home.
    */
   renderMoreMenu(this: Fp3dEditor, close: () => void) {
     const open = this._toolMenu === "more";
@@ -218,13 +215,21 @@ export class ToolbarPart {
         ${open
           ? html`<div class="fp3d-menu-veil" @click=${close}></div>
               <div class="fp3d-menu fp3d-menu-right" role="menu" @keydown=${(e: KeyboardEvent) => this.menuKeys(e)}>
+                ${this.isEditor
+                  ? html`<button role="menuitemcheckbox" aria-checked=${this._multiMode} class="fp3d-menu-item" @click=${() => (close(), this.toggleMultiMode())}>${MULTI_ICON} ${this.t("tool_multi")}<span class="fp3d-menu-more">${this._multiMode ? "✓" : ""}</span></button>
+                      <button role="menuitemcheckbox" aria-checked=${this._wallPick} class="fp3d-menu-item" @click=${(e: Event) => {
+                        const bar = (e.currentTarget as HTMLElement).closest(".fp3d-toolbar")?.querySelector<HTMLElement>(".fp3d-more-btn");
+                        close();
+                        if (bar) this.toggleWallPick(bar);
+                      }}>${uiIcon("wall")} ${this.t("wall_view")}<span class="fp3d-menu-more">${this._wallPick ? "✓" : ""}</span></button>
+                      ${item("bolt", this.t("tool_energy"), this._tool === "energy" ? "✓" : "", () => this.setTool("energy"))}
+                      ${this.mirrorOffered() ? item("window", this.t("mirror_3d"), this._mirror ? "✓" : "", () => this.openMirror()) : nothing}
+                      <div class="fp3d-menu-sep" role="separator"></div>`
+                  : nothing}
                 ${this.hasOutside(this.floor) ? item("tree", this.t("fit_all"), "", () => this.fit(true)) : nothing}
-                <button role="menuitemcheckbox" aria-checked=${this._split ? "true" : "false"} class="fp3d-menu-item fp3d-more-split" @click=${() => (close(), this.toggleSplit())}>
-                  ${uiIcon(this._split ? "split-on" : "split-off")} ${this.t("split_3d")}<span class="fp3d-menu-more">${this._split ? "✓" : ""}</span>
-                </button>
-                ${this.mirrorOffered() ? item("window", this.t("mirror_3d"), this._mirror ? "✓" : "", () => this.openMirror(), "fp3d-more-split") : nothing}
                 ${item("help", this.t("help_and_shortcuts"), touchOnly() ? "" : "?", () => (this._help = true))}
                 <div class="fp3d-menu-sep" role="separator"></div>
+                ${item("puzzle", this.t("ext_tab"), "›", () => this.dispatchEvent(new CustomEvent("open-extensions", { bubbles: true, composed: true })))}
                 ${item("gear", this.t("settings_home"), "›", () => this.openSettings("general"))}
               </div>`
           : nothing}
@@ -240,33 +245,6 @@ export class ToolbarPart {
     return html`<button class="fp3d-settings-link fp3d-wide" @click=${() => this.openSettings(section, id)}>
       <span>${icon} ${this.t(text)}</span><b>${this.t("settings")} ›</b>
     </button>`;
-  }
-
-  /**
-   * "Settings for this home" on the floor's page (#249): the links that replace the old ⚙ menu of the toolbar, each
-   * opening the Settings page at its place (Locating is in Settings › People now). Editors see the home's; the HA
-   * admin's lines (People, Editors) only HA admins.
-   */
-  renderHomeLinks(this: Fp3dEditor) {
-    const editor = this.isEditor;
-    const links: { section: string; id: string | null; label: I18nKey; show: boolean }[] = [
-      { section: "general", id: null, label: "st_sec_general", show: editor },
-      { section: "scene", id: "weather_entity", label: "settings_weather", show: editor },
-      { section: "cameras", id: "director.doorbell", label: "card_director", show: editor },
-      { section: "voice", id: null, label: "voice", show: true },
-      { section: "people", id: "locate", label: "st_sec_people", show: editor && this.isHaAdmin },
-      { section: "favourites", id: null, label: "favorites", show: editor },
-      { section: "scene", id: "backdrop.kind", label: "backdrop", show: editor },
-      { section: "scene", id: "terrain.level", label: "terrain", show: editor },
-      { section: "backup", id: null, label: "backup", show: editor },
-      { section: "access", id: null, label: "editors_title", show: editor && this.isHaAdmin },
-    ];
-    return html`<section class="fp3d-home-links">
-      <h3>${this.t("settings_home")}</h3>
-      <div class="fp3d-home-link-list">
-        ${links.filter((l) => l.show).map((l) => html`<button class="fp3d-link fp3d-home-link" @click=${() => this.openSettings(l.section, l.id)}>${this.t(l.label)} ›</button>`)}
-      </div>
-    </section>`;
   }
 
   /** Opens the Settings page (#139) at a section and setting; the panel listens. */
@@ -350,6 +328,8 @@ export class ToolbarPart {
     const key = this.hintKeyNow();
     const first = key === "hint_empty" || key === "hint_first_room";
     const warn = this._fixedHint || (this._tool === "opening" && !!this._openingNote);
+    // a sentence only while a tool, a guide or a first step has something to say; the rest is in Help
+    if (!this._phone && !first && !warn && (this._tool === "select" || this._tool === "furniture") && !this._placing && !this._wallPick && !this.bgTapping() && !this.drag) return nothing;
     // the tooltip names the key that turns snapping off while dragging (#143)
     return html`<div class="fp3d-hint ${warn ? "fp3d-hint-fixed" : ""} ${first ? "fp3d-hint-first" : ""}" role="status" aria-live="polite" title=${touchOnly() ? nothing : this.t("snap_off_tip")}>
       <span class="fp3d-hint-text" .textContent=${live(this.hintText())}></span>
@@ -395,6 +375,9 @@ export class ToolbarPart {
           <ul class="fp3d-help-legend">
             ${LEGEND.map((l) => html`<li>${mark(l.mark)}<span>${this.t(l.text)}</span></li>`)}
           </ul>
+          <h4>${this.t("help_title")}</h4>
+          <p class="fp3d-sub">${this.t("help_hint")}</p>
+          <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
         </div>
       </div>
     </div>`;

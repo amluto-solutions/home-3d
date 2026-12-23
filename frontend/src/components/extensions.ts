@@ -35,7 +35,7 @@ import { askConfirm } from "../ask.ts";
 import { ISSUES_URL } from "../help.ts";
 import { errorText } from "../failure.ts";
 import { packErrorText } from "../pack-error.ts";
-import { loadPackAdder, need } from "./editor/lazy.ts";
+import { loadItemTicks, loadPackAdder, loadPackChoice, need } from "./editor/lazy.ts";
 import "./ask-dialog.ts";
 import { planPackFolders } from "../pack-folder.ts";
 import {
@@ -51,6 +51,7 @@ import {
   type PackPreview,
   type PackUpdateStatus,
 } from "../pack-updates.ts";
+import { firstPicks, itemChoices, pickedItems } from "../pack-items.ts";
 import { getPacks, packName, packOrigin, type FurniturePack } from "../packs.ts";
 import { modulesWithSettings } from "../modules.ts";
 import { controls, tokens } from "../styles.ts";
@@ -72,6 +73,7 @@ export class Extensions extends LitElement {
     _packUrl: { state: true },
     _installing: { state: true },
     _preview: { state: true },
+    _picks: { state: true },
     _updates: { state: true },
     _checking: { state: true },
     _updatesMsg: { state: true },
@@ -96,6 +98,8 @@ export class Extensions extends LitElement {
   private declare _installing: boolean;
   /** What installing or updating a pack would change (#189), shown for the editor to confirm; nothing is installed yet. */
   private declare _preview: PackPreview | null;
+  /** The items ticked in it (#777). */
+  private declare _picks: ReadonlySet<string>;
   /** Pack updates (#26): settings, pins, previous releases and the placed items with an update. */
   private declare _updates: PackUpdateStatus | null;
   private declare _checking: boolean;
@@ -116,6 +120,7 @@ export class Extensions extends LitElement {
     this._packUrl = "";
     this._installing = false;
     this._preview = null;
+    this._picks = new Set();
     this._updates = null;
     this._checking = false;
     this._updatesMsg = null;
@@ -343,6 +348,9 @@ export class Extensions extends LitElement {
     return askConfirm(text, { ok, cancel: this.t("cancel"), danger });
   }
 
+  /** The tidy page (#755): what each card is for shows when asked. */
+  private explain = false;
+
   private get isEditor(): boolean {
     return this.canEdit ?? this.hass?.user?.is_admin ?? false;
   }
@@ -352,11 +360,12 @@ export class Extensions extends LitElement {
   }
 
   protected render() {
-    return html`<div class="fp3d-ext">
+    return html`<div class="fp3d-ext ${this.explain ? "" : "fp3d-ext-short"}">
       <header class="fp3d-ext-head">
         <h2 tabindex="-1">${this.t("ext_title")}</h2>
         <p class="fp3d-sub">${this.t("ext_intro")}</p>
         <div class="fp3d-ext-actions">
+          <button class="fp3d-btn fp3d-ext-why" aria-pressed=${this.explain} @click=${() => ((this.explain = !this.explain), this.requestUpdate())}>? ${this.t("hint_help")}</button>
           <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
         </div>
       </header>
@@ -642,6 +651,8 @@ export class Extensions extends LitElement {
   private renderPacks() {
     const packs = (this.packs ?? []).filter((p) => !p.custom && p.kind !== "language");
     const items = packs.reduce((s, p) => s + p.items.length, 0);
+    const mine = (p: FurniturePack) => this.isEditor && !p.bundled;
+    if (this._open.has("packs") && packs.some(mine)) need(loadPackChoice);
     return html`<section class="fp3d-ext-card" data-ext="packs">
       <h3>${this.t("packs")}</h3>
       ${this.summaryBar("packs", [{ n: packs.length, label: this.t("ext_sum_packs", { items }), tone: "ok" }])}
@@ -649,13 +660,14 @@ export class Extensions extends LitElement {
         (p) => html`<div class="fp3d-pack">
           <div>
             <b>${packName(p, this.hass?.language ?? "de")}</b>
-            <span class="fp3d-sub">${this.t("pack_by", { publisher: p.publisher, n: p.items.length })}</span>
+            <span class="fp3d-sub">${this.t(p.total ? "pack_by_some" : "pack_by", { publisher: p.publisher, n: p.items.length, total: p.total ?? 0 })}</span>
             ${p.licence || (p.release && p.release > 1) ? html`<span class="fp3d-sub">${[p.licence ? this.t("pack_licence", { licence: p.licence }) : "", p.release && p.release > 1 ? `v${p.release}` : ""].filter(Boolean).join(" · ")}</span>` : nothing}
             ${this.renderOrigin(p)} ${this.renderPackUpdate(p)}
           </div>
           ${p.bundled
             ? html`<span class="fp3d-sub">${this.t("pack_bundled")}</span>`
             : html`<button class="fp3d-btn fp3d-danger" @click=${() => this.deletePack(p)}>${this.t("pack_remove")}</button>`}
+          ${mine(p) ? html`<fp3d-pack-choice .hass=${this.hass} .pack=${p} @pack-remove=${() => void this.deletePack(p)}></fp3d-pack-choice>` : nothing}
         </div>`,
       )}
 
@@ -757,6 +769,7 @@ export class Extensions extends LitElement {
     this._preview = null;
     try {
       this._preview = await previewPackFromUrl(this.hass, url);
+      this._picks = firstPicks(this._preview);
     } catch (err) {
       if ((err as { code?: string })?.code === "unknown_command") {
         this._installing = false;
@@ -773,7 +786,8 @@ export class Extensions extends LitElement {
     this._installing = true;
     try {
       const hass = this.hass;
-      const res = await askingFirst((confirm) => installPackFromUrl(hass, url, confirm, commit), this.askConfirm);
+      const items = this._preview ? pickedItems(this._preview, this._picks) : undefined;
+      const res = await askingFirst((confirm) => installPackFromUrl(hass, url, confirm, commit, undefined, items), this.askConfirm);
       if (!res) return;
       this._preview = null;
       this._packUrl = "";
@@ -796,6 +810,8 @@ export class Extensions extends LitElement {
     const update = p.installed !== null;
     const c = p.changes;
     const texts = p.pack.kind === "language";
+    const choices = itemChoices(p);
+    if (choices.length) need(loadItemTicks);
     const list = (label: I18nKey, items: PackPreview["changes"]["added"]) =>
       items.length
         ? html`<li><b>${this.t(label, { n: items.length })}</b>: ${items.slice(0, 12).map((i) => previewName(i, lang)).join(", ")}${items.length > 12 ? " …" : ""}</li>`
@@ -813,12 +829,15 @@ export class Extensions extends LitElement {
       ${changesNothing(p)
         ? html`<span class="fp3d-sub">${update ? this.t(texts ? "pp_nothing_texts" : "pp_nothing") : this.t("pp_empty")}</span>`
         : html`<ul>
-            ${list("pp_added", c.added)} ${list("pp_changed", c.changed)} ${list("pp_removed", c.removed)}
+            ${list("pp_added", choices.length ? [] : c.added)} ${list("pp_changed", c.changed)} ${list("pp_removed", c.removed)}
           </ul>
           <span class="fp3d-sub">${this.t(texts ? "pp_unchanged_texts" : "pp_unchanged", { n: c.unchanged })}</span>`}
+      ${choices.length
+        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._installing} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></fp3d-item-ticks>`
+        : nothing}
       ${update && !texts && (c.changed.length || c.removed.length) ? html`<span class="fp3d-sub">${this.t("pp_placed_hint")}</span>` : nothing}
       <span class="fp3d-pack-tools">
-        <button class="fp3d-btn fp3d-primary" ?disabled=${this._installing} @click=${() => void this.install(p.origin.url, p.origin.commit)}>
+        <button class="fp3d-btn fp3d-primary" ?disabled=${this._installing || (!update && choices.length > 0 && !this._picks.size)} @click=${() => void this.install(p.origin.url, p.origin.commit)}>
           ${update ? this.t("pp_do_update") : this.t("pp_do_install")}
         </button>
         <button class="fp3d-btn" ?disabled=${this._installing} @click=${() => (this._preview = null)}>${this.t("cancel")}</button>
@@ -909,15 +928,18 @@ export class Extensions extends LitElement {
     tokens,
     controls,
     css`
+      .fp3d-preview,
       .fp3d-sum {
         display: grid;
         gap: 6px;
-        width: 100%;
-        margin: 4px 0 8px;
         padding: 10px 12px;
         border-radius: 12px;
         border: 1px solid var(--fp3d-line, rgba(120, 190, 255, 0.22));
         background: rgba(4, 8, 18, 0.35);
+      }
+      .fp3d-sum {
+        width: 100%;
+        margin: 4px 0 8px;
         color: inherit;
         font: inherit;
         text-align: left;
@@ -958,14 +980,6 @@ export class Extensions extends LitElement {
       .fp3d-sum-missing-text {
         color: #60a5fa;
       }
-      .fp3d-preview {
-        display: grid;
-        gap: 6px;
-        padding: 12px;
-        border-radius: 12px;
-        border: 1px solid var(--fp3d-line, rgba(120, 190, 255, 0.22));
-        background: rgba(4, 8, 18, 0.35);
-      }
       .fp3d-preview ul {
         margin: 0;
         padding-left: 18px;
@@ -1002,10 +1016,6 @@ export class Extensions extends LitElement {
         flex-wrap: wrap;
         gap: 12px;
         align-items: center;
-      }
-      .fp3d-ext-head h2 {
-        margin: 0;
-        font-size: 22px;
       }
       .fp3d-ext-card {
         padding: 14px 16px;
@@ -1139,6 +1149,8 @@ export class Extensions extends LitElement {
       }
       .fp3d-pet-row input[type="text"],
       .fp3d-pet-row select,
+      .fp3d-upd-when select,
+      .fp3d-upd-when input,
       .fp3d-ext-season select {
         padding: 6px 10px;
         border-radius: 10px;
@@ -1159,19 +1171,25 @@ export class Extensions extends LitElement {
         border: 1px solid var(--fp3d-line);
         border-radius: 12px;
       }
-      /* an active feature is marked by its tick and "active", not a cyan frame on every card (#88) */
-      .fp3d-ext-on {
-        border-color: var(--fp3d-line);
-      }
-      .fp3d-ext-state {
-        color: var(--fp3d-accent);
-        font-weight: 600;
-        font-size: 13px;
-      }
+      .fp3d-ext-state,
       .fp3d-ext-link {
         color: var(--fp3d-accent);
         font-weight: 600;
         font-size: 13px;
+      }
+      /* the panel's header names the page; the heading stays for screen readers and the focus */
+      .fp3d-ext-head h2 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .fp3d-ext-short :is(p.fp3d-sub, [data-ext="fun"] .fp3d-sub):not(.fp3d-notice, .fp3d-pack-error) {
+        display: none;
+      }
+      .fp3d-ext-why[aria-pressed="true"] {
+        color: var(--fp3d-accent);
       }
       .fp3d-sub {
         color: var(--fp3d-muted);
@@ -1183,6 +1201,7 @@ export class Extensions extends LitElement {
       }
       .fp3d-pack {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
@@ -1192,6 +1211,12 @@ export class Extensions extends LitElement {
       .fp3d-pack div {
         display: grid;
         gap: 2px;
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .fp3d-pack fp3d-pack-choice {
+        flex: 1 0 100%;
       }
       .fp3d-pack-tools,
       .fp3d-upd-when {
@@ -1207,15 +1232,6 @@ export class Extensions extends LitElement {
         display: flex;
         gap: 6px;
         align-items: center;
-      }
-      .fp3d-upd-when select,
-      .fp3d-upd-when input {
-        padding: 6px 10px;
-        border-radius: 10px;
-        border: 1px solid var(--fp3d-line, rgba(120, 190, 255, 0.25));
-        background: rgba(4, 8, 18, 0.6);
-        color: inherit;
-        font: inherit;
       }
       .fp3d-pack-url {
         display: flex;

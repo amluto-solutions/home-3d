@@ -112,14 +112,16 @@ test("list rows are 44 px on touch and Delete sits behind the row menu (#420, A1
 });
 
 test("the item editor takes the look of the page that opened it (#420, CONS-7)", async () => {
-  const { hostScheme } = await import("./ask-dialog.ts");
+  const { dress, hostScheme } = await import("./ask-dialog.ts");
   const panel = { hasAttribute: (a: string) => a === "light", parentElement: null, getRootNode: () => ({}) };
   const card = { hasAttribute: () => false, parentElement: null, getRootNode: () => ({ host: panel }) };
   const button = { hasAttribute: () => false, parentElement: card, getRootNode: () => ({}) };
   assert.equal(hostScheme(button as unknown as Element), "light");
   assert.equal(hostScheme(null), null);
-  const entry = readFileSync(new URL("../items/entry.ts", import.meta.url), "utf8");
-  assert.match(entry, /toggleAttribute\("light", scheme === "light"\)/);
+  const on: Record<string, boolean> = {};
+  dress({ toggleAttribute: (a: string, v: boolean) => (on[a] = v), getAttribute: () => null, setAttribute: () => undefined } as unknown as HTMLElement, button as unknown as Element);
+  assert.deepEqual(on, { light: true, contrast: false });
+  assert.match(readFileSync(new URL("../items/entry.ts", import.meta.url), "utf8"), /dress\(el, options\.from\);/);
   assert.match(readFileSync(new URL("./extensions.ts", import.meta.url), "utf8"), /from: this,/);
 });
 

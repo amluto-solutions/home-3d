@@ -45,8 +45,8 @@ test("device pins are “device icons” in every text, never “markers” (#24
 });
 
 test("the device look is “Appearance”: no text names a setting “Look” (#246)", () => {
-  // “look” as a verb (look around, look through) and an item's own look stay plain English
-  const bad = Object.entries(en).filter(([, v]) => /(^|[(,.:] )Look\b(?! (through|around|at))|\b(the|a|its) (look|look's)\b(?! (around|through|at|white))|\b(neon|day|light|dark|realistic) look\b/i.test(v));
+  // “look” as a verb (look around, look through, look with the mouse) and an item's own look stay plain English
+  const bad = Object.entries(en).filter(([, v]) => /(^|[(,.:] )Look\b(?! (through|around|at|with))|\b(the|a|its) (look|look's)\b(?! (around|through|at|white))|\b(neon|day|light|dark|realistic) look\b/i.test(v));
   const allowed = new Set(["upd_intro", "pack_remove_confirm", "ie_delete_confirm"]);
   assert.deepEqual(bad.filter(([k]) => !allowed.has(k)), []);
 });

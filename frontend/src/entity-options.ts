@@ -5,6 +5,7 @@
 import { entityName } from "./devices.ts";
 import type { HomeAssistant } from "./types.ts";
 import { stateCount } from "./hass-watch.ts";
+import { iso } from "./text-direction.ts";
 
 export interface EntityOption {
   id: string;
@@ -53,7 +54,7 @@ export function entityOptionList(hass: HomeAssistant | undefined, filter: Filter
       const area = areaOf(id);
       const name = area ? hass.areas?.[area]?.name : undefined;
       // the device name once (#172): "Lounge Lamp" in the Lounge reads "Lamp · Lounge", not "Lounge Lamp · Lounge"
-      return { id, label: `${entityName(hass, id, name)}${name ? ` · ${name}` : ""}`, ...(area ? { area } : {}) };
+      return { id, label: `${iso(entityName(hass, id, name))}${name ? ` · ${iso(name)}` : ""}`, ...(area ? { area } : {}) };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
 }

@@ -1,7 +1,7 @@
 {
  "amluto.bedroom/storage/tool_chest": {
   "fields": "820a547820090be8",
-  "look": "76830d444e04019b",
+  "look": "ef425f2f9f5fe116",
   "parts": 36,
   "symbol": [
    {
@@ -22,7 +22,7 @@
  },
  "amluto.bedroom/storage/tool_chest_roller_cabinet": {
   "fields": "d9f74f5fc8135fdb",
-  "look": "ed38d03f3956f7b7",
+  "look": "b1458db5a3ff3523",
   "parts": 25,
   "symbol": [
    {
@@ -70,13 +70,13 @@
  },
  "amluto.ikea-uk/outdoor/grillskar_outdoor_kitchen_244": {
   "fields": "04ce9990956d262f",
-  "look": "25369285b40209fd",
+  "look": "1a68c64165d38be0",
   "parts": 27,
   "symbol": null
  },
  "amluto.ikea-uk/outdoor/grillskar_sink_unit_cabinet_172": {
   "fields": "8708e8a739bee983",
-  "look": "4816a3682b277c59",
+  "look": "351a62a062448045",
   "parts": 15,
   "symbol": null
  },
@@ -102,7 +102,7 @@
  },
  "amluto.kitchen-bath/appliance/air_fryer_3_8l": {
   "fields": "92ad2691508b5bb2",
-  "look": "be5bd75cb183da25",
+  "look": "bc743779acb43e04",
   "parts": 9,
   "symbol": [
    {
@@ -117,7 +117,7 @@
  },
  "amluto.kitchen-bath/appliance/air_fryer_double_stack": {
   "fields": "dfda7834760d2b26",
-  "look": "b309a176c9fdc22f",
+  "look": "d0e4bbbdfaa1e0ac",
   "parts": 11,
   "symbol": [
    {
@@ -146,7 +146,7 @@
  },
  "amluto.kitchen-bath/appliance/air_fryer_dual_xl": {
   "fields": "00238fa0cacfdf22",
-  "look": "b0275bddcaaae87c",
+  "look": "4259baea2690b363",
   "parts": 11,
   "symbol": [
    {
@@ -478,7 +478,7 @@
  },
  "amluto.office/office/desk_drawers_2": {
   "fields": "c758d646ea08d3e0",
-  "look": "bddf8322dfd4b17e",
+  "look": "133d910e78823e6b",
   "parts": 14,
   "symbol": [
    {
@@ -492,7 +492,7 @@
  },
  "amluto.office/office/desk_drawers_3": {
   "fields": "5b344fddd8e622bd",
-  "look": "db0b58eb63c72ef5",
+  "look": "badf072c2a0329ba",
   "parts": 16,
   "symbol": [
    {

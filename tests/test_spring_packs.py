@@ -27,7 +27,9 @@ def test_the_pack_checks_like_an_imported_one(pack_id: str) -> None:
     assert pack["id"] == pack_id
     assert pack["publisher"] == "Amluto Solutions"
     assert pack["licence"] == "MIT"
-    assert pack["release"] == 1
+    assert pack["release"] >= 1
+    if pack["release"] > 1:  # a later release says what changed
+        assert pack["release_note"].startswith(f"Release {pack['release']}:")
     assert len(pack["description"]) < 400
     assert len(pack["items"]) == 23
     assert (ROOT / "packs" / pack_id / "LICENSE").is_file()

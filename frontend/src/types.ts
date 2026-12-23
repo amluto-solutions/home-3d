@@ -45,6 +45,10 @@ export interface HassDevice {
   model?: string | null;
   /** The device it is connected through (an AMS: its printer). */
   via_device_id?: string | null;
+  /** Its network addresses ([kind, address], such as ["mac", "00:00:5e:00:53:01"]). */
+  connections?: [string, string][];
+  config_entries?: string[];
+  configuration_url?: string | null;
 }
 
 export interface HassEntity {

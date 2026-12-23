@@ -1,5 +1,5 @@
 {
-  "protocol": 8,
+  "protocol": 9,
   "plan_version": 10,
   "commands": {
     "home_3d/agent/clear": {
@@ -256,6 +256,17 @@
       "required": [],
       "optional": []
     },
+    "home_3d/packs/choose": {
+      "required": [
+        "pack_id"
+      ],
+      "optional": [
+        "add",
+        "all",
+        "confirm",
+        "remove"
+      ]
+    },
     "home_3d/packs/import": {
       "required": [],
       "optional": [
@@ -283,6 +294,7 @@
       "optional": [
         "commit",
         "confirm",
+        "items",
         "pack_id"
       ]
     },
@@ -300,7 +312,9 @@
     },
     "home_3d/packs/names": {
       "required": [],
-      "optional": []
+      "optional": [
+        "pack_id"
+      ]
     },
     "home_3d/packs/pin": {
       "required": [

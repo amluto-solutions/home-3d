@@ -230,6 +230,18 @@ The options in a card's own YAML win over the template's `config`.
 
 `settings.surroundings.roofs` is an optional boolean (#491). See the surroundings table above. It is why the plan format is 7.
 
+## TV view
+
+A TV's own picks for the TV view (#764) are in the optional key `binds` of its item (`furniture[]`) or of the placed
+player (`placements[]`), an object of names and entity ids. A missing name means automatic. The key needs no new plan
+version: a Home 3D that does not know it keeps it.
+
+| Name | Meaning |
+|---|---|
+| `tv_remote` | The `remote.` entity (or an LG TV's media player) that gets the keys. `"none"`: no remote. |
+| `tv_camera` | The camera that sees the TV. |
+| `tv_power` | What the power button uses: a script or scene is started, a button is pressed, anything else is turned on or off. `"none"`: no power button. |
+
 ## Show rules
 
 Home 3D 1.9.0 adds the optional key `show_rules` to a placed device (`placements[]`) and a furniture item

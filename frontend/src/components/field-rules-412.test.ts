@@ -90,7 +90,7 @@ test("symbol buttons in the side panels have names that say what happens (#412, 
   }
   assert.deepEqual(nameless, []);
   const en = readFileSync(new URL("../i18n-late.ts", import.meta.url), "utf8");
-  for (const text of ["Split this wall", "Move {room} up", "Turn left 15°"]) assert.ok(en.includes(text), text);
+  for (const text of ["Split this wall", "Turn left 15°"]) assert.ok(en.includes(text), text);
 });
 
 test("defaults name their value: door angle, window sill, roof end (#412, DEF-3)", async () => {

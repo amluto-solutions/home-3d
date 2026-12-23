@@ -1,6 +1,7 @@
 // The library's search in our packs that are not installed (#726): Home Assistant has a list of their items' names
 // (custom_components/home_3d/pack_names.py), read when somebody searches. They are found and ranked by the same rules as
-// the installed items (library-index.ts) and shown by pack, as a pack is added as a whole. Pure logic, no DOM.
+// the installed items (library-index.ts) and shown by pack: one item can be added, or the pack (#777). The list also has
+// the items that were left out of a pack that is here in part. Pure logic, no DOM.
 
 import { buildIndex, cardsOf, isShortQuery, queryScorer, searchLibrary, KINDS, type Kind, type LibraryEntry, type LibraryFilter } from "./library-index.ts";
 import type { PackItemInfo } from "./packs.ts";
@@ -10,14 +11,26 @@ export interface NamedPack {
   id: string;
   name: string;
   items: Omit<PackItemInfo, "size">[];
+  /** The pack is installed; these are the items that were left out of it (#777). */
+  partial?: boolean;
 }
 
-/** What a search finds in one pack that is not installed. */
+/** One thing a search finds: its name, and the ids of its items (the sizes of one thing are one name). */
+export interface AwayHit {
+  name: string;
+  ids: string[];
+}
+
+/** What a search finds in one pack that is not installed, or in what was left out of one. */
 export interface AwayPack {
   id: string;
   name: string;
-  /** The names of its items that match, the best match first; the sizes of one thing are one name. */
-  names: string[];
+  /** Its items that match, the best match first. */
+  hits: AwayHit[];
+  /** How many items can be added of it in all. */
+  items: number;
+  /** It is installed in part. */
+  partial: boolean;
 }
 
 export interface AwayHits {
@@ -50,13 +63,21 @@ function worthwhile(hits: LibraryEntry[], found: readonly LibraryEntry[], query:
 
 /**
  * What a query finds in the packs that are not installed, the pack with the most matches first; `found`: what it finds
- * in the library. Nothing without a query,
+ * in the library. `installed`: the installed packs; `left` those of them in the list with the items they were left without,
+ * of which `here` are in the library since. Nothing without a query,
  * for one or two letters (they match most items), and while a chip narrows the library: the names list does not say what
  * lights up or stands outdoors.
  */
-export function searchAway(entries: readonly LibraryEntry[], filter: LibraryFilter, installed: ReadonlySet<string>, found: readonly LibraryEntry[] = []): AwayHits {
+export function searchAway(
+  entries: readonly LibraryEntry[],
+  filter: LibraryFilter,
+  installed: ReadonlySet<string>,
+  found: readonly LibraryEntry[] = [],
+  left: ReadonlySet<string> = new Set(),
+  here: ReadonlySet<string> = new Set(),
+): AwayHits {
   if (!entries.length || !filter.query.trim() || isShortQuery(filter.query) || filter.electric || filter.light || filter.outdoor || filter.live || filter.pack) return NONE;
-  const away = installed.size ? entries.filter((e) => !installed.has(e.pack!)) : entries;
+  const away = installed.size ? entries.filter((e) => !installed.has(e.pack!) || (left.has(e.pack!) && !here.has(e.type))) : entries;
   const byPack = new Map<string, LibraryEntry[]>();
   for (const e of worthwhile(searchLibrary(away, { ...filter, room: null }).hits, found, filter.query)) {
     const list = byPack.get(e.pack!);
@@ -66,8 +87,11 @@ export function searchAway(entries: readonly LibraryEntry[], filter: LibraryFilt
   const packs = [...byPack].map(([id, hits]) => {
     const rank = new Map(hits.map((e, i) => [e.key, i]));
     const cards = KINDS.flatMap((kind) => cardsOf(hits, kind)).sort((a, b) => rank.get(a.entries[0].key)! - rank.get(b.entries[0].key)!);
-    return { id, name: hits[0].packLabel ?? id, names: [...new Set(cards.map((c) => c.label))] };
+    const byName = new Map<string, string[]>();
+    for (const { label, entries: sizes } of cards) byName.set(label, [...(byName.get(label) ?? []), ...sizes.map((e) => e.type.slice(`pack:${id}:`.length))]);
+    const items = away.reduce((n, e) => n + (e.pack === id ? 1 : 0), 0);
+    return { id, name: hits[0].packLabel ?? id, hits: [...byName].map(([name, ids]) => ({ name, ids })), items, partial: installed.has(id) };
   });
-  packs.sort((a, b) => b.names.length - a.names.length);
-  return { packs, count: packs.reduce((n, p) => n + p.names.length, 0) };
+  packs.sort((a, b) => b.hits.length - a.hits.length);
+  return { packs, count: packs.reduce((n, p) => n + p.hits.length, 0) };
 }

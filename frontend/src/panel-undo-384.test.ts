@@ -35,10 +35,14 @@ function panel(): any {
   return p;
 }
 
+/** A change of the plan from the 3D view. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const plan = (p: any, change: (b: Building) => void) => p.onPlanChange({ preventDefault: () => undefined, detail: { change } });
+
 test("hiding a room is one more undo step, and an editor opened next keeps the steps (#384)", () => {
   const p = panel();
   const before = p.data.building as Building;
-  p.hideRoom("r1", true);
+  plan(p, (b) => (b.floors[0]!.rooms[0]!.hide_in_picker = true));
   assert.equal(p.data.building.floors[0].rooms[0].hide_in_picker, true);
   assert.equal(p.undoHistory.steps, 1);
   assert.equal(p.undoHistory.adopt(p.data.building, "h1"), true, "the history is kept");
@@ -48,8 +52,8 @@ test("hiding a room is one more undo step, and an editor opened next keeps the s
 
 test("a 3D view plan change is recorded too, and steps pile up (#384)", () => {
   const p = panel();
-  p.onPlanChange({ preventDefault: () => undefined, detail: { change: (b: Building) => (b.settings.roof = { type: "flat" } as never) } });
-  p.hideRoom("r1", true);
+  plan(p, (b) => (b.settings.roof = { type: "flat" } as never));
+  plan(p, (b) => (b.floors[0]!.rooms[0]!.hide_in_picker = true));
   assert.equal(p.undoHistory.steps, 2);
   assert.equal(p.undoHistory.adopt(p.data.building, "h1"), true);
 });

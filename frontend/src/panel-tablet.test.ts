@@ -1,6 +1,7 @@
 // The panel in locked tablet mode (#92): built in plain Node (no browser), its lit templates flattened to text.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { BarContext } from "./components/view-bar.ts";
 import type { Building } from "./model.ts";
 
 const g = globalThis as Record<string, unknown>;
@@ -58,39 +59,40 @@ function shown(p: { willUpdate(c: Map<string, unknown>): void; render(): unknown
   return flat(p.render());
 }
 
-test("an editor sees the tabs, the home switcher and the View button without tablet mode", () => {
+/** What the view bar is told. */
+const context = (p: { willUpdate(c: Map<string, unknown>): void; data: { building: Building }; barContext(b: Building, n: number): Record<string, unknown> }) => (p.willUpdate(new Map()), p.barContext(p.data.building, 0));
+
+test("an editor without tablet mode: the view bar, the home switcher in its panel, the way to the editor", () => {
   at("");
-  const text = shown(panel(building()));
+  const p = panel(building());
+  const text = shown(p);
+  assert.match(text, /<fp3d-view-bar/);
   assert.match(text, /fp3d-home-switcher/);
-  assert.match(text, /<nav class="fp3d-tabs" aria-label=Mode>/);
-  assert.match(text, /fp3d-view-btn/);
-  assert.match(text, /fp3d-tt-chip/);
+  assert.deepEqual([context(p).canEdit, context(p).tablet], [true, false]);
 });
 
-test("?tablet shows only the home name, the floors and a View menu: no tabs, switcher, view settings or Rooms picker (#92, #249)", (t) => {
+test("?tablet: the floors, the rooms and the clock stay; no home switcher, no way to the editor or to Home Assistant (#92, #754)", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   at("?tablet");
-  const text = shown(panel(building()));
-  assert.match(text, /Sample Home/);
+  const p = panel(building());
+  const text = shown(p);
+  assert.match(text, /<fp3d-view-bar/);
+  assert.match(text, /\.clock=\S/);
   assert.doesNotMatch(text, /fp3d-home-switcher/);
-  assert.doesNotMatch(text, /<nav class="fp3d-tabs" aria-label=Mode>/);
-  assert.doesNotMatch(text, /fp3d-tt-chip/);
-  assert.doesNotMatch(text, /fp3d-rooms-btn/);
-  assert.match(text, /Ground/);
-  assert.match(text, /Upstairs/);
-  // the one View button (#247): on a tablet its panel holds 3D or 2D and what the 3D shows
-  assert.match(text, /fp3d-view-btn/);
+  const c = context(p) as unknown as BarContext;
+  assert.deepEqual([c.canEdit, c.tablet, c.haMenu, c.share, c.homeName], [false, true, false, false, "Sample Home"]);
+  assert.deepEqual(c.floors.map((f) => f.name), ["Upstairs", "Ground"]);
 });
 
 test("a user ticked as a wall tablet gets the locked view, and the Editor stays shut for them (#92)", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   at("");
   const p = panel(building(["wall"]), "wall");
-  assert.doesNotMatch(shown(p), /<nav class="fp3d-tabs" aria-label=Mode>/);
+  assert.equal(context(p).tablet, true);
   p.setMode("editor");
   assert.equal(p._mode, "view");
   at("?tablet=0");
-  assert.match(shown(p), /<nav class="fp3d-tabs" aria-label=Mode>/);
+  assert.equal(context(p).tablet, false);
 });
 
 test("a tablet goes back to the whole house after the plan's idle time; a touch restarts the wait (#92)", (t) => {

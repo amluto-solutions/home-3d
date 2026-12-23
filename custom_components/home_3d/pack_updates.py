@@ -18,6 +18,9 @@ A pinned pack is left alone: no check installs a newer release of it, auto-updat
 another release asks first. Rolling back puts back the release a pack had before its last update (and the placed
 items that had taken that update), and pins the pack so the next check does not bring the update back.
 
+Of a pack the household may have taken only some items (#777, `chosen` in packs.py). Every check here is about the whole
+pack, as it is kept; the choice is applied after it, stays through updates and roll backs, and new items never join it.
+
 The packs are shared by every home (#53), so are their updates (#164): an update, an auto-update and a roll back
 change the placed items of every home, and the list of items with an update covers every home. Removing a pack forgets
 its pin, its previous release and its last check.
@@ -55,6 +58,7 @@ from .packs import (
     CUSTOM_PACK_ID,
     ITEM_SCHEMA,
     PackError,
+    chosen_ids,
     is_bundled,
     is_language_pack,
     is_official,
@@ -64,6 +68,7 @@ from .packs import (
     placeholder_faults,
     recipe_hash,
     with_bundled,
+    with_choice,
 )
 from .recipes import PACK_TYPE_PREFIX, installed_copies, placed_types, recipe_copy
 
@@ -443,19 +448,28 @@ class PackUpdates:
     # ------------------------------------------------------------------------ installing
 
     async def async_install(
-        self, payload: dict[str, Any], source: dict[str, Any], *, confirm: bool = False, warnings: tuple[str, ...] = ()
-    ) -> None:
+        self,
+        payload: dict[str, Any],
+        source: dict[str, Any],
+        *,
+        confirm: bool = False,
+        warnings: tuple[str, ...] = (),
+        items: list[str] | None = None,
+    ) -> dict[str, Any]:
         """Install a checked pack (an import, a URL install or a check). When the library would then offer an older
         release than now, or another release of a pinned pack, it asks first: PackError("older_release" / "pinned")
         unless `confirm`; so does a pack of another author ("other_author", #720) and what the fetch warned about
-        (`warnings`). (An older copy of a bundled pack changes nothing: the bundled release stays offered.)"""
+        (`warnings`). (An older copy of a bundled pack changes nothing: the bundled release stays offered.)
+        `items`: see _with_items. The answer is the pack as it was installed."""
         # never in the middle of a check, which could put its release over this one (#47)
         async with self._lock:
             self._refuse_other_kind(payload)
             if not confirm and (asked := self._asks_first(payload, source.get("origin"), warnings)) is not None:
                 raise asked
+            payload = self._with_items(payload, items)
             await self._async_add([(payload, source)])
         await self._async_after_install()
+        return payload
 
     async def _async_after_install(self) -> None:
         """Auto-update after an install. The packs are there, so its failure is not theirs (#750)."""
@@ -464,14 +478,16 @@ class PackUpdates:
         except Exception:
             _LOGGER.exception("Updating the placed items after an install failed")
 
-    async def async_install_many(self, wanted: list[tuple[FetchedPack, set[str]]]) -> list[PackError | None]:
+    async def async_install_many(
+        self, wanted: list[tuple[FetchedPack, set[str], list[str] | None]]
+    ) -> list[dict[str, Any] | PackError]:
         """Install several fetched packs at once (#724), each with the questions its preview showed and an editor
-        confirmed: None, or why this one was not installed. One that is refused does not stop the others, and the
-        packs are written once."""
-        answers: list[PackError | None] = []
-        ready: dict[str, FetchedPack] = {}
+        confirmed, and the items wanted of it (#777; None: all): the pack as it was installed, or why it was not. One
+        that is refused does not stop the others, and the packs are written once."""
+        answers: list[dict[str, Any] | PackError] = []
+        ready: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
         async with self._lock:
-            for pack, confirmed in wanted:
+            for pack, confirmed, items in wanted:
                 payload = pack.payload
                 try:
                     if payload["id"] in ready:
@@ -483,6 +499,7 @@ class PackUpdates:
                     questions = self._questions(payload, pack.origin, pack.warnings)
                     if asked := [(code, detail) for code, detail in questions if code not in confirmed]:
                         raise PackError(asked[0][0], "; ".join(detail for _code, detail in asked))
+                    payload = self._with_items(payload, items)
                 except PackError as err:
                     answers.append(err)
                     continue
@@ -491,13 +508,30 @@ class PackUpdates:
                     _LOGGER.exception("Pack %s could not be checked against the installed one", payload["id"])
                     answers.append(PackError("other", type(err).__name__))
                     continue
-                ready[payload["id"]] = pack
-                answers.append(None)
+                ready[payload["id"]] = (payload, pack.install_source)
+                answers.append(payload)
             if ready:
-                await self._async_add([(pack.payload, pack.install_source) for pack in ready.values()])
+                await self._async_add(list(ready.values()))
         if ready:
             await self._async_after_install()
         return answers
+
+    def _with_items(self, payload: dict[str, Any], items: list[str] | None) -> dict[str, Any]:
+        """A checked pack with the items an install leaves in the library (#777): `items` join those that were taken
+        before, so none is an update of these; all of a pack, or None, is the whole pack. A pack that is here whole, or
+        comes with Home 3D, stays whole. Raises PackError("unknown_items" / "nothing_left")."""
+        current = self._installed(payload["id"])
+        if items is None or is_language_pack(payload) or is_bundled(self.data.bundled, payload["id"]):
+            return payload
+        known = {item["id"] for item in payload["items"]}
+        if unknown := sorted(set(items) - known):
+            raise PackError("unknown_items", ", ".join(unknown))
+        here = set() if current is None else chosen_ids(current)
+        if here is None or (items and known <= here | set(items)):
+            return payload
+        if not here and not items:
+            raise PackError("nothing_left", payload["id"])
+        return with_choice(payload, here | set(items))
 
     def _refuse_other_kind(self, payload: dict[str, Any]) -> None:
         """Raises PackError("other_kind") when the library offers a pack of another kind under the payload's id: no
@@ -584,8 +618,8 @@ class PackUpdates:
         )
 
     def preview(self, fetched: FetchedPack) -> dict[str, Any]:
-        """What installing this checked pack from GitHub would change (#189); nothing is written. Raises PackError for
-        a pack no confirmation installs (#372)."""
+        """What installing this checked pack from GitHub would change (#189) in what the library offers (#777); nothing
+        is written. Raises PackError for a pack no confirmation installs (#372)."""
         payload, origin = fetched.payload, fetched.origin
         self._refuse_other_kind(payload)
         current = self._installed(payload["id"])
@@ -596,7 +630,12 @@ class PackUpdates:
         if faults := self.placeholders(payload):
             warnings.append("placeholders")
         preview = pack_preview(
-            payload, origin, current, pinned=payload["id"] in self.pinned, warnings=warnings, placeholders=faults
+            payload,
+            origin,
+            None if current is None else self.data.shown(current),
+            pinned=payload["id"] in self.pinned,
+            warnings=warnings,
+            placeholders=faults,
         )
         return {**preview, "official": is_official(origin), "listed": fetched.listed}
 
@@ -813,7 +852,7 @@ class PackUpdates:
                     # an import, a roll back or a pin that came first stays: nothing found is applied over it
                     if new is not None and current is pack and pack["id"] not in self.pinned:
                         try:
-                            await self._async_add([new])
+                            await self._async_add([(self._with_items(new[0], []), new[1])])
                             installed.append(pack["id"])
                         except Exception as err:
                             _LOGGER.exception("Installing release %s of pack %s failed", new[0]["release"], pack["id"])
@@ -908,13 +947,41 @@ class PackUpdates:
             return {"reason": "kind", "from": kind_of(pack), "to": kind_of(payload)}
         if payload.get("publisher") != pack.get("publisher"):
             return {"reason": "publisher", "from": pack.get("publisher"), "to": payload.get("publisher")}
-        kept = {item["id"] for item in payload.get("items", [])}
-        prefix = f"{PACK_TYPE_PREFIX}{pack['id']}:"
-        placed = {type_ for home in self.data.homes.values() for type_ in placed_types(home.building)}
-        removed = sorted(
-            item["id"] for item in pack.get("items", []) if item["id"] not in kept and prefix + item["id"] in placed
-        )
+        kept, placed = {item["id"] for item in payload.get("items", [])}, self._placed_of(pack["id"])
+        offered = self.data.shown(pack).get("items", [])
+        removed = sorted(item["id"] for item in offered if item["id"] not in kept and item["id"] in placed)
         return {"reason": "removes_placed", "items": removed} if removed else None
+
+    async def async_choose(
+        self, pack_id: str, *, add: list[str], remove: list[str], everything: bool, confirm: bool
+    ) -> dict[str, Any]:
+        """Change which items of an installed pack the library offers (#777), without GitHub: the whole pack is here.
+        The answer is the pack as it is offered then. Raises PackError: "unknown_items", "nothing_left" (that is
+        removing the pack), and, unless `confirm`, "removes_placed" for items placed in a home."""
+        async with self._lock:
+            pack = next((p for p in self.data.packs if p["id"] == pack_id), None)
+            if is_bundled(self.data.bundled, pack_id):
+                raise PackError("bundled", f"{pack_id} comes with Home 3D and stays whole")
+            if pack is None or is_language_pack(pack):
+                raise PackError("not_found", f"{pack_id} is not an installed furniture pack")
+            known = {item["id"] for item in pack["items"]}
+            if unknown := sorted({*add, *remove} - known):
+                raise PackError("unknown_items", ", ".join(unknown))
+            here = chosen_ids(pack)
+            chosen = known if everything else ((known if here is None else here) | set(add)) - set(remove)
+            if not chosen & known:
+                raise PackError("nothing_left", pack_id)
+            if not confirm and (placed := sorted((set(remove) - chosen) & self._placed_of(pack_id))):
+                raise PackError("removes_placed", ", ".join(placed))
+            await self.data.async_choose(pack, None if known <= chosen else chosen)
+        await self._async_after_install()
+        return next(p for p in self.data.offered_packs if p["id"] == pack_id)
+
+    def _placed_of(self, pack_id: str) -> set[str]:
+        """The items of a pack that are placed in some home, by their ids."""
+        prefix = f"{PACK_TYPE_PREFIX}{pack_id}:"
+        placed = {type_ for home in self.data.homes.values() for type_ in placed_types(home.building)}
+        return {type_.removeprefix(prefix) for type_ in placed if type_.startswith(prefix)}
 
     async def async_pin(self, pack_id: str, pinned: bool) -> None:
         """Pin a pack to its installed release, or unpin it (auto-update then catches up); raises PackError."""
@@ -976,6 +1043,8 @@ class PackUpdates:
                 await self.data.async_remove_pack(pack_id)
             else:
                 payload = {k: v for k, v in previous.items() if k not in ("imported_at", "source")}
+                # the household's items as they are now (#777), whatever was chosen when the update came
+                payload = with_choice(payload, chosen_ids(current))
                 await self.data.async_add_pack(payload, previous.get("source"))
             del self.previous[pack_id]
             self.pinned.add(pack_id)

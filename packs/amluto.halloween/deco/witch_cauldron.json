@@ -29,9 +29,9 @@
     {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.7121, "d": 0.7581, "y": 0.7576, "h": 0.0182, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
     {"shape": "sphere", "x": -0.1061, "z": 0.0645, "w": 0.1061, "d": 0.1129, "y": 0.7576, "h": 0.0955, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
     {"shape": "sphere", "x": 0.1364, "z": -0.0806, "w": 0.1364, "d": 0.1452, "y": 0.7576, "h": 0.1227, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
-    {"shape": "sphere", "x": 0.0303, "z": 0.1613, "w": 0.0758, "d": 0.0806, "y": 0.7879, "h": 0.0682, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
-    {"shape": "sphere", "x": -0.1515, "z": -0.129, "w": 0.0606, "d": 0.0645, "y": 0.8333, "h": 0.0545, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
-    {"shape": "sphere", "x": 0.1818, "z": 0.0968, "w": 0.053, "d": 0.0565, "y": 0.8636, "h": 0.0477, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}}
+    {"shape": "sphere", "x": 0.0303, "z": 0.1613, "w": 0.0758, "d": 0.0806, "y": 0.7733, "h": 0.0682, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": -0.1515, "z": -0.129, "w": 0.0606, "d": 0.0645, "y": 0.7733, "h": 0.0545, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}},
+    {"shape": "sphere", "x": 0.1818, "z": 0.0968, "w": 0.053, "d": 0.0565, "y": 0.7733, "h": 0.0477, "color": "#7dff5a", "bind": {"slot": "lights", "kind": "glow", "amount": 90}}
   ],
   "symbol": [
     {"shape": "circle", "x": 0, "z": 0, "r": 0.5}

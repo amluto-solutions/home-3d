@@ -1,0 +1,1 @@
+import{b as t}from"./home-3d-chunk-OMYN6QOW.js";var e=t`b,h2,h3,small,span{unicode-bidi:plaintext;text-align:-webkit-match-parent;text-align:match-parent}button{unicode-bidi:plaintext}`;export{e as a};

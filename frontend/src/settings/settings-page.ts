@@ -65,6 +65,9 @@ const loadHomes = once(() => import("./homes.ts"));
 const loadSurroundings = once(() => import("./surroundings-card.ts"));
 // the card templates page (#495) is a chunk of its own too, with the preview and the card form loaded by the card
 const loadCardTemplates = once(() => import("../components/card-templates.ts"));
+// two rows few people use: the warnings dismissed for good, and the SpaceMouse (#766)
+const loadIgnored = once(() => import("./ignored-list.ts"));
+const loadSpaceMouse = once(() => import("./spacemouse-row.ts"));
 const loadMultiSelect = once(() => import("../components/multi-select.ts"));
 // the shared colour field (#403): Settings' first open has no room for it
 const loadColourField = once(() => import("../components/colour-field.ts"));
@@ -169,6 +172,8 @@ export class SettingsPage extends LitElement {
   private declare _words: Readonly<Record<string, readonly string[]>> | null;
   /** What the Extensions tab holds, searched with the settings (#302); loaded with the search words. */
   private _extIndex: typeof import("./extensions-index.ts") | null = null;
+  /** How the hits are drawn: comes with the search words. */
+  private _results: typeof import("./search-results.ts") | null = null;
   /** The row a deep link points at, highlighted for a moment. */
   private declare _flash: string | null;
   private declare _remote: Record<string, unknown>;
@@ -396,7 +401,7 @@ export class SettingsPage extends LitElement {
     const folded = wide && !this._navOpen;
     return html`<div class="st-veil" @click=${(e: Event) => onVeil(e) && this.close()}>
       <div
-        class="st ${wide ? "st-wide" : ""} ${folded ? "st-folded" : ""} ${query ? "st-query" : ""}"
+        class="st ${wide ? "st-wide" : ""} ${folded ? "st-folded" : ""} ${query ? "st-query" : ""} ${this.explain ? "" : "st-short"}"
         role="dialog"
         aria-modal="true"
         aria-label=${this.tr("st_title")}
@@ -409,6 +414,7 @@ export class SettingsPage extends LitElement {
           ${wide
             ? html`<button class="fp3d-btn st-fold" aria-expanded=${folded ? "false" : "true"} @click=${() => (this._navOpen = folded)}>${icon(folded ? "next" : "back", true)} ${this.tr("st_topics_all")}</button>`
             : nothing}
+          <button class="fp3d-btn st-why" aria-pressed=${this.explain} @click=${() => ((this.explain = !this.explain), this.requestUpdate())}>? ${this.tr("hint_help")}</button>
           ${this.renderClose()}
         </header>
         <nav class="st-nav" aria-label=${this.tr("st_title")}>
@@ -437,6 +443,7 @@ export class SettingsPage extends LitElement {
             (g) => html`<div class="st-group">${this.tr(g.title)}</div>
               ${g.list.map((s) => html`<button class="st-nav-btn" aria-current=${!query && s.id === this._section ? "page" : "false"} @click=${() => this.open(s.id)}>${this.tr(s.title)}</button>`)}`,
           )}
+          ${this.viewer.editor ? html`<button class="st-nav-btn" @click=${() => this.toExtensions()}>${this.tr("ext_tab")} ›</button>` : nothing}
         </nav>
         <select class="st-pick" aria-label=${this.tr("st_topics_pick")} @change=${(e: Event) => this.open((e.target as HTMLSelectElement).value as SectionId)}>
           ${groups.map(
@@ -460,13 +467,14 @@ export class SettingsPage extends LitElement {
     return this._extIndex && this.viewer.editor ? this._extIndex.searchExtensions(query, (k) => this.tr(k)) : [];
   }
 
-  /** The search words (#286, search-words.ts) and the Extensions index (#302) are a chunk of their own: loaded at the search box's first use; the page draws again when they arrive. */
+  /** The search words (#286, search-words.ts) and the Extensions index (#302) and the list of hits are chunks of their own: loaded at the search box's first use; the page draws again when they arrive. */
   private readonly loadWords = (): void => {
     if (this._words) return;
     need(async () => {
-      const [words, ext] = await Promise.all([import("./search-words.ts"), import("./extensions-index.ts")]);
+      const [words, ext, results] = await Promise.all([import("./search-words.ts"), import("./extensions-index.ts"), import("./search-results.ts")]);
       this._words ??= words.SEARCH_WORDS;
       this._extIndex ??= ext;
+      this._results ??= results;
     });
   };
 
@@ -524,6 +532,9 @@ export class SettingsPage extends LitElement {
     this.close();
   };
 
+  /** A row's explanation shows when asked (#755), or on the row a search found. */
+  private explain = false;
+
   /** The close button, named for where it goes: "Back to 3D / Editor" (#248), else Close. */
   private renderClose() {
     const to = this.backTo;
@@ -552,27 +563,25 @@ export class SettingsPage extends LitElement {
   }
 
   private renderResults(query: string, hits: Setting[], ext: ExtensionEntry[], cursor: number) {
-    // the hits come by section (hits()): a card per run of one section
-    const runs: Setting[][] = [];
-    for (const s of hits) (runs.at(-1)?.[0].section === s.section ? runs.at(-1)! : (runs[runs.length] = [])).push(s);
-    let i = 0;
-    const n = hits.length + ext.length;
-    return html`<button class="st-back" @click=${() => (this._query = "")}>${icon("back", true)} ${this.tr("st_back")}</button>
-      <div class="st-title" role="status"><h2>${n ? this.tr("st_results", { n, q: query }) : this.tr("st_search_none", { q: query })}</h2></div>
-      <div id="st-hits">
-        ${runs.map((list) => {
-          const sec = sectionOf(list[0].section)!;
-          return html`<section class="st-card">
-            <h3><button class="st-link" @click=${() => this.open(sec.id)}>${icon(sec.icon, true)} ${this.tr(sec.title)} ›</button></h3>
-            ${list.map((s, n) => {
-              // whose a hit is, said once per run of the same answer (#254), not on every row
-              const same = n > 0 && this.rule(s, true, undefined as never) === this.rule(list[n - 1], true, undefined as never);
-              return this.renderRow(s, true, i++, cursor, undefined, !same);
-            })}
-          </section>`;
-        })}
-        ${ext.length ? this._extIndex!.extensionHits(ext, { html, first: hits.length, cursor, tr: (k) => this.tr(k), icon: icon("package", true), open: (a) => this.toExtensions(a) }) : nothing}
-      </div>`;
+    const none = undefined as never;
+    return this._results?.searchResults(
+      {
+        html,
+        icon,
+        tr: (k, v) => this.tr(k, v),
+        section: (s) => sectionOf(s.section)!,
+        whose: (s) => this.rule(s, true, none),
+        row: (s, i, whose) => this.renderRow(s, true, i, cursor, none, whose),
+        extensionHits: this._extIndex?.extensionHits,
+        back: () => (this._query = ""),
+        open: (id) => this.open(id),
+        toExtensions: (a) => this.toExtensions(a),
+      },
+      query,
+      hits,
+      ext,
+      cursor,
+    );
   }
 
   private renderSection(sec: Section) {
@@ -610,7 +619,7 @@ export class SettingsPage extends LitElement {
     // the start view's two buttons and its state line go under the label, so the label keeps its width (#246)
     // a segment of three or more choices and a select with long choices go under their label too, so the hint keeps its width (#256)
     const c = s.control;
-    const wide = (c.kind === "select" && c.options(this.env).some((o) => this.label(o).length > 24)) || (c.kind === "segment" && this.options(c).length > 2) || c.kind === "embed" || c.kind === "homes" || c.kind === "surroundings" || c.kind === "card_templates" || c.kind === "list" || c.kind === "checks" || c.kind === "entity" || (c.kind === "action" && c.action === "start_view");
+    const wide = (c.kind === "select" && c.options(this.env).some((o) => this.label(o).length > 24)) || (c.kind === "segment" && this.options(c).length > 2) || ["embed", "homes", "surroundings", "card_templates", "list", "checks", "entity", "spacemouse"].includes(c.kind) || (c.kind === "action" && c.action === "start_view");
     const rule = showRule ? this.rule(s, hit, page) : null;
     const more = planUnit(this.env) === "imperial" && s.hintImperial;
     return html`<div
@@ -758,7 +767,11 @@ export class SettingsPage extends LitElement {
       case "action":
         return this.renderAction(s, c, disabled);
       case "list":
-        return this.renderIgnored(s, disabled);
+        need(loadIgnored);
+        return html`<fp3d-ignored-list .hass=${this.hass} .list=${value ?? []} .none=${this.tr("st_ignored_none")} .disabled=${disabled} .t=${this.t} .put=${(v: unknown) => this.write(s, v)}></fp3d-ignored-list>`;
+      case "spacemouse":
+        need(loadSpaceMouse);
+        return html`<fp3d-spacemouse-row .t=${(k: TextKey) => this.tr(k)} .prefs=${localPrefs}></fp3d-spacemouse-row>`;
       case "embed":
         return this.renderEmbed(s, c.topic);
       case "homes":
@@ -834,22 +847,6 @@ export class SettingsPage extends LitElement {
     }
     const n = Array.isArray(s.read(this.env)) ? (s.read(this.env) as unknown[]).length : 0;
     return html`<button class="fp3d-btn" ?disabled=${disabled} @click=${() => this.act(s, c.action)}>${this.tr(c.button, { n })}</button>`;
-  }
-
-  /** The warnings dismissed for good (#138), each with its way back; never a safety warning. */
-  private renderIgnored(s: Setting, disabled: boolean) {
-    const list = (s.read(this.env) as { kind: string; entity: string }[]) ?? [];
-    if (!list.length) return html`<p class="st-sub">${this.tr("st_ignored_none")}</p>`;
-    return html`<div class="st-list">
-      ${list.map((a) => {
-        const key = `alert_short_${a.kind}`;
-        const kind = this.t(key);
-        return html`<div class="st-list-row">
-          <span title=${a.entity}>${kind === key ? a.kind : kind} · ${this.hass ? entityName(this.hass, a.entity) : a.entity}</span>
-          <button class="fp3d-btn" ?disabled=${disabled} @click=${() => this.write(s, list.filter((x) => !(x.kind === a.kind && x.entity === a.entity)))}>${this.t("alert_restore")}</button>
-        </div>`;
-      })}
-    </div>`;
   }
 
   /** A part the editor draws (its bundle loads the first time one is shown). */
@@ -1159,6 +1156,15 @@ export class SettingsPage extends LitElement {
         font-size: 14px;
         grid-column: 1;
       }
+      .st-short .st-row:not(.st-hit) > .st-hint {
+        display: none;
+      }
+      .st-why {
+        margin-left: auto;
+      }
+      .st-why[aria-pressed="true"] {
+        color: var(--fp3d-accent);
+      }
       .st-hint {
         grid-column: 1;
         margin: 0;
@@ -1291,27 +1297,6 @@ export class SettingsPage extends LitElement {
         margin: 0;
         font-size: 12.5px;
         color: var(--fp3d-muted);
-      }
-      .st-list {
-        display: grid;
-        gap: 6px;
-      }
-      .st-list-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 4px 4px 4px 10px;
-        border: 1px solid var(--fp3d-line);
-        border-radius: 8px;
-        background: var(--fp3d-bg2);
-        font-size: 13px;
-      }
-      .st-list-row span {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       fp3d-entity-picker {
         display: block;

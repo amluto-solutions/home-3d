@@ -12,6 +12,7 @@ import { formatTime, timeStyleOf } from "../time-text.ts";
 import { parseMoment } from "../timetravel/playback.ts";
 import type { AwayRow, DaySummary, RoomDay } from "../timetravel/summary.ts";
 import { dayStart, hourOf, hourStart, zoneOption } from "../timetravel/tz.ts";
+import { names } from "../names-css.ts";
 
 const ICONS = {
   prev: "M6 6h2v12H6zM20 6v12l-10-6z",
@@ -693,6 +694,7 @@ export class Fp3dTimeBar extends LitElement {
   }
 
   static styles = css`
+    ${names}
     :host {
       position: absolute;
       inset: 0;
@@ -1210,7 +1212,7 @@ export class Fp3dTimeBar extends LitElement {
         justify-content: center;
         row-gap: 3px;
         height: auto;
-        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(8px + var(--fp3d-safe-b, env(safe-area-inset-bottom, 0px)));
         padding: 6px 8px;
       }
       /* the line break between the two rows */
@@ -1242,6 +1244,14 @@ export class Fp3dTimeBar extends LitElement {
       }
       .sheet {
         top: 64px;
+      }
+    }
+    /* a phone: beside the view's clock, which is at the left (#754) */
+    @container fp3dtt (max-width: 600px) {
+      .clock {
+        left: auto;
+        right: 10px;
+        transform: none;
       }
     }
     @media (pointer: coarse) {

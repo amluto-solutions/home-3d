@@ -50,6 +50,18 @@ test("a state the last update read (the sun, for the look that follows it) updat
   assert.equal(updatesFor(v, changed(v.hass, "sun.sun", "above_horizon")), true);
 });
 
+test("the clock with the weather beside it, on by default now, does not make every state count as shown (#754)", () => {
+  const h = hassWith({ "light.lamp": "on", "sensor.unrelated": "1", "weather.home": "sunny" });
+  const v = view(h, "neon", (x) => {
+    x.clock = "tl";
+    x.clockWeather = true;
+    x.renderClock();
+    clearInterval(x.clockTimer);
+  });
+  assert.equal(updatesFor(v, changed(v.hass, "sensor.unrelated", "2")), false);
+  assert.equal(updatesFor(v, changed(v.hass, "light.lamp", "off")), true);
+});
+
 test("a registry, theme or language change always updates; so does anything during a replay (#177)", () => {
   assert.equal(updatesFor(view(home()), { ...home(), entities: { "light.lamp": {} } } as unknown as HomeAssistant), true);
   assert.equal(updatesFor(view(home()), { ...home(), themes: { darkMode: false } } as unknown as HomeAssistant), true);

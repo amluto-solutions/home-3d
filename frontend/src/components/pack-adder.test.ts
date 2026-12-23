@@ -19,9 +19,9 @@ const flat = (v: unknown): string => {
 const text = (el: Record<string, unknown>) => flat((el as { render(): unknown }).render()).replace(/\s+/g, " ");
 const url = (id: string) => `https://github.com/acme/packs/tree/${SHA}/${id}`;
 
-type Msg = { type: string; url?: string; packs?: { pack_id: string }[] };
+type Msg = { type: string; url?: string; packs?: { pack_id: string; items?: string[] }[] };
 /** `fail` answers a call with an error (thrown for a preview, one result for an install). */
-async function adder(ids: string[], fail: (type: string, id: string, n: number) => { code: string; message: string } | null = () => null) {
+async function adder(ids: string[], fail: (type: string, id: string, n: number) => { code: string; message: string } | null = () => null, only = "", items: string[] = ["chair"]) {
   const calls: Msg[] = [];
   const events: string[] = [];
   const seen: Record<string, number> = {};
@@ -37,10 +37,10 @@ async function adder(ids: string[], fail: (type: string, id: string, n: number) 
         const err = fail("preview", id, count(`p${id}`));
         if (err) throw err;
         return {
-          pack: { id, name: `Pack ${id}`, publisher: "Acme", licence: "MIT", release: 1, items: 1 },
+          pack: { id, name: `Pack ${id}`, publisher: "Acme", licence: "MIT", release: 1, items: items.length },
           origin: { url: msg.url, owner: "acme", repo: "packs", ref: SHA, folder: id, commit: SHA, default_branch: false },
           installed: null,
-          changes: { added: [{ id: "chair", name: { en: "Chair" } }], changed: [], removed: [], unchanged: 0 },
+          changes: { added: items.map((item) => ({ id: item, name: { en: item.replace(/^./, (c) => c.toUpperCase()) } })), changed: [], removed: [], unchanged: 0 },
           warnings: id.endsWith("odd") ? ["foreign_commit"] : [],
           official: false,
           listed: false,
@@ -54,7 +54,7 @@ async function adder(ids: string[], fail: (type: string, id: string, n: number) 
       };
     },
   };
-  el.link = `?${ids.map((id) => `add=acme/packs/${SHA}/${id}`).join("&")}`;
+  el.link = `?${ids.map((id) => `add=acme/packs/${SHA}/${id}`).join("&")}${only}`;
   el.willUpdate();
   await settled();
   return { el, calls, events, installs: () => calls.filter((c) => c.type === "home_3d/packs/install_many") };
@@ -72,6 +72,39 @@ test("the preview names every pack and its place, and installs nothing", async (
   assert.match(out, /Add 1 pack/, "a pack with a warning is not ticked");
   assert.equal(installs().length, 0);
   assert.deepEqual(calls.map((c) => c.url), [url("a.one"), url("a.odd")]);
+  el.disconnectedCallback();
+});
+
+const FOUR = ["chair", "lamp", "stool", "table"];
+
+test("a link for one item adds that item, and says so (#777)", async () => {
+  const { el, installs } = await adder(["a.one"], undefined, "&only=a.one:lamp", FOUR);
+  assert.match(text(el), /Add 1 item/);
+  await el.add();
+  assert.deepEqual(installs()[0]!.packs!.map((p) => p.items), [["lamp"]]);
+  assert.match(text(el), /1 item was added\./);
+  el.disconnectedCallback();
+});
+
+test("an item the pack does not have is named, and the pack is not added instead (#777)", async () => {
+  const { el } = await adder(["a.one"], undefined, "&only=a.one:sofa", FOUR);
+  assert.match(text(el), /Not in this pack: sofa/);
+  assert.deepEqual(el._rows.map((r: { ticked: boolean }) => r.ticked), [false]);
+  el.disconnectedCallback();
+});
+
+test("items of a pack that the link does not hold: no other pack is ticked for it (#777)", async () => {
+  const { el } = await adder(["a.one", "a.two"], undefined, "&only=a.one:lamp&only=a.typo:lamp", FOUR);
+  assert.match(text(el), /The link asks for items of “a\.typo”/);
+  assert.deepEqual(el._rows.map((r: { ticked: boolean }) => r.ticked), [true, false]);
+  el.disconnectedCallback();
+});
+
+test("without a choice the pack is asked for as before (#777)", async () => {
+  const { el, installs } = await adder(["a.one"], undefined, "", FOUR);
+  assert.match(text(el), /Add 1 pack/);
+  await el.add();
+  assert.ok(!("items" in installs()[0]!.packs![0]!));
   el.disconnectedCallback();
 });
 

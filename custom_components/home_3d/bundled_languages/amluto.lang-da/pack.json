@@ -7,7 +7,7 @@
   "name": "Dansk",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 24,
+  "release": 25,
   "description": "Dansk texts for Home 3D (partial: a text this pack lacks shows in English).",
-  "release_note": "Release 24: texts for Home 3D 1.24.0 (several packs at once, packs from a link, search in packs that are not installed)."
+  "release_note": "Release 25: texts for Home 3D 1.25.0 (the calmer view and its More panel, the TV view, the walk, single items of a pack, the SpaceMouse)."
 }

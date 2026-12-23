@@ -8,6 +8,8 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { listHomes, setActiveHome, type HomeInfo, type HomesList } from "../api.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import type { HomeAssistant } from "../types.ts";
+import { iso } from "../text-direction.ts";
+import { names } from "../names-css.ts";
 
 /** Fired on the page by the Homes page when it changed the homes (the active one, a rename …): the chip looks again. */
 export const HOMES_CHANGED = "fp3d-homes-changed";
@@ -78,7 +80,7 @@ export class Fp3dHomeSwitcher extends LitElement {
   protected render() {
     const chip = this._homes ? homeChip(this._homes, this._active, this.home) : null;
     if (!chip) return nothing;
-    const text = `${chip.name} · ${this.t("home_not_on_displays")}`;
+    const text = `${iso(chip.name)} · ${this.t("home_not_on_displays")}`;
     // what "not on displays" means, and the way to make this home the one they show (#263)
     return html`<button
       class="chip"
@@ -105,6 +107,7 @@ export class Fp3dHomeSwitcher extends LitElement {
   }
 
   static styles = css`
+    ${names}
     :host {
       display: inline-flex;
       align-items: center;

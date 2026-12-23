@@ -19,7 +19,7 @@ from .const import DATA_PACK_UPDATES
 from .pack_fetch import FetchedPack
 from .pack_github import RateLimited, parse_url
 from .pack_updates import PackUpdates
-from .packs import PackError, is_language_pack
+from .packs import ITEM_IDS, PackError, chosen_only, is_language_pack
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,6 +34,8 @@ ADDED_SCHEMA = vol.Schema(
         vol.Required("pack_id"): vol.All(str, vol.Match(r"^[a-z0-9._-]{3,61}\Z")),
         # the warnings the editor saw next to this pack when ticking it; any other question stops it
         vol.Optional("confirmed", default=[]): vol.All([vol.All(str, vol.Length(max=40))], vol.Length(max=10)),
+        # only these items of it (#777), next to those that are here; without the field the whole pack
+        vol.Optional("items"): ITEM_IDS,
     }
 )
 
@@ -47,14 +49,17 @@ def error_of(err: PackError) -> dict[str, Any]:
 
 
 def summary_of(payload: dict[str, Any]) -> dict[str, Any]:
-    """What an answer says of an installed pack; of a language pack (#196) its language and how many texts it has."""
+    """What an answer says of an installed pack: how many items it has here, and of how many when that is not all
+    (#777); of a language pack (#196) its language and how many texts it has."""
+    payload = chosen_only(payload)
     fields = {k: payload[k] for k in ("id", "name", "publisher", "licence")}
     texts = (
         {"kind": "language", "language": payload["language"], "texts": len(payload["strings"])}
         if is_language_pack(payload)
         else {}
     )
-    return {**fields, "items": len(payload["items"]), **texts}
+    total = {"total": payload["total"]} if "total" in payload else {}
+    return {**fields, "items": len(payload["items"]), **total, **texts}
 
 
 async def _async_fetched(
@@ -91,31 +96,63 @@ async def ws_packs_install_many(
     if updates is None:
         connection.send_error(msg["id"], "not_loaded", "Home 3D is not set up")
         return
-    answers: list[FetchedPack | PackError] = []
+    answers: list[Any] = []
     for wanted in msg["packs"]:
         limited = next((answer for answer in answers if isinstance(answer, RateLimited)), None)
         answers.append(await _async_fetched(updates, wanted, limited))
     fetched = [
-        (index, pack, set(wanted["confirmed"]))
+        (index, pack, (pack, set(wanted["confirmed"]), wanted.get("items")))
         for index, (pack, wanted) in enumerate(zip(answers, msg["packs"], strict=True))
         if isinstance(pack, FetchedPack)
     ]
-    refused = await updates.async_install_many([(pack, confirmed) for _index, pack, confirmed in fetched])
-    for (index, pack, _confirmed), err in zip(fetched, refused, strict=True):
-        if err is not None:
-            answers[index] = err
-        else:
+    installed = await updates.async_install_many([asked for _index, _pack, asked in fetched])
+    for (index, pack, _asked), answer in zip(fetched, installed, strict=True):
+        answers[index] = answer
+        if not isinstance(answer, PackError):
             updates.kept.drop(pack)
     results: list[dict[str, Any]] = []
     for wanted, answer in zip(msg["packs"], answers, strict=True):
-        if isinstance(answer, FetchedPack):
-            results.append({"pack_id": wanted["pack_id"], "ok": True, "pack": summary_of(answer.payload)})
-        else:
+        if isinstance(answer, PackError):
             results.append({"pack_id": wanted["pack_id"], "ok": False, "error": error_of(answer)})
+        else:
+            results.append({"pack_id": wanted["pack_id"], "ok": True, "pack": summary_of(answer)})
     added = ", ".join(r["pack_id"] for r in results if r["ok"])
     _LOGGER.info("%s (%s) added packs: %s", connection.user.name or "unknown user", connection.user.id, added or "none")
     connection.send_result(msg["id"], {"results": results})
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_3d/packs/choose",
+        vol.Required("pack_id"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("add"): ITEM_IDS,
+        vol.Optional("remove"): ITEM_IDS,
+        vol.Optional("all", default=False): bool,
+        # items placed in a home leave the library too: an editor was asked
+        vol.Optional("confirm", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_packs_choose(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add items of an installed pack to the library, take some out, or add them all (#777). Nothing is fetched: the
+    whole pack is kept, whatever the library shows of it."""
+    updates: PackUpdates | None = hass.data.get(DATA_PACK_UPDATES)
+    if updates is None:
+        connection.send_error(msg["id"], "not_loaded", "Home 3D is not set up")
+        return
+    try:
+        pack = await updates.async_choose(
+            msg["pack_id"],
+            add=msg.get("add", []),
+            remove=msg.get("remove", []),
+            everything=msg["all"],
+            confirm=msg["confirm"],
+        )
+    except PackError as err:
+        connection.send_error(msg["id"], **error_of(err))
+        return
+    connection.send_result(msg["id"], summary_of(pack))
+
+
 # all of them are for editors only (websocket.py wraps them)
-COMMANDS = (ws_packs_install_many,)
+COMMANDS = (ws_packs_install_many, ws_packs_choose)

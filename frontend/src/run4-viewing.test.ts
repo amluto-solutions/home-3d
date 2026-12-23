@@ -46,7 +46,7 @@ const narrow = block(barCss, "@container fp3dtt");
 test("#257 V01: on a phone the time bar grows upwards from the bottom edge, inside the safe area", () => {
   const bar = block(narrow, ".bar");
   assert.match(bar, /height:\s*auto/);
-  assert.match(bar, /bottom:\s*calc\(8px \+ env\(safe-area-inset-bottom/);
+  assert.match(bar, /bottom:\s*calc\(8px \+ var\(--fp3d-safe-b, env\(safe-area-inset-bottom/);
 });
 
 test("#257 V01: the way back to the present shares the top row with the track, the buttons wrap below it", () => {
@@ -64,7 +64,7 @@ test("#257 V01: the way back to the present shares the top row with the track, t
 test("#257 V01: the panel reserves the two-row bar's real height and keeps the time travel chip on a phone", () => {
   const css = src("./panel.ts");
   const phone = css.slice(css.indexOf("/* phones: the time bar takes two rows"));
-  assert.match(phone, /--fp3d-tt-h: calc\(120px \+ env\(safe-area-inset-bottom/);
+  assert.match(phone, /--fp3d-tt-h: calc\(120px \+ var\(--fp3d-safe-b\)/);
   assert.match(phone, /@media \(pointer: coarse\)\s*\{\s*\.fp3d-tt > \*\s*\{\s*--fp3d-tt-h: calc\(138px/);
   // the two-row bar on a touch screen: padding 6 + label room 14 + track 44 + 6 + buttons 44 + padding 6 + border 2, and 16 below
   assert.ok(6 + 14 + 44 + 6 + 44 + 6 + 2 + 8 <= 138);
@@ -134,7 +134,7 @@ function panel(): any {
   return p;
 }
 
-test("#258 V02/V03/E03: notices sit in a strip of their own under the header, never over the page's controls", () => {
+test("#258 V02/V03/E03: notices sit in a strip of their own in the page, never over the page's controls", () => {
   const strip = block(panelCss, ".fp3d-notices {");
   assert.match(strip, /flex:\s*none/);
   assert.doesNotMatch(strip, /position:\s*absolute/);
@@ -143,11 +143,10 @@ test("#258 V02/V03/E03: notices sit in a strip of their own under the header, ne
   p.data.saveState = "error";
   p.data.saveError = "offline";
   const out = flat(p.render());
-  // in the page's flow between the header and the view: the floors row, Walk and the editor's toolbar come below it
-  const header = out.indexOf('<header class="fp3d-header');
+  // in the page's flow above the view: the bar, Walk and the editor's toolbar come below it
   const notices = out.indexOf('<div class="fp3d-notices"');
-  const nav = out.indexOf('<nav class="fp3d-nav"');
-  assert.ok(header >= 0 && notices > header && nav > notices, `${header} ${notices} ${nav}`);
+  const view = out.indexOf('<div\n        class="fp3d-stage-wrap');
+  assert.ok(notices >= 0 && view > notices, `${notices} ${view}`);
 });
 
 test("#258 V03: a tap that lands on a notice just after it appeared does nothing (it was aimed at what was there)", () => {
@@ -182,25 +181,10 @@ test("#258 V03: a tap that lands on a notice just after it appeared does nothing
 
 // ---- #259: the phone 3D view ----
 
-const { navEdges } = await import("./panel.ts");
 const { Fp3dView3d } = await import("./components/view3d.ts");
 const { Fp3dViewPanel, moreBelow } = await import("./components/view-panel.ts");
 const { roomFocusView } = await import("./plan2d/scene.ts");
 const view3dCss = text((Fp3dView3d as unknown as Styled).styles);
-
-test("#259 V12/ND-11: the floors row fades out at an end with more chips, and the chosen chip scrolls clear of the fade", () => {
-  assert.deepEqual(navEdges(0, 343, 247), { start: false, end: true });
-  assert.deepEqual(navEdges(96, 343, 247), { start: true, end: false });
-  assert.deepEqual(navEdges(40, 343, 247), { start: true, end: true });
-  assert.deepEqual(navEdges(0, 247, 247), { start: false, end: false });
-  assert.match(panelCss, /\.fp3d-floors\[data-more-end\] \{\s*mask-image: linear-gradient\(to right/);
-  assert.match(panelCss, /\.fp3d-floors\[data-more-start\] \{\s*mask-image: linear-gradient\(to left/);
-  assert.match(panelCss, /\.fp3d-floors \{\s*scroll-padding-inline: 28px/);
-  // marked when the row scrolls and after every render (a new floor, a room name on the Rooms button)
-  const panel = src("./panel.ts");
-  assert.match(panel, /@wheel=\$\{this\.onNavWheel\} @scroll=\$\{this\.markNavEdges\}/);
-  assert.match(panel, /this\.markNavEdges\(\);/);
-});
 
 test("#259 V04/V08: the search field (a card's floating one) opens named, focused and with one cross", () => {
   const v = new Fp3dView3d() as unknown as Record<string, any>;
@@ -245,12 +229,6 @@ test("#259 V13: a room chosen in 2D under the phone's room sheet is zoomed to ab
   assert.match(viewer, /const room = this\.roomView\(\);\s*this\.roomZoomed = !!room;\s*if \(room\) return this\.applyView\(room\);/);
 });
 
-test("#259 V14: on a narrow stage the energy row stops before the Walk button", () => {
-  const narrow3d = block(view3dCss, "@container fp3d (max-width: 900px)");
-  assert.match(narrow3d, /\.fp3d-stage:has\(> \.fp3d-walk-btn\) > \.fp3d-energy \{\s*max-width: calc\(100% - 20px - var\(--fp3d-walk-right, 12px\) - var\(--fp3d-walk-w, 96px\)\)/);
-  assert.match(view3dCss, /\.fp3d-stage \{\s*--fp3d-walk-w: 44px;\s*\}\s*\.fp3d-walk-btn \{\s*z-index: 5;\s*width: 44px;/);
-});
-
 test("#259 V17: a View panel taller than the screen shows it scrolls: a scroll bar and a fading foot while there is more", () => {
   assert.equal(moreBelow(0, 500, 800), true);
   assert.equal(moreBelow(300, 500, 800), false);
@@ -261,7 +239,7 @@ test("#259 V17: a View panel taller than the screen shows it scrolls: a scroll b
   assert.match(src("./components/view-panel.ts"), /<div class="vp-body" @scroll=\$\{this\.markMore\}>/);
 });
 
-test("#259 V19: a room chosen from the Rooms picker takes the focus to the room panel's name", async () => {
+test("#259 V19: a room chosen in the bar takes the focus to the room panel's name", async () => {
   const { Fp3dRoomPanel } = await import("./components/room-panel.ts");
   const rp = new Fp3dRoomPanel() as unknown as Record<string, any>;
   let focused = false;
@@ -270,7 +248,7 @@ test("#259 V19: a room chosen from the Rooms picker takes the focus to the room 
   await rp.focusHeading();
   assert.ok(focused);
   assert.match(src("./components/room-panel.ts"), /<h2 tabindex="-1">\$\{room\.name\}<\/h2>/);
-  assert.match(src("./panel.ts"), /this\._roomsOpen = false;\s*void this\.focusRoomPanel\(\);/);
+  assert.match(src("./panel.ts"), /this\._shutRoom = null;\s*void this\.focusRoomPanel\(\);/);
 });
 
 // ---- #260: the Day look and the room panel ----

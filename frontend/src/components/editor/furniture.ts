@@ -11,7 +11,7 @@ import { translate, type I18nKey } from "../../i18n.ts";
 import { retypePatch, typeOptionLabels } from "../../item-panel.ts";
 import { moveToFloor } from "../../item-floor.ts";
 import { bounds, centroid, FURNITURE_GROUPS, FURNITURE_TYPES, isLamp, LAMP_MODEL, uid, type Floor, type Furniture, type Placement, type Vec2, STAIR_TYPES, stairLimits, stairOptionPatch } from "../../model.ts";
-import { fetchPackNames, fetchPackUpdates, saveCustomItem, updatePlacedItems } from "../../api.ts";
+import { choosePackItems, fetchPackNames, fetchPackUpdates, saveCustomItem, updatePlacedItems } from "../../api.ts";
 import { libraryUpdates, sameSet } from "../../pack-updates.ts";
 import { dropAdminActions } from "../../item-actions.ts";
 import { load3d } from "../../load3d.ts";
@@ -31,6 +31,7 @@ import type { Fp3dEditor } from "../editor.ts";
 import { need, loadItemPicker, loadLibrary, loadPackBrowser } from "./lazy.ts";
 import { itemShown } from "../../show-when.ts";
 import { rememberFromPin } from "./from-pin.ts";
+import { iso } from "../../text-direction.ts";
 
 const SPEAKERISH = /speaker|sound|subwoofer|receiver|smart_|display|tv|media|turntable|projector|console/;
 
@@ -461,7 +462,7 @@ export class FurniturePart {
     const [cx, cy] = this.toScreen(target.at);
     const room = target.roomId ? this.floor?.rooms.find((r) => r.id === target.roomId) : null;
     const n = room?.points.length ?? 0;
-    const label = !room ? this.t("place_no_room") : target.wall ? `${room.name} · ${this.t("wall_n", { a: target.wall.edge + 1, b: ((target.wall.edge + 1) % n) + 1 })}` : room.name;
+    const label = !room ? this.t("place_no_room") : target.wall ? `${iso(room.name)} · ${this.t("wall_n", { a: target.wall.edge + 1, b: ((target.wall.edge + 1) % n) + 1 })}` : room.name;
     return svg`<g class="fp3d-place-ghost-g">
       <rect class=${`fp3d-place-ghost${target.wall ? " fp3d-place-ghost-wall" : ""}`} x=${-(w * k) / 2} y=${-(d * k) / 2} width=${w * k} height=${d * k} transform="translate(${cx} ${cy}) rotate(${target.rotation})" />
       <text class="fp3d-place-label" x=${cx} y=${cy - (Math.max(w, d) * k) / 2 - 6} text-anchor="middle">${label}</text>
@@ -590,10 +591,21 @@ export class FurniturePart {
     this.refreshLibUpdates();
   }
 
-  /** "Add pack" in the library's search (#726): the preview of that pack, on the Browse tab. The one place that opens it. */
-  openPackPreview(this: Fp3dEditor, pack: string, query: string): void {
-    this.libWanted = { pack, query };
+  /** "Add this item" and "Add the pack" in the library's search (#726, #777): the preview of that pack, on the Browse tab.
+   * A pack that is here in part was looked at before and is kept whole: its items come at once. */
+  openPackPreview(this: Fp3dEditor, wanted: { pack: string; query: string; items?: string[]; partial?: boolean }): void {
+    if (wanted.partial) return void this.addLeftOut(wanted.pack, wanted.items);
+    this.libWanted = wanted;
     this._libBrowse = true;
+  }
+
+  async addLeftOut(this: Fp3dEditor, pack: string, items?: string[]): Promise<void> {
+    try {
+      await choosePackItems(this.hass!, pack, items ? { add: items } : { all: true });
+      this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
+    } catch (err) {
+      this._notice = String((err as { message?: string })?.message ?? err);
+    }
   }
 
   /** Whether the Browse tab shows. Once the pack a search asked for is in the library, the search is back (#726). */
@@ -651,7 +663,7 @@ export class FurniturePart {
         .kits=${this.isEditor ? KIT_LIST : null}
         .names=${async () => (this.hass ? fetchPackNames(this.hass) : [])}
         .start=${this.libWanted}
-        @library-add-pack=${(e: CustomEvent<{ pack: string; query: string }>) => this.openPackPreview(e.detail.pack, e.detail.query)}
+        @library-add-pack=${(e: CustomEvent<{ pack: string; query: string; items?: string[]; partial?: boolean }>) => this.openPackPreview(e.detail)}
         @library-kit=${(e: CustomEvent<{ kit: string; item?: string }>) => void this.openKits(e.detail.kit, e.detail.item)}
         @library-update=${(e: CustomEvent<{ types: string[] }>) => void this.updateFromLibrary(e.detail.types)}
         @library-add=${(e: CustomEvent<{ type: string; mirror?: boolean }>) => this.addFurniture(e.detail.type, !!e.detail.mirror)}
@@ -740,7 +752,7 @@ export class FurniturePart {
   /** The Library's Browse tab (#336), a chunk of its own: the packs the curated index lists, to install or update. */
   renderPackBrowser(this: Fp3dEditor) {
     need(loadPackBrowser);
-    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack ?? null}
+    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack ?? null} .wantItems=${this.libWanted?.items ?? null}
       @packs-changed=${() => {
         if (this.libWanted) this.libWanted = { ...this.libWanted, added: true };
       }}></fp3d-pack-browser>`;

@@ -152,11 +152,11 @@ test("the tab asks for the index once it has a hass (a lazy element gets its pro
 });
 
 /** The Browse tab as "Add pack" in the library's search opens it (#726). */
-async function wanted(list: PackIndex | null, want: string) {
+async function wanted(list: PackIndex | null, want: string, wantItems: string[] | null = null) {
   forgetPackIndex();
   const calls: Record<string, unknown>[] = [];
   const el = new PackBrowser();
-  Object.assign(el, { hass: fakeHass(list, calls), packs: [], want, renderRoot: { querySelector: () => null } });
+  Object.assign(el, { hass: fakeHass(list, calls), packs: [], want, wantItems, renderRoot: { querySelector: () => null } });
   // (never on a page, so it never updates by itself)
   Object.defineProperty(el, "updateComplete", { value: Promise.resolve(true) });
   await el.load(false);
@@ -168,6 +168,31 @@ test("Add pack in the library's search opens that pack's preview (#726)", async 
   assert.equal(el._open, "acme.chairs");
   assert.deepEqual(calls.map((c) => c.type), ["home_3d/packs/index", "home_3d/packs/preview_url"]);
   assert.equal(el.want, null);
+});
+
+test("Add this item opens the preview of that item alone (#777)", async () => {
+  const { el, calls } = await wanted(index(listed("acme.chairs")), "acme.chairs", ["cube_chair"]);
+  assert.deepEqual(el._set.wanted.map((w: { id: string; only: string[] }) => [w.id, w.only]), [["acme.chairs", ["cube_chair"]]]);
+  assert.deepEqual(calls.map((c) => c.type), ["home_3d/packs/index"], "the preview itself is the adder's");
+});
+
+test("the ticked items are installed; a pack that is here in part says how much of it (#777)", async () => {
+  const calls: Record<string, unknown>[] = [];
+  const el = new PackBrowser();
+  el.hass = fakeHass(index(listed("acme.chairs")), calls);
+  el.dispatchEvent = () => true;
+  forgetPackIndex();
+  await el.load(false);
+  const entry = listed("acme.chairs");
+  el._open = entry.id;
+  await el.previewInstall(entry);
+  const named = ["a", "b", "c"].map((id) => ({ id, name: { en: id } }));
+  el._preview = { ...el._preview, changes: { ...el._preview.changes, added: named } };
+  el._picks = new Set(["b"]);
+  await el.install(entry, COMMIT, 2);
+  assert.deepEqual(calls.at(-1)!.items, ["b"]);
+  el.packs = [{ id: "acme.chairs", name: "Pack", publisher: "acme", release: 2, total: 8, items: [chair] }];
+  assert.match(flat(el.render()), /1 of 8 items/);
 });
 
 test("a pack that is not in the list says so; offline it opens after Try again (#726)", async () => {

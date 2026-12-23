@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mock, test } from "node:test";
+import { test } from "node:test";
 
 for (const k of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN", "VOICE", "TIMETRAVEL", "CARD_EDITOR"]) (globalThis as Record<string, unknown>)[`__FP3D_${k}_HASH__`] = "test";
 (globalThis as Record<string, unknown>).__FP3D_VERSION__ = "test";
@@ -54,6 +54,7 @@ function viewer(prefs: Record<string, unknown>, opts: { soc?: number | null } = 
 
 const card = (el: Record<string, any>) => flat(el.renderHoloCard(MAIN, 0, el._energy));
 const cls = (el: Record<string, any>) => card(el).match(/class="(fp3d-holo [^"]*)"/)![1];
+const size = (el: Record<string, any>) => el.cardSizes.of("main", "main|");
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 const FULL = {
@@ -63,42 +64,33 @@ const FULL = {
   ],
 };
 
-test("a touch grows the solar card and a second touch shrinks it (#144)", async () => {
+test("a click takes the solar card round its three sizes, and the last one stays (#144, #763)", async () => {
   const { el } = viewer(FULL);
-  assert.doesNotMatch(cls(el), /fp3d-holo-grown/);
-  el.holoPress = "touch";
-  el.renderHoloCard(MAIN, 0, el._energy);
-  el.growHolo(!el._holoBig, 0, true);
+  assert.equal(size(el), 1);
+  await el.sizeStep(MAIN);
+  assert.equal(size(el), 2);
   assert.match(cls(el), /fp3d-holo-grown/);
-  el.growHolo(false, 0);
+  await el.sizeStep(MAIN);
+  assert.equal(size(el), 0);
+  assert.match(cls(el), /fp3d-holo-min/);
   assert.doesNotMatch(cls(el), /fp3d-holo-grown/);
-  clearTimeout(el.holoBigTimer);
-  await settle();
+  await el.sizeStep(MAIN);
+  assert.equal(size(el), 1);
 });
 
-test("a tapped solar card shrinks again by itself after a while (#144)", () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  try {
-    const { el } = viewer(FULL);
-    el._solarMore = { at: Date.now(), prefs: { solar: [], export: [], forecast: [] }, forecast: null, change: null };
-    el.growHolo(true, 0, true);
-    assert.equal(el._holoBig, true);
-    mock.timers.tick(19000);
-    assert.equal(el._holoBig, true);
-    mock.timers.tick(2000);
-    assert.equal(el._holoBig, false);
-  } finally {
-    mock.timers.reset();
-  }
+test("without a forecast the solar card has two sizes: no click shows nothing (#760)", async () => {
+  const { el } = viewer({ energy_sources: [{ type: "solar", stat_energy_from: "sensor.pv", config_entry_solar_forecast: null }] });
+  await el.sizeStep(MAIN);
+  assert.equal(size(el), 0);
+  await el.sizeStep(MAIN);
+  assert.equal(size(el), 1);
 });
 
 test("the grown card shows the forecast, tomorrow and self-use against export; fetched only when it grows, once (#144)", async () => {
   const { el, calls } = viewer(FULL);
   card(el);
   assert.deepEqual(calls, [], "nothing is fetched for the small card");
-  el.growHolo(true, 0);
-  await settle();
-  await settle();
+  await el.sizeStep(MAIN);
   const out = card(el);
   assert.match(out, /Forecast tomorrow<\/span><b>5(\.0)? kWh/);
   assert.match(out, /Used at home today<\/span><b>6(\.0)? kWh/);
@@ -106,15 +98,16 @@ test("the grown card shows the forecast, tomorrow and self-use against export; f
   assert.match(out, /fp3d-holo-fc/, "the forecast curve");
   assert.deepEqual(calls.sort(), ["energy/get_prefs", "energy/solar_forecast", "recorder/statistics_during_period"]);
   // shrink and grow again: the cached figures are used
-  el.growHolo(false, 0);
-  el.growHolo(true, 0);
-  await settle();
+  for (let i = 0; i < 3; i++) await el.sizeStep(MAIN);
+  assert.equal(size(el), 2);
+  card(el);
   assert.equal(calls.length, 3);
 });
 
 test("without a forecast integration or an export meter those rows are left out, never placeholders (#144)", async () => {
   const { el, calls } = viewer({ energy_sources: [{ type: "solar", stat_energy_from: "sensor.pv", config_entry_solar_forecast: null }] });
-  el.growHolo(true, 0);
+  el.cardSizes.set("main", "main|", 2);
+  card(el);
   await settle();
   await settle();
   const out = card(el);
@@ -127,19 +120,11 @@ test("without a forecast integration or an export meter those rows are left out,
 
 test("the grown card shows the battery's charge when there is a battery, and none without (#144)", () => {
   const withBat = viewer(FULL, { soc: 64 }).el;
-  withBat._holoBig = true;
+  withBat.cardSizes.set("main", "main|", 2);
   assert.match(card(withBat), /fp3d-holo-bat[\s\S]*64 %/);
   const without = viewer(FULL).el;
-  without._holoBig = true;
+  without.cardSizes.set("main", "main|", 2);
   assert.doesNotMatch(card(without), /fp3d-holo-bat/);
-});
-
-test("a folded solar card shows everything while it is grown (#144)", () => {
-  const { el } = viewer(FULL);
-  el.holoFolded.add("main|");
-  assert.match(cls(el), /fp3d-holo-min/);
-  el._holoBig = true;
-  assert.doesNotMatch(cls(el), /fp3d-holo-min/);
 });
 
 test("the grown card overlays its neighbours and animates only when motion is welcome and not on the tablet level (#144)", () => {

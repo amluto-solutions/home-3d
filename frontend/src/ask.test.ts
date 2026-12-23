@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AskQueue, askConfirm, askText, askTyped, setAskHost, showText, tell, type AskRequest } from "./ask.ts";
+import { AskQueue, askConfirm, askText, askTyped, askWith, setAskHost, showText, tell, type AskRequest } from "./ask.ts";
 
 const confirmQ = (text: string): AskRequest => ({ text, ok: "Delete", cancel: "Cancel", danger: true });
 
@@ -103,6 +103,26 @@ test("a typed confirmation is true only when the typed text matches, and the req
     assert.equal(asked[0]!.matches!("Flat"), true);
   } finally {
     setAskHost(null);
+  }
+});
+
+test("the dialog may come with the first question; where it does not load, the answer is no", async () => {
+  let loads = 0;
+  let works = false;
+  askWith(async () => {
+    loads++;
+    if (!works) throw new Error("offline");
+    setAskHost({ ask: async () => ({ ok: true, value: "" }) });
+  });
+  try {
+    assert.equal(await askConfirm("Open the garage?", { ok: "Yes", cancel: "No" }), false);
+    works = true;
+    assert.equal(await askConfirm("Open the garage?", { ok: "Yes", cancel: "No" }), true);
+    assert.equal(await askConfirm("Open the garage?", { ok: "Yes", cancel: "No" }), true);
+    assert.equal(loads, 2, "not again once it is there");
+  } finally {
+    setAskHost(null);
+    delete (globalThis as { __fp3dAskLoad?: unknown }).__fp3dAskLoad;
   }
 });
 

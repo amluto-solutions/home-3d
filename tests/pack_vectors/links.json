@@ -1,0 +1,236 @@
+{
+ "about": "What the install link takes and refuses: read by the frontend's test here and by the packs website, which makes the links. A value is one `add`, before its percent encoding.",
+ "good": [
+  {
+   "add": [
+    "amluto-solutions/home-3d-packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/amluto.games"
+   ],
+   "urls": [
+    "https://github.com/amluto-solutions/home-3d-packs/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/amluto.games"
+   ]
+  },
+  {
+   "add": [
+    "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+    "Some-One/my_packs.v2/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/lists/2026/sofas"
+   ],
+   "urls": [
+    "https://github.com/acme/packs/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+    "https://github.com/Some-One/my_packs.v2/tree/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/lists/2026/sofas"
+   ]
+  },
+  {
+   "add": [
+    "acme/chairs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "urls": [
+    "https://github.com/acme/chairs/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ]
+  },
+  {
+   "add": [
+    "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+    "acme/packs/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/tables"
+   ],
+   "urls": [
+    "https://github.com/acme/packs/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+    "https://github.com/acme/packs/tree/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/tables"
+   ]
+  }
+ ],
+ "bad": [
+  "",
+  " ",
+  "acme",
+  "acme/packs",
+  "acme/packs/main/chairs",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme/packs/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/chairs",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/../other",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/./chairs",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a//b",
+  "/acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "//evil.example/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.git",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs?x=1",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs#x",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a%2fb",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/%2e%2e/b",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a\\b",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs\n",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs\u0000",
+  " acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/cha\u202eirs",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/cha\u200birs",
+  "\u0430cme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme/../aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme/packs.git/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "https://github.com/acme/packs/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "https://evil.example/acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "evil.example/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme@evil/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "acme:x@evil/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "javascript:alert(1)/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x",
+  "data:text,x/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x",
+  "<img src=x onerror=alert(1)>/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/<script>alert(1)</script>",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/\"><b>",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/${x}",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x/x/x/x/x/x/x",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x",
+  "-acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x",
+  "acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs&add=acme/packs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chairs",
+  "Acme/packs/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/chairs"
+ ],
+ "only_about": "Some items of a pack (#777): `only=<pack id>:<item id>,<item id>` next to `add`, at most one per pack and no more of them than of `add`. A value is one `only`, before its percent encoding; the tests give it enough `add`.",
+ "only_good": [
+  {
+   "only": [
+    "amluto.games:darts"
+   ],
+   "items": {
+    "amluto.games": [
+     "darts"
+    ]
+   }
+  },
+  {
+   "only": [
+    "amluto.games:darts,pool_table-2.v1",
+    "acme.chairs:a"
+   ],
+   "items": {
+    "amluto.games": [
+     "darts",
+     "pool_table-2.v1"
+    ],
+    "acme.chairs": [
+     "a"
+    ]
+   }
+  },
+  {
+   "only": [
+    "acme.chairs:a,b,a"
+   ],
+   "items": {
+    "acme.chairs": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "only": [
+    "acme.chairs:a,b",
+    "acme.chairs:a,b"
+   ],
+   "items": {
+    "acme.chairs": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "only": [
+    "1a-b_c.2d:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "items": {
+    "1a-b_c.2d": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   }
+  }
+ ],
+ "only_bad": [
+  [
+   ""
+  ],
+  [
+   " "
+  ],
+  [
+   "acme.chairs"
+  ],
+  [
+   "acme.chairs:"
+  ],
+  [
+   ":a"
+  ],
+  [
+   "chairs:a"
+  ],
+  [
+   "acme.chairs:a,"
+  ],
+  [
+   "acme.chairs:,a"
+  ],
+  [
+   "acme.chairs:a,,b"
+  ],
+  [
+   "acme.chairs:a, b"
+  ],
+  [
+   "acme.chairs: a"
+  ],
+  [
+   "Acme.chairs:a"
+  ],
+  [
+   "acme.chairs:A"
+  ],
+  [
+   "acme.chairs:../a"
+  ],
+  [
+   "acme.chairs:a/b"
+  ],
+  [
+   "acme.chairs:-a"
+  ],
+  [
+   "acme.chairs:_a"
+  ],
+  [
+   "acme.chairs:a:b"
+  ],
+  [
+   "acme.chairs:a;b"
+  ],
+  [
+   "acme.chairs:a%2cb"
+  ],
+  [
+   "acme.chairs:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  [
+   "acme.chairs.more:a"
+  ],
+  [
+   "acme.chairs:<b>"
+  ],
+  [
+   "acme.chairs:a\n"
+  ],
+  [
+   "acme.chairs:\u00e9"
+  ],
+  [
+   "pack:acme.chairs:a"
+  ],
+  [
+   "acme.chairs:a",
+   "acme.chairs:b"
+  ],
+  [
+   "acme.chairs:a",
+   "acme.chairs:b,a"
+  ]
+ ]
+}

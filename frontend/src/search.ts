@@ -3,6 +3,7 @@
 import { defaultHeight, entityName, furnitureEntities, kindOf, type DeviceKind } from "./devices.ts";
 import { centroid, pointInPolygon, type Building } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
+import { iso } from "./text-direction.ts";
 
 export interface SearchItem {
   kind: "room" | "device";
@@ -28,7 +29,7 @@ export function searchIndex(hass: HomeAssistant, building: Building): SearchItem
   const many = building.floors.length > 1;
   for (const floor of building.floors) {
     const roomAt = (x: number, z: number) => floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([x, z], r.points)) ?? null;
-    const where = (x: number, z: number) => [roomAt(x, z)?.name, many ? floor.name : null].filter(Boolean).join(" · ");
+    const where = (x: number, z: number) => [roomAt(x, z)?.name, many ? floor.name : null].filter(Boolean).map((n) => iso(n!)).join(" · ");
     for (const room of floor.rooms) {
       if (room.points.length < 3) continue;
       const [x, z] = centroid(room.points);

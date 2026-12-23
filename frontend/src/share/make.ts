@@ -14,6 +14,10 @@ export interface Job {
   cancelled: boolean;
   /** 0 to 1. */
   progress: (share: number) => void;
+  /** The preview stands still while the film is made (reduced motion); else it shows the turn being filmed. */
+  still?: boolean;
+  /** The side the frame drawn last was seen from. */
+  theta?: number;
 }
 
 const check = (job: Job) => {
@@ -25,12 +29,31 @@ const file = (blob: Blob, kind: "png" | "mp4" | "webm"): File => new File([blob]
 const toBlob = (c: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> =>
   new Promise((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error(type))), type, quality));
 
-export function makePicture(stage: ShareStage, size: readonly [number, number]): Promise<File> {
-  return stage.film(size, async (draw) => {
-    // drawn twice: the first frame at a new size still sets up what follows it
-    draw();
-    return file(await toBlob(draw(), "image/png"), "png");
+/** Written at once: toBlob waits for the page to have nothing to do, up to a second for each of 300 frames. */
+function jpeg(c: HTMLCanvasElement): Blob {
+  const text = atob(c.toDataURL("image/jpeg", 0.93).split(",")[1]!);
+  return new Blob([Uint8Array.from(text, (ch) => ch.charCodeAt(0))]);
+}
+
+/** `gone`: nobody wants the picture any more. A busy page takes seconds to write it, and the next one must not wait. */
+export async function makePicture(stage: ShareStage, size: readonly [number, number], gone: Promise<void>): Promise<File> {
+  // on a canvas of its own: the preview can be turned again while the file is written
+  const canvas = await stage.film(
+    size,
+    async (draw) => {
+      // drawn twice: the first frame at a new size still sets up what follows it
+      draw();
+      return draw();
+    },
+    false,
+  );
+  const written = toBlob(canvas, "image/png").finally(() => {
+    // its memory at once, not when the browser gets round to it: a new one is made after every turn of the house
+    canvas.width = canvas.height = 0;
   });
+  const blob = await Promise.race([written, gone]);
+  if (!blob) throw new Cancelled();
+  return file(blob, "png");
 }
 
 /** The turn as a video, starting at the angle given; each way is tried until one makes a file. */
@@ -58,12 +81,13 @@ function turn(stage: ShareStage, size: readonly [number, number], start: number,
     for (let i = 0; i < 3; i++) draw(start, framing, phi);
     for (let i = 0; i < FRAMES; i++) {
       check(job);
-      await take(draw(frameAngle(i, FRAMES, start)), i);
+      job.theta = frameAngle(i, FRAMES, start);
+      await take(draw(job.theta), i);
       job.progress(((i + 1) / FRAMES) * share);
       // the page stays usable: the progress moves and Cancel works
       await soon();
     }
-  });
+  }, !job.still);
 }
 
 /** How the encoder names its colours, as the numbers a file holds. */
@@ -141,7 +165,7 @@ function fitted(from: HTMLCanvasElement, w: number, h: number): HTMLCanvasElemen
  */
 async function record(stage: ShareStage, way: Extract<VideoWay, { kind: "recorder" }>, start: number, phi: number, job: Job): Promise<File> {
   const shots: Blob[] = [];
-  await turn(stage, way.size, start, phi, job, 0.6, async (canvas) => void shots.push(await toBlob(canvas, "image/jpeg", 0.93)));
+  await turn(stage, way.size, start, phi, job, 0.6, async (canvas) => void shots.push(jpeg(canvas)));
   // a hidden page gets no steady clock: the film is played again once it shows
   for (let round = 0; round < 3; round++) {
     const made = await play(shots, way, job);

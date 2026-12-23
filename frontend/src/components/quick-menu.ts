@@ -416,6 +416,7 @@ export class Fp3dQuickMenu extends LitElement {
               ? this.renderMedia(st)
               : this.renderToggle(st);
     return html`<div class="qm" role="dialog" aria-label=${entityName(this.hass, this.entity)}>
+      <button class="qm-x" aria-label=${this.t("close")} title=${this.t("close")} @click=${() => this.close()}>✕</button>
       <div class="qm-title">${entityName(this.hass, this.entity)}</div>
       ${body}
       <button class="qm-details" @click=${() => this.details()}>${this.t("details")} …</button>
@@ -425,6 +426,23 @@ export class Fp3dQuickMenu extends LitElement {
   static styles = [
     tokens,
     css`
+    .qm {
+      position: relative;
+    }
+    .qm-x {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      z-index: 1;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
     .qm-play-head {
       margin: 10px 0 4px;
       font-size: 11px;
@@ -496,6 +514,7 @@ export class Fp3dQuickMenu extends LitElement {
         }
       }
       .qm-title {
+        padding: 0 28px;
         font: 700 14.5px var(--fp3d-title-font);
         white-space: nowrap;
         overflow: hidden;

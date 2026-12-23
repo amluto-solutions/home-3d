@@ -4,7 +4,9 @@
 // belong to the host (events nav-*).
 import { LitElement, css, html, nothing } from "lit";
 import { defineElement } from "../define.ts";
-import type { NavCover, NavDevice, NavFloor, NavSlot } from "../phone-bar.ts";
+import type { NavDevice, NavFloor, NavSlot } from "../phone-bar.ts";
+import { coversCss, coversList, type CoverFloor } from "./covers-list.ts";
+import { names } from "../names-css.ts";
 
 export interface NavLabels {
   now: string;
@@ -62,7 +64,7 @@ export class Fp3dPhoneNav extends LitElement {
   declare slots: NavSlot[];
   declare floors: NavFloor[];
   /** The blinds by floor. */
-  declare covers: { id: string; name: string; items: NavCover[] }[];
+  declare covers: CoverFloor[];
   declare more: NavMoreItem[];
   /** The open own place's page (sheet "group"). */
   declare group: NavGroup | null;
@@ -126,25 +128,7 @@ export class Fp3dPhoneNav extends LitElement {
   }
 
   private renderCovers() {
-    const act = (entities: string[], service: string) => this.fire("nav-cover", { entities, service });
-    return html`${this.covers.map(
-      (f) => html`<section>
-        <header>
-          <b>${f.name}</b>
-          <button @click=${() => act(f.items.map((c) => c.entity), "open_cover")}>▲ ${this.labels.allUp}</button>
-          <button @click=${() => act(f.items.map((c) => c.entity), "close_cover")}>▼ ${this.labels.allDown}</button>
-        </header>
-        ${f.items.map(
-          (c) => html`<div class="cover">
-            <span class="name">${c.name}</span>
-            <span class="pos">${c.position !== null ? `${c.position} %` : ""}</span>
-            <button aria-label=${`${c.name}: ${this.labels.allUp}`} @click=${() => act([c.entity], "open_cover")}>▲</button>
-            <button aria-label=${`${c.name}: ■`} @click=${() => act([c.entity], "stop_cover")}>■</button>
-            <button aria-label=${`${c.name}: ${this.labels.allDown}`} @click=${() => act([c.entity], "close_cover")}>▼</button>
-          </div>`,
-        )}
-      </section>`,
-    )}`;
+    return coversList(this.covers, this.labels, (entities, service) => this.fire("nav-cover", { entities, service }));
   }
 
   private renderGroup() {
@@ -203,7 +187,8 @@ export class Fp3dPhoneNav extends LitElement {
       </nav>`;
   }
 
-  static styles = css`
+  static styles = [coversCss, css`
+    ${names}
     :host {
       display: block;
       color: var(--fp3d-text, #e8f0ff);
@@ -401,28 +386,6 @@ export class Fp3dPhoneNav extends LitElement {
     .mark.light {
       color: #ffc46b;
     }
-    section + section {
-      margin-top: 14px;
-    }
-    section header {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    section header b {
-      flex: 1;
-      font-size: 15px;
-    }
-    section header button,
-    .cover button {
-      min-height: 44px;
-      min-width: 44px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--fp3d-line, rgba(120, 160, 255, 0.3));
-      background: rgba(127, 160, 230, 0.12);
-    }
     .cover .power {
       min-width: 60px;
     }
@@ -431,25 +394,6 @@ export class Fp3dPhoneNav extends LitElement {
       border-color: #ffb02e;
       color: #1a1205;
       font-weight: 600;
-    }
-    .cover {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 0;
-    }
-    .cover .name {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .cover .pos {
-      color: var(--fp3d-muted, rgba(232, 240, 255, 0.7));
-      font-size: 12.5px;
-      min-width: 44px;
-      text-align: right;
     }
     .more {
       display: grid;
@@ -511,7 +455,7 @@ export class Fp3dPhoneNav extends LitElement {
         transition: none;
       }
     }
-  `;
+  `];
 }
 
 defineElement("fp3d-phone-nav", Fp3dPhoneNav);

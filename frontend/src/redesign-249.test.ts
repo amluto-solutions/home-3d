@@ -11,13 +11,12 @@ const g = globalThis as Record<string, unknown>;
 for (const k of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN", "VOICE", "TIMETRAVEL", "CARD_EDITOR", "SETTINGS"]) g[`__FP3D_${k}_HASH__`] = "test";
 g.__FP3D_VERSION__ = "0";
 g.window ??= {};
-Object.assign(g.window as object, { addEventListener: () => undefined, removeEventListener: () => undefined });
+Object.assign(g.window as object, { addEventListener: () => undefined, removeEventListener: () => undefined, open: () => null });
 g.location = { search: "", hash: "", pathname: "/home_3d" };
 g.history = { state: null, replaceState: () => undefined };
 
 const { Floorplan3dPanel } = await import("./panel.ts");
 const { Fp3dRoomPanel } = await import("./components/room-panel.ts");
-const { filterRooms } = await import("./components/rooms-picker.ts");
 const { Fp3dEditor } = (await import("./components/editor.ts")) as unknown as { Fp3dEditor: new () => Record<string, any> };
 const { editorSource } = await import("./components/editor-source.ts");
 const { settingById } = await import("./settings/registry.ts");
@@ -64,6 +63,8 @@ function panel(floorId: string | null = null): any {
   ] as unknown as typeof b.floors;
   p.data.building = b;
   p.data.canEdit = true;
+  // the page itself is a bundle of its own
+  p.renderExtensions = () => null;
   p.willUpdate(new Map());
   p._floorId = floorId;
   return p;
@@ -71,21 +72,23 @@ function panel(floorId: string | null = null): any {
 
 // ---- the header
 
-test("one header row: HA's menu, the title, one home control, the tabs as navigation, the save line; no version", () => {
+test("the pages have one header row: back to the 3D view, the page's name, the save line; the 3D view has none (#755)", () => {
   const p = panel();
-  const out = flat(p.render());
-  const header = out.slice(out.indexOf('<header class="fp3d-header">'), out.indexOf("</header>"));
-  assert.match(header, /<ha-menu-button/);
-  assert.match(header, /<h1>Home 3D<\/h1>/);
-  assert.equal(header.split("<fp3d-home-switcher").length, 2, "one home indicator (the chip for a home that is not on the displays, #296)");
-  assert.match(header, /<nav class="fp3d-tabs" aria-label=Mode>/);
-  for (const tab of ["fp3d-tab-view", "fp3d-tab-editor", "fp3d-tab-ext", "fp3d-tab-settings"]) assert.match(header, new RegExp(`class="fp3d-tab ${tab}"`), tab);
+  assert.doesNotMatch(flat(p.render()), /<header class="fp3d-header">/);
+  p._mode = "extensions";
+  const ext = flat(p.render());
+  const header = ext.slice(ext.indexOf('<header class="fp3d-header">'), ext.indexOf("</header>"));
+  assert.match(header, /class="fp3d-to-view"/);
+  assert.match(header, /<h1>Extensions<\/h1>/);
   assert.match(header, /class="fp3d-save[^"]*" role="status" aria-live="polite"/);
-  assert.doesNotMatch(out, /fp3d-version/, "the version is in Settings › Advanced › About");
-  assert.equal(settingById("about.version")?.section, "advanced");
-  // the header's View popover is gone (#247): the one View button is on the stage
-  assert.doesNotMatch(header, /fp3d-view-btn/);
-  assert.match(out, /fp3d-view-btn/);
+  assert.doesNotMatch(header, /<fp3d-home-switcher/);
+  for (const h of handlers(p.renderHeader(0), /fp3d-to-view" @click=$/)) h();
+  assert.equal(p._mode, "view");
+  p._mode = "editor";
+  const ed = flat(p.renderHeader(0));
+  assert.match(ed, /<h1>Editor<\/h1>/);
+  assert.equal(ed.split("<fp3d-home-switcher").length, 2, "the editor says which home it changes (#296)");
+  assert.equal(settingById("about.version")?.section, "advanced", "the version is in Settings › Advanced › About");
 });
 
 test("the home actions moved from the header to Settings > Homes, every action kept (#296)", async () => {
@@ -99,10 +102,9 @@ test("the home actions moved from the header to Settings > Homes, every action k
   for (const k of ["st_homes_new", "home_sample", "st_homes_open", "st_homes_show", "st_homes_rename", "st_homes_duplicate", "st_homes_delete"]) assert.ok(en[k], k);
 });
 
-test("the save line says who it saved for on every tab but Settings (which has its own)", () => {
+test("the save line says who it saved for on every page but Settings (which has its own)", () => {
   const p = panel();
   p.data.saveState = "saved";
-  assert.match(flat(p.render()), /Saved for the whole home/);
   p._mode = "extensions";
   assert.match(flat(p.renderHeader(0)), /Saved for the whole home/);
   p._mode = "settings";
@@ -111,6 +113,7 @@ test("the save line says who it saved for on every tab but Settings (which has i
 
 test("notices are a badge on the save line plus a strip under the header (#258); Hide puts them away, the badge brings them back (#223)", () => {
   const p = panel();
+  p._mode = "extensions";
   p.data.saveState = "error";
   p.data.saveError = "offline";
   let out = flat(p.render());
@@ -127,62 +130,13 @@ test("notices are a badge on the save line plus a strip under the header (#258);
   assert.match(out, /class="fp3d-note-badge"[^>]*aria-expanded=false/);
   for (const h of handlers(p.renderHeader(1), /^\s*@click=$/).slice(-1)) h();
   assert.match(flat(p.render()), /<div class="fp3d-notices"/);
-});
-
-// ---- the floor bar and the Rooms picker (option B)
-
-test("the floor bar: Whole house and the floors in one row, a Rooms picker, no room chips and no wrap toggle", () => {
-  const out = flat(panel().render());
-  const bar = out.slice(out.indexOf('<nav class="fp3d-nav"'), out.indexOf("</nav>", out.indexOf('<nav class="fp3d-nav"')));
-  assert.match(bar, /Whole house/);
-  assert.ok(bar.indexOf("Upper") < bar.indexOf("Ground"), "the top floor first");
-  assert.match(bar, /fp3d-rooms-btn/);
-  assert.doesNotMatch(out, /fp3d-room-chip|fp3d-nav-toggle/);
-  assert.equal(settingById("nav_wrap"), undefined, "the wrap switch went with the chips");
-  // the floor pictures are a second floor picker beside the 3D view: off unless Settings › Screen and controls says so (#250)
-  assert.match(src("./panel.ts"), /\.floorThumbs=\$\{this\._floorPics\}/);
-});
-
-test("the Rooms picker lists the floor's rooms, or every floor's grouped by floor; search matches any part of a name", () => {
-  const p = panel();
-  const all = p.roomGroups(p.data.building, undefined);
-  assert.deepEqual(
-    all.map((g: { name: string; rooms: { name: string }[] }) => [g.name, g.rooms.map((r) => r.name)]),
-    [
-      ["Upper", ["Bedroom", "Study"]],
-      ["Ground", ["Kitchen", "Bedroom"]],
-    ],
-    "two rooms called Bedroom show their floor",
-  );
-  assert.deepEqual(filterRooms(all, "bed").map((g) => g.rooms.map((r) => r.id)), [["b2"], ["b1"]]);
-  assert.deepEqual(filterRooms(all, "KIT").map((g) => g.id), ["f1"], "a floor with no match goes");
-  assert.deepEqual(filterRooms(all, "zzz"), []);
-  assert.deepEqual(p.roomGroups(p.data.building, p.data.building.floors[1]).map((g: { id: string }) => g.id), ["f2"]);
-});
-
-test("picking a room opens it on its floor; the picker closes; Edit floor goes to the editor", () => {
-  const p = panel("f1");
-  p._roomsOpen = true;
-  const out = p.renderFloorBar(p.data.building, p.data.building.floors[0]);
-  const text = flat(out);
-  assert.match(text, /<fp3d-rooms-picker/);
-  const [pick] = handlers(out, /@room-pick=$/);
-  pick!({ detail: { floorId: "f2", roomId: "s" } });
-  assert.equal(p._floorId, "f2");
-  assert.equal(p._roomId, "s");
-  assert.equal(p._roomsOpen, false);
-  const opened: [string | null, string | null][] = [];
-  p.openInEditor = (f: string | null, r: string | null) => opened.push([f, r]);
-  p._roomsOpen = true;
-  const [edit] = handlers(p.renderFloorBar(p.data.building, p.data.building.floors[0]), /@edit-floor=$/);
-  edit!({ detail: { floorId: "f1" } });
-  assert.deepEqual(opened, [["f1", null]]);
-});
-
-test("a wall tablet's floor bar has the floors only: no Rooms picker (#92)", () => {
-  const p = panel();
-  p._tablet = true;
-  assert.doesNotMatch(flat(p.renderFloorBar(p.data.building, undefined)), /fp3d-rooms-btn/);
+  // over the 3D view the bar's number is the badge, and More brings them back (#754)
+  p._mode = "view";
+  assert.equal(p.barContext(p.data.building, 1).notices, 0, "they show: nothing to count");
+  p._noticesHidden = p.noticeKey;
+  assert.equal(p.barContext(p.data.building, 1).notices, 1);
+  p.onBarDo({ detail: { what: "notices", value: null } });
+  assert.match(flat(p.render()), /<div class="fp3d-notices"/);
 });
 
 // ---- Edit room / Edit floor
@@ -245,20 +199,16 @@ test("the editor opens at the room: its floor, Select, the room chosen and its p
 
 // ---- the editor toolbar
 
-test("one toolbar row: floor, the tools with icons, Wall view, Undo/Redo, then 3D beside and More (no Fit: the plan has one, #321)", () => {
+test("one toolbar row: Undo and Redo, the floor, Build, Outside, Furniture, then 3D beside and More; the rest is in More (#755)", () => {
   const el = editor();
   const bar = flat(el.renderToolBar(el.floor));
-  const order = ["Select", "Build", "Outside", "Furniture", "Energy", "Wall view", "Undo", "Redo", "fp3d-tb-grow", "3D beside", "fp3d-more-btn"];
-  let at = -1;
-  for (const w of order) {
-    const i = bar.indexOf(w, at + 1);
-    assert.ok(i > at, `${w} comes after the one before`);
-    at = i;
-  }
-  assert.equal(bar.match(/class="fp3d-ui-icon"/g)!.length >= 9, true, "every tool and view button has a line icon");
+  for (const w of ["Undo", "Redo", "Build", "Outside", "Furniture", "3D beside", "fp3d-more-btn"]) assert.ok(bar.includes(w), w);
+  for (const w of ["Energy", "Wall view", "Select several"]) assert.ok(!bar.includes(w), `${w} is in More`);
+  assert.doesNotMatch(bar, /fp3d-tool-done/, "no tool in hand: nothing to be done with");
+  el._tool = "wall";
+  assert.match(flat(el.renderToolBar(el.floor)), /fp3d-tool-done/, "a tool in hand: Done puts it down");
+  el._tool = "select";
   assert.doesNotMatch(bar, /fp3d-fit-btn/, "the plan's own Fit sits beside the zoom buttons (#321)");
-  assert.doesNotMatch(bar, /fp3d-help-btn|>\?</, "the toolbar '?' repeated Help");
-  assert.doesNotMatch(bar, /fp3d-seg-settings|⚙/, "the ⚙ menu is gone");
   assert.ok(!editorSource().includes("renderSettingsMenu"));
   // the floor menu keeps every floor, Add floor and Floor settings
   el._toolMenu = "floor";
@@ -278,60 +228,31 @@ test("Build and Outside keep every drawing tool and choice: each panel has a car
   }
 });
 
-test("More: Fit with garden (something stands outside), 3D beside, Help and shortcuts, Settings for this home", () => {
+test("More holds what the bar gave up: Select several, Wall view, Energy, Fit with garden, Help, Extensions, Settings (#755)", () => {
   const el = editor();
   el._toolMenu = "more";
   const more = flat(el.renderMoreMenu(() => undefined));
-  for (const w of ["Fit with garden", "3D beside", "Help and shortcuts", "Settings for this home"]) assert.ok(more.includes(w), w);
-  assert.match(more, /role="menuitemcheckbox" aria-checked=false class="fp3d-menu-item fp3d-more-split"/);
+  for (const k of ["tool_multi", "wall_view", "tool_energy", "fit_all", "help_and_shortcuts", "ext_tab", "settings_home"]) assert.ok(more.includes(en[k]!), k);
   const opened: unknown[] = [];
-  el.dispatchEvent = (e: CustomEvent) => (opened.push(e.detail), true);
-  const runs = handlers(el.renderMoreMenu(() => undefined), /^" @click=$/);
-  runs[runs.length - 1]!();
-  assert.deepEqual(opened, [{ section: "general", id: null }]);
-  runs[runs.length - 2]!();
+  el.dispatchEvent = (e: CustomEvent) => (opened.push(e.detail ?? e.type), true);
+  for (const h of handlers(el.renderMoreMenu(() => undefined), /@click=$/)) h({ currentTarget: { closest: () => null } });
+  assert.ok(opened.some((d) => JSON.stringify(d) === '{"section":"general","id":null}'), "the settings for this home");
   assert.equal(el._help, true, "Help opens the help sheet");
-  // Help is also on the hint bar, as before
-  assert.match(flat(el.renderHint()), /fp3d-hint-help/);
 });
 
-test("every place the old ⚙ menu led to is reachable from the editor: the floor page's links, and Locating in Settings › People", () => {
-  const el = editor();
-  Object.defineProperty(el, "isHaAdmin", { get: () => true });
-  const links = el.renderHomeLinks();
-  const opened: unknown[] = [];
-  el.dispatchEvent = (e: CustomEvent) => (opened.push(e.detail), true);
-  for (const h of handlers(links, /@click=$/)) h();
-  const want = [
-    { section: "general", id: null },
-    { section: "scene", id: "weather_entity" },
-    { section: "cameras", id: "director.doorbell" },
-    { section: "voice", id: null },
-    { section: "people", id: "locate" },
-    { section: "favourites", id: null },
-    { section: "scene", id: "backdrop.kind" },
-    { section: "scene", id: "terrain.level" },
-    { section: "backup", id: null },
-    { section: "access", id: null },
-  ];
-  assert.deepEqual(opened, want);
-  // each goes somewhere that exists
-  for (const w of want) if (w.id) assert.ok(settingById(w.id), w.id);
-  // the Locating assistant is a row of Settings › People that the panel opens
+test("the Locating assistant is a row of Settings › People that the panel opens; the editor keeps the deep links it had", () => {
   const locate = settingById("locate")!;
   assert.equal(locate.section, "people");
   assert.deepEqual(locate.control, { kind: "action", button: "st_open", action: "locate" });
   assert.match(src("./panel.ts"), /action === "locate" && this\.hass/);
-  // the deep links the panels had stay (energy, the bins' kerb); the plan lock is the floor header's lock now (#409)
+  // energy, the bins' kerb; the plan lock is the floor header's lock now (#409)
   assert.ok((editorSource().match(/this\.renderSettingsLink\(/g) ?? []).length >= 2);
-  // the floor page shows the links
-  assert.match(src("./components/editor/side-panel.ts"), /\$\{this\.renderHomeLinks\(\)\}/);
 });
 
 test("the new texts are in English and German", async () => {
   const { bundledLanguages } = await import("./bundled-languages.fixture.ts");
   const de = bundledLanguages().find((p) => p.language === "de")!.strings as Record<string, string>;
-  for (const k of ["editor_short", "notices", "notices_badge", "notices_hide", "rooms_open", "rooms_find", "rooms_none", "edit_room", "edit_floor", "tools", "more", "help_and_shortcuts", "settings_home"]) {
+  for (const k of ["editor_short", "notices", "notices_badge", "notices_hide", "bar_hide", "edit_room", "tools", "more", "help_and_shortcuts", "settings_home"]) {
     assert.ok(en[k], `en: ${k}`);
     assert.ok(de[k], `de: ${k}`);
   }

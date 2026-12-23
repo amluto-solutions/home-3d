@@ -2,7 +2,7 @@
 // scenes and scripts). Shown next to the 3D view when a room is selected.
 
 import { defineElement } from "../define.ts";
-import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, LitElement, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { areaEntities, coverControls, isActive, TOGGLE_KINDS, slatTilt, slatsInverted, entityName, groupByDevice, isUnavailable, kindOf, roomClimateSensors, roomClimateValue, roomPanelEntities, fromCelsius, tempUnit, type DeviceKind } from "../devices.ts";
 import { askConfirm } from "../ask.ts";
 import { callServiceSafe } from "../failure.ts";
@@ -17,11 +17,23 @@ import type { Building, Floor, Room } from "../model.ts";
 import { roofWindowsOver } from "../solar.ts";
 import { cleanRoomCall, roomCleaner } from "../room-cleaning.ts";
 import { arrangePanel, groupOrder, type ArrangedPanel, type PanelGroup } from "../panel-layout.ts";
+import { PHONE_MEDIA } from "../phone.ts";
 import { controls, tokens } from "../styles.ts";
 import { FloatResize, SheetResize, type Edge } from "../float-panel.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
+import { iso } from "../text-direction.ts";
 
 const CAMERA_REFRESH_MS = 3000;
+
+/** A TV of the room as its row shows it. */
+export interface RoomTv {
+  /** The player whose view opens. */
+  id: string;
+  players: string[];
+  name: string;
+  text: string;
+  on: boolean;
+}
 
 /** Colour presets offered for colour lights (warm white first). */
 const SWATCHES: [number, number, number][] = [
@@ -56,6 +68,7 @@ export class Fp3dRoomPanel extends LitElement {
     building: { attribute: false },
     confirmEntities: { attribute: false },
     sheets: { attribute: false },
+    tvs: { attribute: false },
     readOnly: { type: Boolean },
     noLook: { type: Boolean },
     canEdit: { type: Boolean },
@@ -84,6 +97,11 @@ export class Fp3dRoomPanel extends LitElement {
   declare noLook: boolean;
   /** What modules offer in this room (📢 an announcement …): a button each, a tap fires "sheet-open" with its id. */
   declare sheets: { id: string; icon: string; title: string }[] | null;
+  /** The TVs of the room (#774), from the 3D view: a row each at the top, which opens the TV view ("tv-open"). */
+  declare tvs: ((hass: HomeAssistant, roomId: string) => RoomTv[]) | null;
+  /** A TV's players that are not in the plan (tv-remote.ts, loaded with the first TV): no second row for them. */
+  private tvAll: ((hass: HomeAssistant, players: readonly string[]) => string[]) | null = null;
+  private tvMemo: { entities: unknown; key: string; ids: Set<string> } | null = null;
   /** On the editors list (#229): may change what the panel lists ("Edit list"), for every viewer. */
   declare canEdit: boolean;
   /**
@@ -91,6 +109,8 @@ export class Fp3dRoomPanel extends LitElement {
    * shows its devices on a tap. `compact` is the folded state (reflected for the styles).
    */
   declare collapsible: boolean;
+  /** Folded when a room opens: the panel's page remembers it (#754), a card always starts folded. "fold" says a change. */
+  startFolded = true;
   declare compact: boolean;
   /** "Edit list" is open (#229); true once its lazy chunk has loaded. */
   private declare _editing: boolean;
@@ -111,6 +131,7 @@ export class Fp3dRoomPanel extends LitElement {
     this.floor = null;
     this.building = null;
     this.sheets = null;
+    this.tvs = null;
     this.readOnly = false;
     this.viewOnly = false;
     this.canEdit = false;
@@ -210,7 +231,7 @@ export class Fp3dRoomPanel extends LitElement {
     const here = locatedPersons(this.hass, this.building).filter((p) => p.roomId === room.id);
     if (!here.length) return nothing;
     return html`<p class="fp3d-rp-facts fp3d-rp-here">
-      ${here.map((p, i) => html`${i ? ", " : ""}<span style="color:${p.color}">●</span> ${p.name}`)}
+      ${here.map((p, i) => html`${i ? ", " : ""}<span style="color:${p.color}">●</span> ${iso(p.name)}`)}
     </p>`;
   }
 
@@ -221,8 +242,8 @@ export class Fp3dRoomPanel extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
-    // a new room opens folded in the phone view
-    if (this.collapsible && (changed.has("room") || changed.has("collapsible")) && (changed.get("room") as Room | null | undefined)?.id !== this.room?.id) this.compact = true;
+    // a new room opens folded in the phone view of a card; in the panel the way the last one was left (#754)
+    if (this.collapsible && (changed.has("room") || changed.has("collapsible")) && (changed.get("room") as Room | null | undefined)?.id !== this.room?.id) this.compact = this.startFolded;
     if (!this.collapsible && this.compact) this.compact = false;
     this.findCleaner();
   }
@@ -258,6 +279,46 @@ export class Fp3dRoomPanel extends LitElement {
     </div>`;
   }
 
+  private fold(on: boolean): void {
+    this.compact = on;
+    this.fire("fold", on);
+  }
+
+  /** Folded, the sheet has no height to set (#776: it was saved too low to show a row): a pull upwards opens it. */
+  private pulled: number | null = null;
+  private readonly grab = (e: PointerEvent) => {
+    this.pulled = this.compact ? e.clientY : null;
+    if (this.compact) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    else this.sheetSizer.begin(e);
+  };
+  private readonly letGo = (e: PointerEvent) => {
+    if (this.pulled !== null && this.pulled - e.clientY > 12) this.fold(false);
+    this.pulled = null;
+    this.sheetSizer.end();
+  };
+
+  protected updated(): void {
+    // the rows of buttons under the room's name: the open sheet is that much taller (panel.ts)
+    this.style.setProperty("--fp3d-rp-extra", String(this.renderRoot.querySelectorAll(".fp3d-rp-sheets").length));
+  }
+
+  /** Every player of these TVs, the ones not in the plan too. */
+  private tvPlayers(tvs: readonly RoomTv[]): Set<string> {
+    const key = `${!!this.tvAll}|${tvs.map((tv) => tv.players.join()).join("|")}`;
+    if (tvs.length && !this.tvAll) void import("../tv-remote.ts").then((m) => ((this.tvAll = m.tvEntities), this.requestUpdate()), () => undefined);
+    if (this.tvMemo?.key !== key || this.tvMemo.entities !== this.hass.entities) this.tvMemo = { entities: this.hass.entities, key, ids: new Set(tvs.flatMap((tv) => this.tvAll?.(this.hass, tv.players) ?? tv.players)) };
+    return this.tvMemo.ids;
+  }
+
+  private tvRow(tv: RoomTv) {
+    return html`<button class="fp3d-rp-row fp3d-rp-tv" @click=${() => this.fire("tv-open", { id: tv.id })}>
+      <span class="fp3d-rp-icon ${tv.on ? "fp3d-rp-on" : ""}">${icon("media")}</span>
+      <span class="fp3d-rp-name">${tv.name}</span>
+      <span class="fp3d-rp-state">${tv.text}</span>
+      <span class="fp3d-rp-go" aria-hidden="true">›</span>
+    </button>`;
+  }
+
   protected render() {
     const room = this.room;
     if (!room || !this.hass) return nothing;
@@ -275,14 +336,17 @@ export class Fp3dRoomPanel extends LitElement {
             room,
             ...(this.floor ? roomPanelEntities(this.hass, this.floor, room, this.building ? roofWindowsOver(this.building, room.id) : []) : { shown: all, more: [] }),
           });
-    const extra = groupByDevice(this.hass, more).map((g) => g.primary);
+    // the room's TVs, unless all of a TV is hidden from the list
+    const tvs = (this.tvs?.(this.hass, room.id) ?? []).filter((tv) => tv.players.some((id) => !room.hidden?.includes(id)));
+    const tvIds = this.tvPlayers(tvs);
+    const extra = groupByDevice(this.hass, more).map((g) => g.primary).filter((id) => !tvIds.has(id));
     const layout = room.panel_layout;
     const pins = new Set(layout?.pinned ?? []);
     // a pinned device of the area shows without "More devices" (#229)
     const hiddenCount = extra.filter((id) => !pins.has(id)).length;
     const ids = this._showAll ? [...shown, ...extra] : [...shown, ...extra.filter((id) => pins.has(id))];
     // an entity placed in the plan but since removed from Home Assistant has no state: left out (the panel threw)
-    const live = ids.filter((id) => !!this.hass.states[id]);
+    const live = ids.filter((id) => !!this.hass.states[id] && !tvIds.has(id));
     // pinned rows on top, then the groups, in the order an editor chose (#229)
     const arranged = arrangePanel(live, kindOf, layout);
     const of = (kinds: DeviceKind[]) => live.filter((id) => kinds.includes(kindOf(id)!)).map((id) => this.hass.states[id]);
@@ -303,18 +367,18 @@ export class Fp3dRoomPanel extends LitElement {
         tabindex="0"
         aria-label=${this.t("room_sheet_hint")}
         title=${this.t("room_sheet_hint")}
-        @pointerdown=${(e: PointerEvent) => sheet.begin(e)}
+        @pointerdown=${this.grab}
         @pointermove=${(e: PointerEvent) => sheet.move(e)}
-        @pointerup=${() => sheet.end()}
+        @pointerup=${this.letGo}
         @pointercancel=${() => sheet.end()}
         @keydown=${(e: KeyboardEvent) => sheet.key(e)}
         @dblclick=${() => sheet.reset()}
       ><span aria-hidden="true"></span></div>
       <header
         class="fp3d-rp-head"
-        @pointerdown=${(e: PointerEvent) => sheet.begin(e)}
+        @pointerdown=${this.grab}
         @pointermove=${(e: PointerEvent) => sheet.move(e)}
-        @pointerup=${() => sheet.end()}
+        @pointerup=${this.letGo}
         @pointercancel=${() => sheet.end()}
       >
         <div>
@@ -343,17 +407,18 @@ export class Fp3dRoomPanel extends LitElement {
         </button>
       </header>
       ${this.collapsible
-        ? html`<button class="fp3d-rp-fold" aria-expanded=${this.compact ? "false" : "true"} @click=${() => (this.compact = !this.compact)}>
+        ? html`<button class="fp3d-rp-fold" aria-expanded=${this.compact ? "false" : "true"} @click=${() => this.fold(!this.compact)}>
             <span aria-hidden="true">${this.compact ? "▴" : "▾"}</span>
             ${this.compact ? `${this.t("panel_fold_open")}${lightsOn.length ? ` · 💡 ${this.t("panel_fold_lights", { n: lightsOn.length })}` : ""}` : this.t("panel_fold_close")}
           </button>`
         : nothing}
       <div class="fp3d-rp-body">
+        ${tvs.length && !editing ? html`<div>${tvs.map((tv) => this.tvRow(tv))}</div>` : nothing}
         <!-- time travel: one disabled fieldset greys out and disables every control inside it, with one tooltip (#210) -->
         <fieldset class="fp3d-rp-controls" ?disabled=${this.readOnly} title=${this.readOnly ? this.t(this.viewOnly ? "card_view_only_hint" : "tt_past_no") : nothing}>
         ${!room.area_id
           ? html`<p class="fp3d-rp-note">${this.t(this.canEdit ? "panel_no_area" : "panel_no_area_viewer")}</p>`
-          : !ids.length
+          : !ids.length && !tvs.length
             ? html`<p class="fp3d-rp-note">${this.t(this.canEdit ? "panel_empty" : "panel_empty_viewer")}</p>`
             : nothing}
         ${editing
@@ -759,8 +824,8 @@ export class Fp3dRoomPanel extends LitElement {
    * "Edit room" and "Edit floor" (#249, editors): the editor opens on this floor with the room chosen, or at the floor's
    * settings. Not while travelling in time or on a wall tablet (the panel hands canEdit false there).
    */
-  private fire(type: string): void {
-    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
+  private fire(type: string, detail?: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
   static styles = [
@@ -851,7 +916,7 @@ export class Fp3dRoomPanel extends LitElement {
         max-height: 100%;
         background: var(--fp3d-chrome-solid);
         border: 1px solid var(--fp3d-line);
-        border-radius: 18px;
+        border-radius: 18px 18px var(--fp3d-rp-foot, 18px) var(--fp3d-rp-foot, 18px);
         box-shadow: var(--fp3d-shadow);
         overflow: hidden;
       }
@@ -987,6 +1052,24 @@ export class Fp3dRoomPanel extends LitElement {
         gap: 6px 10px;
         padding: 9px 0;
         border-bottom: 1px solid var(--fp3d-line);
+      }
+      .fp3d-rp-tv {
+        width: 100%;
+        min-height: 52px;
+        border: none;
+        border-bottom: 1px solid var(--fp3d-line);
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+      }
+      .fp3d-rp-tv > .fp3d-rp-state {
+        max-width: 150px;
+      }
+      .fp3d-rp-go {
+        font-size: 20px;
+        color: var(--fp3d-muted);
       }
       .fp3d-rp-row:last-child {
         border-bottom: none;
@@ -1209,6 +1292,16 @@ export class Fp3dRoomPanel extends LitElement {
         .fp3d-rp-sheet,
         .fp3d-rp-chips .fp3d-chip {
           min-height: 44px;
+        }
+      }
+      /* a phone's sheet: a low header, so the rows and the house have the space (#776) */
+      @media ${unsafeCSS(PHONE_MEDIA)} {
+        .fp3d-rp-grab {
+          height: 16px;
+        }
+        .fp3d-rp-head {
+          align-items: center;
+          padding: 0 14px 6px 16px;
         }
       }
     `,

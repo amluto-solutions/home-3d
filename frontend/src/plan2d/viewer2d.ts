@@ -382,7 +382,7 @@ export class Plan2dViewer implements ViewerSurface {
   private placeAnchors(): void {
     if (!this.anchorCb) return;
     // a cable's end steps just below the device's pin (34 px) on the same point
-    anchorSpots(this.anchors, this.floor()?.id ?? null, this.view, 26).forEach((s, i) => this.anchorCb?.(i, s.x, s.y, s.on, 1, true));
+    anchorSpots(this.anchors, this.floor()?.id ?? null, this.view, 26).forEach((s, i) => this.anchorCb?.(i, s.x, s.y, s.on, 1));
   }
 
   /** What the plan is called for a screen reader (#195). */

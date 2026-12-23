@@ -20,6 +20,7 @@ import { pointKeys } from "./points.ts";
 import { FLOOR_REAL } from "../../surface-materials.ts";
 import { hasWallColours } from "../../viewer/palette.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 /**
  * What ties a room to Home Assistant or to its own spot: a duplicate leaves these with the original (#186), else two
@@ -555,14 +556,10 @@ export class RoomsPart {
       <h3>${this.t("rooms")}</h3>
       <div class="fp3d-room-list">
         ${floor.rooms.map(
-          (r, i) => html`<div class="fp3d-row fp3d-dev-row">
+          (r) => html`<div class="fp3d-row fp3d-dev-row">
             <button class="fp3d-row fp3d-room-btn" @click=${() => this.selectItem("room", r.id)}>
               <span>${r.name}</span><span class="fp3d-muted">${this.area(polygonArea(r.points))}</span>
             </button>
-            ${this.isEditor && floor.rooms.length > 1
-              ? html`<button class="fp3d-pin" aria-label=${this.t("room_move_up", { room: r.name })} title=${this.t("room_order_up")} ?disabled=${i === 0} @click=${() => this.moveRoom(r.id, -1)}>↑</button>
-                  <button class="fp3d-pin" aria-label=${this.t("room_move_down", { room: r.name })} title=${this.t("room_order_down")} ?disabled=${i === floor.rooms.length - 1} @click=${() => this.moveRoom(r.id, 1)}>↓</button>`
-              : nothing}
           </div>`,
         )}
       </div>
@@ -593,6 +590,9 @@ export class RoomsPart {
               this._notice = this.t("room_id_copied", { id: room.id });
             },
           },
+          // a room's place in the lists of rooms (#755: from its own menu, not two arrows on every row)
+          admin && (this.floor?.rooms.length ?? 0) > 1 && { label: this.t("room_order_up"), run: () => this.moveRoom(room.id, -1) },
+          admin && (this.floor?.rooms.length ?? 0) > 1 && { label: this.t("room_order_down"), run: () => this.moveRoom(room.id, 1) },
           { label: this.t("delete"), keys: ["Del"], danger: true, run: () => this.deleteRoom() },
         ],
       })}
@@ -836,7 +836,7 @@ export class RoomsPart {
       return this.entitySelect(label, room.live?.[key] ?? null, auto[0] ?? null, options, (v) => set(key, v));
     };
     const picked = Object.values(room.live ?? {}).filter((x): x is string => !!x);
-    return this.sideFold("room-live", room.id, chosen, this.t("room_live"), picked.map((id) => this.linkName(id)).join(" · ") || this.t("fold_auto"), picked.length, () =>
+    return this.sideFold("room-live", room.id, chosen, this.t("room_live"), picked.map((id) => iso(this.linkName(id))).join(" · ") || this.t("fold_auto"), picked.length, () =>
       html`<div class="fp3d-form">${field("leak", this.t("room_live_leak"))} ${field("motion", this.t("room_live_motion"))}</div>
         <p class="fp3d-sub">${this.t("room_live_hint")}</p>`,
     );
@@ -890,7 +890,7 @@ export class RoomsPart {
       return this.entitySelect(label, room.climate?.[key] ?? null, auto[0] ?? null, options, (v) => set(key, v));
     };
     const picked = Object.values(room.climate ?? {}).filter((x): x is string => !!x);
-    return this.sideFold("room-climate", room.id, chosen, this.t("climate"), picked.map((id) => this.linkName(id)).join(" · ") || this.t("fold_auto"), picked.length, () =>
+    return this.sideFold("room-climate", room.id, chosen, this.t("climate"), picked.map((id) => iso(this.linkName(id))).join(" · ") || this.t("fold_auto"), picked.length, () =>
       html`<div class="fp3d-form">
           ${field("temperature", this.t("climate_temperature"))} ${field("humidity", this.t("climate_humidity"))} ${field("co2", this.t("climate_co2"))}
         </div>

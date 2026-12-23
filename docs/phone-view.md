@@ -1,36 +1,31 @@
 # Phone view
 
-The phone view is a layout of its own for a small screen. The header, the floor bar and the loose buttons make way
-for one bar at the bottom of the screen, within reach of the thumb. The house stays in the picture above it.
+On a phone, the Home 3D page keeps its buttons at the bottom of the screen, within reach of the thumb. The house stays in
+the picture above them. There is nothing to switch on.
 
-![The list "What's going on?" on a phone](images/home3d-phone-now.jpg)
+![A floor on a phone: its rooms, the floors and the four buttons](images/view-phone-floor.jpg)
 
-## Switching it on
-
-- **On a device:** the first time Home 3D opens on a phone, it asks once whether to use the phone view. You can change
-  the answer in **Settings → Screen and controls → Phone view**. The setting belongs to that device.
-- **On a dashboard card:** set `phone: true`, or use a [card template](card-options.md#card-templates) made for a
-  phone. A phone card fills the screen, so put it on a view of its own in panel mode.
-
-The phone view is off by default. It does not change the tablet or desktop layout.
-
-## The bar
-
-The bar has up to five places. Tap a place to open its page over the house.
-
-| Place | What it shows |
+| Row | What it does |
 |---|---|
-| **Now** | The list "What's going on?" (see below). |
-| **Rooms** | The rooms of a floor as tiles, with the temperature, the lights that are on, open windows and music. A house with two floors gets a place for each floor. A house with more floors gets one place, "Rooms". Tap a tile to fly into that room. |
-| **Blinds** | Every blind of the house: all up or all down, and each one on its own. |
-| **More** | Search, the house check, the whole house and, in the panel, View, cameras, time travel, Settings and the menu of Home Assistant. |
+| **Rooms** | Shows when you choose a floor. Tap a room to open it. The row stays while the room is open, so the next room is one tap away. |
+| **Floors** | Always there: **Whole house**, then each floor from the top down. A home with one floor has only the row of rooms. |
+| **Search** | Finds a device, a room or a command, such as "share". Before you type, it lists every room with its temperature. |
+| **Cameras** | All cameras of the house. The button shows when the plan has a camera. |
+| **Favourites** | Your favourites from **Settings → Favourites and buttons**, and all lights and all blinds of the floor you see. |
+| **More** | Everything else: what is going on, the energy, 3D or 2D, the style, blinds, walk, time travel, share, the view settings, the editor and Settings. |
 
-A room's panel opens folded on a phone, so you see the room first. The bar keeps clear of the phone's home bar (the
-safe area).
+A row that is too long scrolls sideways. An arrow shows on the side that has more.
 
-![The rooms of a floor as tiles](images/home3d-phone-rooms.jpg)
+The clock is at the top left. The energy values under it open the energy card. A tablet or a computer has the same rows and
+the same **More**, with one line in place of the four buttons: see [The 3D view](guide.md#the-3d-view).
 
-### Now: "What's going on?"
+![More on a phone](images/view-phone-more.jpg)
+
+## What's going on?
+
+Open it from **More**. When something needs you, a line above the floors says so, and a tap on it opens the list.
+
+![The list "What's going on?" on a phone](images/view-phone-now.jpg)
 
 The list puts what needs attention first:
 
@@ -42,12 +37,20 @@ The list puts what needs attention first:
 When nothing needs attention, the list says "All is well". A tap on a line flies to that place. Some lines have a
 button: **Lights off** switches off the lights that are on, and **Lock** locks a lock.
 
-### House check
+## House check
 
-The house check is on the list and in More. Use it before you go out or to bed. It steps through each open window, each
+The house check is a button on the list. Use it before you go out or to bed. It steps through each open window, each
 open lock and each lit room in turn. You close, lock or switch off the item, or go on to the next one.
 
-## Places of your own
+## The phone view on a dashboard card
+
+Set `phone: true` on a card, or use a [card template](card-options.md#card-templates) made for a phone. A phone card fills
+the screen, so put it on a view of its own in panel mode. A card has a bar of its own with **Now**, the **rooms** of each
+floor as tiles, the **blinds** and **More**.
+
+![The rooms of a floor as tiles on a phone card](images/home3d-phone-rooms.jpg)
+
+### Places of your own
 
 A card can add up to two places of its own to the bar. Set them in the card form under **The bar on the phone**, or in
 YAML:
@@ -96,7 +99,7 @@ notification lands in the right place. The links work on `/home_3d`, the address
 
 | Link | Result |
 |---|---|
-| `/home_3d?view=now` | Opens the list "What's going on?". It also works on a device that has not switched the phone view on, for that visit only. |
+| `/home_3d?view=now` | Opens the list "What's going on?". It works on every screen. |
 | `/home_3d?room=kitchen` | Opens a room. Use the name or the id of the room. |
 | `/home_3d?show=binary_sensor.back_door` | Flies to the device that has this entity. |
 

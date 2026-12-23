@@ -45,6 +45,7 @@ const history = {
     entries[at] = { state: copy(state), url: to ?? url() };
   },
   back: () => void queued.push(-1),
+  go: (d: number) => void queued.push(d),
   forward: () => void queued.push(1),
 };
 g.history = history;
@@ -80,7 +81,7 @@ function panel(): Panel {
   return p;
 }
 /** The panel renders: what is open over the page is kept in step with the history (updated() does this). */
-const render = (p: Panel) => p.syncBack(new Map(["_viewOpen", "_roomsOpen", "_findOpen", "_cameraWall", "_micProbe"].map((k) => [k, undefined])));
+const render = (p: Panel) => p.syncBack(new Map(["_viewOpen", "_cameraWall", "_micProbe"].map((k) => [k, undefined])));
 const settingsEvent = (section: string | null, id: string | null = null) => ({ detail: { section, id }, stopPropagation: () => undefined, preventDefault: () => undefined });
 
 test("the address names a page: the 3D view, the editor, Extensions or a Settings section; other hashes are none of the panel's", () => {
@@ -159,25 +160,25 @@ test("a pane closed by its own button gives its entry back, so Back is not used 
   visit("/home_3d");
   const start = at;
   const p = panel();
-  p._roomsOpen = true;
+  p.setViewOpen(true);
   render(p);
   assert.equal(at, start + 1);
-  p.closeRooms(false);
+  p.setViewOpen(false);
   render(p);
   run();
   assert.equal(at, start);
   // a pane closed and another opened at once: the new entry waits for the step back, then stands where the old was
-  p._findOpen = true;
+  p._cameraWall = true;
   render(p);
-  p._findOpen = false;
-  p._roomsOpen = true;
+  p._cameraWall = false;
+  p._viewOpen = true;
   render(p);
   assert.equal(at, start + 1, "the new entry waits while the step back is on its way");
   run();
   assert.equal(at, start + 1);
-  assert.deepEqual(navEntryOf(history.state)?.panes, ["panel:rooms"]);
+  assert.deepEqual(navEntryOf(history.state)?.panes, ["panel:view"]);
   back();
-  assert.equal(p._roomsOpen, false);
+  assert.equal(p._viewOpen, false);
   p.navRelease();
 });
 
@@ -249,14 +250,14 @@ test("Back leaving the panel closes what is open, and the panel's page stays as 
   visit("/lovelace/0");
   visit("/home_3d");
   const p = panel();
-  p._findOpen = true;
+  p._cameraWall = true;
   render(p);
   // the browser goes back past the panel's entries in one step (a long press on Back)
   history.back();
   history.back();
   run();
   assert.equal(location.pathname, "/lovelace/0");
-  assert.equal(p._findOpen, false);
+  assert.equal(p._cameraWall, false);
   assert.equal(p._mode, "view");
   p.navRelease();
 });
@@ -294,4 +295,65 @@ test("a picked floor and an open room are steps of Back, as the bar's Back butto
   assert.equal(p._roomId, null);
   assert.equal(at, there - 1, "the room's entry goes with it");
   p.navRelease();
+});
+
+test("a window that takes the place of another leaves no entry of it behind, whichever of the two is told first (#761)", () => {
+  visit("/home_3d");
+  const release = navHost("", pageOf, () => undefined);
+  const start = at;
+  const open = new Map<string, () => void>();
+  const show = (key: string) => open.set(key, openBackLayer(() => open.delete(key), key));
+  const hide = (key: string) => (open.get(key)!(), open.delete(key));
+  // the panel's list opens first and only then the 3D view closes its large card
+  show("room");
+  show("zoom");
+  show("sheet");
+  hide("zoom");
+  run();
+  assert.deepEqual([at - start, navEntryOf(history.state)!.panes], [2, ["room", "sheet"]]);
+  // the other way round
+  show("zoom");
+  hide("sheet");
+  run();
+  assert.deepEqual([at - start, navEntryOf(history.state)!.panes], [2, ["room", "zoom"]]);
+  hide("zoom");
+  run();
+  assert.deepEqual([at - start, navEntryOf(history.state)!.panes], [1, ["room"]]);
+  show("zoom");
+  back();
+  assert.deepEqual([...open.keys()], ["room"], "Back closes the card and opens nothing that was closed before");
+  back();
+  assert.deepEqual([at - start, open.size], [0, 0]);
+  release();
+});
+
+test("two that close together (Whole house shuts the floor and its room) take back their own entries only, in any order", () => {
+  for (const order of [["floor", "room"], ["room", "floor"], ["floor", "room", "sheet"], ["room", "sheet", "floor"], ["sheet", "floor", "room"]]) {
+    visit("/home_3d");
+    const release = navHost("", pageOf, () => undefined);
+    const start = at;
+    const open = new Map<string, () => void>();
+    const show = (key: string) => open.set(key, openBackLayer(() => open.delete(key), key));
+    const hide = (key: string) => (open.get(key)!(), open.delete(key));
+    show("floor");
+    show("room");
+    show("sheet");
+    for (const key of order) hide(key);
+    const left = ["floor", "room", "sheet"].filter((k) => !order.includes(k));
+    run();
+    assert.deepEqual([at - start, navEntryOf(history.state)!.panes], [left.length, left], order.join());
+    // a new one that opens in the same moment as two close stands on its own entry
+    if (!left.length) {
+      show("floor");
+      show("room");
+      hide("floor");
+      hide("room");
+      show("menu");
+      run();
+      assert.deepEqual([at - start, navEntryOf(history.state)!.panes], [1, ["menu"]], `${order.join()}: menu`);
+      back();
+    } else while (open.size) back();
+    assert.deepEqual([at - start, open.size], [0, 0]);
+    release();
+  }
 });

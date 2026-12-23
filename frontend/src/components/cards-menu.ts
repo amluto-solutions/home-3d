@@ -36,7 +36,7 @@ export class Fp3dCardsMenu extends LitElement {
   protected render() {
     const t = (k: I18nKey) => translate(this.hass, k);
     const on = this.cards.filter((c) => c.on).length;
-    return html`<div class="box" role="dialog" aria-label=${t("holos")} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), this.send("cards-close"))}>
+    return html`<div class="box" role="dialog" aria-label=${t("holos")}>
       <div class="head"><b>${t("holos")}</b><button class="x" aria-label=${t("close")} title=${t("close")} @click=${() => this.send("cards-close")}>✕</button></div>
       <div class="all">
         <button ?disabled=${on === this.cards.length} @click=${() => this.send("cards-all", true)}>${t("cards_show_all")}</button>
@@ -59,7 +59,7 @@ export class Fp3dCardsMenu extends LitElement {
         position: absolute;
         left: 50%;
         transform: translateX(-50%);
-        bottom: var(--fp3d-dock-menu, calc(60px + var(--fp3d-bottom-inset, 0px)));
+        bottom: calc(60px + var(--fp3d-bottom-inset, 0px));
         width: min(320px, calc(100% - 24px));
         z-index: 6;
       }

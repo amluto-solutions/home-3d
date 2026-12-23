@@ -5,6 +5,7 @@
 
 import type { RackSlot } from "./rack.ts";
 import type { HomeAssistant } from "./types.ts";
+import { iso } from "./text-direction.ts";
 
 export type RackMetricKind = "status" | "load" | "battery" | "runtime" | "power" | "temperature" | "cpu" | "memory" | "disk" | "throughput" | "uptime" | "update" | "switch" | "button" | "other";
 
@@ -115,7 +116,7 @@ export function rackDeviceOptions(hass: HomeAssistant): { id: string; label: str
       const d = hass.devices?.[id];
       const name = d?.name_by_user || d?.name || id;
       const make = [d?.manufacturer, d?.model].filter(Boolean).join(" ");
-      return { id, label: make ? `${name} · ${make}` : name, rack: [...set].some((p) => RACK_PLATFORMS.has(p)) };
+      return { id, label: make ? `${iso(name)} · ${make}` : name, rack: [...set].some((p) => RACK_PLATFORMS.has(p)) };
     })
     .sort((a, b) => Number(b.rack) - Number(a.rack) || a.label.localeCompare(b.label))
     .map(({ id, label }) => ({ id, label }));

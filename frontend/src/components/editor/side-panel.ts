@@ -1,12 +1,11 @@
 // The side panel: pinned or folded, its grip and width, what it shows for the selection (renderSide), the items
-// list, the help links and the Settings page topics.
+// list and the Settings page topics.
 
 import { html, nothing, type TemplateResult } from "lit";
 import { unitLabel } from "../../units.ts";
 import { itemsByRoom } from "../../item-list.ts";
 import type { ItemRow } from "../item-list-view.ts";
 import { SHOW_PRESENCE } from "../../flags.ts";
-import { ISSUES_URL } from "../../help.ts";
 import { type Floor, type Furniture } from "../../model.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { type EditorTopic } from "./helpers.ts";
@@ -16,17 +15,6 @@ import { vacuumTag } from "./vacuums.ts";
 
 /** SidePanelPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class SidePanelPart {
-  /** Where to report a problem and where to propose an idea. */
-  renderHelpLinks(this: Fp3dEditor) {
-    return html`<section class="fp3d-help">
-      <h3>${this.t("help_title")}</h3>
-      <p class="fp3d-sub">${this.t("help_hint")}</p>
-      <div class="fp3d-actions">
-        <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
-      </div>
-    </section>`;
-  }
-
   /** A part of the editor on the Settings page (#139): drawn as in the editor, around it only its form. */
   renderTopic(this: Fp3dEditor, topic: EditorTopic): TemplateResult {
     const doc = this._doc;
@@ -247,6 +235,39 @@ export class SidePanelPart {
             ${this.homeName ? html`<br /><small class="fp3d-area-home">${this.t("area_rooms_note", { home: this.homeName })}</small>` : nothing}
           </p>`
         : nothing;
+    // where the floor stands and how it is measured: set once, so the tidy editor (run 41) folds it away under the lists
+    const heights = floor
+      ? html`${this.len(this.t("elevation"), floor.elevation, (v) => this.updateFloor({ elevation: v }))}
+              ${admin
+                ? html`<div class="fp3d-field fp3d-wide fp3d-shift" title=${this.t("floor_shift_hint")}>
+                    <span>${unitLabel(this.t("floor_shift"), this.unit)}</span>
+                    <div class="fp3d-shift-xz">
+                      <input type=${this.unit === "imperial" ? "text" : "number"} step="0.05" .value=${this.lenValue(this._shiftX)} aria-label="X" placeholder="X" @change=${(e: Event) => (this._shiftX = this.readLen((e.target as HTMLInputElement).value) ?? 0)} />
+                      <input type=${this.unit === "imperial" ? "text" : "number"} step="0.05" .value=${this.lenValue(this._shiftZ)} aria-label="Z" placeholder="Z" @change=${(e: Event) => (this._shiftZ = this.readLen((e.target as HTMLInputElement).value) ?? 0)} />
+                    </div>
+                    <button class="fp3d-btn" ?disabled=${!this._shiftX && !this._shiftZ} @click=${() => this.shiftFloor(this._shiftX, this._shiftZ)}>${this.t("floor_shift_apply")}</button>
+                    <button class="fp3d-btn" title=${this.t("floor_turn_hint")} @click=${() => this.turnFloor()}>${this.t("floor_turn")}</button>
+                    <button class="fp3d-btn" title=${this.t("floor_start_view_hint")} @click=${() => this.rememberFloorView()}>${this.t("floor_start_view")}</button>
+                    ${floor.start_view ? html`<button class="fp3d-btn" aria-label=${this.t("floor_start_view_reset")} title=${this.t("floor_start_view_reset")} @click=${() => this.updateFloor({ start_view: null })}>↺</button>` : nothing}
+                    <label class="fp3d-check fp3d-wide" title=${this.t("floor_shift_all_hint")}
+                      ><input type="checkbox" .checked=${this._shiftAll} @change=${(ev: Event) => (this._shiftAll = (ev.target as HTMLInputElement).checked)} />
+                      ${this.t("floor_shift_all")}</label
+                    >
+                  </div>`
+                : nothing}
+              ${this.len(this.t("height"), floor.height, (v) => this.updateFloor({ height: Math.max(1, v) }), 0.05, 1)}
+              ${Object.keys(this.hass?.floors ?? {}).length
+                ? html`<label class="fp3d-field fp3d-wide"
+                    >${this.t("ha_floor")}
+                    <select ?disabled=${!admin} @change=${(e: Event) => this.updateFloor({ ha_floor: (e.target as HTMLSelectElement).value || null })}>
+                      <option value="" ?selected=${!floor.ha_floor}>${this.t("no_ha_floor")}</option>
+                      ${Object.values(this.hass?.floors ?? {})
+                        .filter((f) => f.floor_id === floor.ha_floor || !floors.some((x) => x.ha_floor === f.floor_id))
+                        .map((f) => html`<option value=${f.floor_id} ?selected=${f.floor_id === floor.ha_floor}>${f.name}</option>`)}
+                    </select></label
+                  >`
+                : nothing}`
+      : nothing;
     return html`
       ${nextKind} ${admin ? nothing : html`<p class="fp3d-note">${this.t("read_only")}</p>`}
       <section>
@@ -280,36 +301,6 @@ export class SidePanelPart {
                 >${this.t("floor_name")}
                 <input .value=${floor.name} ?disabled=${!admin} @change=${(e: Event) => this.updateFloor({ name: (e.target as HTMLInputElement).value })}
               /></label>
-              ${this.len(this.t("elevation"), floor.elevation, (v) => this.updateFloor({ elevation: v }))}
-              ${admin
-                ? html`<div class="fp3d-field fp3d-wide fp3d-shift" title=${this.t("floor_shift_hint")}>
-                    <span>${unitLabel(this.t("floor_shift"), this.unit)}</span>
-                    <div class="fp3d-shift-xz">
-                      <input type=${this.unit === "imperial" ? "text" : "number"} step="0.05" .value=${this.lenValue(this._shiftX)} aria-label="X" placeholder="X" @change=${(e: Event) => (this._shiftX = this.readLen((e.target as HTMLInputElement).value) ?? 0)} />
-                      <input type=${this.unit === "imperial" ? "text" : "number"} step="0.05" .value=${this.lenValue(this._shiftZ)} aria-label="Z" placeholder="Z" @change=${(e: Event) => (this._shiftZ = this.readLen((e.target as HTMLInputElement).value) ?? 0)} />
-                    </div>
-                    <button class="fp3d-btn" ?disabled=${!this._shiftX && !this._shiftZ} @click=${() => this.shiftFloor(this._shiftX, this._shiftZ)}>${this.t("floor_shift_apply")}</button>
-                    <button class="fp3d-btn" title=${this.t("floor_turn_hint")} @click=${() => this.turnFloor()}>${this.t("floor_turn")}</button>
-                    <button class="fp3d-btn" title=${this.t("floor_start_view_hint")} @click=${() => this.rememberFloorView()}>${this.t("floor_start_view")}</button>
-                    ${floor.start_view ? html`<button class="fp3d-btn" aria-label=${this.t("floor_start_view_reset")} title=${this.t("floor_start_view_reset")} @click=${() => this.updateFloor({ start_view: null })}>↺</button>` : nothing}
-                    <label class="fp3d-check fp3d-wide" title=${this.t("floor_shift_all_hint")}
-                      ><input type="checkbox" .checked=${this._shiftAll} @change=${(ev: Event) => (this._shiftAll = (ev.target as HTMLInputElement).checked)} />
-                      ${this.t("floor_shift_all")}</label
-                    >
-                  </div>`
-                : nothing}
-              ${this.len(this.t("height"), floor.height, (v) => this.updateFloor({ height: Math.max(1, v) }), 0.05, 1)}
-              ${Object.keys(this.hass?.floors ?? {}).length
-                ? html`<label class="fp3d-field fp3d-wide"
-                    >${this.t("ha_floor")}
-                    <select ?disabled=${!admin} @change=${(e: Event) => this.updateFloor({ ha_floor: (e.target as HTMLSelectElement).value || null })}>
-                      <option value="" ?selected=${!floor.ha_floor}>${this.t("no_ha_floor")}</option>
-                      ${Object.values(this.hass?.floors ?? {})
-                        .filter((f) => f.floor_id === floor.ha_floor || !floors.some((x) => x.ha_floor === f.floor_id))
-                        .map((f) => html`<option value=${f.floor_id} ?selected=${f.floor_id === floor.ha_floor}>${f.name}</option>`)}
-                    </select></label
-                  >`
-                : nothing}
               ${floor.rooms.length ? areaImport : nothing}
               ${admin && this._notice ? html`<p class="fp3d-sub fp3d-wide fp3d-notice">${this._notice}</p>` : nothing}
             </div>`
@@ -328,9 +319,9 @@ export class SidePanelPart {
           : room
             ? html`${this.renderRoomForm(room, areas)}`
             : floor
-              ? html`${this.renderRoomList(floor)} ${this.renderPetList(floor)} ${this.renderItemsList(floor.furniture, true)} ${this.renderOutdoorList()} ${this.renderUnplaced()} ${this.renderHomeLinks()}`
+              ? html`${this.renderRoomList(floor)} ${this.renderPetList(floor)} ${this.renderItemsList(floor.furniture, true)} ${this.renderOutdoorList()} ${this.renderUnplaced()}
+                  ${this.sideFold("floor_place", "floor", false, this.t("details"), "", 0, () => html`<div class="fp3d-form">${heights}</div>`)}`
               : nothing}
-      ${this.renderHelpLinks()}
       ${admin && SHOW_PRESENCE ? this.renderPresenceSettings() : nothing}
       ${floor && admin ? this.renderBackgroundForm(floor) : nothing} ${admin ? vacuumTag(this, floor) : nothing}
     `;

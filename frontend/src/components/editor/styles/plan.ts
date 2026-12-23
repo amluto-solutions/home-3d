@@ -17,6 +17,10 @@ export const planStyles = css`
         -webkit-user-select: none;
         cursor: default;
       }
+      /* a name in Hebrew or Arabic keeps its own order (#770) */
+      .fp3d-plan text {
+        unicode-bidi: plaintext;
+      }
       /* empty plan can be dragged to pan it (#233) */
       svg.fp3d-tool-select,
       svg.fp3d-tool-furniture,
@@ -379,12 +383,6 @@ export const planStyles = css`
         .fp3d-vertex .fp3d-hit,
         .fp3d-mid .fp3d-hit {
           r: 22px;
-        }
-      }
-      /* Select several in the main toolbar (#398): its word only where the row has room for it, else the icon (named) */
-      @media (max-width: 1439px) {
-        .fp3d-multi-btn .fp3d-tool-word {
-          display: none;
         }
       }
       /* the neighbourhood from the map under the plan (#463) */

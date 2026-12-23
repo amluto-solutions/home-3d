@@ -17,6 +17,7 @@ import { centroid, ENERGY_DEVICES, DEFAULT_HOLOGRAM, type HologramSettings, sign
 import { energyRole, furnitureSize, packInfo, packItemName } from "../../packs.ts";
 import { round, isEnergyDevice, numberish } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 /** The two ways a grid or battery sensor can count (#423): the default (no inversion) first. */
 export const SIGN_CHOICES = {
@@ -279,10 +280,6 @@ export class EnergyPart {
         <label class="fp3d-check fp3d-wide" title=${this.t("holo_plant_floor_hint")}
           ><input type="checkbox" .checked=${!!h.plant_floor} ?disabled=${!admin} @change=${(e: Event) => set({ plant_floor: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("holo_plant_floor")}</label
-        >
-        <label class="fp3d-check fp3d-wide" title=${this.t("holo_mirror_hint")}
-          ><input type="checkbox" .checked=${h.mirror !== false} ?disabled=${!admin} @change=${(e: Event) => set({ mirror: (e.target as HTMLInputElement).checked ? undefined : false })} />
-          ${this.t("holo_mirror")}</label
         >
       </div>
       ${this.renderRules((m) =>
@@ -685,7 +682,7 @@ export class EnergyPart {
 
   /** Up to three entity names, then "and N more" (#323: a home can have dozens of unavailable cost sensors). */
   someNames(this: Fp3dEditor, ids: string[]): string {
-    const shown = ids.slice(0, 3).map((id) => (id.includes(".") ? entityName(this.hass, id) : id)).join(", ");
+    const shown = ids.slice(0, 3).map((id) => (id.includes(".") ? iso(entityName(this.hass, id)) : id)).join(", ");
     return ids.length > 3 ? this.t("energy_rates_and_more", { names: shown, n: ids.length - 3 }) : shown;
   }
 

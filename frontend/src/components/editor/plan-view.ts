@@ -6,6 +6,7 @@ import { alignLines, itemBox, type AlignLines, type Box, type Guide } from "../.
 import { setCameraSensors } from "../../markers.ts";
 import { announce } from "../../announce.ts";
 import { syncCameraLooks } from "../../model.ts";
+import { touchOnly } from "../../editor-hint.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { bounds, centroid, labelPoint, polygonArea, type Building, type Floor, type Vec2 } from "../../model.ts";
@@ -265,6 +266,8 @@ export class PlanViewPart {
    */
   renderNav(this: Fp3dEditor) {
     const btn = (glyph: string, tip: I18nKey, act: () => void) => html`<button class="fp3d-nav-btn" title=${this.t(tip)} aria-label=${this.t(tip)} @click=${act}>${glyph}</button>`;
+    // a mouse has its wheel and a keyboard + and −; a finger keeps the two buttons
+    if (!touchOnly()) return html`<div class="fp3d-nav" role="group" aria-label=${this.t("nav_label")}>${btn("⤢", "fit_hint", () => this.fit(this.fittedAll))}</div>`;
     return html`<div class="fp3d-nav" role="group" aria-label=${this.t("nav_label")}>
       ${btn("+", "nav_zoom_in", () => this.zoomBy(1.4))}${btn("−", "nav_zoom_out", () => this.zoomBy(1 / 1.4))}${btn("⤢", "fit_hint", () => this.fit(this.fittedAll))}
     </div>`;

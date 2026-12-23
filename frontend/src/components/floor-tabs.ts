@@ -14,6 +14,7 @@
 import { css, html, LitElement } from "lit";
 import { defineElement } from "../define.ts";
 import { navEdges } from "../nav-edges.ts";
+import { names } from "../names-css.ts";
 import { controls } from "../styles.ts";
 
 export interface FloorTab {
@@ -163,6 +164,7 @@ export class Fp3dFloorTabs extends LitElement {
   static styles = [
     controls,
     css`
+      ${names}
       :host {
         position: absolute;
         z-index: 2;

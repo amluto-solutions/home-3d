@@ -229,7 +229,19 @@ export function rackFrameParts(frame: RackFrame, size: [number, number, number])
   };
   const inner = at.opening / 2;
   const rail = Math.max(0.01, (at.panel - at.opening) / 2);
-  const rails = (z1: number): void => pair(inner, inner + rail, at.bottom, at.top, z1 - RAIL_DEPTH, z1, "metal", { fix: "w" });
+  // the rails run the U space; a form that leaves them in the air lengthens them to its frame (join below)
+  let railY0 = at.bottom;
+  let railY1 = at.top;
+  const rails = (z1: number): void => pair(inner, inner + rail, railY0, railY1, z1 - RAIL_DEPTH, z1, "metal", { fix: "w" });
+  /** Nothing floats loose: rails that touch neither the sides (`side`) nor the bottom (`low`) or top (`high`) piece of
+   *  the frame run on to the bottom one, or (`hang`) to the top one, and a little into it. */
+  const join = (side: number, low: number, high: number, hang = false): void => {
+    const diag = Math.hypot(w, d, h);
+    const near = Math.min(0.01, Math.max(0.0015, 0.004 * diag));
+    if (side - (inner + rail) <= near || at.bottom - low <= near || high - at.top <= near) return;
+    if (hang) railY1 = high + 0.0015 * diag;
+    else railY0 = low - 0.0015 * diag;
+  };
   const W = w / 2;
   const D = d / 2;
   const faint = (fix: string): Partial<PackPart> => ({ edges: "faint", fix });
@@ -246,6 +258,7 @@ export function rackFrameParts(frame: RackFrame, size: [number, number, number])
     box(-W + SIDE, W - SIDE, floorY, floorY + floor, -D, front, "dark", { fix: "h" });
     box(-W + SIDE, W - SIDE, h - roof, h, -D, front, "dark", { fix: "h" });
     box(-W + SIDE, W - SIDE, floorY + floor, h - roof, -D, -D + BACK, "dark", { fix: "d" });
+    join(W - SIDE, floorY + floor, h - roof);
     rails(at.front);
     if (at.rear !== null) rails(at.rear + RAIL_DEPTH);
     if (door) {
@@ -278,6 +291,7 @@ export function rackFrameParts(frame: RackFrame, size: [number, number, number])
       for (const z of [-D, D - POST]) box(-W + POST, W - POST, y0, y1, z, z + POST, "dark", faint("h"));
       pair(W - POST, W, y0, y1, -D + POST, D - POST, "dark", faint("h"));
     }
+    join(W - POST, POST, h - POST);
     rails(at.front);
     if (at.rear !== null) rails(at.rear + RAIL_DEPTH);
   } else if (frame.form === "wall_frame") {
@@ -287,6 +301,7 @@ export function rackFrameParts(frame: RackFrame, size: [number, number, number])
       pair(inner, W, y0, y1, -D + POST, at.front, "dark", faint("h"));
       box(-W + POST, W - POST, y0, y1, -D, -D + POST, "dark", faint("h"));
     }
+    join(Infinity, POST, h - POST, true);
     rails(at.front);
   } else {
     // 2-post: two posts on feet, tied at the top and the bottom; gear hangs on the posts' front

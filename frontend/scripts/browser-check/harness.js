@@ -271,13 +271,10 @@ const check = {
     return true;
   },
 
-  /** Click a tab of the panel by its position (0 View, 1 Editor, 2 Extensions; underlined navigation since #249) or the
-   * Settings tab. */
+  /** Open a page of the panel: 0 View, 1 Editor, 2 Extensions or "settings". By the panel's own call: the pages were tabs
+   * in a header up to 1.24, since #754 they are in the view's More, and a comparison runs both. */
   async tab(which) {
-    const root = panel.shadowRoot;
-    const button = which === "settings" ? root.querySelector(".fp3d-tab-settings") : root.querySelectorAll("header .fp3d-tabs > button:not(.fp3d-tab-settings)")[which];
-    if (!button) throw new Error(`no tab ${which}`);
-    button.click();
+    panel.setMode(which === "settings" ? which : ["view", "editor", "extensions"][which]);
     await panel.updateComplete;
     await nextFrame();
   },
@@ -592,17 +589,13 @@ const check = {
       await waitFor(() => !view.viewer.busy(), 60000, `the ${look} look`);
       await nextFrame();
     }
-    // the "2D or 3D" switch beside the View menu
-    const button = (label) => [...panel.shadowRoot.querySelectorAll('.fp3d-seg[aria-label="2D or 3D"] button')].find((b) => b.textContent.trim() === label);
-    const flat = button("2D");
-    if (!flat) throw new Error("no 2D button");
     // the panel may draw another view element for the plan: ask for it each time
     const shown = () => panel.shadowRoot.querySelector("fp3d-view3d");
-    flat.click();
+    panel.setPlan2d(true);
     await waitFor(() => shown()?.plan2d, 10000, "the 2D plan");
     // its bundle loads now: a failed download shows as a failed request or a console error
     await sleep(1500);
-    button("3D").click();
+    panel.setPlan2d(false);
     await waitFor(() => shown()?.viewer?.busy && !shown().plan2d && !shown().viewer.busy(), 60000, "the 3D view back");
     await sleep(500);
     return true;
@@ -630,6 +623,9 @@ const check = {
     const root = ed.shadowRoot;
     const box = () => root.querySelector(".fp3d-help-overlay");
     if (step === "open") {
+      // the hint bar shows while a tool has something to say (#755)
+      ed._tool = "rect";
+      await ed.updateComplete;
       const button = root.querySelector(".fp3d-hint-help");
       if (!button) throw new Error("no help button");
       button.focus();

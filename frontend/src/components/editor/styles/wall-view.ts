@@ -50,12 +50,6 @@ export const wallViewStyles = css`
       .fp3d-pipe-end {
         cursor: pointer;
       }
-      .fp3d-pool-joint {
-        fill: #8a929c;
-        stroke: var(--fp3d-bg, #0b1220);
-        stroke-width: 1.5;
-        pointer-events: none;
-      }
       .fp3d-wv-node circle {
         fill: rgba(55, 224, 255, 0.12);
         stroke: var(--fp3d-accent);
@@ -316,23 +310,8 @@ export const wallViewStyles = css`
       .fp3d-pc-hole > span {
         min-width: 120px;
       }
-      .fp3d-pc-via {
-        border-style: dashed;
-        color: var(--fp3d-muted);
-      }
       .fp3d-pc-open {
         border-style: dashed;
-      }
-      .fp3d-joint-name {
-        flex: 1;
-        min-width: 90px;
-        font: inherit;
-        font-size: 13px;
-        padding: 3px 6px;
-        border-radius: 6px;
-        border: 1px solid var(--fp3d-line);
-        background: transparent;
-        color: inherit;
       }
       .fp3d-ports {
         display: inline-flex;
@@ -767,20 +746,6 @@ export const wallViewStyles = css`
       .fp3d-wv-kit .fp3d-search {
         width: 100%;
         box-sizing: border-box;
-      }
-      .fp3d-wv-kit .fp3d-wv-pick {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 6px;
-        height: auto;
-        min-height: 32px;
-        line-height: 1.2;
-        font-size: 12.5px;
-      }
-      .fp3d-wv-pick small {
-        color: var(--fp3d-muted);
-        white-space: nowrap;
       }
       .fp3d-wv-gapnote {
         color: var(--fp3d-accent);

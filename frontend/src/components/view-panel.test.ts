@@ -173,7 +173,7 @@ test("phones: a bottom sheet whose Appearance and Device icons start open, the r
 test("the sheet respects reduced motion, keeps the safe area, and every control is 44 px on touch", () => {
   const css = (Fp3dViewPanel as unknown as { styles: { cssText: string }[] }).styles.map((s) => s.cssText).join("\n");
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.vp\s*\{\s*animation: none;/);
-  assert.match(css, /env\(safe-area-inset-bottom, 0px\), 16px/);
+  assert.match(css, /env\(safe-area-inset-bottom, 0px\)\), 16px/);
 });
 
 test("Display what has no search field (#306), and the Furniture switch is gone: its Furniture option does the hiding (#269, #306)", async () => {

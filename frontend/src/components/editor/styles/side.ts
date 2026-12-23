@@ -57,7 +57,6 @@ export const sideStyles = css`
         outline: 2px solid var(--fp3d-accent);
         outline-offset: 2px;
       }
-      .fp3d-floor-list,
       /* align and distribute buttons of the multi-selection panel (#235) */
       .fp3d-align {
         display: flex;
@@ -99,10 +98,6 @@ export const sideStyles = css`
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-      }
-      .fp3d-floor-list .fp3d-chip {
-        box-shadow: none;
-        border: 1px solid var(--fp3d-line);
       }
       .fp3d-form {
         display: grid;

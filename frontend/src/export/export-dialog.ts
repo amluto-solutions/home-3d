@@ -5,7 +5,7 @@
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { modalFocus } from "../dialog-focus.ts";
-import { focusScheme, hostScheme } from "../components/ask-dialog.ts";
+import { dress } from "../components/ask-dialog.ts";
 import type { Building } from "../model.ts";
 import type { LengthUnit } from "../units.ts";
 import { controls, tokens } from "../styles.ts";
@@ -475,8 +475,6 @@ export function openExportDialog(options: ExportOptions): void {
   document.querySelector("fp3d-export-dialog")?.remove();
   const el = document.createElement("fp3d-export-dialog") as ExportDialog;
   el.options = options;
-  const scheme = hostScheme(options.from) ?? focusScheme();
-  el.toggleAttribute("light", scheme === "light");
-  el.toggleAttribute("contrast", scheme === "contrast");
+  dress(el, options.from);
   document.body.append(el);
 }

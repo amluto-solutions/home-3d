@@ -56,14 +56,15 @@ const shown = (p: { willUpdate(c: Map<string, unknown>): void; render(): unknown
   return flat(p.render());
 };
 
-test("everyone has the Settings tab; only editors the Editor and Extensions tabs (#139)", () => {
+test("everyone has the Settings in the panel More; only editors the editor and the extensions (#139)", () => {
   at("");
-  const viewer = shown(panel(false));
-  assert.match(viewer, /fp3d-tab-settings/);
-  assert.doesNotMatch(viewer, /fp3d-tab-ext/);
-  const editor = shown(panel(true));
-  assert.match(editor, /fp3d-tab-settings/);
-  assert.match(editor, /fp3d-tab-ext/);
+  const ctx = (editor: boolean, user = "u1") => {
+    const p = panel(editor, user);
+    p.willUpdate(new Map());
+    return p.barContext(p.data.building, 0);
+  };
+  assert.deepEqual([ctx(false).canEdit, ctx(false).tablet], [false, false], "a viewer: the Settings alone (view-bar.test.ts)");
+  assert.equal(ctx(true).canEdit, true);
 });
 
 test("a #settings/<section>/<id> address opens the Settings tab there; leaving it clears the address", () => {
@@ -93,7 +94,6 @@ test("other parts open the page with an open-settings event; locked tablet mode 
   const t = panel(false, "wall");
   const text = shown(t);
   assert.equal(t._mode, "view");
-  assert.doesNotMatch(text, /fp3d-tab-settings/);
   assert.doesNotMatch(text, /fp3d-settings-page/);
 });
 
@@ -110,7 +110,7 @@ test("Settings is a dialog over the page it was opened from, which stays drawn b
   assert.equal(p.pageBehind, "view");
   const text = shown(p);
   assert.match(text, /fp3d-settings-page/);
-  assert.match(text, /fp3d-view3d|fp3d-nav/, "the 3D view is still there behind it");
+  assert.match(text, /fp3d-view3d/, "the 3D view is still there behind it");
   // from the editor: the editor stays behind it, and closing goes back there
   p.setMode("editor");
   p.openSettings();

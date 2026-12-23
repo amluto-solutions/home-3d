@@ -30,7 +30,7 @@
     {"shape": "box", "x": 0.0, "z": -0.3636, "w": 0.1, "d": 0.0303, "y": 0.7167, "h": 0.05, "color": "metal", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
     {"shape": "box", "x": 0.0, "z": -0.4091, "w": 0.1, "d": 0.1152, "y": 0.25, "h": 0.0667, "color": "metal", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
     {"shape": "box", "x": 0.0, "z": -0.4636, "w": 0.1, "d": 0.0061, "y": 0.25, "h": 0.35, "color": "metal", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
-    {"shape": "cyl", "x": 0.0, "z": -0.3273, "w": 0.0333, "d": 0.0024, "y": 0.0, "h": 0.3833, "color": "dark", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
+    {"shape": "cyl", "x": 0.0, "z": -0.3273, "w": 0.0333, "d": 0.0024, "y": 0.0, "h": 0.5267, "color": "dark", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}},
     {"shape": "sphere", "x": 0.0, "z": -0.3273, "w": 0.1458, "d": 0.0106, "y": 0.0, "h": 0.1167, "color": "#c0392b", "bind": {"slot": "position", "kind": "travel", "run": [0, 0, 0.60606]}}
   ],
   "symbol": [

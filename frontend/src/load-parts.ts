@@ -15,9 +15,7 @@ export const loadDevicePopup = once(() => import("./components/device-popup.ts")
 export const loadCardsMenu = once(() => import("./components/cards-menu.ts"));
 /** The 3D view's zoom and pan buttons (<fp3d-view-nav>, #297): loaded when the stage first draws them. */
 export const loadViewNav = once(() => import("./components/view-nav.ts"));
-/** The Rooms picker (<fp3d-rooms-picker>, #249) on the floor bar: loaded when the Rooms button is first pointed at or pressed. */
-export const loadRoomsPicker = once(() => import("./components/rooms-picker.ts"));
-/** The search field and its results (<fp3d-find>, #305): loaded the first time the search opens. */
+/** The search field and its results (<fp3d-find>, #305) of a card: loaded the first time the search opens. */
 export const loadFind = once(() => import("./components/find.ts"));
 /** The quick menu (<fp3d-quick-menu>): a device's controls; loaded the first time one opens. */
 export const loadQuickMenu = once(() => import("./components/quick-menu.ts"));
@@ -33,5 +31,9 @@ export const loadColourField = once(() => import("./components/colour-field.ts")
 export const loadStylesDialog = once(() => import("./components/styles-dialog.ts"));
 /** The page of the editor's 3D view in a window of its own (<fp3d-mirror-page>, #643): loaded only in that window. */
 export const loadMirrorPage = once(() => import("./components/mirror-page.ts"));
-/** The phone view (<fp3d-phone-shell>, #493): its bar, the list "What's going on?" and the house check; loaded when it is on. */
+/** A card's phone view (<fp3d-phone-shell>, #493): its bar, the list "What's going on?" and the house check; loaded when it is on. */
 export const loadPhoneShell = once(() => import("./components/phone-shell.ts"));
+/** The view bar (<fp3d-view-bar>, #754) at the foot of the panel's 3D view: the floors, the rooms, the state of the house; loaded with the view. */
+export const loadViewBar = once(() => import("./components/view-bar.ts"));
+/** The view bar's panel "More" (<fp3d-view-more>): loaded when it is first opened or pointed at. */
+export const loadViewMore = once(() => import("./components/view-more.ts"));

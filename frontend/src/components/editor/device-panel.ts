@@ -15,6 +15,7 @@ import { hiddenUnplaced, setUnplacedHidden, suggestLinks, unplacedByArea, type L
 import { ENTITY_DRAG, PAW, round, patchItem } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { stateChip } from "./panel-head.ts";
+import { iso } from "../../text-direction.ts";
 
 const DEV_ICONS = {
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
@@ -121,7 +122,7 @@ export class DevicePanelPart {
                   if (!take.length) return nothing;
                   const floor = b.floors.find((f) => f.id === a.floorId);
                   const room = floor?.rooms.find((r) => r.id === a.roomId);
-                  return html`<div class="fp3d-dev-area">${a.name}${room ? nothing : html`<small class="fp3d-muted"> · ${this.t("unplaced_no_room")}</small>`}</div>
+                  return html`<div class="fp3d-dev-area">${iso(a.name)}${room ? nothing : html`<small class="fp3d-muted"> · ${this.t("unplaced_no_room")}</small>`}</div>
                     ${take.map((id) => {
                       const s = suggested.get(id);
                       return html`<div
@@ -331,6 +332,7 @@ export class DevicePanelPart {
         ${this.iconInput(pl.icon, (v) => this.updateDevice({ icon: v }), String(this.hass?.states[pl.entity_id]?.attributes.icon ?? ""))}
         ${this.renderAsFurniture(pl)}
       </div>
+      ${kind === "media" && this.hass?.states[pl.entity_id]?.attributes.device_class === "tv" ? this.renderTvLinks(pl) : nothing}
       ${this.renderItemActions(pl.actions, pl.entity_id, (a) => this.updateDevice({ actions: a }))}
       ${this.renderRules((m) => m.renderShowRules(this, `p:${pl.entity_id}`, pl.show_rules, pl.entity_id, (r) => this.updateDevice({ show_rules: r })))}
     </section>`;

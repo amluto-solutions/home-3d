@@ -137,21 +137,73 @@ def test_a_folder_name_that_is_not_the_pack_id_is_refused(tmp_path: Path) -> Non
         publish_packs.publish(target, source)
 
 
-def test_the_readme_lists_every_pack_with_its_install_url(tmp_path: Path) -> None:
+def test_the_readme_lists_every_pack_with_its_page_and_install_url(tmp_path: Path) -> None:
     source, target = tmp_path / "source", tmp_path / "packs"
-    _pack(source, "test.one", name="Chair pack", release=4)
+    _pack(source, "test.one", name="Chair | pack", release=4)
     target.mkdir()
 
     publish_packs.publish(target, source)
 
     readme = (target / "README.md").read_text(encoding="utf-8")
-    assert "Chair pack" in readme
-    assert "`test.one`" in readme
-    assert "https://github.com/amluto-solutions/home-3d-packs/tree/main/test.one" in readme
-    assert "release 4" in readme
-    assert "1 item" in readme
-    assert "Chairs for tests." in readme
+    assert (
+        "| [Chair \\| pack](https://packs.home3d.amluto.com/packs/test.one) | 1 | No "
+        "| [`test.one`](https://github.com/amluto-solutions/home-3d-packs/tree/main/test.one) |"
+    ) in readme
+    assert "1 free item in 1 pack for" in readme
     assert "MIT" in readme
+    # no picture of a pack that is not here, and nothing said about packs that come with Home 3D
+    assert "![" not in readme
+    assert "with Home 3D. Install only" not in readme
+
+
+def test_the_readme_sends_people_to_the_site_first(tmp_path: Path) -> None:
+    source, target = tmp_path / "source", tmp_path / "packs"
+    _pack(source, "test.one")
+    target.mkdir()
+
+    publish_packs.publish(target, source)
+
+    readme = (target / "README.md").read_text(encoding="utf-8")
+    site = "https://packs.home3d.amluto.com"
+    for page in ("/packs", "/help/install", "/help/authors", "/add", "/safety"):
+        assert f"({site}{page})" in readme, page
+    # the button of the site comes before the install URL, and packs are shared there
+    assert readme.index("press **Install**") < readme.index("**Install from GitHub**")
+    assert "community.json" not in readme
+
+
+def test_the_readme_says_which_packs_come_with_home_3d(tmp_path: Path) -> None:
+    publish_packs.publish(tmp_path, BUNDLED)
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    shipped = publish_packs.bundled_ids()
+    listed = [pack for _, pack in publish_packs._checked(BUNDLED) if not publish_packs.held_back(pack)]
+    rows = [line for line in readme.splitlines() if line.startswith("| [") and "/tree/main/" in line]
+
+    assert len(rows) == len(listed)
+    for pack in listed:
+        row = next(line for line in rows if f"/packs/{pack['id']})" in line)
+        assert f"| {len(pack['items'])} | {'Yes' if pack['id'] in shipped else 'No'} |" in row
+    # what there is to install stands first
+    answers = [" | No | " in row for row in rows]
+    assert answers == sorted(answers, reverse=True)
+    assert f"{sum(p['id'] in shipped for p in listed)} of these packs come with Home 3D" in readme
+    assert f"{sum(len(p['items']) for p in listed):,} free items in {len(listed)} packs" in readme
+
+
+def test_the_pictures_of_the_readme_exist() -> None:
+    """They are fetched from the public Home 3D repository, which has the pictures of docs/images."""
+    ids = {folder.name for folder in BUNDLED.iterdir()}
+    for pack_id, file, alt in publish_packs.PICTURES:
+        assert pack_id in ids
+        assert (ROOT / "docs" / "images" / file).is_file(), file
+        assert alt
+
+
+def test_a_pack_that_says_it_ships_with_the_app_does() -> None:
+    shipped = publish_packs.bundled_ids()
+    for _folder, pack in publish_packs._checked(BUNDLED):
+        if "ships with" in pack.get("description", "").lower():
+            assert pack["id"] in shipped, pack["id"]
 
 
 def test_the_ikea_notice_is_written_only_when_the_ikea_pack_is_published(tmp_path: Path) -> None:
@@ -247,7 +299,7 @@ def test_the_readme_goes_on_listing_the_older_copy_of_a_held_pack(tmp_path: Path
     assert publish_packs.publish(target, source) == ["test.one"]
 
     assert (target / "test.named" / "seating" / "cube_chair.json").read_bytes() == older
-    assert "- Pack id: `test.named`" in (target / "README.md").read_text(encoding="utf-8")
+    assert "/packs/test.named)" in (target / "README.md").read_text(encoding="utf-8")
 
 
 def test_a_pack_with_live_parts_is_held_back(minimum_1_0: None) -> None:
@@ -344,7 +396,6 @@ def test_publishing_builds_the_checkouts_pack_index_again(tmp_path: Path) -> Non
     args = json.loads((target / "index.json").read_text(encoding="utf-8"))["args"]
     # built from the checkout, checked with this repository's pack check, community entries kept (no --fetch)
     assert args == ["build", str(target), "--home3d", str(ROOT)]
-    assert "Get your pack listed" in (target / "README.md").read_text(encoding="utf-8")
 
 
 def test_a_checkout_without_the_index_script_gets_no_index(tmp_path: Path) -> None:

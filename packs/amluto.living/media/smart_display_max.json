@@ -11,7 +11,7 @@
   "mount": "surface",
   "parts": [
     {"shape": "rbox", "x": 0.0, "z": -0.12, "w": 0.62, "d": 0.75, "y": 0.0, "h": 0.42, "color": "fabric", "round": 0.45},
-    {"shape": "box", "x": 0.0, "z": 0.4307, "w": 1, "d": 0.1188, "y": 0.1, "h": 0.9, "color": "white"},
-    {"shape": "box", "x": 0.0, "z": 0.4901, "w": 0.872, "d": 0.0198, "y": 0.1929, "h": 0.7143, "color": "glass", "screen": true}
+    {"shape": "box", "x": 0.0, "z": 0.3096, "w": 1, "d": 0.1188, "y": 0.1, "h": 0.9, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.369, "w": 0.872, "d": 0.0198, "y": 0.1929, "h": 0.7143, "color": "glass", "screen": true}
   ]
 }

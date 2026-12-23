@@ -17,6 +17,7 @@ import { mountBase } from "../../packs.ts";
 import { MAX_MOUNT_Y, round, RUN_GAP, type RunCtx } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { onVeil } from "../../veil.ts";
+import { iso } from "../../text-direction.ts";
 
 /** WallViewPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class WallViewPart {
@@ -715,7 +716,7 @@ export class WallViewPart {
       <div class="fp3d-wv" role="dialog" aria-modal="true" aria-label=${this.t("wall_view")} tabindex="0" @keydown=${key} ${modalFocus()}>
         <div class="fp3d-wv-head">
           <button class="fp3d-btn" title=${`${this.t("wall_prev")}: ${wallName(leftEdge)}`} @click=${() => go(leftEdge)}>‹</button>
-          <b>${this.t("wall_view")} · ${room.name} · ${this.t("wall_n", { a: v.edge + 1, b: ((v.edge + 1) % n) + 1 })} · ${this.m(L, 2)}</b>
+          <b>${this.t("wall_view")} · ${iso(room.name)} · ${this.t("wall_n", { a: v.edge + 1, b: ((v.edge + 1) % n) + 1 })} · ${this.m(L, 2)}</b>
           <button class="fp3d-btn" title=${`${this.t("wall_next")}: ${wallName(rightEdge)}`} @click=${() => go(rightEdge)}>›</button>
           <span class="fp3d-wv-grow"></span>
           ${admin && this.pipeRules && this.runPool

@@ -12,6 +12,7 @@ import { doorsOf, fridgeOpenTooLong } from "./household.ts";
 import { pointInPolygon } from "./model.ts";
 import { leadsOutside } from "./geometry/outside.ts";
 import { LEAK_COLOR, roomLiveSensors } from "./room-effects.ts";
+import { iso } from "./text-direction.ts";
 
 export { isOutage };
 
@@ -211,13 +212,13 @@ export function alertTint(a: Pick<Alert, "kind" | "color">): [number, number, nu
 export function alertText(hass: HomeAssistant | undefined, building: Building, a: Alert): string {
   const room = a.roomId ? building.floors.flatMap((f) => f.rooms).find((r) => r.id === a.roomId) : null;
   // a module's warning brings its text
-  if (a.text !== undefined) return room ? `${room.name} · ${a.text}` : a.text;
+  if (a.text !== undefined) return room ? `${iso(room.name)} · ${a.text}` : a.text;
   const name = hass ? entityName(hass, a.entity) : a.entity;
   const text = translate(hass, `alert_${a.kind}` as Parameters<typeof translate>[1], { name });
   if (!room) return text;
   // without the device name: "Guest WC · Window open in the rain" (the room already says where, #374)
-  if (building.settings.alert_names === false) return `${room.name} · ${translate(hass, `alert_short_${a.kind}` as Parameters<typeof translate>[1])}`;
-  return `${room.name} · ${text}`;
+  if (building.settings.alert_names === false) return `${iso(room.name)} · ${translate(hass, `alert_short_${a.kind}` as Parameters<typeof translate>[1])}`;
+  return `${iso(room.name)} · ${text}`;
 }
 
 // ---------------------------------------------------------------- dismissed warnings (#138)

@@ -1,6 +1,6 @@
 // Staircases between floors: the way up each one in the lower floor's coordinates. Shared by the pets (fun chunk) and the
 // walk (#270), so it stays free of any 3D code.
-import type { Building, Vec2 } from "../model.ts";
+import type { Building, Furniture, Vec2 } from "../model.ts";
 import { itemOf } from "../pet-place.ts";
 
 /**
@@ -15,6 +15,13 @@ export interface Link {
   /** Where one may step on below and step off above: in front, else beside (a stair often stands against a wall). */
   foot: Vec2[];
   top: Vec2[];
+}
+
+/** A stair that knows its own way up (the walk's: the Stair Kit's), its height without the rails (m). */
+export interface StairWay {
+  /** As `stairWay`: from beside the foot to beyond the top, heights 0 … 1 of the rise. */
+  way: [number, number, number][];
+  rise: number;
 }
 
 /** The way up a stair in its own coordinates (front +z is the foot, the top at the back), heights 0 … 1 of the rise. */
@@ -84,8 +91,9 @@ const flightPts = (f: Flight): [number, number, number][] =>
  * Every way up between floors (built-in stairs and the stairs pack's). A flight starts at its mount height and rises its
  * own height; flights whose top meets the foot of another (a quarter-turn stair drawn as two) join into one way, and only a
  * way from the floor that reaches at least half way up is a link, taken to the floor above. A flight that reaches nowhere (a few steps to a raised area) is left out.
+ * `own` gives the way of a stair that knows it better than its name tells.
  */
-export function stairLinks(b: Building): Link[] {
+export function stairLinks(b: Building, own?: (f: Furniture) => StairWay | null): Link[] {
   const floors = b.floors.filter((f) => f.rooms.some((r) => r.points.length >= 3)).sort((x, y) => x.elevation - y.elevation);
   const out: Link[] = [];
   for (let i = 0; i < floors.length - 1; i++) {
@@ -94,13 +102,14 @@ export function stairLinks(b: Building): Link[] {
     const rise = upper.elevation - lower.elevation;
     const flights: Flight[] = [];
     for (const f of lower.furniture) {
-      const way = stairWay(itemOf(f.type), f.w, f.d);
+      const made = own?.(f);
+      const way = made?.way ?? stairWay(itemOf(f.type), f.w, f.d);
       if (!way) continue;
       const a = (f.rotation * Math.PI) / 180;
       const m = f.mirror ? -1 : 1;
       const W = (x: number, z: number): Vec2 => [f.x + x * m * Math.cos(a) - z * Math.sin(a), f.z + x * m * Math.sin(a) + z * Math.cos(a)];
       const h0 = f.mount_y ?? 0;
-      flights.push({ way, w: f.w, W, h0, h1: h0 + f.h });
+      flights.push({ way, w: f.w, W, h0, h1: h0 + (made?.rise ?? f.h) });
     }
     // which flight carries on from which: the top of one at the foot of another, at the same height
     const next = new Map<Flight, Flight>();

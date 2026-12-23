@@ -52,7 +52,7 @@
     {"shape": "box", "x": 0.1224, "z": 0.4833, "w": 0.2163, "d": 0.0039, "y": 0.102, "h": 0.0367, "color": "#7d5f40", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
     {"shape": "box", "x": 0.1224, "z": 0.4833, "w": 0.2163, "d": 0.0039, "y": 0.6612, "h": 0.0367, "color": "#7d5f40", "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
     {"shape": "poly", "x": 0.1224, "z": 0.4833, "w": 0.2142, "d": 0.0039, "y": 0.1368, "h": 0.5224, "color": "#7d5f40", "axis": "z", "pts": [[-0.5, -0.4767], [0.3383, 0.5], [0.5, 0.4767], [-0.3383, -0.5]], "bind": {"slot": "doors", "kind": "open", "hinge": "right", "amount": 100}},
-    {"shape": "box", "x": -0.0245, "z": 0.4872, "w": 0.049, "d": 0.0039, "y": 0.4082, "h": 0.0122, "color": "#1b1d20", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}}
+    {"shape": "box", "x": -0.0245, "z": 0.4829, "w": 0.049, "d": 0.0039, "y": 0.4082, "h": 0.0122, "color": "#1b1d20", "bind": {"slot": "doors", "kind": "open", "hinge": "left", "amount": 100}}
   ],
   "symbol": [
     {"shape": "rect", "x": 0, "z": 0, "w": 0.9551, "d": 0.9639},

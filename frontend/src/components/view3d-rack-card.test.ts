@@ -86,7 +86,7 @@ test("the rack card shows a few values folded and every value with its sparkline
   assert.match(folded, /2\/2/);
   assert.match(folded, /23 %/);
   assert.doesNotMatch(folded, /fp3d-holo-spark/);
-  el.toggleRackCard("rack");
+  el.sizeStep(el._holos[0]);
   el._rackRows = { "sensor.ups_load": [{ start: 1, mean: 20 }, { start: 2, mean: 25 }] };
   const open = flat(el.renderRackCard(el._holos[0], 0));
   assert.match(open, /Load/);
@@ -98,6 +98,6 @@ test("the rack card shows a few values folded and every value with its sparkline
   assert.match(open, /fp3d-holo-spark/);
   // the sparklines' statistics are those of the unfolded cards only
   assert.deepEqual(el.rackSparkIds(), ["sensor.ups_load", "sensor.ups_battery_charge", "sensor.ups_battery_runtime", "sensor.switch_temperature"]);
-  el.toggleRackCard("rack");
+  el.sizeStep(el._holos[0]);
   assert.deepEqual(el.rackSparkIds(), []);
 });

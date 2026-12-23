@@ -92,6 +92,21 @@ def test_a_text_with_half_a_character_is_refused(stored: bool) -> None:
     assert "\\ud83e" in whole["chair.json"] and _code(whole, stored=stored) is None
 
 
+@pytest.mark.parametrize("stored", [False, True])
+def test_a_file_with_half_a_character_is_refused(stored: bool) -> None:
+    """The half character stands in the file itself, not as an escape (#753): JSON around the files can bring one."""
+    for files in (
+        {**_files(), "chair.json": json.dumps({**CHAIR, "name": {"en": "Chair \ud800"}}, ensure_ascii=False)},
+        {**_files(), "pack.json": _files()["pack.json"] + "\udfff"},
+        {**_texts({"view": "Vue"}), "strings.json": '{"view": "\ud800"}'},
+    ):
+        assert _code(files, stored=stored) == "invalid_content", files
+        with pytest.raises(PackError):
+            packs.source_of_folder(files)
+        with pytest.raises(PackError):
+            packs.files_hash(files)
+
+
 def test_an_old_pack_file_with_half_a_character_is_refused() -> None:
     old = {"format": "fp3dpack", "version": 1, "id": "old", "name": "Old", "publisher": "Acme", "items": [CHAIR]}
     assert packs.verify_pack(json.dumps(old))["id"] == "old"

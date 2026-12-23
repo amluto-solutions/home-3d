@@ -1,1 +1,0 @@
-import{a,b as c}from"./home-3d-editor-chunk-6EB6V4QR.js";import{e}from"./home-3d-editor-chunk-7SUDUCO3.js";function _(t,r){let{code:n,message:o}=r??{};if(n==="rate_limited")return e(t,"pack_error_rate_limited",{time:c(new Date(Number(o)*1e3),a(t))});let i=o??String(r),m=`pack_error_${n}`,s=e(t,m,{detail:i});return s===m?e(t,"pack_error_other",{detail:i}):s}export{_ as a};

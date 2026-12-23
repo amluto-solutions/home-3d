@@ -7,6 +7,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { defineElement } from "../define.ts";
 import type { NowAction, NowItem, NowKind, NowStop, NowTarget } from "../now.ts";
+import { names } from "../names-css.ts";
 
 const ICON: Record<NowKind, string> = { alert: "⚠️", open: "🪟", unlocked: "🔓", people: "👤", household: "🧺", lights: "💡", energy: "⚡", car: "🚗", health: "🩺", event: "🔔", calm: "✅" };
 const STOP_ICON: Record<NowStop["kind"], string> = { open: "🪟", unlocked: "🔓", lights: "💡" };
@@ -182,6 +183,7 @@ export class Fp3dNowList extends LitElement {
   }
 
   static styles = css`
+    ${names}
     :host {
       display: flex;
       flex-direction: column;

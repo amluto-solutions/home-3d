@@ -8,6 +8,7 @@ import type { Building } from "../model.ts";
 import { callServiceSafe } from "../failure.ts";
 import type { HomeAssistant } from "../types.ts";
 import { locateRooms, roomAt, type LocateRoom } from "./graph.ts";
+import { iso } from "../text-direction.ts";
 
 interface Scanner {
   offline?: boolean;
@@ -369,7 +370,7 @@ export class LocateSetup extends LitElement {
           </li>`,
         )}
       </ul>
-      ${bare.length ? html`<p class="hint">${t.coverage} ${bare.map((r) => r.name).join(", ")}</p>` : nothing}
+      ${bare.length ? html`<p class="hint">${t.coverage} ${bare.map((r) => iso(r.name)).join(", ")}</p>` : nothing}
       <p class="end"><button class="primary" @click=${() => (this._step = "devices")}>${t.next} →</button></p>`;
   }
 
@@ -666,7 +667,7 @@ export class LocateSetup extends LitElement {
                     this.requestUpdate();
                   }}
                 />
-                ${d.name} ${this.unheardBadge(d.id)}</label
+                ${iso(d.name)} ${this.unheardBadge(d.id)}</label
               >`,
             )}
           </div>`
@@ -707,7 +708,7 @@ export class LocateSetup extends LitElement {
         <button @click=${async () => (this._quality = await this.call({ type: "home_3d/locate/quality" }))}>${t.quality}</button>
         ${q
           ? html`<b>${this.tr(t.quality_result, {
-              p: cfg.devices.map((d) => `${d.name} ${q[d.id]?.overall != null ? Math.round(q[d.id].overall! * 100) : "–"} %`).join(" · "),
+              p: cfg.devices.map((d) => `${iso(d.name)} ${q[d.id]?.overall != null ? Math.round(q[d.id].overall! * 100) : "–"} %`).join(" · "),
             })}</b>`
           : nothing}
         <button class="primary" @click=${() => (this._step = "live")}>${t.next} →</button>

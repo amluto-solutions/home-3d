@@ -41,19 +41,22 @@ from .models import async_missing_models, model_files
 from .pack_add import COMMANDS as PACK_ADD_COMMANDS
 from .pack_add import error_of, summary_of
 from .pack_github import checked_origin
-from .pack_names import load_names
+from .pack_names import item_names, left_out, load_names
 from .pack_updates import SETTINGS_FIELDS, PackUpdates
 from .packs import (
+    ITEM_IDS,
     LANGUAGE_CODE,
     MAX_ITEMS,
     MAX_PACK_SIZE,
     PackError,
+    checked_choice,
     checked_file,
     checked_folder,
     checked_source,
     is_bundled,
     official_only,
     verify_item,
+    with_choice,
 )
 from .racks import RackError
 from .sample import SAMPLE_NAME, load_sample
@@ -550,14 +553,27 @@ def ws_packs_items(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     connection.send_result(msg["id"], result)
 
 
-@websocket_api.websocket_command({vol.Required("type"): "home_3d/packs/names"})
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_3d/packs/names",
+        # every item of this one installed pack instead, for choosing among them (#777)
+        vol.Optional("pack_id"): vol.All(str, vol.Length(max=64)),
+    }
+)
 @websocket_api.async_response
 async def ws_packs_names(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """The names of the items in our packs that are not installed (#726): the library asks when somebody searches."""
+    """The names of the items in our packs that are not installed (#726) and of those left out of a pack that is here in
+    part (#777, `partial`): the library asks when somebody searches."""
     if (data := _data(hass, connection, msg)) is None:
         return
-    installed = {pack["id"] for pack in data.offered_packs}
-    connection.send_result(msg["id"], {"packs": await hass.async_add_executor_job(load_names, installed)})
+    if "pack_id" in msg:
+        found = [item_names(pack) for pack in data.packs if pack["id"] == msg["pack_id"]]
+        connection.send_result(msg["id"], {"packs": found})
+        return
+    offered = data.offered_packs
+    partial = {pack["id"] for pack in offered if "total" in pack}
+    packs = await hass.async_add_executor_job(load_names, {pack["id"] for pack in offered})
+    connection.send_result(msg["id"], {"packs": packs + [left_out(p) for p in data.packs if p["id"] in partial]})
 
 
 @websocket_api.websocket_command(
@@ -609,6 +625,8 @@ async def ws_packs_import(hass: HomeAssistant, connection: websocket_api.ActiveC
         vol.Optional("commit"): vol.All(str, vol.Match(r"^[0-9a-f]{40}$")),
         # the pack id the index lists for this URL (#372): installed only if the URL holds that pack
         vol.Optional("pack_id"): vol.All(str, vol.Length(max=64)),
+        # only these items of it (#777), next to those that are here (none: just their update); else the whole pack
+        vol.Optional("items"): ITEM_IDS,
     }
 )
 @require_editor
@@ -624,7 +642,13 @@ async def ws_packs_install_url(
         fetched = await updates.async_fetch(msg["url"], commit=msg.get("commit"))
         payload, source = fetched.payload, fetched.install_source
         _listed_as(payload, msg.get("pack_id"))
-        await updates.async_install(payload, source, confirm=msg["confirm"], warnings=fetched.warnings)
+        payload = await updates.async_install(
+            payload,
+            source,
+            confirm=msg["confirm"],
+            warnings=fetched.warnings,
+            items=msg.get("items"),
+        )
         updates.kept.drop(fetched)
     except PackError as err:
         connection.send_error(msg["id"], **error_of(err))
@@ -1085,7 +1109,9 @@ def _checked_backup(
         # one entry per pack id (#376): the last one in the backup wins
         if clean["id"] in by_id:
             skipped.append({"id": clean["id"], "reason": "duplicate"})
-        by_id[clean["id"]] = {**clean, "source": kept, "imported_at": time.time()}
+        entry_of = {**clean, "source": kept, "imported_at": time.time()}
+        # and the items the household had chosen of it (#777)
+        by_id[clean["id"]] = with_choice(entry_of, checked_choice(entry, clean))
     checked = list(by_id.values())
     items: list[dict[str, Any]] = []
     for item in msg.get("items", []):

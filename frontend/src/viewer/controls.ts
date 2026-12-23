@@ -12,6 +12,15 @@ export interface OrbitView {
   phi: number;
 }
 
+/** The push of a SpaceMouse (#766, spacemouse.ts) at this moment, per second: radians, picture heights, an exponent. */
+export interface Push {
+  turn: number;
+  tilt: number;
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export interface ControlEvents {
   change(): void;
   tap(x: number, y: number): void;
@@ -115,6 +124,10 @@ export class OrbitControls {
   leftDragTurns = true;
   /** 3D lock (idea from dlavrantonis' fork): the angle stays put – a drag moves the view, zooming still works. */
   angleLock = false;
+
+  /** Null while the cap rests. */
+  push: Push | null = null;
+  private pushAt = 0;
 
   private pointers = new Map<number, { x: number; y: number; button: number; type: string }>();
   private velocity = { theta: 0, phi: 0 };
@@ -327,12 +340,31 @@ export class OrbitControls {
 
   /** A finger or the mouse holds the view, or a flight runs (an automatic orbit waits meanwhile). */
   get active(): boolean {
-    return this.pointers.size > 0 || this.flight !== null;
+    return this.busy || !!this.push;
+  }
+
+  /** The house goes where the cap is pushed (#766), within the limits of a drag; a finger on the view goes first. */
+  private pushed(now: number): boolean {
+    const p = this.pointers.size ? null : this.push;
+    const s = p && this.pushAt ? Math.min(100, now - this.pushAt) / 1000 : 1 / 60;
+    this.pushAt = p ? now : 0;
+    if (!p) return false;
+    this.flight = null;
+    this.velocity = { theta: 0, phi: 0 };
+    this.zr = 0;
+    if (!this.angleLock) {
+      this.view.theta += p.turn * s;
+      this.view.phi = clamp(this.view.phi + p.tilt * s, MIN_PHI, MAX_PHI);
+    }
+    const h = (this.el.clientHeight || 1) * s;
+    this.pan(-p.x * h, p.y * h);
+    this.zoom(Math.exp(p.zoom * s));
+    return true;
   }
 
   /** Apply the view to the camera. Returns true while inertia or a flight is running. */
   update(now: number): boolean {
-    let active = false;
+    let active = this.pushed(now);
     if (this.flight) {
       const { from, to, start, duration } = this.flight;
       const t = Math.min(1, (now - start) / duration);

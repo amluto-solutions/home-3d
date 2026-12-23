@@ -50,6 +50,15 @@ test("the main bundle and what it imports carry neither the 3D view nor walking;
   assert.ok(!loaded.has("src/viewer/walk.ts"), "viewer/walk.ts is loaded on every page");
   const all = new Set(Object.values(m.outputs).flatMap((o) => Object.keys(o.inputs)));
   assert.ok(all.has("src/components/view3d.ts") && all.has("src/viewer/walk.ts"), "the lazy chunks are built");
+  // the walk's screen parts and its camera load with the first walk, not with the 3D view (#765)
+  const view = Object.values(m.outputs).find((o) => "src/components/view3d.ts" in o.inputs)!;
+  for (const f of ["src/components/walk-view.ts", "src/viewer/walk-camera.ts"]) {
+    assert.ok(all.has(f), `${f} is built`);
+    assert.ok(!(f in view.inputs) && !loaded.has(f), `${f} is loaded with the 3D view`);
+  }
+  // the Stair Kit's layout only for a house with such a stair (#769)
+  const walk = Object.values(m.outputs).find((o) => "src/components/walk-view.ts" in o.inputs)!;
+  assert.ok(all.has("src/viewer/walk-kit-stairs.ts") && !("src/kits/stairs/layout.ts" in walk.inputs));
 });
 
 test("the room panel's 'Edit list' mode is a lazy chunk, not loaded on every page (#229)", async () => {

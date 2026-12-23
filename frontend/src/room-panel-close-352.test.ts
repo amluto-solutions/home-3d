@@ -10,6 +10,7 @@ for (const k of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN",
 g.__FP3D_VERSION__ = "0";
 g.window ??= {};
 Object.assign(g.window as object, { addEventListener: () => undefined, removeEventListener: () => undefined });
+g.innerWidth = 1440;
 g.location = { search: "", hash: "", pathname: "/home_3d" };
 g.history = { state: null, replaceState: () => undefined };
 
@@ -120,8 +121,8 @@ test("the sheet takes its dragged height from --fp3d-sheet-h, the view's buttons
   assert.match(room, /class="fp3d-rp-grab"/);
   assert.match(room, /new SheetResize\(this, "room_sheet"\)/);
   const panelCss = src("./panel.ts");
-  assert.match(panelCss, /height: var\(--fp3d-sheet-h, 55%\)/);
-  assert.match(panelCss, /--fp3d-bottom-inset: calc\(var\(--fp3d-sheet-h, 55%\) \+ 8px\)/);
+  assert.match(panelCss, /height: var\(--fp3d-sheet-h, 46%\)/, "on the view bar, so a little lower than on a card (#754)");
+  assert.match(panelCss, /--fp3d-bottom-inset: calc\(var\(--vb-h\) \+ var\(--fp3d-sheet-h, 46%\) \+ 8px\)/);
   assert.match(src("./card.ts"), /height: var\(--fp3d-sheet-h, 55%\)/);
 });
 

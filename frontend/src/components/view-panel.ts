@@ -683,7 +683,7 @@ export class Fp3dViewPanel extends LitElement {
           border: 0;
           border-radius: 0;
           box-shadow: none;
-          padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+          padding-bottom: max(var(--fp3d-safe-b, env(safe-area-inset-bottom, 0px)), 16px);
           animation: vp-up 0.18s ease-out;
         }
         .vp-head {

@@ -24,12 +24,12 @@ type States = Record<string, string | { state: string; attributes: Record<string
 
 const PLAYING: ShowRule = { match: "all", conditions: [{ type: "state", entity: THIS_ITEM, when: "state", state: "playing" }] };
 
-/** A plan with a room, a TV on media_player.tv, a plug with a power card and the main solar card on sensor.pv. */
+/** A plan with a room, a speaker on media_player.tv, a plug with a power card and the main solar card on sensor.pv. */
 function plan(opts: { tv?: ShowRule; plug?: ShowRule; main?: ShowRule; household?: ShowRule } = {}): Building {
   const b = emptyBuilding();
   const floor = newFloor("g", "Ground", 0);
   floor.rooms = [{ id: "r1", name: "Lounge", points: [[0, 0], [5, 0], [5, 4], [0, 4]] } as Building["floors"][number]["rooms"][number]];
-  const tv: Furniture = { id: "tv1", type: "tv", x: 1, z: 1, rotation: 0, w: 1.2, d: 0.1, h: 0.7, variant: null, entity: "media_player.tv" };
+  const tv: Furniture = { id: "tv1", type: "speaker", x: 1, z: 1, rotation: 0, w: 1.2, d: 0.1, h: 0.7, variant: null, entity: "media_player.tv" };
   if (opts.tv) tv.show_rules = { card: opts.tv };
   const plug: Placement = { entity_id: "switch.kettle", x: 2, z: 1, y: 1, holo: true };
   if (opts.plug) plug.show_rules = { card: opts.plug };
@@ -43,7 +43,7 @@ function plan(opts: { tv?: ShowRule; plug?: ShowRule; main?: ShowRule; household
 }
 
 const BASE: States = {
-  "media_player.tv": { state: "playing", attributes: { device_class: "tv", media_title: "News" } },
+  "media_player.tv": { state: "playing", attributes: { device_class: "speaker", media_title: "News" } },
   "switch.kettle": "on",
   "sensor.kettle_power": { state: "1200", attributes: { device_class: "power", unit_of_measurement: "W" } },
   "sensor.pv": { state: "51", attributes: { device_class: "power", unit_of_measurement: "W" } },
@@ -82,7 +82,7 @@ function view(b: Building, states: States, extra: Record<string, unknown> = {}) 
 }
 
 const has = (cards: Card[], rule: string) => cards.some((c) => c.rule === rule);
-const PAUSED = { ...BASE, "media_player.tv": { state: "paused", attributes: { device_class: "tv", media_title: "News" } } };
+const PAUSED = { ...BASE, "media_player.tv": { state: "paused", attributes: { device_class: "speaker", media_title: "News" } } };
 
 test("a card open in the zoom view is never closed by its rule; it goes once the view closes (#541)", () => {
   const { sync, el } = view(plan({ tv: PLAYING }), BASE);
@@ -129,7 +129,7 @@ test("Back closes the zoom view: it is a back layer of the 3D view (#541)", () =
   for (const kind of ["renderCarCard", "renderModuleCard", "renderMediaCard", "renderRackCard", "renderDeviceCard", "renderHoloCard"]) {
     const at = src.indexOf(`private ${kind}(`);
     const next = src.indexOf("\n  private ", at + 10);
-    assert.ok(src.slice(at, next).includes("this.zoomBtn(card)"), `${kind} has the zoom button`);
-    assert.ok(src.slice(at, next).includes("this.zoomDraw"), `${kind} shows in full in the zoom view`);
+    assert.ok(src.slice(at, next).includes("this.head(card, "), `${kind} has the head with the card's buttons`);
+    assert.ok(src.slice(at, next).includes("this.sizeOf(card)"), `${kind} shows in full in the zoom view`);
   }
 });

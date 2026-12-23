@@ -3,7 +3,10 @@
 // the editor and card editor bundles can share it (i18n-borrowed.ts) instead of carrying a copy each.
 
 import type { I18nKey } from "./i18n.ts";
+import { iso } from "./text-direction.ts";
 import type { HomeAssistant } from "./types.ts";
+
+export { iso, markLanguage } from "./text-direction.ts";
 
 /**
  * English is built in; every other language is loaded once when Home Assistant runs in it (#196), so wall tablets
@@ -84,7 +87,8 @@ export function languageCode(lang: string | undefined): string | null {
   const raw = (chosenLanguage() ?? lang ?? navigator.language ?? "en").toLowerCase();
   // plain "no" (Norwegian) reads as Bokmål
   // Chinese in the Traditional script (Taiwan, Hong Kong, Macau) has its own texts (ported from NeonPlan 3D 4.2.0, MIT, Mastershort)
-  const code = raw.startsWith("no") ? "nb" : /^zh[-_](hant|tw|hk|mo)/.test(raw) ? "zh-hant" : raw.split(/[-_]/)[0]!;
+  // "iw" is the old code of Hebrew, which some clients still send
+  const code = /^iw\b/.test(raw) ? "he" : raw.startsWith("no") ? "nb" : /^zh[-_](hant|tw|hk|mo)/.test(raw) ? "zh-hant" : raw.split(/[-_]/)[0]!;
   return code === "en" || !CODE.test(code) ? null : code;
 }
 
@@ -180,7 +184,9 @@ export function translate(hass: HomeAssistant | undefined, key: I18nKey, vars: R
   const code = languageCode(hass?.language ?? navigator.language);
   const table = code ? extra.get(code) : undefined;
   let s: string = table?.[key] ?? shared.en?.[key] ?? key;
-  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  // the name of a copy is kept in the plan: it stays plain
+  const put = /_(?:copy|new)_name$/.test(key) ? String : (v: string | number) => iso(String(v));
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, put(v));
   return s;
 }
 

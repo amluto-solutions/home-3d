@@ -18,22 +18,6 @@ export const menuStyles = css`
         position: relative;
         display: inline-flex;
       }
-      .fp3d-voice-list {
-        margin: 0 0 8px;
-        padding-left: 18px;
-        font-size: 13px;
-        color: var(--fp3d-muted);
-        columns: 2;
-        column-gap: 18px;
-      }
-      .fp3d-voice-list li {
-        break-inside: avoid;
-        margin: 2px 0;
-      }
-      .fp3d-menu-right {
-        right: 0;
-        left: auto;
-      }
       .fp3d-help-overlay h4 {
         margin: 14px 0 6px;
         font-size: 13px;
@@ -148,7 +132,8 @@ export const menuStyles = css`
       .fp3d-menu {
         position: absolute;
         top: calc(100% + 6px);
-        left: 0;
+        /* from its button's start edge; fitMenu (toolbar.ts) moves it back in where it would stand out */
+        inset-inline-start: 0;
         z-index: 30;
         min-width: 230px;
         max-height: 70vh;
@@ -163,15 +148,14 @@ export const menuStyles = css`
         border: 1px solid var(--fp3d-line, rgba(120, 190, 255, 0.22));
       }
       .fp3d-menu-right {
-        left: auto;
-        right: 0;
+        inset-inline: auto 0;
       }
       .fp3d-seg .fp3d-menu .fp3d-menu-item {
         display: flex;
         align-items: center;
         gap: 8px;
         width: 100%;
-        text-align: left;
+        text-align: start;
         font-size: 14px;
         font-weight: 600;
         padding: 9px 12px;
@@ -186,12 +170,8 @@ export const menuStyles = css`
         color: var(--fp3d-accent);
         font-weight: 700;
       }
-      .fp3d-menu-icon {
-        width: 22px;
-        text-align: center;
-      }
       .fp3d-menu-more {
-        margin-left: auto;
+        margin-inline-start: auto;
         color: var(--fp3d-muted);
       }
       .fp3d-caret {

@@ -9,6 +9,7 @@ import { SEASON_IDS } from "../season-ids.ts";
 import { extensionAnchor } from "./extension-anchor.ts";
 import { EXTENSION_ENTRIES, extensionLabel, HOLIDAYS, searchExtensions } from "./extensions-index.ts";
 import { sampleBuilding } from "./settings.fixture.ts";
+import * as results from "./search-results.ts";
 
 const en = englishTable() as Record<string, string>;
 const text = (k: string) => en[k] ?? k;
@@ -101,6 +102,7 @@ function flat(v: unknown): string {
 async function page(editor = true): Promise<any> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = new (SettingsPage as any)();
+  p._results = results; // as the search box loads it
   p.hass = { language: "en", user: { id: "u1", is_admin: editor, name: "x" }, states: {}, connection: {}, callWS: async () => ({}), callService: async () => ({}) } as unknown as HomeAssistant;
   p.building = sampleBuilding();
   p.canEdit = editor;

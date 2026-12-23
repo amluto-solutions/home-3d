@@ -1,0 +1,1 @@
+function a(e){return e.pack.kind==="language"||e.pack.items<2||e.installed&&e.installed.whole!==!1?[]:e.changes.added}function d(e){return new Set(e.installed?[]:a(e).map(t=>t.id))}function s(e,t){let n=a(e);if(!n.length)return e.installed?.whole===!1?[]:void 0;let r=n.filter(i=>t.has(i.id)).map(i=>i.id);return r.length===n.length?void 0:r}export{a,d as b,s as c};

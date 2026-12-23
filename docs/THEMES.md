@@ -12,6 +12,17 @@ To bring A back: move its two files into `themes/`, add `a` to `THEMES` in `site
 
 This file is the contract between the shared base and the themes. The base is `index.html`, `style.css`, `app.js`, `theme-boot.js`, `site-api.js` and `../_shared/live-embed.*`. If a theme needs something the base does not give, ask for a new hook in the base; do not work around it.
 
+## Day and night
+
+The page has two looks, on `<html data-look="night|day">`. A look is not a theme: each theme draws both.
+
+- **Which one.** `theme-boot.js` sets it in `<head>`, before the first paint: the visitor's choice (`localStorage`, `home3d.site.look`), else the device's. The choice is stored only while it differs from the device; choosing the device's own look removes it, and the page follows the device again. `color-scheme` and `theme-color` follow the look. No cookie, no inline script.
+- **The switch** is `#look-switch` in the top bar (`role="switch"`, "Dark mode" in 20 languages: `page.bar.look`), drawn as a small sky in `style.css` (`.sky`), wired by `look-switch.js`. The page follows in a circle that spreads from it (View Transition API, `html[data-look-reveal]` while it runs); browsers without that API just change. It plays with reduced motion on too: the owner's choice, for this switch only.
+- **The live view follows** through `live.setLook(look)`: the demo's fake Home Assistant turns its own theme light or dark (`fake.setDark`), so the panel shows Day or Neon exactly as it does at home, with no reload. A style the visitor chose in the panel (`home3d.theme`) wins over that and is never touched. `?look=day` starts the demo by day.
+- **Colours.** Base tokens for both looks are in `style.css` (`:root` and `html[data-look="day"]`), theme C's in `c.css`. Rules name roles (`--cyan` the accent, `--white` the strongest text, `--on-accent`, `--c-rgb` with `--c-ink` and `--c-glow`), never a look's own colour. Script that draws with colours reads them from CSS and again on `api.onLook` (`themes/c/field.js`: `--c-field-*`).
+- **Theme C by day** is the same instrument as an ink drawing: blue and navy ink on pale drafting film over graph paper, no glow, no scanlines; overrun corners in place of brackets, a dimension line in the headers, the selected chip inked in navy, a drawn scale round the live view.
+- `node tools/check-dist.mjs --look` runs only the checks for this.
+
 ## Rules for a theme
 
 1. A theme only adds files: `options/event-display/themes/<t>.css`, `themes/<t>.js`, and its own folder `themes/<t>/` for anything else (images, more modules, fonts). It does not edit `app.js`, `index.html`, `style.css`, `site-api.js`, `theme-boot.js`, `../_shared/*`, `demo/*` or `tools/*`.
@@ -64,6 +75,7 @@ All functions are safe to call at any time after the default export starts. `onâ
 | `onState(fn)` | Live readings from the demo: `fn({ lights: {id: "on"|"off"}, power: { house, grid, solar, battery, soc }, temp: { n, avg } })`, now (if known) and on every change. Lamps at once; power and temperature drift every two seconds. |
 | `state()` | The last reading, or `null`. |
 | `trackActions()` | Resolves to the track actions module (`../_shared/track-actions.js`: `runTrack`, `trackNote`, `TRACK_NOTES`, `EDITOR_NOTES`), or `null` when it is not there. Use `trackNote(name, { reducedMotion })` for a caption of what the view shows; do not call `runTrack` yourself unless you replace the tabs (the base already runs it on every selection). |
+| `look()`, `onLook(fn)` | The page's look, `"day"` or `"night"`; `fn(look)` on every change. |
 | `reducedMotion()` | `true` when the visitor prefers reduced motion. |
 | `onReducedMotion(fn)` | `fn(boolean)` when that changes. |
 | `isRing()` | `true` while the ring figure is drawn as a ring (rings on and the viewport at least 760 px wide). |
@@ -84,7 +96,7 @@ For debugging only, the same object is on `window.home3dSite`. Themes use the ar
 
 Themes may rely on these. They will not change without a new api `version`.
 
-- `<html data-theme="a|c">`; `<html data-reduced-motion>` (present when reduced motion is preferred; mirrors the media query, kept up to date).
+- `<html data-look="night|day">` (see Day and night); `<html data-theme="a|c">`; `<html data-reduced-motion>` (present when reduced motion is preferred; mirrors the media query, kept up to date).
 - CSS variables on `<html>`, set by the base with one passive, rAF-throttled listener each: `--scroll` (0..1, page scroll progress), `--pointer-x` and `--pointer-y` (-1..1, 0 at the centre). They change only when the value changes. Changing a variable on `<html>` restyles the page, so use them for a few transforms, not for layout.
 - `#main` (the `<main>`), `header.bar` (the sticky top bar), `footer.foot`.
 - `#event` (`section.event`, `data-section="hero"`): the hero grid with areas `intro`, `stage`, `readout`, `event`. It gets `.is-ring` while the ring layout is on, `data-rings="off"` after `disableRings()`, and the variables `--ox`, `--oy` (centre of the live view, px) and `--tick-gap`.
@@ -108,10 +120,10 @@ Themes may rely on these. They will not change without a new api `version`.
 
 ## The live view (`../_shared/live-embed.js`)
 
-`api.live` is the `mountLive` handle: `frame` (the iframe showing now), `compactFrame`, `host`, `fullscreenButton`, `lights`, `state`, `setLights(ids?, on)`, `onLights(fn)`, `onState(fn)`, `click(label)` (press the panel's own button with that text), `activate()`, `deactivate()`, `enterFullscreen()`, `exitFullscreen()`, `isFullscreen()`, `onFullscreen(fn)`.
+`api.live` is the `mountLive` handle: `frame` (the iframe showing now), `compactFrame`, `host`, `fullscreenButton`, `lights`, `state`, `setLights(ids?, on)`, `onLights(fn)`, `onState(fn)`, `click(label)` (press the panel's own button with that text, or do what a button inside More does: `2D`, `3D`, `Time travel`), `activate()`, `deactivate()`, `enterFullscreen()`, `exitFullscreen()`, `isFullscreen()`, `onFullscreen(fn)`.
 
 - On a computer the view takes clicks at once; on a touch screen it waits for "Try demo" (`.live-gate`), and "Back to the page" (`.live-release`) or Escape hands control back.
-- **Fullscreen** (ticket 430): `.live-fs`, a "Fullscreen" button with an icon, sits in the view's top-right corner: a transparent 44 px tap area with the visible pill (`.live-fs-face`, 32 px) inside it, 6 px clear of the edges, so it stays inside the panel's own top bar and covers no panel control. `.live-exit` has the same shape. It opens the full demo with the editor (`demo/index.html?edit=1`, not compact) in a second iframe (`.live-frame-full`) created on demand. The compact view stays visible and usable until the full demo reports in (`data-fs-ready="1"`), then the lamps are copied across; on exit they are copied back and the second iframe is removed, so a phone does not keep two 3D views. Both iframes load the same versioned bundles, so the second load comes from the browser cache. The host gets `data-fs="1"` and `data-fs-mode="native"` (Fullscreen API on the host) or `"overlay"` (a fixed full-viewport layer with `100dvh` and safe-area padding, for iPhone Safari). The overlay is put in the top layer as a manual popover where the browser supports it (so no stacking context or transform of the page can trap it); in older browsers its ancestors are raised while it is open. While open, the host is a modal dialog (`role="dialog"`, `aria-modal`) and the rest of the page is `inert`. `html.live-fs-lock` stops the page scrolling. A theme must not rely on the hero's own stacking while fullscreen. "Back to the page" (`.live-exit`) is always visible; Escape also closes it (from the page and from inside the full demo); focus returns to the button that opened it. While it is open, the ring figure is not measured; it is measured again on close.
+- **Fullscreen** (ticket 430): `.live-fs`, a "Fullscreen" button with an icon, sits in the view's top-right corner: a transparent 44 px tap area with the visible pill (`.live-fs-face`, 32 px; the sign alone on a phone) inside it, 6 px clear of the edges. The panel has controls of its own in that corner at times (Exit walk, the close button of a room or of Settings): the host's `data-corner` (`right`, `left`, `none`) says where there is room, and the button moves to the left under the clock, or is hidden. On a touch screen `.live-release` takes its place while the view is in use. `.live-exit` has the same shape. It opens the full demo with the editor (`demo/index.html?edit=1`, not compact) in a second iframe (`.live-frame-full`) created on demand. The compact view stays visible and usable until the full demo reports in (`data-fs-ready="1"`), then the lamps are copied across; on exit they are copied back and the second iframe is removed, so a phone does not keep two 3D views. Both iframes load the same versioned bundles, so the second load comes from the browser cache. The host gets `data-fs="1"` and `data-fs-mode="native"` (Fullscreen API on the host) or `"overlay"` (a fixed full-viewport layer with `100dvh` and safe-area padding, for iPhone Safari). The overlay is put in the top layer as a manual popover where the browser supports it (so no stacking context or transform of the page can trap it); in older browsers its ancestors are raised while it is open. While open, the host is a modal dialog (`role="dialog"`, `aria-modal`) and the rest of the page is `inert`. `html.live-fs-lock` stops the page scrolling. A theme must not rely on the hero's own stacking while fullscreen. "Back to the page" (`.live-exit`) is always visible, in a 44 px strip above the demo (`--live-fs-strip`), so it covers nothing of the panel; Escape also closes it (from the page and from inside the full demo); focus returns to the button that opened it. While it is open, the ring figure is not measured; it is measured again on close.
 - Custom properties: `--live-radius`, `--live-bg`, `--live-gate-bg`, `--live-gate-fg`, `--live-gate-ring`, `--live-focus`, `--live-fs-bg`, `--live-fs-fg`, `--live-fs-ring`, `--live-fs-z`.
 
 ## Track actions
@@ -153,3 +165,9 @@ node tools/check-dist.mjs http://127.0.0.1:<port>/
 - Phone (under 760 px), both themes: the intro's children are hero grid items (`.intro { display: contents }`), in this order: heading, lede, the live view with its tracks, the caption of the view (theme A, `.a-note`), the buttons, the longer caption, the panel, the event line. The view is shorter (`--lh: clamp(300px, 42svh, 380px)`), so the view and its tracks fit on the first screen.
 - Theme A on a phone: the caption under the figure shows (it was hidden), in a row kept for three lines.
 - Theme C: the eight track chips are above the viewer on a computer and a tablet, beside the heading; on a phone they are right under the viewer, with the note and the tiles after them. The glass frame shares the viewer's grid cell (no absolute offset).
+
+## Changes (22 Dec 2026)
+
+- A light mode and a day and night switch in the top bar (see Day and night).
+- The top bar gives way in steps so it fits every language: under 1200 px the Amluto mark and the word Support go, under 920 px the section links, under 640 px GitHub (the footer has it), under 480 px Install's icon. Where the name still does not fit beside the buttons, the icon stands for it.
+- `tools/check-dist.mjs`: the look checks (`--look` runs them alone); the ring that answers a hit no longer counts as text that overflows.

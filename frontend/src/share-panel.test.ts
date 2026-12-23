@@ -22,11 +22,11 @@ function panel() {
   return p;
 }
 
-test("Share is offered over the 3D view and in the phone view's More, also to people who may not edit", () => {
+test("Share is offered in the panel More, also to people who may not edit", () => {
   const p = panel();
   const b = p.data.building;
   assert.equal(p.canShare(b), true);
-  assert.ok(p.phoneExtras(b).some((x: { id: string; label: string }) => x.id === "share" && x.label === "Share"));
+  assert.equal(p.barContext(b, 0).share, true);
 });
 
 test("not on the locked wall tablet, the flat plan, in time travel or without rooms", () => {
@@ -37,16 +37,9 @@ test("not on the locked wall tablet, the flat plan, in time travel or without ro
   p._tablet = false;
   p._plan2d = true;
   assert.equal(p.canShare(b), false);
-  assert.ok(!p.phoneExtras(b).some((x: { id: string }) => x.id === "share"));
+  assert.equal(p.barContext(b, 0).share, false);
   p._plan2d = false;
   assert.equal(p.canShare({ ...b, floors: [] }), false);
-});
-
-test("a phone's bar keeps its seven places: Share waits in the View panel when the cameras or Back need the room", () => {
-  const src = readFileSync(new URL("./panel.ts", import.meta.url), "utf8");
-  const phone = src.slice(src.indexOf("/* one bar along the foot (#346)"));
-  assert.match(phone, /\.fp3d-overlay:is\(:has\(\.fp3d-cam-btn\), :has\(\.fp3d-back-btn\)\) \.fp3d-share-btn \{\s*display: none;/);
-  assert.match(phone, /\.fp3d-share-row \{\s*display: flex;/);
 });
 
 test("the bundle and its glue load with the tap: no page imports them at once", () => {

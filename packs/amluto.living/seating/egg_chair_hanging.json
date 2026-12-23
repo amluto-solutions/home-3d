@@ -8,7 +8,7 @@
   "room": ["living", "conservatory", "bedroom", "garden"],
   "tags": ["egg chair", "hanging chair", "swing chair", "cocoon chair", "pod chair", "rattan", "wicker", "with stand"],
   "parts": [
-    {"shape": "cyl", "x": 0.0, "z": 0.0455, "w": 0.9, "d": 0.8182, "y": 0.0, "h": 0.0202, "color": "dark"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0246, "w": 0.9, "d": 0.8182, "y": 0.0, "h": 0.0202, "color": "dark"},
     {"shape": "cyl", "x": 0.0, "z": -0.4, "w": 0.06, "d": 0.0545, "y": 0.0202, "h": 0.9192, "color": "dark"},
     {"shape": "loft", "x": 0.0, "z": -0.4, "w": 0.06, "d": 0.0545, "y": 0.9091, "h": 0.0909, "color": "dark", "tx": 0.0, "tz": -0.0909, "tw": 0.06, "td": 0.0545},
     {"shape": "box", "x": 0.0, "z": -0.0182, "w": 0.06, "d": 0.1818, "y": 0.9697, "h": 0.0303, "color": "dark"},

@@ -7,6 +7,7 @@ import { entityName } from "../../devices.ts";
 import { DRY_DEFAULT, MAX_RUN_MINUTES, outlineText, parseOutline, runsTimed, valveCandidates, wateredAreas, WET_DEFAULT } from "../../irrigation.ts";
 import { uid, type IrrigationSettings, type IrrigationZone } from "../../model.ts";
 import type { Fp3dEditor } from "../editor.ts";
+import { iso } from "../../text-direction.ts";
 
 /** The most zones a plan keeps (as the server's schema). */
 export const MAX_ZONES = 48;
@@ -42,7 +43,7 @@ export class IrrigationPart {
       const hit = areas.find((x) => x.f.id === fId && x.a.id === aId);
       if (!hit) return "";
       const n = hit.a.name?.trim() || this.t(hit.a.type === "bed" ? "irr_area_bed" : hit.a.type === "wild" ? "irr_area_wild" : "irr_area_lawn");
-      return floors.length > 1 ? `${n} (${hit.f.name})` : n;
+      return floors.length > 1 ? `${iso(n)} (${iso(hit.f.name)})` : n;
     };
     const setZone = (id: string, patch: Partial<IrrigationZone>) => this.setIrrigation((d) => ({ ...d, zones: d.zones.map((z) => (z.id === id ? { ...z, ...patch } : z)) }));
     const valves = this.entityOptions(valveFilter);

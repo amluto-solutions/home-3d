@@ -13,10 +13,11 @@ import { errorText } from "../failure.ts";
 import { packErrorText } from "../pack-error.ts";
 import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts";
 import { allCategories, allPublishers, browsePacks, categoriesOf, LANGUAGE_CATEGORY, loadPackIndex, packStatus, type IndexPack, type PackIndex } from "../pack-index.ts";
+import { firstPicks, itemChoices, pickedItems } from "../pack-items.ts";
 import { askingFirst, previewName, shortCommit, warningVars, type ConfirmCode, type PackPreview } from "../pack-updates.ts";
 import { setName, setsToAdd, type WantedPack } from "../pack-add.ts";
 import { need } from "../lazy-part.ts";
-import { loadPackAdder } from "./editor/lazy.ts";
+import { loadItemTicks, loadPackAdder, loadPackChoice } from "./editor/lazy.ts";
 import type { FurniturePack, PackItem } from "../packs.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -31,6 +32,7 @@ export class PackBrowser extends LitElement {
     packs: { attribute: false },
     picture: { attribute: false },
     want: { attribute: false },
+    wantItems: { attribute: false },
     _index: { state: true },
     _failed: { state: true },
     _loading: { state: true },
@@ -39,6 +41,7 @@ export class PackBrowser extends LitElement {
     _publisher: { state: true },
     _open: { state: true },
     _preview: { state: true },
+    _picks: { state: true },
     _busy: { state: true },
     _msg: { state: true },
     _drawn: { state: true },
@@ -53,6 +56,8 @@ export class PackBrowser extends LitElement {
   declare picture: ((item: PackItem, size: number) => Promise<string | null>) | null;
   /** The pack to open with its preview: the one "Add pack" named in the library's search (#726). */
   declare want: string | null;
+  /** Only these items of it: "Add this item" (#777). */
+  declare wantItems: string[] | null;
   private declare _index: PackIndex | null;
   /** The index could not be loaded and none is kept. */
   private declare _failed: boolean;
@@ -64,6 +69,8 @@ export class PackBrowser extends LitElement {
   private declare _open: string | null;
   /** What installing or updating the open pack would change, while the editor decides. */
   private declare _preview: PackPreview | null;
+  /** The items ticked in the preview (#777). */
+  private declare _picks: ReadonlySet<string>;
   private declare _busy: boolean;
   private declare _msg: { ok: boolean; text: string } | null;
   /** Bumped when a picture arrives. */
@@ -79,6 +86,8 @@ export class PackBrowser extends LitElement {
     this.packs = [];
     this.picture = null;
     this.want = null;
+    this.wantItems = null;
+    this._picks = new Set();
     this._index = null;
     this._failed = false;
     this._loading = false;
@@ -134,8 +143,10 @@ export class PackBrowser extends LitElement {
     this.want = null;
     const entry = this._index.packs.find((p) => p.id === id);
     this.openPack(entry ? id : null);
+    const available = entry && packStatus(entry, this.installed()).state === "available";
     if (!entry) this._msg = { ok: false, text: this.t("lib_away_gone") };
-    else if (packStatus(entry, this.installed()).state === "available") await this.previewInstall(entry);
+    else if (available && this.wantItems) return void (this._set = { name: entry.name, wanted: [{ url: entry.url, id, name: entry.name, only: this.wantItems }] });
+    else if (available) await this.previewInstall(entry);
     await this.updateComplete;
     // the button that was pressed is gone: a keyboard goes on at the preview, and a touch screen shows its Install button
     this.renderRoot.querySelector<HTMLElement>(this._preview ? ".pb-preview" : this._msg ? ".pb-msg" : "h4")?.focus();
@@ -324,7 +335,7 @@ export class PackBrowser extends LitElement {
 
   private badge(entry: IndexPack, state: string) {
     if (state === "update") return html`<span class="pb-badge pb-upd">${this.t("pb_update", { release: entry.release })}</span>`;
-    if (state === "installed") return html`<span class="pb-badge">${this.t("pb_installed")}</span>`;
+    if (state === "installed") return html`<span class="pb-badge">${this.here(entry) ?? this.t("pb_installed")}</span>`;
     return entry.source === "community" ? html`<span class="pb-badge pb-comm">${this.t("pb_community")}</span>` : nothing;
   }
 
@@ -363,19 +374,31 @@ export class PackBrowser extends LitElement {
   }
 
   private renderActions(entry: IndexPack, status: ReturnType<typeof packStatus>) {
+    // what is here of it can change without GitHub (#777)
+    const here = status.removable && entry.kind !== "language" ? this.installed().find((p) => p.id === entry.id) : undefined;
+    if (here) need(loadPackChoice);
     return html`<div class="pb-actions">
       ${status.state === "available" ? html`<button class="fp3d-btn fp3d-primary" ?disabled=${this._busy} @click=${() => void this.previewInstall(entry)}>${this.t("pp_do_install")}</button>` : nothing}
       ${status.state === "update" ? html`<button class="fp3d-btn fp3d-primary" ?disabled=${this._busy} @click=${() => void this.previewInstall(entry)}>${this.t("pb_update", { release: entry.release })}</button>` : nothing}
       ${status.state !== "available" && !status.removable ? html`<span class="pb-sub">${this.t("pb_bundled")}</span>` : nothing}
-      ${status.state === "installed" && status.removable ? html`<span class="pb-badge">${this.t("pb_installed")}</span>` : nothing}
+      ${status.state === "installed" && status.removable ? html`<span class="pb-badge">${this.here(entry) ?? this.t("pb_installed")}</span>` : nothing}
       ${status.removable ? html`<button class="fp3d-btn fp3d-danger" ?disabled=${this._busy} @click=${() => void this.removeEntry(entry)}>${this.t("pack_remove")}</button>` : nothing}
+      ${here ? html`<fp3d-pack-choice .hass=${this.hass} .pack=${here} @pack-remove=${() => void this.removeEntry(entry)}></fp3d-pack-choice>` : nothing}
     </div>`;
+  }
+
+  /** "3 of 261 items" of a pack that is here in part (#777). */
+  private here(entry: IndexPack): string | undefined {
+    const pack = this.installed().find((p) => p.id === entry.id);
+    return pack?.total ? this.t("pi_some", { n: pack.items.length, total: pack.total }) : undefined;
   }
 
   /** What an install or update changes, from GitHub (the commit shown is the one installed). */
   private renderPreview(entry: IndexPack, p: PackPreview) {
     const c = p.changes;
     const update = p.installed !== null;
+    const choices = itemChoices(p);
+    if (choices.length) need(loadItemTicks);
     return html`<div class="pb-preview" tabindex="-1">
       <p>
         <b>${update ? this.t("pp_update", { name: p.pack.name, from: p.installed!.release, to: p.pack.release }) : this.t("pp_install", { name: p.pack.name, release: p.pack.release })}</b>
@@ -383,13 +406,16 @@ export class PackBrowser extends LitElement {
       <p class="pb-sub">${this.t("pp_from")} ${p.origin.owner}/${p.origin.repo}${p.origin.folder ? `/${p.origin.folder}` : ""} · ${this.t("pp_commit")} ${shortCommit(p.origin.commit)}</p>
       ${p.warnings.map((w) => html`<p class="pb-bad">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</p>`)}
       <p class="pb-sub">
-        ${[c.added.length ? this.t("pp_added", { n: c.added.length }) : "", c.changed.length ? this.t("pp_changed", { n: c.changed.length }) : "", c.removed.length ? this.t("pp_removed", { n: c.removed.length }) : ""]
+        ${[c.added.length && !choices.length ? this.t("pp_added", { n: c.added.length }) : "", c.changed.length ? this.t("pp_changed", { n: c.changed.length }) : "", c.removed.length ? this.t("pp_removed", { n: c.removed.length }) : ""]
           .filter(Boolean)
           .join(" · ")}
       </p>
+      ${choices.length
+        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></fp3d-item-ticks>`
+        : nothing}
       ${update ? html`<p class="pb-sub">${this.t("pp_placed_hint")}</p>` : nothing}
       <div class="pb-actions">
-        <button class="fp3d-btn fp3d-primary" ?disabled=${this._busy} @click=${() => void this.install(entry, p.origin.commit, p.pack.release)}>${this.t(update ? "pp_do_update" : "pp_do_install")}</button>
+        <button class="fp3d-btn fp3d-primary" ?disabled=${this._busy || (!update && choices.length > 0 && !this._picks.size)} @click=${() => void this.install(entry, p.origin.commit, p.pack.release)}>${this.t(update ? "pp_do_update" : "pp_do_install")}</button>
         <button class="fp3d-btn" ?disabled=${this._busy} @click=${() => (this._preview = null)}>${this.t("cancel")}</button>
       </div>
     </div>`;
@@ -402,6 +428,7 @@ export class PackBrowser extends LitElement {
     try {
       // the pack at the URL must be the one the list names (#372)
       this._preview = await previewPackFromUrl(this.hass, entry.url, entry.id);
+      this._picks = firstPicks(this._preview);
     } catch (err) {
       this._msg = { ok: false, text: this.packError(err) };
     } finally {
@@ -415,9 +442,10 @@ export class PackBrowser extends LitElement {
   private async install(entry: IndexPack, commit: string, release: number): Promise<void> {
     if (!this.hass) return;
     const hass = this.hass;
+    const items = this._preview ? pickedItems(this._preview, this._picks) : undefined;
     this._busy = true;
     try {
-      const res = await askingFirst((confirm) => installPackFromUrl(hass, entry.url, confirm, commit, entry.id), this.askFirst);
+      const res = await askingFirst((confirm) => installPackFromUrl(hass, entry.url, confirm, commit, entry.id, items), this.askFirst);
       if (!res) return;
       this._preview = null;
       this._msg = { ok: true, text: this.t("pb_done", { name: res.name, release }) };

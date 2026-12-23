@@ -209,3 +209,54 @@ test("the room panel's slats slider turns the tilt round for a window set to \"I
   el.building = { floors: [{ openings: [{ id: "w", cover: "cover.sample_blind", slat_invert: true }] }] };
   assert.match(flat(el.coverRow(el.hass.states["cover.sample_blind"])), /\.value=\u000170\u0002/);
 });
+
+/** The room with a TV: its player and a music server's player at it, a third one that is not in the plan. */
+function withTv(readOnly = false) {
+  const el = panel(readOnly);
+  for (const n of ["tv", "queue", "app"]) {
+    el.hass.states[`media_player.${n}`] = { entity_id: `media_player.${n}`, state: "off", attributes: { friendly_name: `Player ${n}` } };
+    el.hass.entities[`media_player.${n}`] = { entity_id: `media_player.${n}`, area_id: "a1", device_id: null };
+  }
+  el.floor.placements.push(...["tv", "queue"].map((n) => ({ entity_id: `media_player.${n}`, x: 1, z: 1 })));
+  el.tvs = (_hass: unknown, room: string) => (room === "r1" ? [{ id: "media_player.tv", players: ["media_player.tv", "media_player.queue"], name: "Big screen", text: "Off", on: false }] : []);
+  el.tvAll = (_hass: unknown, players: string[]) => [...players, "media_player.app"];
+  el.requestUpdate = () => undefined;
+  return el;
+}
+
+test("the room's TV has one row, the first; none of its players has another (#774)", () => {
+  const el = withTv();
+  el._showAll = true;
+  const html = flat(el.render());
+  assert.equal(html.match(/fp3d-rp-tv/g)?.length, 1);
+  assert.match(html, /Big screen[^]*Off[^]*<fieldset/, "above the list, so it opens in time travel too");
+  assert.doesNotMatch(html, /Player (tv|queue|app)/);
+  const sent: unknown[] = [];
+  el.dispatchEvent = (e: CustomEvent) => sent.push([e.type, e.detail]);
+  el.fire("tv-open", { id: "media_player.tv" });
+  assert.deepEqual(sent, [["tv-open", { id: "media_player.tv" }]]);
+});
+
+test("a TV an editor took off the list has no row", () => {
+  const el = withTv();
+  el.room = { ...el.room, hidden: ["media_player.tv", "media_player.queue"] };
+  assert.doesNotMatch(flat(el.render()), /fp3d-rp-tv/);
+});
+
+test("a folded sheet has no height to set: a pull upwards opens it (#776)", () => {
+  const el = panel(false);
+  const folds: unknown[] = [];
+  el.dispatchEvent = (e: CustomEvent) => folds.push([e.type, e.detail]);
+  let sized = 0;
+  el.sheetSizer = { begin: () => sized++, end: () => undefined };
+  el.compact = true;
+  const at = (clientY: number) => ({ clientY, pointerId: 1, currentTarget: {} });
+  el.grab(at(700));
+  el.letGo(at(695));
+  assert.equal(el.compact, true);
+  el.grab(at(700));
+  el.letGo(at(600));
+  assert.deepEqual([el.compact, sized, folds], [false, 0, [["fold", false]]]);
+  el.grab(at(600));
+  assert.equal(sized, 1);
+});

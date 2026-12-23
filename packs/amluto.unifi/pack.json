@@ -5,7 +5,7 @@
   "name": "UniFi",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 4,
+  "release": 5,
   "description": "Ubiquiti UniFi gear: Protect cameras, doorbells and sensors, Access readers and hubs, Network access points, and the rack-mounted gateways, switches, NVRs, storage and power. Modelled for Home 3D from simple shapes. Ships with the app and works offline.",
-  "release_note": "Release 4: published by Amluto Solutions as amluto.unifi (#424)."
+  "release_note": "Release 5: no more loose parts: the G6 PTZ camera, magnetic locks and the panic bar. Release 4: published by Amluto Solutions as amluto.unifi (#424)."
 }

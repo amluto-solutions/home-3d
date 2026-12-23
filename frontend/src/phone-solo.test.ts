@@ -106,8 +106,8 @@ test("the card passes rooms and the solo choice to the view and the shell; the p
   ])
     assert.ok(card.includes(s), s);
   const panel = src("./panel.ts");
-  assert.ok(panel.includes(".rooms=${viewRooms({ phone, solo: this._solo, roomId: this._roomId })}"));
-  assert.ok(panel.includes(".solo=${this._solo}"));
+  assert.ok(panel.includes(".rooms=${viewRooms({ phone: true, solo: this._solo, roomId: this._roomId })}"));
+  assert.match(panel, /what === "solo"\) saveSolo\(\(this\._solo = value === "1"\)\)/, "its switch is in More (#754)");
   const editor = src("./card-editor.ts");
   assert.match(editor, /this\.set\("phone_solo", \(e\.target as HTMLInputElement\)\.checked \|\| undefined\)/);
   const config = src("./card-config.ts");

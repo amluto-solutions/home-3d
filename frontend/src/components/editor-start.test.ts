@@ -87,8 +87,11 @@ test("a home with no floor offers the floor first; Draw a room adds one and pick
   assert.equal(ed._tool, "rect");
 });
 
-test("the first room ends the checklist: the hint pill is back (#193)", async () => {
+test("the first room ends the checklist; the hint pill is back with a tool in hand (#193, #755)", async () => {
   const ed = await makeEditor([square("r", 0, 0, 4, 3)]);
+  assert.equal(ed.renderStart(), null);
+  assert.ok(!text(ed.renderHint()).includes("fp3d-hint"), "nothing to say: no bar over the plan");
+  ed.setTool("rect");
   const out = text(ed.renderHint());
   assert.ok(!out.includes("fp3d-start"));
   assert.ok(out.includes("fp3d-hint"));

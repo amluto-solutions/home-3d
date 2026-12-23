@@ -9,6 +9,7 @@ import { energyRole } from "../../packs.ts";
 import { round } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { stateChip } from "./panel-head.ts";
+import { iso } from "../../text-direction.ts";
 
 /** SolarPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class SolarPart {
@@ -405,7 +406,7 @@ export class SolarPart {
                 .map(({ m, fl }, i) => {
                   const entity = linked?.get(m.id)?.entity;
                   const own = m.name?.trim() || (entity && this.hass ? entityName(this.hass, entity) : "");
-                  return { id: m.id, label: `${own || `${this.t(`furn_${type}`)} ${i + 1}`} · ${fl.name}` };
+                  return { id: m.id, label: `${iso(own) || `${this.t(`furn_${type}`)} ${i + 1}`} · ${iso(fl.name)}` };
                 });
             const inverters = [...named("inverter"), ...named("home_battery")];
             return html`<label class="fp3d-field fp3d-wide"

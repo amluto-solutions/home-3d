@@ -1,0 +1,2389 @@
+{
+ "home3d": "1.25.0",
+ "limits": {
+  "MAX_ITEMS": 1000,
+  "MAX_FILE_SIZE": 50000,
+  "MAX_FOLDER_SIZE": 3000000,
+  "MAX_FOLDER_BYTES": 3800000,
+  "MAX_STRINGS_SIZE": 400000,
+  "MAX_STRINGS": 10000,
+  "MAX_STRING_LENGTH": 2000,
+  "MAX_PARTS": 60,
+  "MAX_KIT_PARTS": 400,
+  "MAX_SYMBOLS": 40,
+  "MAX_KIT_SYMBOLS": 160,
+  "MAX_KIT_PARAMS": 4000,
+  "RACK_UNIT": 0.04445,
+  "RACK_SLACK": 0.001,
+  "MAX_FILE_BYTES": 200000,
+  "MAX_STRINGS_BYTES": 1600000,
+  "MAX_FILES": 1010
+ },
+ "names": {
+  "PACK_FILE": "pack.json",
+  "STRINGS_FILE": "strings.json",
+  "PACK_FORMAT_V2": "home3d-pack",
+  "PACK_KINDS": [
+   "furniture",
+   "language"
+  ],
+  "KIT_IDS": [
+   "stairs",
+   "kitchen",
+   "wardrobe",
+   "bathroom"
+  ],
+  "SYMBOL_FIELDS": {
+   "rect": [
+    "x",
+    "z",
+    "w",
+    "d"
+   ],
+   "circle": [
+    "x",
+    "z",
+    "r"
+   ],
+   "line": [
+    "x1",
+    "z1",
+    "x2",
+    "z2"
+   ]
+  },
+  "SLOT_KINDS": [
+   "contact",
+   "drawer",
+   "fan",
+   "level",
+   "progress",
+   "status",
+   "power",
+   "glow"
+  ],
+  "RACK_PANEL_WIDTH": {
+   "19": 0.4826,
+   "10": 0.254
+  },
+  "RACK_WALL_FORMS": [
+   "wall_frame",
+   "wall_cabinet"
+  ],
+  "RACK_CABINET_FORMS": [
+   "cabinet",
+   "wall_cabinet"
+  ],
+  "CUSTOM_PACK_ID": "household.custom",
+  "RESERVED_PREFIX": "amluto.",
+  "RESERVED_PUBLISHERS": [
+   "amluto",
+   "amlutosolutions"
+  ],
+  "RESERVED_WORDS": [
+   "amluto",
+   "home3d",
+   "homeassistant"
+  ],
+  "RESERVED_NAMES": [
+   "official",
+   "admin",
+   "moderator",
+   "support",
+   "staff",
+   "security",
+   "system",
+   "household"
+  ],
+  "PLAIN_WORDS": [
+   "the",
+   "real",
+   "original",
+   "official",
+   "team",
+   "group",
+   "project",
+   "app",
+   "hq",
+   "org",
+   "dev",
+   "io",
+   "github",
+   "pack",
+   "packs",
+   "addon",
+   "addons",
+   "furniture",
+   "items",
+   "library",
+   "store",
+   "shop",
+   "solutions",
+   "support",
+   "default",
+   "core",
+   "basic",
+   "basics",
+   "starter",
+   "extra",
+   "extras",
+   "plus",
+   "pro",
+   "by",
+   "from",
+   "and"
+  ],
+  "LOOK_ALIKES": {
+   "\u0430": "a",
+   "\u03b1": "a",
+   "\u0251": "a",
+   "\u1d00": "a",
+   "\u0441": "c",
+   "\u03f2": "c",
+   "\u1d04": "c",
+   "\u0501": "d",
+   "\u0111": "d",
+   "\u1d05": "d",
+   "\u0435": "e",
+   "\u03b5": "e",
+   "\u1d07": "e",
+   "\u043d": "h",
+   "\u04bb": "h",
+   "\u03b7": "h",
+   "\u0127": "h",
+   "\u029c": "h",
+   "1": "l",
+   "i": "l",
+   "|": "l",
+   "\u0456": "l",
+   "\u04cf": "l",
+   "\u03b9": "l",
+   "\u0131": "l",
+   "\u0142": "l",
+   "\u029f": "l",
+   "\u026a": "l",
+   "\u043c": "m",
+   "\u03bc": "m",
+   "\u1d0d": "m",
+   "\u0578": "n",
+   "\u03bd": "n",
+   "\u0274": "n",
+   "0": "o",
+   "\u043e": "o",
+   "\u03bf": "o",
+   "\u00f8": "o",
+   "\u0585": "o",
+   "\u1d0f": "o",
+   "\u0440": "p",
+   "\u03c1": "p",
+   "\u1d18": "p",
+   "\u0455": "s",
+   "\ua731": "s",
+   "\u0442": "t",
+   "\u03c4": "t",
+   "\u0167": "t",
+   "\u1d1b": "t",
+   "\u03c5": "u",
+   "\u057d": "u",
+   "\u1d1c": "u",
+   "\u0443": "y",
+   "\u04af": "y",
+   "\u028f": "y",
+   "\u0437": "3",
+   "\u0292": "3",
+   "\u025c": "3"
+  },
+  "IN_TEXTS": "\n\r\t\u00ad\u200e\u200f"
+ },
+ "patterns": {
+  "ITEM_PATH": "\\A(?:[a-z0-9](?:[a-z0-9\\x{5f}\\x{2d}]){0,39}\\x{2f}){0,3}[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}\\x{2e}json(?=\\n?\\z)",
+  "DOC_PATH": "\\A(?:[Rr][Ee][Aa][Dd][Mm][Ee]|[Ll][Ii\\x{130}\\x{131}][Cc][Ee][Nn][CcSs\\x{17f}][Ee]|[Cc][Oo][Pp][Yy][Ii\\x{130}\\x{131}][Nn][Gg]|[Cc][Hh][Aa][Nn][Gg][Ee][Ll][Oo][Gg])(?:[\\x{2e}](?:[Mm][Dd]|[Tt][Xx][Tt])){0,1}(?=\\n?\\z)",
+  "LINK": "(?:(?<![\\p{L}\\p{N}_])(?=[\\p{L}\\p{N}_])|(?<=[\\p{L}\\p{N}_])(?![\\p{L}\\p{N}_]))(?:(?:[Hh][Tt][Tt][Pp](?:[Ss\\x{17f}]){0,1}|[Ff][Tt][Pp]|[Ff][Ii\\x{130}\\x{131}][Ll][Ee]|[Dd][Aa][Tt][Aa]|[Jj][Aa][Vv][Aa][Ss\\x{17f}][Cc][Rr][Ii\\x{130}\\x{131}][Pp][Tt]|[Mm][Aa][Ii\\x{130}\\x{131}][Ll][Tt][Oo])[\\x{3a}]|[Ww][Ww][Ww][\\x{2e}])",
+  "TEXT_LINK": "(?:(?<![\\p{L}\\p{N}_])(?=[\\p{L}\\p{N}_])|(?<=[\\p{L}\\p{N}_])(?![\\p{L}\\p{N}_]))(?:(?:[Hh][Tt][Tt][Pp](?:[Ss\\x{17f}]){0,1}|[Ff][Tt][Pp])[\\x{3a}][\\x{2f}][\\x{2f}][\\p{L}\\p{N}_\\x{2d}]|(?:[Jj][Aa][Vv][Aa][Ss\\x{17f}][Cc][Rr][Ii\\x{130}\\x{131}][Pp][Tt]|[Dd][Aa][Tt][Aa]|[Ff][Ii\\x{130}\\x{131}][Ll][Ee]|[Mm][Aa][Ii\\x{130}\\x{131}][Ll][Tt][Oo])[\\x{3a}][^\\x{9}\\x{a}\\x{b}\\x{c}\\x{d}\\x{1c}\\x{1d}\\x{1e}\\x{1f}\\x{20}\\x{85}\\x{a0}\\x{1680}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{2028}\\x{2029}\\x{202f}\\x{205f}\\x{3000}]|[Ww][Ww][Ww][\\x{2e}][\\p{L}\\p{N}_\\x{2d}])",
+  "STRING_KEY": "\\A[a-z](?:[a-z0-9\\x{5f}]){0,79}(?=\\n?\\z)",
+  "HIDDEN": "[\\x{0}-\\x{1f}\\x{7f}-\\x{9f}\\x{ad}\\x{61c}\\x{115f}\\x{1160}\\x{180e}\\x{200b}\\x{200e}\\x{200f}\\x{2028}-\\x{202e}\\x{2060}-\\x{206f}\\x{3164}\\x{e000}-\\x{f8ff}\\x{feff}\\x{ffa0}\\x{fff0}-\\x{fffb}\\x{fffe}\\x{ffff}\\x{e0000}-\\x{10ffff}]",
+  "FLAG": "\\x{1f3f4}(?:[\\x{e0020}-\\x{e007e}]){1,}\\x{e007f}",
+  "JOINER": "[\\x{200c}\\x{200d}]",
+  "PLACEHOLDER": "\\x{7b}((?:[\\p{L}\\p{N}_]){1,})\\x{7d}"
+ },
+ "functions": {
+  "_bind_fields": "614d0aa8dee9bb66",
+  "_check": "688bb3a3ec916190",
+  "_data_files": "6af80dfd538bc614",
+  "_folded": "c292c0857c8dbe6d",
+  "_hidden_in": "ba4cbd012b213eca",
+  "_item_file": "1254ac42c539a2e2",
+  "_joins": "75b18875a3897cfd",
+  "_kit_fits": "9ce39dfbf72e01e6",
+  "_kit_params": "4a2245f73f0acfcb",
+  "_link_in": "43a29c55f856b872",
+  "_new_item": "28bcf20cb125bcfe",
+  "_new_kit_and_symbol": "f14f7b55cb4d50c2",
+  "_newer_field": "702910deac6414d2",
+  "_no_half": "de36503b0f693496",
+  "_nodes_need_model": "94bd4828cad49f85",
+  "_not_bool": "a4afe5eb95985387",
+  "_once": "532a4c5c840fa049",
+  "_one_slip": "65aa12bc88c7e1de",
+  "_parse": "46ae0f95d6505341",
+  "_path_point": "1fcd578cc44aa1b2",
+  "_rack_fits": "34c52cdef13dc31b",
+  "_rising": "1f3d8696a8f93dc8",
+  "_shape_fields": "ff8cfe3e3d0918e6",
+  "_shelf_has_room": "ec1c4032cc21605b",
+  "_skeleton": "ba753e17a22a991e",
+  "_slots_fit": "bd0d02c31d8a8e23",
+  "_spelt_once": "727cfe6c4f6a629b",
+  "_unknown_value": "0b100c75a5bf45c7",
+  "_verify_language": "67940f8c3530148b",
+  "_watts": "f992975f51d1e803",
+  "_whole": "56f600c10f584d89",
+  "data_paths": "3815db6a311002d2",
+  "files_hash": "31e039d60660fc65",
+  "folder_bytes": "acf36ba3aea15979",
+  "is_reserved": "63ac5fd0fc8973ac",
+  "looks_like_us": "fd60c540e2c577a0",
+  "looks_reserved": "368eb38ba14ae4af",
+  "no_hidden": "84cac0239905a7dd",
+  "no_links": "c04124281dc39dca",
+  "no_model": "f98755b807b9e420",
+  "official_only": "79bf6c230b2306f1",
+  "pack_hash": "1c49f20e968a54af",
+  "placeholder_faults": "3a775fa5cad3b1d7",
+  "recipe_hash": "0691e7c9316bb8a4",
+  "strings_hash": "2847d69e55f021b4",
+  "verify_folder": "f281bdf6f98327c1",
+  "verify_pack_file": "3de2fc1eddfac355",
+  "verify_strings": "f4358763057e7aba"
+ },
+ "schemas": {
+  "item": {
+   "all": [
+    {
+     "fields": {
+      "id": {
+       "rule": {
+        "all": [
+         {
+          "is": "str"
+         },
+         {
+          "match": "\\A[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}(?=\\n?\\z)"
+         }
+        ]
+       },
+       "required": true
+      },
+      "name": {
+       "rule": {
+        "all": [
+         {
+          "fields": {},
+          "others": [
+           [
+            {
+             "all": [
+              {
+               "is": "str"
+              },
+              {
+               "length": [
+                2,
+                5
+               ]
+              }
+             ]
+            },
+            {
+             "all": [
+              {
+               "is": "str"
+              },
+              {
+               "length": [
+                1,
+                80
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         },
+         {
+          "length": [
+           1,
+           10
+          ]
+         }
+        ]
+       },
+       "required": true
+      },
+      "size": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "all": [
+            {
+             "number": "float"
+            },
+            {
+             "range": [
+              0.01,
+              10
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "length": [
+           3,
+           3
+          ]
+         }
+        ]
+       },
+       "required": true
+      },
+      "electric": {
+       "rule": {
+        "is": "bool"
+       },
+       "default": false
+      },
+      "mount": {
+       "rule": {
+        "in": [
+         "floor",
+         "surface",
+         "wall",
+         "ceiling"
+        ]
+       },
+       "default": "floor"
+      },
+      "wall_y": {
+       "rule": {
+        "all": [
+         {
+          "number": "float"
+         },
+         {
+          "range": [
+           0,
+           3
+          ]
+         }
+        ]
+       },
+       "default": 1.0
+      },
+      "surface": {
+       "rule": {
+        "is": "bool"
+       },
+       "default": false
+      },
+      "vehicle": {
+       "rule": {
+        "is": "bool"
+       },
+       "default": false
+      },
+      "colors": {
+       "rule": {
+        "all": [
+         {
+          "fields": {},
+          "others": [
+           [
+            {
+             "in": [
+              "body",
+              "fabric",
+              "cushion",
+              "wood",
+              "white",
+              "front",
+              "metal",
+              "dark",
+              "glass",
+              "plant",
+              "pot",
+              "accent",
+              "paint"
+             ]
+            },
+            {
+             "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}(?=\\n?\\z)"
+            }
+           ]
+          ]
+         },
+         {
+          "length": [
+           1,
+           null
+          ]
+         }
+        ]
+       }
+      },
+      "role_names": {
+       "rule": {
+        "all": [
+         {
+          "fields": {},
+          "others": [
+           [
+            {
+             "in": [
+              "body",
+              "fabric",
+              "cushion",
+              "wood",
+              "white",
+              "front",
+              "metal",
+              "dark",
+              "glass",
+              "plant",
+              "pot",
+              "accent",
+              "paint"
+             ]
+            },
+            {
+             "in": [
+              "main",
+              "second",
+              "third",
+              "details",
+              "paint",
+              "trim",
+              "tyres",
+              "tyres_trim",
+              "wheels",
+              "windows",
+              "lights",
+              "frame",
+              "legs",
+              "seat",
+              "fabric",
+              "cushion",
+              "wood",
+              "metal",
+              "glass",
+              "plant",
+              "pot",
+              "case",
+              "panels",
+              "valves",
+              "grille",
+              "buttons",
+              "screen",
+              "top",
+              "base",
+              "fronts",
+              "handles",
+              "shade",
+              "carcass"
+             ]
+            }
+           ]
+          ]
+         },
+         {
+          "length": [
+           1,
+           null
+          ]
+         }
+        ]
+       }
+      },
+      "hole": {
+       "rule": {
+        "is": "bool"
+       },
+       "default": false
+      },
+      "light": {
+       "rule": {
+        "in": [
+         "ceiling",
+         "downlight",
+         "spot",
+         "panel",
+         "pendant",
+         "floor",
+         "uplight",
+         "table",
+         "wall",
+         "strip",
+         "bollard",
+         "garden"
+        ]
+       }
+      },
+      "parts": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "all": [
+            {
+             "fields": {
+              "shape": {
+               "rule": {
+                "in": [
+                 "box",
+                 "cyl",
+                 "loft",
+                 "sphere",
+                 "lathe",
+                 "rbox",
+                 "shell",
+                 "poly"
+                ]
+               },
+               "required": true
+              },
+              "x": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "z": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "w": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "d": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "y": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0,
+                   1
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "h": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "color": {
+               "rule": {
+                "any": [
+                 {
+                  "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}(?=\\n?\\z)"
+                 },
+                 {
+                  "in": [
+                   "body",
+                   "fabric",
+                   "cushion",
+                   "wood",
+                   "white",
+                   "front",
+                   "metal",
+                   "dark",
+                   "glass",
+                   "plant",
+                   "pot",
+                   "accent",
+                   "paint"
+                  ]
+                 }
+                ]
+               },
+               "required": true
+              },
+              "top": {
+               "rule": {
+                "any": [
+                 {
+                  "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}(?=\\n?\\z)"
+                 },
+                 {
+                  "in": [
+                   "body",
+                   "fabric",
+                   "cushion",
+                   "wood",
+                   "white",
+                   "front",
+                   "metal",
+                   "dark",
+                   "glass",
+                   "plant",
+                   "pot",
+                   "accent",
+                   "paint"
+                  ]
+                 }
+                ]
+               }
+              },
+              "finish": {
+               "rule": {
+                "in": [
+                 "body",
+                 "fabric",
+                 "cushion",
+                 "wood",
+                 "white",
+                 "front",
+                 "metal",
+                 "dark",
+                 "glass",
+                 "plant",
+                 "pot",
+                 "accent",
+                 "paint"
+                ]
+               }
+              },
+              "edges": {
+               "rule": {
+                "any": [
+                 {
+                  "is": "bool"
+                 },
+                 {
+                  "in": [
+                   "glow",
+                   "faint"
+                  ]
+                 }
+                ]
+               },
+               "default": false
+              },
+              "glow": {
+               "rule": {
+                "is": "bool"
+               },
+               "default": false
+              },
+              "screen": {
+               "rule": {
+                "is": "bool"
+               },
+               "default": false
+              },
+              "tx": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "tz": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "tw": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               }
+              },
+              "td": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               }
+              },
+              "axis": {
+               "rule": {
+                "in": [
+                 "x",
+                 "y",
+                 "z"
+                ]
+               }
+              },
+              "pts": {
+               "rule": {
+                "all": [
+                 {
+                  "list": {
+                   "all": [
+                    {
+                     "list": {
+                      "all": [
+                       {
+                        "number": "float"
+                       },
+                       {
+                        "range": [
+                         -0.5,
+                         0.5
+                        ]
+                       }
+                      ]
+                     }
+                    },
+                    {
+                     "length": [
+                      2,
+                      2
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 {
+                  "length": [
+                   3,
+                   24
+                  ]
+                 }
+                ]
+               }
+              },
+              "rot": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -360,
+                   360
+                  ]
+                 }
+                ]
+               }
+              },
+              "fix": {
+               "rule": {
+                "all": [
+                 {
+                  "is": "str"
+                 },
+                 {
+                  "match": "\\A(?:[wdh]){1,3}(?=\\n?\\z)"
+                 }
+                ]
+               }
+              },
+              "profile": {
+               "rule": {
+                "all": [
+                 {
+                  "list": {
+                   "all": [
+                    {
+                     "list": {
+                      "all": [
+                       {
+                        "number": "float"
+                       },
+                       {
+                        "range": [
+                         0,
+                         1
+                        ]
+                       }
+                      ]
+                     }
+                    },
+                    {
+                     "length": [
+                      2,
+                      2
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 {
+                  "length": [
+                   2,
+                   12
+                  ]
+                 }
+                ]
+               }
+              },
+              "round": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.01,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "side": {
+               "rule": {
+                "all": [
+                 {
+                  "list": {
+                   "all": [
+                    {
+                     "list": {
+                      "all": [
+                       {
+                        "number": "float"
+                       },
+                       {
+                        "range": [
+                         0,
+                         1
+                        ]
+                       }
+                      ]
+                     }
+                    },
+                    {
+                     "length": [
+                      3,
+                      3
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 {
+                  "length": [
+                   2,
+                   16
+                  ]
+                 }
+                ]
+               }
+              },
+              "plan": {
+               "rule": {
+                "all": [
+                 {
+                  "list": {
+                   "all": [
+                    {
+                     "list": {
+                      "all": [
+                       {
+                        "number": "float"
+                       },
+                       {
+                        "range": [
+                         0,
+                         1
+                        ]
+                       }
+                      ]
+                     }
+                    },
+                    {
+                     "length": [
+                      2,
+                      2
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 {
+                  "length": [
+                   2,
+                   16
+                  ]
+                 }
+                ]
+               }
+              },
+              "taper": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.1,
+                   1.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "spin": {
+               "rule": {
+                "in": [
+                 "y",
+                 "z"
+                ]
+               }
+              },
+              "sweep": {
+               "rule": {
+                "all": [
+                 {
+                  "call": "_not_bool"
+                 },
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "reel": {
+               "rule": {
+                "all": [
+                 {
+                  "call": "_not_bool"
+                 },
+                 {
+                  "number": "int"
+                 },
+                 {
+                  "range": [
+                   1,
+                   24
+                  ]
+                 }
+                ]
+               }
+              },
+              "rim": {
+               "rule": {
+                "is": "bool"
+               }
+              },
+              "advent": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "int"
+                 },
+                 {
+                  "range": [
+                   1,
+                   4
+                  ]
+                 }
+                ]
+               }
+              },
+              "node": {
+               "rule": {
+                "all": [
+                 {
+                  "is": "str"
+                 },
+                 {
+                  "length": [
+                   1,
+                   64
+                  ]
+                 }
+                ]
+               }
+              },
+              "bind": {
+               "rule": {
+                "fields": {
+                 "slot": {
+                  "rule": {
+                   "all": [
+                    {
+                     "is": "str"
+                    },
+                    {
+                     "match": "\\A(?:[a-z0-9\\x{5f}]){1,24}(?=\\n?\\z)"
+                    }
+                   ]
+                  },
+                  "required": true
+                 },
+                 "kind": {
+                  "rule": {
+                   "in": [
+                    "open",
+                    "slide",
+                    "spin",
+                    "level",
+                    "blink",
+                    "glow",
+                    "tilt",
+                    "travel"
+                   ]
+                  },
+                  "required": true
+                 },
+                 "hinge": {
+                  "rule": {
+                   "in": [
+                    "left",
+                    "right",
+                    "top",
+                    "bottom",
+                    "back"
+                   ]
+                  }
+                 },
+                 "axis": {
+                  "rule": {
+                   "in": [
+                    "x",
+                    "y",
+                    "z"
+                   ]
+                  }
+                 },
+                 "to": {
+                  "rule": {
+                   "in": [
+                    "left",
+                    "right"
+                   ]
+                  }
+                 },
+                 "amount": {
+                  "rule": {
+                   "all": [
+                    {
+                     "number": "float"
+                    },
+                    {
+                     "range": [
+                      0,
+                      180
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 "piece": {
+                  "rule": {
+                   "all": [
+                    {
+                     "number": "int"
+                    },
+                    {
+                     "range": [
+                      1,
+                      99
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 "flicker": {
+                  "rule": {
+                   "is": "bool"
+                  }
+                 },
+                 "run": {
+                  "rule": {
+                   "all": [
+                    {
+                     "list": {
+                      "all": [
+                       {
+                        "number": "float"
+                       },
+                       {
+                        "range": [
+                         -4,
+                         4
+                        ]
+                       }
+                      ]
+                     }
+                    },
+                    {
+                     "length": [
+                      3,
+                      3
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 "path": {
+                  "rule": {
+                   "all": [
+                    {
+                     "list": {
+                      "all": [
+                       {
+                        "list": {
+                         "all": [
+                          {
+                           "number": "float"
+                          },
+                          {
+                           "range": [
+                            -1080,
+                            1080
+                           ]
+                          }
+                         ]
+                        }
+                       },
+                       {
+                        "length": [
+                         4,
+                         4
+                        ]
+                       },
+                       {
+                        "call": "_path_point"
+                       }
+                      ]
+                     }
+                    },
+                    {
+                     "length": [
+                      2,
+                      64
+                     ]
+                    }
+                   ]
+                  }
+                 },
+                 "fold": {
+                  "rule": {
+                   "all": [
+                    {
+                     "number": "float"
+                    },
+                    {
+                     "range": [
+                      0,
+                      180
+                     ]
+                    }
+                   ]
+                  }
+                 }
+                },
+                "others": []
+               }
+              }
+             },
+             "others": []
+            },
+            {
+             "call": "_shape_fields"
+            },
+            {
+             "call": "_bind_fields"
+            }
+           ]
+          }
+         },
+         {
+          "length": [
+           1,
+           400
+          ]
+         }
+        ]
+       },
+       "required": true
+      },
+      "symbol": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "any": [
+            {
+             "fields": {
+              "shape": {
+               "rule": {
+                "same": "rect"
+               },
+               "required": true
+              },
+              "x": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "z": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "w": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               }
+              },
+              "d": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               }
+              },
+              "fill": {
+               "rule": {
+                "is": "bool"
+               },
+               "default": false
+              }
+             },
+             "others": []
+            },
+            {
+             "fields": {
+              "shape": {
+               "rule": {
+                "same": "circle"
+               },
+               "required": true
+              },
+              "x": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "z": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "r": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   0.001,
+                   1
+                  ]
+                 }
+                ]
+               }
+              }
+             },
+             "others": []
+            },
+            {
+             "fields": {
+              "shape": {
+               "rule": {
+                "same": "line"
+               },
+               "required": true
+              },
+              "x1": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "z1": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "x2": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              },
+              "z2": {
+               "rule": {
+                "all": [
+                 {
+                  "number": "float"
+                 },
+                 {
+                  "range": [
+                   -0.5,
+                   0.5
+                  ]
+                 }
+                ]
+               }
+              }
+             },
+             "others": []
+            }
+           ]
+          }
+         },
+         {
+          "length": [
+           null,
+           160
+          ]
+         }
+        ]
+       }
+      },
+      "opening": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "all": [
+            {
+             "list": {
+              "all": [
+               {
+                "list": {
+                 "all": [
+                  {
+                   "number": "float"
+                  },
+                  {
+                   "range": [
+                    -0.5,
+                    0.5
+                   ]
+                  }
+                 ]
+                }
+               },
+               {
+                "length": [
+                 2,
+                 2
+                ]
+               }
+              ]
+             }
+            },
+            {
+             "length": [
+              3,
+              32
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "length": [
+           1,
+           24
+          ]
+         }
+        ]
+       }
+      },
+      "kit": {
+       "rule": {
+        "fields": {
+         "id": {
+          "rule": {
+           "all": [
+            {
+             "is": "str"
+            },
+            {
+             "match": "\\A[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}(?=\\n?\\z)"
+            }
+           ]
+          },
+          "required": true
+         },
+         "params": {
+          "rule": {
+           "all": [
+            {
+             "is": "dict"
+            },
+            {
+             "call": "_kit_params"
+            }
+           ]
+          },
+          "required": true
+         }
+        },
+        "others": []
+       }
+      },
+      "group": {
+       "rule": {
+        "all": [
+         {
+          "is": "str"
+         },
+         {
+          "match": "\\A[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}(?=\\n?\\z)"
+         }
+        ]
+       }
+      },
+      "room": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "all": [
+            {
+             "is": "str"
+            },
+            {
+             "match": "\\A[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}(?=\\n?\\z)"
+            }
+           ]
+          }
+         },
+         {
+          "length": [
+           null,
+           12
+          ]
+         }
+        ]
+       }
+      },
+      "tags": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "all": [
+            {
+             "is": "str"
+            },
+            {
+             "length": [
+              1,
+              30
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "length": [
+           null,
+           12
+          ]
+         }
+        ]
+       }
+      },
+      "family": {
+       "rule": {
+        "all": [
+         {
+          "is": "str"
+         },
+         {
+          "match": "\\A[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}(?=\\n?\\z)"
+         }
+        ]
+       }
+      },
+      "variant": {
+       "rule": {
+        "all": [
+         {
+          "fields": {},
+          "others": [
+           [
+            {
+             "all": [
+              {
+               "is": "str"
+              },
+              {
+               "length": [
+                2,
+                5
+               ]
+              }
+             ]
+            },
+            {
+             "all": [
+              {
+               "is": "str"
+              },
+              {
+               "length": [
+                1,
+                80
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         },
+         {
+          "length": [
+           1,
+           10
+          ]
+         }
+        ]
+       }
+      },
+      "ikea": {
+       "rule": {
+        "all": [
+         {
+          "is": "str"
+         },
+         {
+          "length": [
+           1,
+           40
+          ]
+         }
+        ]
+       }
+      },
+      "rack_frame": {
+       "rule": {
+        "fields": {
+         "u": {
+          "rule": {
+           "all": [
+            {
+             "call": "_whole"
+            },
+            {
+             "range": [
+              1,
+              60
+             ]
+            }
+           ]
+          },
+          "required": true
+         },
+         "form": {
+          "rule": {
+           "in": [
+            "frame2",
+            "frame4",
+            "cabinet",
+            "wall_frame",
+            "wall_cabinet"
+           ]
+          },
+          "required": true
+         },
+         "width": {
+          "rule": {
+           "all": [
+            {
+             "call": "_whole"
+            },
+            {
+             "in": [
+              19,
+              10
+             ]
+            }
+           ]
+          }
+         },
+         "door": {
+          "rule": {
+           "in": [
+            "none",
+            "glass",
+            "mesh",
+            "solid"
+           ]
+          }
+         },
+         "start_u": {
+          "rule": {
+           "all": [
+            {
+             "call": "_whole"
+            },
+            {
+             "range": [
+              1,
+              100
+             ]
+            }
+           ]
+          }
+         },
+         "desc": {
+          "rule": {
+           "is": "bool"
+          }
+         },
+         "mount_depth": {
+          "rule": {
+           "all": [
+            {
+             "number": "float"
+            },
+            {
+             "range": [
+              0.05,
+              1.5
+             ]
+            }
+           ]
+          }
+         },
+         "bottom": {
+          "rule": {
+           "all": [
+            {
+             "number": "float"
+            },
+            {
+             "range": [
+              0,
+              2
+             ]
+            }
+           ]
+          }
+         }
+        },
+        "others": []
+       }
+      },
+      "rack": {
+       "rule": {
+        "all": [
+         {
+          "fields": {
+           "u": {
+            "rule": {
+             "all": [
+              {
+               "call": "_whole"
+              },
+              {
+               "range": [
+                0,
+                60
+               ]
+              }
+             ]
+            },
+            "required": true
+           },
+           "width": {
+            "rule": {
+             "in": [
+              "full",
+              "half",
+              "third"
+             ]
+            }
+           },
+           "depth": {
+            "rule": {
+             "in": [
+              "half",
+              "full"
+             ]
+            }
+           },
+           "inch": {
+            "rule": {
+             "all": [
+              {
+               "call": "_whole"
+              },
+              {
+               "in": [
+                19,
+                10
+               ]
+              }
+             ]
+            }
+           },
+           "shelf": {
+            "rule": {
+             "is": "bool"
+            }
+           }
+          },
+          "others": []
+         },
+         {
+          "call": "_shelf_has_room"
+         }
+        ]
+       }
+      },
+      "watts": {
+       "rule": {
+        "all": [
+         {
+          "call": "_watts"
+         },
+         {
+          "range": [
+           0,
+           100000
+          ]
+         }
+        ]
+       }
+      },
+      "model": {
+       "rule": {
+        "fields": {
+         "file": {
+          "rule": {
+           "all": [
+            {
+             "is": "str"
+            },
+            {
+             "match": "\\A(?:[0-9a-f]){32,32}\\x{2e}(gl(?:b|tf))(?=\\n?\\z)"
+            }
+           ]
+          },
+          "required": true
+         },
+         "up": {
+          "rule": {
+           "in": [
+            "y",
+            "z"
+           ]
+          }
+         },
+         "turn": {
+          "rule": {
+           "all": [
+            {
+             "call": "_whole"
+            },
+            {
+             "in": [
+              0,
+              90,
+              180,
+              270
+             ]
+            }
+           ]
+          }
+         },
+         "origin": {
+          "rule": {
+           "in": [
+            "file"
+           ]
+          }
+         },
+         "units": {
+          "rule": {
+           "in": [
+            "m",
+            "cm",
+            "mm",
+            "in",
+            "ft"
+           ]
+          }
+         },
+         "box": {
+          "rule": {
+           "all": [
+            {
+             "list": {
+              "all": [
+               {
+                "number": "float"
+               },
+               {
+                "range": [
+                 0,
+                 100000
+                ]
+               }
+              ]
+             }
+            },
+            {
+             "length": [
+              3,
+              3
+             ]
+            }
+           ]
+          }
+         },
+         "triangles": {
+          "rule": {
+           "all": [
+            {
+             "call": "_whole"
+            },
+            {
+             "range": [
+              0,
+              10000000
+             ]
+            }
+           ]
+          }
+         },
+         "name": {
+          "rule": {
+           "all": [
+            {
+             "is": "str"
+            },
+            {
+             "length": [
+              null,
+              120
+             ]
+            }
+           ]
+          }
+         },
+         "colors": {
+          "rule": {
+           "in": [
+            "file"
+           ]
+          }
+         },
+         "light": {
+          "rule": {
+           "fields": {
+            "file": {
+             "rule": {
+              "all": [
+               {
+                "is": "str"
+               },
+               {
+                "match": "\\A(?:[0-9a-f]){32,32}\\x{2e}(gl(?:b|tf))(?=\\n?\\z)"
+               }
+              ]
+             },
+             "required": true
+            },
+            "triangles": {
+             "rule": {
+              "all": [
+               {
+                "call": "_whole"
+               },
+               {
+                "range": [
+                 0,
+                 10000000
+                ]
+               }
+              ]
+             }
+            }
+           },
+           "others": []
+          }
+         }
+        },
+        "others": []
+       }
+      },
+      "slots": {
+       "rule": {
+        "all": [
+         {
+          "list": {
+           "fields": {
+            "id": {
+             "rule": {
+              "all": [
+               {
+                "is": "str"
+               },
+               {
+                "match": "\\A(?:[a-z0-9\\x{5f}]){1,24}(?=\\n?\\z)"
+               }
+              ]
+             },
+             "required": true
+            },
+            "kind": {
+             "rule": {
+              "in": [
+               "contact",
+               "drawer",
+               "fan",
+               "level",
+               "progress",
+               "status",
+               "power",
+               "glow"
+              ]
+             }
+            },
+            "name": {
+             "rule": {
+              "all": [
+               {
+                "fields": {},
+                "others": [
+                 [
+                  {
+                   "all": [
+                    {
+                     "is": "str"
+                    },
+                    {
+                     "length": [
+                      2,
+                      5
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "all": [
+                    {
+                     "is": "str"
+                    },
+                    {
+                     "length": [
+                      1,
+                      80
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                ]
+               },
+               {
+                "length": [
+                 1,
+                 10
+                ]
+               }
+              ]
+             }
+            },
+            "domains": {
+             "rule": {
+              "all": [
+               {
+                "list": {
+                 "all": [
+                  {
+                   "is": "str"
+                  },
+                  {
+                   "match": "\\A(?:[a-z\\x{5f}]){2,30}(?=\\n?\\z)"
+                  }
+                 ]
+                }
+               },
+               {
+                "length": [
+                 1,
+                 8
+                ]
+               }
+              ]
+             }
+            }
+           },
+           "others": []
+          }
+         },
+         {
+          "length": [
+           1,
+           8
+          ]
+         }
+        ]
+       }
+      }
+     },
+     "others": []
+    },
+    {
+     "call": "_rack_fits"
+    },
+    {
+     "call": "_slots_fit"
+    },
+    {
+     "call": "_kit_fits"
+    },
+    {
+     "call": "_nodes_need_model"
+    }
+   ]
+  },
+  "pack": {
+   "fields": {
+    "format": {
+     "rule": {
+      "same": "home3d-pack"
+     },
+     "required": true
+    },
+    "version": {
+     "rule": {
+      "same": 2
+     },
+     "required": true
+    },
+    "id": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "match": "\\A[a-z0-9](?:[a-z0-9\\x{5f}\\x{2d}]){0,29}\\x{2e}[a-z0-9](?:[a-z0-9\\x{5f}\\x{2d}]){0,29}(?=\\n?\\z)"
+       }
+      ]
+     },
+     "required": true
+    },
+    "name": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "length": [
+         1,
+         80
+        ]
+       }
+      ]
+     },
+     "required": true
+    },
+    "publisher": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "length": [
+         1,
+         80
+        ]
+       }
+      ]
+     },
+     "required": true
+    },
+    "licence": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "match": "\\A[A-Za-z0-9](?:[A-Za-z0-9\\x{2e}\\x{2b}\\x{2d}]){1,39}(?=\\n?\\z)"
+       }
+      ]
+     },
+     "required": true
+    },
+    "release": {
+     "rule": {
+      "all": [
+       {
+        "is": "int"
+       },
+       {
+        "range": [
+         1,
+         100000
+        ]
+       }
+      ]
+     },
+     "default": 1
+    },
+    "description": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "length": [
+         null,
+         400
+        ]
+       }
+      ]
+     },
+     "default": ""
+    },
+    "release_note": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "length": [
+         null,
+         200
+        ]
+       },
+       {
+        "match": "\\A(?:[^\\x{d}\\x{a}]){0,}(?=\\n?\\z)"
+       }
+      ]
+     }
+    },
+    "kind": {
+     "rule": {
+      "in": [
+       "furniture",
+       "language"
+      ]
+     }
+    },
+    "language": {
+     "rule": {
+      "all": [
+       {
+        "is": "str"
+       },
+       {
+        "match": "\\A(?:[a-z]){2,3}(?:(\\x{2d}hant)){0,1}(?=\\n?\\z)"
+       }
+      ]
+     }
+    }
+   },
+   "others": []
+  }
+ }
+}

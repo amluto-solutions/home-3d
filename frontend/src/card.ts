@@ -12,9 +12,10 @@ import { loadColourField, loadPhoneShell, loadRoomPanel } from "./load-parts.ts"
 import type { Fp3dPhoneShell, PhoneView } from "./components/phone-shell.ts";
 import type { NowMode } from "./components/now-list.ts";
 import { need } from "./lazy-part.ts";
-import { languageReady, loadLanguage, translate, uiLanguage, type I18nKey } from "./i18n.ts";
+import { languageReady, loadLanguage, markLanguage, translate, uiLanguage, type I18nKey } from "./i18n.ts";
 import { controls, tokens } from "./styles.ts";
 import type { HomeAssistant } from "./types.ts";
+import type { RoomTv } from "./components/room-panel.ts";
 import { cardStartView, cardTemplate, effectiveConfig, isHaPath, screenUpright, showsPlan2d, walkRightFor, type CardConfig, type CardControl } from "./card-config.ts";
 import { fitBar, type BarItem } from "./card-fit.ts";
 import { preload3d } from "./load3d.ts";
@@ -186,8 +187,10 @@ export class Floorplan3dCard extends LitElement {
     if (s > 0) this.idleTimer = setTimeout(() => this.returnHome(), s * 1000);
   }
 
+  private readonly roomTvs = (hass: HomeAssistant, roomId: string) => this.view3d()?.roomTvs(hass, roomId) ?? [];
+
   private view3d() {
-    return readyView(this.shadowRoot) as (HTMLElement & { resetView(): void; lookThrough(entityId: string): void; historyEntities(): HistorySpec; roomSheets(roomId: string): { id: string; icon: string; title: string }[]; openRoomSheet(roomId: string, id: string): void }) | null;
+    return readyView(this.shadowRoot) as (HTMLElement & { resetView(): void; lookThrough(entityId: string): void; historyEntities(): HistorySpec; roomSheets(roomId: string): { id: string; icon: string; title: string }[]; roomTvs(hass: HomeAssistant, roomId: string): RoomTv[]; openTv(id: string): void; openRoomSheet(roomId: string, id: string): void }) | null;
   }
 
   /** Time travel on or off; without the Pro add-on its hint shows. */
@@ -491,8 +494,7 @@ export class Floorplan3dCard extends LitElement {
     this.toggleAttribute("light", lightChrome(look));
     this.toggleAttribute("contrast", contrastChrome(look));
     // the language its texts are in (#196)
-    const lang = uiLanguage(this.hass);
-    if (this.getAttribute("lang") !== lang) this.setAttribute("lang", lang);
+    markLanguage(this, uiLanguage(this.hass));
     // the card's width decides what fits in the bar of switches (#263)
     const body = this.renderRoot.querySelector(".fp3d-card-body");
     if (body && !this.barSizer && typeof ResizeObserver === "function") {
@@ -576,6 +578,9 @@ export class Floorplan3dCard extends LitElement {
     else if (this.canSwitch) this._floorId = null;
   }
 
+  /** What lies over the 3D view: its cards and windows keep clear of it (#762). */
+  private readonly overView = (): (Element | null | undefined)[] => [this.renderRoot.querySelector("fp3d-room-panel"), this.renderRoot.querySelector("fp3d-phone-shell")?.shadowRoot?.querySelector(".nav")];
+
   protected render() {
     if (this.hass && !languageReady(this.hass.language)) return nothing;
     const b = this.data.building;
@@ -645,7 +650,7 @@ export class Floorplan3dCard extends LitElement {
               .hideRoof=${c?.roof === false || rooms.length > 0}
               .quality=${this._config?.quality ?? "auto"}
               ?showStats=${this._config?.stats ?? false}
-              .markerMode=${this._config?.markers ?? "important"}
+              .markerMode=${this._config?.markers ?? "auto"}
               .pinSize=${this._config?.marker_size ?? "normal"}
               .markerNames=${this._config?.marker_names === true}
               .central=${this._config?.central !== false}
@@ -676,6 +681,7 @@ export class Floorplan3dCard extends LitElement {
               .keepView=${c?.keep_view === true}
               .angleLock=${c?.angle_lock === true}
               .floorStack=${c?.floor_stack ?? "dim"}
+              .overView=${this.overView}
               .panelOpen=${!!this._roomId && this._shutRoom !== this._roomId && c?.room_panel !== false}
               .alerts=${c?.alerts !== false}
               .householdCard=${c?.household_card !== false}
@@ -750,6 +756,8 @@ export class Floorplan3dCard extends LitElement {
               .confirmEntities=${confirmEntities(this.hass, b.floors, b.settings.roof?.windows)}
               .sheets=${this._roomId ? (this.view3d()?.roomSheets(this._roomId) ?? null) : null}
               @sheet-open=${(e: CustomEvent<{ id: string }>) => this._roomId && this.view3d()?.openRoomSheet(this._roomId, e.detail.id)}
+              .tvs=${this.roomTvs}
+              @tv-open=${(e: CustomEvent<{ id: string }>) => this.view3d()?.openTv(e.detail.id)}
               @close=${() => (this._shutRoom = this._roomId)}
             ></fp3d-room-panel>`)
           : nothing}

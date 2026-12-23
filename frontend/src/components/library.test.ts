@@ -253,19 +253,61 @@ const text = (v: unknown): string => {
   if (t && typeof t === "object") return t.strings ? t.strings.map((s, i) => s + (i < t.values!.length ? text(t.values![i]) : "")).join("") : "";
   return typeof v === "string" || typeof v === "number" ? String(v) : "";
 };
-const hobby = async () => [{ id: "amluto.hobby", name: "Hobby and fitness", items: [{ id: "guitar", name: { en: "Guitar" }, group: "leisure" }] }];
+const named = (id: string, en: string) => ({ id, name: { en }, group: "leisure" });
+const hobby = async () => [{ id: "amluto.hobby", name: "Hobby and fitness", items: [named("guitar", "Guitar"), named("yoga_mat", "Yoga mat")] }];
 
-test("a search also names items of packs that are not installed; Add pack asks for the pack (#726)", async () => {
+test("a search also names items of packs that are not installed; one item can be added, or the pack (#726, #777)", async () => {
   const lib = await searched("guitar", true, hobby);
   const out = text(lib.render());
-  for (const said of ["In packs you can add", "Hobby and fitness", "Guitar", "Add pack", "“guitar” is not in your packs"]) assert.ok(out.includes(said), said);
+  for (const said of ["In packs you can add", "Hobby and fitness", "Guitar", "Add this item", "Add the pack (2 items)", "“guitar” is not in your packs"]) assert.ok(out.includes(said), said);
+  assert.ok(out.indexOf("Add this item") < out.indexOf("Add the pack"));
   assert.match(lib.resultText, /^0 results\. In packs you can add: 1 result$/);
+  const asked: unknown[] = [];
+  lib.dispatchEvent = (e: CustomEvent) => (asked.push(e.detail), true);
+  const [pack] = [{ id: "amluto.hobby", name: "", hits: [], items: 2, partial: false }];
+  lib.addAway(pack, ["guitar"]);
+  lib.addAway(pack);
+  assert.deepEqual(asked, [
+    { pack: "amluto.hobby", query: "guitar", partial: false, items: ["guitar"] },
+    { pack: "amluto.hobby", query: "guitar", partial: false },
+  ]);
+});
+
+test("many hits of one pack show after a press (#777)", async () => {
+  const lib = await searched("guitar", true, async () => [{ id: "a.b", name: "Guitars", items: Array.from({ length: 9 }, (_, i) => named(`g${i}`, `Guitar number ${i}`)) }]);
+  const shown = () => text(lib.render()).match(/Add this item(?!:)/g)?.length;
+  assert.equal(shown(), 4);
+  assert.ok(text(lib.render()).includes("Show 5 more"));
+  lib._awayAll = new Set(["a.b"]);
+  assert.equal(shown(), 9);
+});
+
+test("what was left out of an installed pack is found; the names are asked for again when an item was taken out (#777)", async () => {
+  let asked = 0;
+  const lib = await searched("guitar", true, async () => (asked++, (await hobby()).map((p) => ({ ...p, partial: true }))));
+  const have = (...ids: string[]) => {
+    lib.entries = [stool, ...ids.map((id) => ({ ...stool, type: `pack:amluto.hobby:${id}`, key: id, pack: "amluto.hobby" }))];
+    lib.willUpdate(new Map([["entries", null]]));
+    lib.updated(new Map([["entries", null]]));
+    return new Promise((r) => setTimeout(r));
+  };
+  await have("yoga_mat");
+  assert.equal(asked, 2, "a pack came");
+  assert.match(text(lib.render()), /Guitar[^]*Add this item/);
+  await have("yoga_mat", "guitar");
+  assert.equal(asked, 2);
+  assert.ok(!text(lib.render()).includes("Add this item"), "it is in the library now");
+  await have("yoga_mat");
+  assert.equal(asked, 2, "its name is still known");
+  assert.ok(text(lib.render()).includes("Add this item"));
+  await have("guitar");
+  assert.equal(asked, 3, "an item went that was in the library when the names came");
 });
 
 test("somebody who may not edit reads which pack has it, without a button (#726)", async () => {
   const out = text((await searched("guitar", false, hobby)).render());
   assert.ok(out.includes("Hobby and fitness") && out.includes("Guitar"));
-  assert.ok(!out.includes("Add pack"));
+  assert.ok(!out.includes("Add this item") && !out.includes("Add the pack"));
 });
 
 test("an older Home Assistant side without the names list: the search stays as it was (#726)", async () => {

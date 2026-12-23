@@ -11,6 +11,7 @@ import { type FixKind } from "./helpers.ts";
 import { panelIcon, panelUi } from "./item-sections.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { sideDrag, sideDragHandle } from "./side-drag.ts";
+import { iso } from "../../text-direction.ts";
 
 /** One action of a header's "⋯" menu. */
 export interface PanelAction {
@@ -91,7 +92,7 @@ export class PanelHeadPart {
   /** The header (#409): name, kind · place, live chips, the lock and "⋯". The editor's tools only for an editor. */
   renderPanelHeader(this: Fp3dEditor, h: PanelHead) {
     const lang = this.hass?.locale?.language ?? this.hass?.language;
-    const line = [h.kind && h.kind !== h.title ? h.kind : null, h.where].filter(Boolean).join(" · ");
+    const line = [h.kind && h.kind !== h.title ? h.kind : null, h.where && iso(h.where)].filter(Boolean).join(" · ");
     const live = (h.live ?? []).filter(Boolean).map((s) => sentenceCase(s, lang));
     // the side panel moves by its header (#421): drag it, double-click puts it back
     const drag = sideDragHandle(this);
@@ -109,7 +110,7 @@ export class PanelHeadPart {
         <h2>${h.title}</h2>
         ${line ? html`<span class="fp3d-sub">${line}</span>` : nothing}
       </div>
-      <div class="fp3d-item-tools">${h.lock ? this.lockButton(h.lock) : nothing}${this.panelMenu(h.id, h.menu ?? [])}</div>
+      <div class="fp3d-item-tools" ?hidden=${!this._phone && !!this._furnitureId && h.id === this._furnitureId}>${h.lock ? this.lockButton(h.lock) : nothing}${this.panelMenu(h.id, h.menu ?? [])}</div>
       ${live.length ? html`<div class="fp3d-live" role="status">${live.map((s) => html`<span class="fp3d-live-chip">${s}</span>`)}</div>` : nothing}
     </header>`;
     const sink = sheetHeads.get(this);

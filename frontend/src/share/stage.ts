@@ -56,6 +56,10 @@ export interface StageViewer {
   flowStart: number;
   floors: { floor: { id: string; elevation: number; height: number; rooms: { points: [number, number][] }[]; outdoor?: { points: [number, number][] }[] }; group: Mesh; y: number; ty: number; o: number; to: number }[];
   roof: { group: Mesh } | null;
+  /** How far the roof has faded in. */
+  roofO: number;
+  lastFrame: number;
+  frame: number;
   floorId: string | null;
   contextLost: boolean;
 }
@@ -184,16 +188,22 @@ export class ShareStage {
   /** The 3D view's own element: invisible over the canvas, it takes the fingers and keys that turn the house. */
   readonly host: HTMLElement = document.createElement("div");
   readonly viewer: StageViewer;
-  private readonly ctx = this.canvas.getContext("2d", { alpha: false })!;
+  /** Where the frames go: the canvas on show, or one of its own for a file or a thumbnail made meanwhile. */
+  private to = { canvas: this.canvas, ctx: this.canvas.getContext("2d", { alpha: false })! };
   private readonly draw: (now: number) => void;
   private readonly asks: () => void;
   private look: StageLook;
   private scene: Scene | null = null;
   private shape: Shape;
   private points: Point[] = [];
-  private held = false;
+  /** The stage makes something: it takes no other camera meanwhile. */
+  held = false;
+  /** The stage runs on the quick clock of settle: the page's own frames, which lie behind it, wait. */
+  private settling = false;
   private disposed = false;
   credits: Credits = { made: null, map: null };
+  /** Without the small texts (a thumbnail). */
+  private bare = false;
   /** Called before a frame of the preview: the camera may have been turned by hand. */
   beforeFrame: (() => void) | null = null;
 
@@ -216,7 +226,8 @@ export class ShareStage {
     this.asks = v.invalidate.bind(v);
     // every frame of the 3D view is put together in the same task: its drawing buffer is gone after it
     v.render = (now) => {
-      if (this.held || this.disposed) return;
+      // (left out, but no longer waited for: the next one asked for comes)
+      if (this.held || this.settling || this.disposed) return void (v.frame = 0);
       this.beforeFrame?.();
       this.paint(now);
     };
@@ -255,9 +266,10 @@ export class ShareStage {
   }
 
   private size(w: number, h: number): void {
-    if (this.canvas.width !== w || this.canvas.height !== h) {
-      this.canvas.width = w;
-      this.canvas.height = h;
+    const c = this.to.canvas;
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
     }
     // a hair more than asked, so that rounding down never leaves a row short
     this.viewer.renderer.setPixelRatio((w + 0.01) / stageSize(this.shape)[0]);
@@ -278,18 +290,23 @@ export class ShareStage {
     const before = v.renderer.info.render.frame;
     this.draw(now);
     if (v.renderer.info.render.frame === before || !this.scene) return false;
-    const { width: w, height: h } = this.canvas;
-    const ctx = this.ctx;
+    const { width: w, height: h } = this.to.canvas;
+    const ctx = this.to.ctx;
     paintBackground(ctx, w, h, this.look.style, this.scene.plan, this.scene.light);
     const sky = v.sky.canvas;
     if (!sky.hidden && sky.width && sky.height) ctx.drawImage(sky, 0, 0, w, h);
     ctx.drawImage(v.renderer.domElement, 0, 0, w, h);
-    paintCredits(ctx, w, h, this.credits);
+    if (!this.bare) paintCredits(ctx, w, h, this.credits);
     return true;
   }
 
   redraw(): void {
     this.asks();
+  }
+
+  /** Draws the preview at once: what lay over it goes in the same moment. */
+  now(): void {
+    if (!this.held) this.viewer.render(performance.now());
   }
 
   /** Puts a plan on the stage and waits until it stands: floors, roof and shaders. False if `stop` said so. */
@@ -306,7 +323,18 @@ export class ShareStage {
   }
 
   /** Draws on a quick clock until nothing on the stage moves any more. */
-  private async settle(stop: () => boolean): Promise<boolean> {
+  async settle(stop: () => boolean): Promise<boolean> {
+    this.settling = true;
+    try {
+      return await this.run(stop);
+    } finally {
+      this.settling = false;
+      this.viewer.lastFrame = 0;
+      this.asks();
+    }
+  }
+
+  private async run(stop: () => boolean): Promise<boolean> {
     const v = this.viewer;
     const from = performance.now();
     let clock = from;
@@ -322,8 +350,10 @@ export class ShareStage {
         continue;
       }
       clock += 100;
+      const roof = v.roofO;
       if (!this.paint(clock)) continue;
-      const moving = v.floors.some((f) => Math.abs(f.y - f.ty) > 1e-3 || Math.abs(f.o - f.to) > 1e-3);
+      // the roof fades out over a floor of its own: a picture taken before that has half a roof hanging over it
+      const moving = v.roofO !== roof || v.floors.some((f) => Math.abs(f.y - f.ty) > 1e-3 || Math.abs(f.o - f.to) > 1e-3);
       still = moving ? 0 : still + 1;
     }
     this.points = this.measure();
@@ -422,39 +452,92 @@ export class ShareStage {
 
   /**
    * Draws on a clock of its own at the size asked for and hands the canvas over after each frame: nothing else moves
-   * the stage meanwhile, and the preview comes back as it was, also after an error.
+   * the stage meanwhile, and the preview comes back as it was, also after an error. `seen`: the preview shows the frames
+   * as they are made; else it stands still and they go to a canvas of their own, which `work` may keep.
    */
-  async film<T>(size: readonly [number, number], work: (draw: (theta?: number, f?: Framing, phi?: number) => HTMLCanvasElement) => Promise<T>): Promise<T> {
+  async film<T>(size: readonly [number, number], work: (draw: (theta?: number, f?: Framing, phi?: number) => HTMLCanvasElement) => Promise<T>, seen = true): Promise<T> {
     const v = this.viewer;
-    const view = v.controls.view;
-    const was = { size: [this.canvas.width, this.canvas.height] as const, target: [view.target.x, view.target.y, view.target.z] as [number, number, number], radius: view.radius, theta: view.theta, phi: view.phi };
+    const cam = v.controls;
+    const view = cam.view;
+    const shown = this.to;
+    if (!seen) {
+      const canvas = document.createElement("canvas");
+      this.to = { canvas, ctx: canvas.getContext("2d", { alpha: false })! };
+    }
+    const was = { size: [this.canvas.width, this.canvas.height] as const, target: [view.target.x, view.target.y, view.target.z] as [number, number, number], radius: view.radius, theta: view.theta, phi: view.phi, min: cam.minRadius, max: cam.maxRadius };
     let clock = performance.now();
+    let moved = !!cam.flight;
     this.held = true;
     v.invalidate = () => undefined;
     try {
       this.size(...this.capped(size));
       return await work((theta, f, phi) => {
         if (this.disposed || v.contextLost) throw new Error("WebGL");
+        // asked anew each time: a scene change may put another view object in the controls
+        const view = cam.view;
         if (f) {
           view.target.set(...f.target);
           view.radius = f.radius;
         }
+        // a change of the scene may have sent the camera on a flight of its own
+        moved ||= !!cam.flight || !!f || theta !== undefined || phi !== undefined;
+        cam.flight = null;
         if (theta !== undefined) view.theta = theta;
         if (phi !== undefined) view.phi = phi;
         clock += 1000 / 30;
         this.paint(clock);
-        return this.canvas;
+        return this.to.canvas;
       });
     } finally {
       this.held = false;
+      v.lastFrame = 0;
+      this.to = shown;
       if (!this.disposed) {
         delete (v as { invalidate?: unknown }).invalidate;
         this.size(...was.size);
-        view.target.set(...was.target);
-        Object.assign(view, { radius: was.radius, theta: was.theta, phi: was.phi });
+        // where nothing here moved the camera, a hand may have meanwhile: it stays where the hand left it
+        if (moved || cam.flight) {
+          cam.view.target.set(...was.target);
+          Object.assign(cam.view, { radius: was.radius, theta: was.theta, phi: was.phi });
+        }
+        Object.assign(cam, { flight: null, minRadius: was.min, maxRadius: was.max });
         this.asks();
       }
     }
+  }
+
+  /**
+   * A small square picture of each scene, seen from the side the preview shows; the preview stands still meanwhile and
+   * has its own scene back at the end. `stop` is asked before each.
+   */
+  thumbs(scenes: readonly Scene[], px: number, back: Scene, stop: () => boolean, each: (i: number, picture: HTMLCanvasElement) => void): Promise<void> {
+    const [w, h] = stageSize(this.shape);
+    // drawn larger and shrunk: at so few pixels the neon lines would fill the house
+    const k = (px * 3) / Math.min(w, h);
+    const { theta, phi } = this;
+    return this.film(
+      [w * k, h * k],
+      async (draw) => {
+        this.bare = true;
+        try {
+          for (const [i, scene] of scenes.entries()) {
+            if (stop() || !(await this.show(scene, stop))) break;
+            const from = draw(theta, this.fit(phi, theta), phi);
+            const c = document.createElement("canvas");
+            c.width = c.height = px;
+            const ctx = c.getContext("2d")!;
+            ctx.imageSmoothingQuality = "high";
+            const side = Math.min(from.width, from.height);
+            ctx.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, px, px);
+            each(i, c);
+          }
+        } finally {
+          this.bare = false;
+          if (!this.disposed) await this.show(back, () => this.disposed);
+        }
+      },
+      false,
+    );
   }
 
   dispose(): void {

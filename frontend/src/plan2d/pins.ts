@@ -3,7 +3,7 @@
 
 import type { DeviceMarker } from "../viewer/viewer3d.ts";
 
-type MarkerMode = "none" | "important" | "all" | "room";
+type MarkerMode = "none" | "important" | "all" | "room" | "auto";
 
 /**
  * Whether a marker carries a pin in 2D: every pin the 3D view shows (`in3d`), and lights and cameras, whose pins the

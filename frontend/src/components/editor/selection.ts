@@ -18,6 +18,7 @@ import { forgetPanelUi } from "./item-sections.ts";
 import type { PanelAction } from "./panel-head.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { copiedRule, ruleNeedsSelf } from "../../rule-clip.ts";
+import { iso } from "../../text-direction.ts";
 
 /** What the last paste of a rule onto several items did (#540), per editor: shown under the buttons. */
 const pasteNotes = new WeakMap<object, string>();
@@ -626,7 +627,7 @@ export class SelectionPart {
       this.change((_, fl) => {
         for (const m of fl.furniture) if (ok.has(m.id)) m.show_rules = { ...(m.show_rules ?? {}), [which]: structuredClone(rule) };
       });
-    const names = skipped.map((m) => m.name || furnitureName(this.hass, m.type)).join(", ");
+    const names = skipped.map((m) => iso(m.name || furnitureName(this.hass, m.type))).join(", ");
     pasteNotes.set(this, [this.t("rules_pasted", { n: ok.size }), skipped.length ? this.t("rules_pasted_skip", { list: names }) : ""].filter(Boolean).join(" "));
     this.requestUpdate();
   }

@@ -51,6 +51,9 @@ export const formStyles = css`
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .fp3d-item-tools[hidden] {
+        display: none !important;
+      }
       .fp3d-item-tools {
         display: flex;
         gap: 6px;
@@ -479,13 +482,6 @@ export const formStyles = css`
         padding-bottom: 6px;
         border-bottom: 1px solid var(--fp3d-line);
       }
-      .fp3d-link-title {
-        margin: 0 0 6px;
-        font-size: 12px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--fp3d-muted);
-      }
       .fp3d-h3row {
         display: flex;
         align-items: center;
@@ -581,23 +577,6 @@ export const formStyles = css`
         box-shadow: inset 3px 0 0 var(--fp3d-accent);
         padding-left: 6px;
       }
-      .fp3d-outdoor-type {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 13px;
-        color: var(--fp3d-muted);
-      }
-      .fp3d-outdoor-type select {
-        min-height: 34px;
-        padding: 0 12px;
-        border-radius: 999px;
-        border: 1px solid var(--fp3d-line, rgba(160, 200, 255, 0.25));
-        background: var(--fp3d-chrome);
-        color: var(--fp3d-text);
-        font: inherit;
-        font-weight: 600;
-      }
       .fp3d-fix[aria-pressed="true"] {
         border-color: var(--fp3d-accent);
         color: var(--fp3d-accent);
@@ -648,10 +627,6 @@ export const formStyles = css`
         stroke-width: 6;
         stroke-linecap: round;
         filter: drop-shadow(0 0 6px var(--fp3d-accent));
-      }
-      .fp3d-room-id code {
-        user-select: all;
-        cursor: copy;
       }
       .fp3d-open .fp3d-open-hit {
         stroke: transparent;
@@ -846,17 +821,6 @@ export const formStyles = css`
         stroke-width: 2;
         pointer-events: none;
       }
-      .fp3d-floor-menu {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin: 8px 0;
-        padding: 10px;
-        border-radius: 12px;
-        background: rgba(127, 127, 127, 0.1);
-        max-width: 100%;
-        box-sizing: border-box;
-      }
       .fp3d-icon-row {
         display: flex;
         align-items: center;
@@ -869,13 +833,6 @@ export const formStyles = css`
       .fp3d-icon-row ha-icon {
         --mdc-icon-size: 22px;
         color: var(--fp3d-accent);
-      }
-      .fp3d-floor-menu .fp3d-btn {
-        text-align: left;
-        width: 100%;
-        min-width: 0;
-        white-space: normal;
-        overflow-wrap: anywhere;
       }
       .fp3d-rotate line {
         stroke: var(--fp3d-accent);
@@ -1062,9 +1019,6 @@ export const formStyles = css`
       .fp3d-open-sel line {
         stroke-width: 2.4;
       }
-      .fp3d-bg-rotate {
-        cursor: grab;
-      }
       .fp3d-bg-ruler line {
         stroke: #ffb020;
         stroke-width: 2.5;
@@ -1207,13 +1161,6 @@ export const formStyles = css`
       .fp3d-dev-extra {
         padding-left: 18px;
         font-size: 13px;
-      }
-      .fp3d-dev-title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 0 0 8px;
-        font-weight: 600;
       }
       .fp3d-notice {
         color: var(--fp3d-accent);
@@ -1368,8 +1315,6 @@ export const formStyles = css`
       @media (pointer: coarse) {
         .fp3d-fix,
         .fp3d-3d-fold,
-        .fp3d-wv-kit .fp3d-wv-pick,
-        .fp3d-outdoor-type select,
         .fp3d-point .fp3d-btn,
         .fp3d-seg .fp3d-menu-sub .fp3d-chip,
         .fp3d-presets .fp3d-chip,

@@ -231,6 +231,8 @@ export interface FurniturePack {
   features?: string[];
   /** "sha256:…" of the pack's items (#44): fetched recipes are kept while it stays. */
   hash?: string;
+  /** How many items the whole pack has, when only some of them are here (#777). */
+  total?: number;
   /** The library's index of the items; an item has its recipe once fetched (or always, for the household's own). */
   items: PackItemInfo[];
   imported_at?: number;
@@ -274,7 +276,7 @@ export function packOrigin(pack: FurniturePack): { label: string; url: string } 
   const path = [origin.owner, origin.repo, origin.folder].filter(Boolean).join("/");
   // the commit the files came from stays visible (#189): a branch moves, a commit does not
   const commit = origin.commit ? ` · ${origin.commit.slice(0, 7)}` : "";
-  return { label: `${origin.default_branch ? path : `${path} @ ${origin.ref}`}${commit}`, url: origin.url };
+  return { label: `${origin.default_branch || origin.ref === origin.commit ? path : `${path} @ ${origin.ref}`}${commit}`, url: origin.url };
 }
 
 /**
