@@ -8,7 +8,7 @@ import type { Building, Floor } from "../model.ts";
 import { CLOSE_PX, quietView, type QuietPin, type QuietRoom } from "./quiet-pins.ts";
 import { QUIET_FROM, rests } from "./quiet-from.ts";
 
-const sample = JSON.parse(readFileSync(new URL("../../../demo/plan.json", import.meta.url), "utf8")) as Building;
+const sample = JSON.parse(readFileSync(new URL("../../../custom_components/home_3d/sample/sample-home.json", import.meta.url), "utf8")) as Building;
 const { plan, states } = bigHome(sample);
 const MORE = { w: 36, h: 26 };
 

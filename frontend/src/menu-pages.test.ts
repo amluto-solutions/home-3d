@@ -25,7 +25,7 @@ const { viewSays } = await import("./components/saved-views-page.ts");
 const { viewPicture } = await import("./view-picture.ts");
 const { onPress, OutsideTaps, quietTaps, tapOutside } = await import("./tap-outside.ts");
 const { UNDO_EVENT } = await import("./undo-bar.ts");
-const sample = JSON.parse(readFileSync(new URL("../../demo/plan.json", import.meta.url), "utf8")) as Building;
+const sample = JSON.parse(readFileSync(new URL("../../custom_components/home_3d/sample/sample-home.json", import.meta.url), "utf8")) as Building;
 const HASS = { language: "en", locale: { language: "en" }, states: {}, entities: {}, devices: {}, areas: {}, user: { id: "u", is_admin: true } };
 
 interface Tpl {

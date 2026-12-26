@@ -22,7 +22,7 @@ const { coverFloors, moveCovers } = await import("./components/covers-list.ts");
 const { Floorplan3dPanel } = await import("./panel.ts");
 const { settingById } = await import("./settings/registry.ts");
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const sample = JSON.parse(readFileSync(new URL("../../demo/plan.json", import.meta.url), "utf8")) as Building;
+const sample = JSON.parse(readFileSync(new URL("../../custom_components/home_3d/sample/sample-home.json", import.meta.url), "utf8")) as Building;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function flat(v: unknown): string {
