@@ -24,6 +24,8 @@ export const LOWER_OFFSET = 32;
 export const CAP_OFFSET = 48;
 /** Fold kind 4: the part of a tall piece of furniture above the cut height – folds away with the walls. */
 export const FURN_OFFSET = 64;
+/** On top of a thing's fold value: it hangs flat on a wall (a picture, a mirror) and goes with it in an open room (#831). */
+export const HUNG = 0.25;
 
 export class GeoBuffer {
   p: number[] = [];

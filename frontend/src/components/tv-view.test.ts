@@ -67,12 +67,26 @@ test("the remote of a TV that is on: every button has a name, the source list is
   assert.ok(html.includes("HDMI"));
 });
 
-test("a TV that is off: the power button and nothing else of the remote", () => {
-  const html = text(open(args(hass(states("off")))).render());
+test("a TV that is off: Turn on, and the same remote at rest; nothing of it sends a command (#843)", async () => {
+  const el = open(args(hass(states("off", { entity_picture: "/api/media_player_proxy/old" }))));
+  const html = text(el.render());
   assert.ok(html.includes("aria-label=Turn on"));
   assert.ok(html.includes("power big"));
-  assert.ok(!html.includes("aria-label=Up"));
-  assert.ok(!html.includes("<select"));
+  assert.match(html, /Works when the TV is on/);
+  const keys = [...html.matchAll(/aria-label=(?:Up|Down|Left|Right|Back|Home screen|Menu|Volume up|Volume down|Mute|Play\/Pause)\b[^>]*/gi)].map((m) => m[0]);
+  assert.ok(keys.length >= 10, String(keys.length));
+  for (const k of keys) assert.match(k, /\?disabled=true/, k);
+  assert.ok(!html.includes("HDMI"));
+  assert.ok(!html.includes("/old"), "the last picture went with the power");
+  await el.press("up");
+  await el.press("volume_up");
+  key(el, "ArrowUp");
+  assert.deepEqual(calls, []);
+  assert.doesNotMatch(text(open().render()), /\?disabled=true|Works when/);
+});
+
+test("a TV that does not answer has no remote to rest", () => {
+  assert.doesNotMatch(text(open(args(hass(states("unavailable")))).render()), /aria-label=Up|Works when/);
 });
 
 test("only looking (a card that switches nothing, the past): no button but close", () => {
@@ -98,7 +112,6 @@ test("the computer's keys are the remote's; Enter on a button that has the focus
   assert.deepEqual(calls, ["remote send_command remote.den KEY_UP", "remote send_command remote.den KEY_LEFT", "remote send_command remote.den KEY_ENTER", "remote send_command remote.den KEY_RETURN"]);
   calls.length = 0;
   key(el, "Enter", { matches: (s: string) => s === "button" });
-  key(el, "ArrowDown", { matches: (s: string) => s === "select" });
   key(el, "ArrowDown", {}, { ctrlKey: true });
   assert.equal(key(el, "Tab"), false, "Tab still moves the focus");
   assert.deepEqual(calls, []);
@@ -169,26 +182,62 @@ test("a held key never queues up behind a slow TV, and stops at the first refusa
   }
 });
 
-test("power: one press only while the TV wakes up, a double click too; free again when the TV answers", async () => {
+test("power: one press while the TV wakes up, a double click too, and it says so; free again when the TV answers, or never did", async () => {
   mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
   try {
-    const el = open(args(hass(states("off"))));
-    void el.onPower();
-    void el.onPower();
+    const off = args(hass(states("off")));
+    const el = open(off);
+    const again = (h = off.hass) => (el.tv = (renderTv(args(h), "media_player.den", () => undefined) as unknown as { values: any[] }).values[1]);
+    const twice = [el.onPower(), el.onPower()];
+    again();
+    await Promise.all(twice);
+    await el.onPower();
     assert.deepEqual(calls, ["media_player turn_on media_player.den"]);
-    const was = el.tv;
-    el.tv = { ...was, on: true };
-    el.willUpdate(new Map([["tv", was]]));
-    mock.timers.tick(300);
-    assert.equal(el._waiting, true, "a TV that answers at once is not turned off by the second click");
-    mock.timers.tick(1300);
-    assert.equal(el._waiting, false);
-    void el.onPower();
-    mock.timers.tick(8100);
-    assert.equal(el._waiting, false, "a TV that never answers can be tried again");
+    let html = text(el.render());
+    assert.ok(html.includes("aria-label=Turning on …") && html.includes("aria-busy=true") && html.includes("turning on …"));
+    again(hass(states("on")));
+    html = text(el.render());
+    assert.ok(html.includes("aria-label=Turn off") && html.includes("aria-busy=false"));
+    mock.timers.tick(30001);
+    again();
+    await el.onPower();
+    again();
+    assert.equal(el.tv.turning, "on");
+    mock.timers.tick(30001);
+    again();
+    assert.equal(el.tv.turning, null, "a TV that never answers can be tried again");
+    // refused: at once as it was
+    answer = () => Promise.reject(new Error("no"));
+    await el.onPower();
+    again();
+    assert.equal(el.tv.turning, null);
   } finally {
+    answer = () => Promise.resolve();
     mock.timers.reset();
   }
+});
+
+test("the TV's picture is large: artwork, else a screenshot that says so, else the name of what is on (#843)", () => {
+  const tv = (platform: string, more: object, state = "on") => {
+    const h = hass(states(state, more as Record<string, unknown>));
+    h.entities["media_player.den"].platform = platform;
+    return open(args(h));
+  };
+  const art = tv("samsungtv", { media_title: "Sample Film", entity_picture: "/api/media_player_proxy/x" }, "playing");
+  assert.match(text(art.render()), /class="whole screen[^]*class="wait"[^]*Sample Film/, "its place is there before it has loaded");
+  art._shown = "/api/media_player_proxy/x";
+  assert.doesNotMatch(text(art.render()), /class="wait"|Screenshot/);
+  const shot = tv("androidtv", { app_name: "Filmbox", entity_picture: "/api/media_player_proxy/y" });
+  shot._shown = "/api/media_player_proxy/y";
+  assert.match(text(shot.render()), /class="tag">Screenshot/);
+  // one that does not load gives its place to the words
+  shot._broken = "/api/media_player_proxy/y";
+  assert.match(text(shot.render()), /screen none[^]*Filmbox/);
+  const start = text(tv("androidtv", { app_id: "com.google.android.tvlauncher" }).render());
+  assert.match(start, /screen none[^]*Home screen/);
+  assert.doesNotMatch(start, /tvlauncher|media_player\.den/);
+  const css = [(Fp3dTvView as unknown as { styles: unknown }).styles].flat(9).map(String).join("\n");
+  assert.match(css, /\.screen \{[^}]*height: min\(56\.25cqi/);
 });
 
 test("a TV marked to ask first asks before its power button", () => {
@@ -233,33 +282,35 @@ test("a click on the TV and one on its card open the same view, on or off", asyn
   }
 });
 
-test("a TV whose card is hidden opens the view at once and its card stays hidden; a speaker's card comes back", async () => {
-  const el = view();
-  el.setCards(["media_player.den"], false);
-  el.onDeviceTap("media_player.den", 1, 1);
-  await loaded();
-  assert.equal(el._zoom, "tv|media_player.den");
-  el.zoomTo(null);
-  assert.ok(el.tvHidden.has("media_player.den"));
-  assert.ok(!el._holos.some((c: any) => c.media?.tv), "no card after the view closes");
+test("a tap on a TV or a speaker brings its card, and sends nothing; the card in sight opens the controls (#833)", async () => {
+  const { ViewCards } = await import("./view-cards.ts");
+  for (const [state, item] of [["off", {}], ["idle", {}], ["paused", { type: "speaker" }]] as const) {
+    const el = view(item as Partial<Furniture>, states(state));
+    const sent: unknown[] = [];
+    el.hass.callService = (...a: unknown[]) => sent.push(a);
+    const hands = Object.create(ViewCards.prototype) as Record<string, any>;
+    const shown: { hidden: boolean } = { hidden: true };
+    Object.assign(hands, { view: el, pairs: () => new Map(), told: undefined, asks: undefined, mediaEl: () => ({ ...shown, getBoundingClientRect: () => ({ width: 200 }) }) });
+    el.whereIs = () => ({});
+    Object.defineProperty(el, "renderRoot", { value: { activeElement: null }, configurable: true });
+    el.cards = hands;
+    el.onDeviceTap("media_player.den", 1, 1);
+    await loaded();
+    assert.deepEqual([el._asked, el._zoom, el._menu, sent], ["media_player.den", null, null, []], state);
+    el.syncDevices(true);
+    el.onDeviceTap("media_player.den", 1, 1);
+    await loaded();
+    assert.ok(el._zoom === "tv|media_player.den" || el._menu?.entity === "media_player.den", state);
+    assert.deepEqual([el._asked, sent], ["media_player.den", []], "the card is still there behind them");
+  }
 
-  // all cards off with the Cards button (#759): the same
+  // all cards off in the menu (#759): the tapped one comes, the others stay off
   const off = view();
-  off.flipCards(false);
+  off.setAllCards(false);
   off.syncDevices(true);
   off.onDeviceTap("media_player.den", 1, 1);
   await loaded();
-  assert.equal(off._zoom, "tv|media_player.den");
-  off.zoomTo(null);
   assert.equal(off.cardsOn(), false);
-
-  const st = states("playing", { media_title: "News", device_class: "speaker" });
-  const speaker = view({ type: "speaker" } as Partial<Furniture>, st);
-  speaker.setCards(["media_player.den"], false);
-  speaker.onDeviceTap("media_player.den", 1, 1);
-  await loaded();
-  assert.equal(speaker._zoom, null);
-  assert.ok(!speaker.tvHidden.has("media_player.den"));
 });
 
 test("an own tap action of the TV goes first, from its card too (a dashboard page)", async () => {

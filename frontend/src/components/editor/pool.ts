@@ -1,6 +1,7 @@
 // The pool tool (pool module): pipes, ports, devices and joints on the plan, the part cards with their connections,
 // and the pool panel, tech and shape forms.
 
+import { backPane } from "../../back-pane.ts";
 import { html, nothing, svg } from "lit";
 import { unitLabel } from "../../units.ts";
 import { modalFocus } from "../../dialog-focus.ts";
@@ -426,7 +427,7 @@ export class PoolPart {
     const [done, all] = this.partStatus(a, card.part);
     const at = where();
     return html`<div class="fp3d-wv-veil fp3d-pc-veil" @click=${(e: Event) => onVeil(e) && close()}>
-      <div class="fp3d-pc" role="dialog" aria-modal="true" tabindex="0" ${modalFocus()} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && close()}>
+      <div class="fp3d-pc" role="dialog" aria-modal="true" tabindex="0" ${modalFocus()} ${backPane("pipe-card", close)} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && close()}>
         <div class="fp3d-wv-head">
           ${joint && admin
             ? html`<input

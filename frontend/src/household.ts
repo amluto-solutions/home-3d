@@ -10,6 +10,7 @@
 import type { EntityRef, Furniture, Vec2 } from "./model.ts";
 export { householdCalendars } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
+import { isLinkedMailbox, itemKind } from "./item-kind.ts";
 import { packItem } from "./packs.ts";
 
 /** A line of the glass card "Today in the household": an icon (mdi name), its text, the entity a tap opens. */
@@ -44,11 +45,6 @@ function packPlant(item: NonNullable<ReturnType<typeof packItem>>): boolean {
   if (item.light) return false;
   const green = item.parts.filter((p) => p.color === "plant").length;
   return green > 0 && green + item.parts.filter((p) => p.color === "pot").length >= item.parts.length / 2;
-}
-
-/** A pack item that is a bin (tagged "bin": wheelie bins, recycling boxes, food caddies): a model only, with no kerb spot or calendar (#170). */
-export function isPackBin(type: string): boolean {
-  return !!packItem(type)?.tags?.includes("bin");
 }
 
 const PLANT_WORDS = /plant|palm|monstera|ficus|\bfig\b|fig_|bonsai|kaktus|cactus|yucca|orchid|bambus|bamboo|snake_|lily|rubber|olive|\bherb|\bfern\b|\bivy\b|flower|tulp|tulip/i;
@@ -160,6 +156,25 @@ export function binColors(f: Pick<Furniture, "bin_kind" | "bin_color" | "bin_lid
   return [body, f.bin_lid || (f.bin_color ? body : preset[1])];
 }
 
+/** The colour of a pack bin's lid: that of its highest wide part (a wheelie bin's handle is higher, but thin). */
+function packLid(type: string): string | null {
+  const wide = (packItem(type)?.parts ?? []).filter((p) => /^#[0-9a-f]{6}$/i.test(p.color) && p.w * p.d > 0.3);
+  return wide.reduce<(typeof wide)[number] | null>((top, p) => (!top || p.y + p.h > top.y + top.h ? p : top), null)?.color ?? null;
+}
+
+/**
+ * The colour a bin shines in: its lid's at full strength in its own hue (the paper bin blue, the bio bin amber), a grey
+ * or black lid white. A pack's bin has the colour of its model, unless the plan gives it one.
+ */
+export function binShine(f: Pick<Furniture, "type" | "bin_kind" | "bin_color" | "bin_lid">): [number, number, number] {
+  const hex = (f.bin_lid || f.bin_color ? null : packLid(f.type)) ?? binColors(f)[1];
+  const n = parseInt(hex.slice(1), 16);
+  const lid = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  const top = Math.max(...lid);
+  if (top - Math.min(...lid) < 0.12) return [0.92, 0.95, 1];
+  return lid.map((v) => Math.min(1, (v / Math.max(0.001, top)) * 1.05)) as [number, number, number];
+}
+
 // ---------------------------------------------------------------- waste calendar
 
 /** Words that name a kind of waste in calendar entries, in many languages (lower case; matched as parts of words). */
@@ -216,7 +231,7 @@ export function pickupsOf(events: readonly CalEvent[]): Pickup[] {
 /** The calendars the bins read (each fetched once for all bins on it). */
 export function wasteCalendars(floors: readonly { furniture: readonly Furniture[] }[]): string[] {
   const out = new Set<string>();
-  for (const f of floors.flatMap((x) => x.furniture)) if (f.type === "waste_bin" && typeof f.bin_source === "string" && f.bin_source.startsWith("calendar.")) out.add(f.bin_source);
+  for (const f of floors.flatMap((x) => x.furniture)) if (itemKind(f.type) === "waste_bin" && typeof f.bin_source === "string" && f.bin_source.startsWith("calendar.")) out.add(f.bin_source);
   return [...out];
 }
 
@@ -270,12 +285,13 @@ export function dayEventsOf(events: readonly CalEvent[], calendar: string): DayE
     .filter((e) => e.summary);
 }
 
-/** Today's entries of the household calendars (one fetch per calendar); a calendar that fails is left out. */
+/** Today's and tomorrow's entries of the household calendars (one fetch per calendar); a calendar that fails is left out. */
 export async function fetchDayEvents(hass: HomeAssistant, calendars: readonly string[], now = new Date()): Promise<DayEvent[]> {
   const api = (hass as unknown as { callApi?: <T>(method: string, path: string) => Promise<T> }).callApi;
   if (!api || !calendars.length) return [];
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const end = addDays(start, 1);
+  // tomorrow as well: the evening before tells what is due then
+  const end = addDays(start, 2);
   const lists = await Promise.all(
     calendars.map(async (id) => {
       try {
@@ -291,26 +307,36 @@ export async function fetchDayEvents(hass: HomeAssistant, calendars: readonly st
 
 /**
  * The card's lines for today's calendar entries: all-day ones first, then by their start ("14:30 Dentist"); an entry
- * that has ended is gone, one starting within the hour is drawn in amber. At most `max` lines.
+ * that has ended is gone, one starting within the hour is drawn in amber. At most `max` lines. `evening`: from its hour
+ * on, tomorrow's all-day entries stand there too, in amber ("Garden waste: Tomorrow"), so the evening before is told.
  */
-export function calendarItems(events: readonly DayEvent[], now = new Date(), lang?: string, max = 6): HouseholdItem[] {
+export function calendarItems(events: readonly DayEvent[], now = new Date(), lang?: string, max = 6, evening?: { from?: number | null; word: string }): HouseholdItem[] {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrow = addDays(today, 1);
+  const late = !!evening && now.getHours() + now.getMinutes() / 60 >= (evening.from ?? BIN_FROM);
+  const next = (e: DayEvent) => e.allDay && e.start?.getTime() === tomorrow.getTime();
   const time = (d: Date) => d.toLocaleTimeString(lang || undefined, { hour: "2-digit", minute: "2-digit" });
   return events
     .filter((e) => {
+      if (late && next(e)) return true;
       if (e.allDay) return (!e.start || e.start < tomorrow) && (!e.end || e.end > today);
       if (e.end && e.end <= now) return false;
       return !e.start || e.start < tomorrow;
     })
-    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.start?.getTime() ?? 0) - (b.start?.getTime() ?? 0))
+    .sort((a, b) => Number(next(a)) - Number(next(b)) || Number(b.allDay) - Number(a.allDay) || (a.start?.getTime() ?? 0) - (b.start?.getTime() ?? 0))
     .filter((e, i, all) => all.findIndex((x) => x.summary === e.summary && x.start?.getTime() === e.start?.getTime()) === i)
     .slice(0, max)
     .map((e) => {
+      if (next(e)) return { icon: "calendar-clock", text: `${e.summary}: ${evening!.word}`, entity: e.calendar, hot: true };
       const timed = !e.allDay && e.start && e.start >= today;
       const soon = !e.allDay && !!e.start && e.start.getTime() - now.getTime() <= 3_600_000 && (!e.end || e.end > now);
       return { icon: "calendar-clock", text: timed ? `${time(e.start as Date)} ${e.summary}` : e.summary, entity: e.calendar, ...(soon ? { hot: true } : {}) };
     });
+}
+
+/** The entries that no bin tells: a bin that reads the same calendar has its own line for its collection. */
+export function untoldEvents(events: readonly DayEvent[], bins: readonly Pick<Furniture, "bin_source" | "bin_kind" | "bin_match">[]): DayEvent[] {
+  return events.filter((e) => !bins.some((f) => f.bin_source === e.calendar && wasteMatches(e.summary, f.bin_kind ?? "rest", f.bin_match)));
 }
 
 /** What a bin shows: its next pickup in days (0 = today) and whether it glows now. */
@@ -327,7 +353,9 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / 86400_000);
 
-/** From which hour the day before a bin glows, until which hour on the day (the house's settings; 14 and 12). */
+/** From which hour the day before a bin glows, until which hour on the day, unless the house's settings say otherwise. */
+export const BIN_FROM = 14;
+export const BIN_UNTIL = 12;
 export interface BinHours {
   from?: number | null;
   until?: number | null;
@@ -335,8 +363,8 @@ export interface BinHours {
 
 /** When a pickup lies `days` away: whether the bin glows at this time of day. */
 export function binGlows(days: number, now: Date, hours: BinHours = {}): boolean {
-  const from = hours.from ?? 14;
-  const until = hours.until ?? 12;
+  const from = hours.from ?? BIN_FROM;
+  const until = hours.until ?? BIN_UNTIL;
   const h = now.getHours() + now.getMinutes() / 60;
   return (days === 1 && h >= from) || (days === 0 && h < until);
 }
@@ -367,7 +395,7 @@ export function binDue(f: Pick<Furniture, "bin_kind" | "bin_source" | "bin_match
     if (!next) return null;
     const days = daysBetween(today, next.day);
     // past the glow's end on the day the bin is emptied: look at the one after
-    if (days === 0 && now.getHours() + now.getMinutes() / 60 >= (hours.until ?? 12)) {
+    if (days === 0 && now.getHours() + now.getMinutes() / 60 >= (hours.until ?? BIN_UNTIL)) {
       const later = (pickups.get(src) ?? []).find((p) => p.day > today && wasteMatches(p.summary, f.bin_kind ?? "rest", f.bin_match));
       if (later) return { days: daysBetween(today, later.day), day: later.day, summary: later.summary, glow: binGlows(daysBetween(today, later.day), now, hours) };
     }
@@ -571,8 +599,8 @@ export function mailboxPost(f: Pick<Furniture, "entity" | "mailbox_door">, hass:
 
 /** The entity fields of the household items, for the watched list. */
 export function householdEntities(f: Furniture): EntityRef[] {
-  if (f.type === "waste_bin") return [f.bin_source ?? null, f.bin_out ?? null];
-  if (f.type === "mailbox") return [f.entity ?? null, f.mailbox_door ?? null];
+  if (itemKind(f.type) === "waste_bin") return [f.bin_source ?? null, f.bin_out ?? null];
+  if (isLinkedMailbox(f)) return [f.entity ?? null, f.mailbox_door ?? null];
   return householdExtras(f);
 }
 
@@ -698,7 +726,7 @@ export function fridgeOpenTooLong(f: Pick<Furniture, "door_left" | "door_right" 
 export function nextFridgeCheck(items: readonly Furniture[], hass: HomeAssistant, now = Date.now()): number | null {
   let next: number | null = null;
   for (const f of items) {
-    if (f.type !== "fridge" && f.type !== "fridge_smart") continue;
+    if (itemKind(f.type) !== "fridge") continue;
     for (const id of doorsOf(f)) {
       const st = hass.states[id];
       if (!isOpen(st) || !st?.last_changed) continue;

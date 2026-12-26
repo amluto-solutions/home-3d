@@ -17,19 +17,29 @@ export interface ResultsPage {
   extensionHits: typeof extensionHits | undefined;
   back: () => void;
   open: (section: Section["id"]) => void;
-  toExtensions: (anchor: string | null) => void;
+  /** To a place outside Settings; null: the Extensions tab. */
+  toPlace: (e: ExtensionEntry | null) => void;
 }
 
-/** The hits as cards, one per run of one section, then what the search found on the Extensions tab. */
-export function searchResults(p: ResultsPage, query: string, hits: Setting[], ext: ExtensionEntry[], cursor: number): TemplateResult {
+/** The hits as cards, one per run of one section, and what the search found outside Settings: after them, or before when it fits better (`first`). */
+export function searchResults(p: ResultsPage, query: string, hits: Setting[], ext: ExtensionEntry[], cursor: number, first = false): TemplateResult {
   const { html, icon, tr } = p;
   const runs: Setting[][] = [];
   for (const s of hits) (runs.at(-1)?.[0].section === s.section ? runs.at(-1)! : (runs[runs.length] = [])).push(s);
-  let i = 0;
+  const groups: ExtensionEntry[][] = [];
+  for (const e of ext) (groups.at(-1)?.[0].at === e.at && groups.length ? groups.at(-1)! : (groups[groups.length] = [])).push(e);
+  let i = first ? ext.length : 0;
+  let j = first ? 0 : hits.length;
   const n = hits.length + ext.length;
+  const places = groups.map((list) => {
+    const at = j;
+    j += list.length;
+    return p.extensionHits?.(list, { html, first: at, cursor, tr: (k) => tr(k as TextKey), icon: icon(list[0].at === "editor" ? "sliders" : list[0].at ? "cube" : "package", true), open: p.toPlace });
+  });
   return html`<button class="st-back" @click=${p.back}>${icon("back", true)} ${tr("st_back")}</button>
-    <div class="st-title" role="status"><h2>${n ? tr("st_results", { n, q: query }) : tr("st_search_none", { q: query })}</h2></div>
+    <div class="st-title" role="status"><h2>${n ? tr(n === 1 ? "st_results_one" : "st_results", { n, q: query }) : tr("st_search_none", { q: query })}</h2></div>
     <div id="st-hits">
+      ${first ? places : null}
       ${runs.map((list) => {
         const sec = p.section(list[0]);
         return html`<section class="st-card">
@@ -40,6 +50,6 @@ export function searchResults(p: ResultsPage, query: string, hits: Setting[], ex
           }
         </section>`;
       })}
-      ${ext.length ? p.extensionHits?.(ext, { html, first: hits.length, cursor, tr: (k) => tr(k as TextKey), icon: icon("package", true), open: p.toExtensions }) : null}
+      ${first ? null : places}
     </div>`;
 }

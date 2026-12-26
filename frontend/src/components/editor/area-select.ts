@@ -71,6 +71,7 @@ export class AreaSelectPart {
       floor.outdoor = floor.outdoor.filter((o) => !areas.has(o.id));
     });
     this.selectItem("room", this._roomId);
+    this.sayChange("note_deleted_items", undefined, { n });
   }
 
   /** The side panel for a selection with outdoor areas in it: what is chosen, Copy, Paste and Delete. */

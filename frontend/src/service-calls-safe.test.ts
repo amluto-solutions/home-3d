@@ -13,6 +13,7 @@ const ALLOWED: Record<string, string> = {
   "failure.ts": "callServiceSafe itself",
   "demo.ts": "the demo home forwards a call to the real hass.callService and returns its promise to the caller",
   "item-actions.ts": "the environment an action runs in; every environment the app builds wraps callServiceSafe",
+  "undo-bar.ts": "one place (send) that shows a refused call and then offers no Undo",
   "components/tv-view.ts": "one place (send) that shows a refused call and tells a held key to stop",
 };
 
@@ -40,10 +41,8 @@ test("no direct hass.callService( in the views: they use callServiceSafe (#208)"
 });
 
 test("pins, openings, own buttons and device cards use the safe call (#208)", () => {
-  const view = readFileSync(join(root, "components/view3d.ts"), "utf8");
-  for (const needle of ['safeCall(this.hass, domain, domain === "switch" ? "turn_on" : "press"', 'safeCall(hass, "media_player"']) {
-    assert.ok(view.includes(needle), `view3d.ts has ${needle}`);
-  }
+  assert.ok(readFileSync(join(root, "components/media-card.ts"), "utf8").includes('callServiceSafe(hass, "media_player", service'), "the main button of a player's card");
+  assert.ok(readFileSync(join(root, "components/device-sheet.ts"), "utf8").includes("callServiceSafe(this.hass, domain, service"), "the sheet of a device");
   assert.ok(/toggleEntity\(hass: HomeAssistant, entityId: string\): void/.test(readFileSync(join(root, "markers.ts"), "utf8")), "a pin tap's toggle never returns a promise to drop");
   assert.ok(/callServiceSafe\(hass, domain, service, b\.data \?\? \{\}, failed\)/.test(readFileSync(join(root, "devices.ts"), "utf8")), "own buttons are safe");
 });

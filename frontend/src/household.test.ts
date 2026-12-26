@@ -347,24 +347,14 @@ test("a bin without a kerb spot behaves as before: never moves, no cue (#142)", 
   assert.equal(binKerb({}), null);
 });
 
-test("a pack bin is recognised, so the editor can say where the kerb spot and the calendar are (#170)", async () => {
-  const { setPacks, packType } = await import("./packs.ts");
-  const { isPackBin } = await import("./household.ts");
-  const part = { shape: "box", x: 0, y: 0, z: 0, w: 0.1, h: 0.1, d: 0.1, color: "dark" };
-  setPacks([
-    {
-      id: "hh",
-      name: "Household",
-      items: [
-        { id: "wheelie_bin_blue", name: { en: "Wheelie bin" }, size: [0.6, 1, 0.7], tags: ["bin", "recycling"], parts: [part] },
-        { id: "broom", name: { en: "Broom" }, size: [0.3, 1.2, 0.3], tags: ["cleaning"], parts: [part] },
-      ],
-    } as never,
-  ]);
-  assert.equal(isPackBin(packType("hh", "wheelie_bin_blue")), true);
-  assert.equal(isPackBin(packType("hh", "broom")), false);
-  assert.equal(isPackBin("waste_bin"), false);
-  setPacks([]);
+test("the evening before, tomorrow's all-day entries stand in the household's list (#816)", () => {
+  const at = (h: number) => new Date(2026, 10, 3, h);
+  const events = dayEventsOf([{ summary: "Garden waste", start: { date: "2026-11-04" }, end: { date: "2026-11-05" } }, { summary: "School closed", start: { date: "2026-11-03" }, end: { date: "2026-11-04" } }, { summary: "Dentist", start: { dateTime: "2026-11-04T09:00:00" } }], "calendar.home");
+  const lines = (h: number, evening?: { from?: number | null; word: string }) => calendarItems(events, at(h), "en-GB", 6, evening).map((i) => `${i.text}${i.hot ? " !" : ""}`);
+  assert.deepEqual(lines(18), ["School closed"]);
+  assert.deepEqual(lines(13, { word: "Tomorrow" }), ["School closed"]);
+  assert.deepEqual(lines(14, { word: "Tomorrow" }), ["School closed", "Garden waste: Tomorrow !"]);
+  assert.deepEqual(lines(16, { from: 17, word: "Tomorrow" }), ["School closed"]);
 });
 
 test("calendar entries in Today in the household (#457)", () => {

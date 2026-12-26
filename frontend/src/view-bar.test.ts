@@ -1,5 +1,5 @@
-// The view's bar (#754): the row of floors and the row of rooms, the line of a wide screen, the dock of a phone, and the
-// panel "More", with everything today's view can do. Test homes made in code (big-home.fixture.ts).
+// The view's bar (#754, #813): a phone's first row, lift, tiles and tab bar, the line of a wide screen, the column of rooms,
+// and the pages that open from them, with everything today's view can do. Test homes made in code (big-home.fixture.ts).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -14,10 +14,10 @@ Object.assign(g.window as object, { addEventListener: () => undefined, removeEve
 g.location = { search: "", hash: "", pathname: "/home_3d" };
 g.history = { state: null, replaceState: () => undefined, pushState: () => undefined };
 
-const { Fp3dChipRow, rowSides, rowStep } = await import("./components/chip-row.ts");
+const { Fp3dChipRow, rowPage, rowStep, rowTurn, rowWindow } = await import("./components/chip-row.ts");
 const { Fp3dViewBar } = await import("./components/view-bar.ts");
 const { Fp3dViewMore, commandHit } = await import("./components/view-more.ts");
-const { barRowCount, barRows, HOUSE, roomGroups } = await import("./room-groups.ts");
+const { barLevel, barRows, roomGroups } = await import("./room-groups.ts");
 const { coverFloors, moveCovers } = await import("./components/covers-list.ts");
 const { Floorplan3dPanel } = await import("./panel.ts");
 const { settingById } = await import("./settings/registry.ts");
@@ -36,7 +36,7 @@ function flat(v: unknown): string {
 }
 const place = (b: Building, floorId: string | null = null, roomId: string | null = null) => ({ floors: [...b.floors].reverse().map((f) => ({ id: f.id, name: f.name })), floorId, roomId, groups: roomGroups(b) });
 const CTX = { cameras: true, camerasOn: false, cards: { total: 3, hidden: 0 }, plan2d: false, timeTravel: false, look: "neon", canEdit: true, share: true, tablet: false, haMenu: false, notices: 0, solo: false, homeName: "" };
-const INFO = { walking: false, walk: true, mic: true, central: true, centralOpen: false, canSave: true, views: [], energy: [{ cls: "house", label: "House", value: "2.3 kW" }], stats: "" };
+const INFO = { walking: false, walk: true, mic: true, central: true, centralOpen: false, canSave: true, energy: [{ cls: "house", label: "House", value: "2.3 kW" }], stats: "" };
 const HASS = { language: "en", locale: { language: "en" }, states: {}, entities: {}, devices: {}, areas: {}, user: { id: "u", is_admin: true } };
 
 function bar(o: Record<string, unknown> = {}, phone = false, info: Record<string, unknown> = {}): any {
@@ -58,40 +58,35 @@ function more(o: Record<string, unknown> = {}, phone = false, info: Record<strin
 
 // ---- the rows
 
-test("the floors are always there, the top one first after Whole house; the rooms come with a floor and stay with a room", () => {
+test("the rooms beside the one shown are those of its floor; the whole house has none", () => {
   const b = sample;
-  const [ground, first] = b.floors;
-  const house = barRows(place(b), "Whole house");
-  assert.deepEqual(house.floors.map((f) => f.name), ["Whole house", first!.name, ground!.name]);
-  assert.deepEqual(house.rooms, []);
-  assert.equal(barRowCount(place(b)), 1);
-  const floor = barRows(place(b, ground!.id), "Whole house");
-  assert.deepEqual(floor.floors, house.floors, "the floors stay as they were");
+  const [ground] = b.floors;
+  assert.deepEqual(barRows(place(b)).rooms, []);
+  assert.equal(barLevel(place(b)), "house");
+  const floor = barRows(place(b, ground!.id));
   assert.ok(floor.rooms.some((r) => r.name === "Lounge"));
-  assert.equal(floor.room, null, "no room is chosen yet");
+  assert.equal(barLevel(place(b, ground!.id)), "floor");
   const lounge = ground!.rooms.find((r) => r.name === "Lounge")!;
-  const room = barRows(place(b, ground!.id, lounge.id), "Whole house");
-  assert.deepEqual(room.rooms, floor.rooms, "the rooms stay while one is open");
-  assert.equal(room.room, lounge.id);
-  assert.equal(barRowCount(place(b, ground!.id, lounge.id)), 2);
+  assert.deepEqual(barRows(place(b, ground!.id, lounge.id)).rooms, floor.rooms, "they stay while one is open");
+  assert.equal(barLevel(place(b, ground!.id, lounge.id)), "room");
 });
 
-test("a home with one floor has the rooms alone, behind Whole house; without rooms there is no row", () => {
-  const one = barRows(place(oneFloorHome(sample)), "Whole house");
-  assert.deepEqual(one.floors, []);
-  assert.equal(one.rooms[0]!.id, HOUSE);
-  assert.ok(one.rooms.length > 3);
-  assert.equal(one.room, HOUSE, "the whole house is where one is");
-  assert.equal(barRowCount(place(oneFloorHome(sample, false))), 0);
+test("a home with one floor has no floor to choose: its rooms alone", () => {
+  const one = oneFloorHome(sample);
+  assert.ok(barRows(place(one)).rooms.length > 3);
+  assert.equal(barLevel(place(one, one.floors[0]!.id)), "house");
+  assert.deepEqual(barRows(place(oneFloorHome(sample, false))).rooms, []);
 });
 
 test("a room hidden from the list (#298) shows in the row only while it is open", () => {
   const b = structuredClone(sample);
   const r = b.floors[0]!.rooms[0]!;
   r.hide_in_picker = true;
-  assert.ok(!barRows(place(b, b.floors[0]!.id), "").rooms.some((x) => x.id === r.id));
-  assert.ok(barRows(place(b, b.floors[0]!.id, r.id), "").rooms.some((x) => x.id === r.id));
-  assert.ok(!flat(more({ building: b }).render()).includes(`<span>${r.name}</span>`), "nor in More");
+  assert.ok(!barRows(place(b, b.floors[0]!.id)).rooms.some((x) => x.id === r.id));
+  assert.ok(barRows(place(b, b.floors[0]!.id, r.id)).rooms.some((x) => x.id === r.id));
+  const el = more({ building: b });
+  el.sheet = "rooms";
+  assert.ok(!flat(el.render()).includes(`<b>${r.name}</b>`), "nor on the page of rooms");
 });
 
 test("a room without a name is left out (#370); areas of one garden with one name are one line (#100)", () => {
@@ -121,49 +116,176 @@ test("the row: one Tab stop, arrow keys, Home and End; right to left the other w
   assert.match(out, /role="toolbar"/);
 });
 
-test("a row longer than the screen says at which side there is more", () => {
-  assert.deepEqual(rowSides(0, 900, 300, false), { left: false, right: true });
-  assert.deepEqual(rowSides(300, 900, 300, false), { left: true, right: true });
-  assert.deepEqual(rowSides(600, 900, 300, false), { left: true, right: false });
-  assert.deepEqual(rowSides(0, 300, 300, false), { left: false, right: false });
-  // right to left: the row begins at the right and scrolls to negative values
-  assert.deepEqual(rowSides(0, 900, 300, true), { left: true, right: false });
-  assert.deepEqual(rowSides(-600, 900, 300, true), { left: false, right: true });
-  const css = src("./components/chip-row.ts");
-  for (const s of ["more-left", "more-right"]) assert.match(css, new RegExp(`:host\\(\\[${s}\\]\\) \\.row \\{\\s*mask-image`), s);
-  assert.match(css, /min-width: 44px;\s*height: var\(--vb-row, 44px\)/, "a finger has 44 px");
+test("the row shows whole names only, two at least, and an arrow only where there are more (#819)", () => {
+  const w = [100, 80, 120, 60, 90];
+  assert.deepEqual(rowPage(w, 460, 0), { from: 0, to: 4, width: 458 }, "all fit: no arrow");
+  assert.deepEqual(rowWindow(w, 300, 0, -1), { from: 0, to: 1, width: 182 }, "the arrow takes 44 px");
+  assert.deepEqual(rowWindow(w, 360, 0, -1), { from: 0, to: 2, width: 304 });
+  assert.equal(rowWindow(w, 200, 0, -1), null, "room for one name: no row");
+  assert.equal(rowWindow([], 500, 0, -1), null);
+  assert.deepEqual(rowWindow([90], 100, 0, 0), { from: 0, to: 0, width: 90 }, "a floor with one room");
+  // the chosen one is always there
+  for (let keep = 0; keep < w.length; keep++)
+    for (const avail of [280, 320, 400])
+      for (let from = 0; from < w.length; from++) {
+        const p = rowWindow(w, avail, from, keep);
+        if (p) assert.ok(p.from <= keep && keep <= p.to, `${keep} in ${avail} from ${from}`);
+      }
+  // forward and back reach every name, and end
+  for (const avail of [320, 400, 460]) {
+    const seen = new Set<number>();
+    let p = rowWindow(w, avail, 0, -1)!;
+    for (let n = 0; n < 9; n++) {
+      for (let i = p.from; i <= p.to; i++) seen.add(i);
+      assert.ok(p.width + (p.from > 0 ? 44 : 0) + (p.to < w.length - 1 ? 44 : 0) <= avail, `${avail}`);
+      if (p.to === w.length - 1) break;
+      p = rowWindow(w, avail, rowTurn(w, avail, p, 1), -1)!;
+    }
+    assert.equal(seen.size, w.length, `${avail}`);
+    while (p.from > 0) {
+      const back = rowWindow(w, avail, rowTurn(w, avail, p, -1), -1)!;
+      assert.ok(back.from < p.from, `${avail}`);
+      p = back;
+    }
+  }
+  assert.match(src("./components/chip-row.ts"), /min-width: 44px;\s*height: var\(--vb-row, 44px\)/, "a finger has 44 px");
 });
 
 // ---- the bar
 
-test("a wide screen has one line: how the house is, its power, the way to More, the microphone beside it", () => {
+test("a wide screen has one line: the state of the house, its power, cameras, search, the microphone, More; the floors are the list in the picture (#821)", () => {
   const out = flat(bar().render());
-  assert.match(out, /<nav class="rows" aria-label=Floors>/);
-  assert.equal(out.match(/<fp3d-chip-row/g)!.length, 1);
   assert.match(out, /class="say"\s+aria-haspopup="dialog"\s+aria-expanded=false/);
-  assert.match(out, /2\.3 kW/);
   assert.match(out, /aria-label=Speak/);
-  assert.doesNotMatch(out, /class="dock"/);
-  assert.equal(flat(bar({ floorId: sample.floors[0]!.id }).render()).match(/<fp3d-chip-row/g)!.length, 2, "with a floor its rooms");
+  assert.match(out, /aria-label=Cameras/);
+  assert.doesNotMatch(out, /class="lift/);
+  assert.doesNotMatch(out, /class="tabs"|fp3d-chip-row|fp3d-home-tiles/);
+  // the state leads to what is going on, not to the search (#808)
+  const el = bar();
+  el.open("now");
+  assert.match(flat(el.render()), /<fp3d-view-more/);
 });
 
-test("a phone has Search, Cameras, Favourites and More at the thumb; without cameras or favourites the rest", () => {
-  const ids = (v: unknown) => [...flat(v).matchAll(/class="slot" data-id=([\w-]+)/g)].map((m) => m[1]);
-  assert.deepEqual(ids(bar({}, true).render()), ["find", "cameras", "central", "more"]);
-  assert.deepEqual(ids(bar({ cameras: false }, true, { central: false }).render()), ["find", "more"]);
-  assert.doesNotMatch(flat(bar({}, true).render()), /class="line/);
+test("with a floor or a room the line is the way back, the rooms of the floor and all rooms (#813)", () => {
+  const out = flat(bar({ floorId: sample.floors[0]!.id }).render());
+  assert.match(out, /class="line place plate"/);
+  assert.equal(out.match(/<fp3d-chip-row/g)!.length, 1);
+  assert.match(out, />All rooms</);
+  assert.doesNotMatch(out, /class="say"/);
 });
 
-test("in time travel the rows stay with a button for More beside them; while walking there is no bar", () => {
-  const out = flat(bar({ timeTravel: true, floorId: sample.floors[0]!.id }).render());
-  assert.equal(out.match(/<fp3d-chip-row/g)!.length, 2);
-  assert.match(out, /class="ghost plate" aria-haspopup="dialog"/);
-  assert.doesNotMatch(out, /class="say"|class="slot"/);
+test("a computer has the rooms in a column and keeps the line of the house in a room", () => {
+  const el = bar({ floorId: sample.floors[0]!.id });
+  el._column = true;
+  const out = flat(el.render());
+  assert.match(out, /<fp3d-room-column/);
+  assert.match(out, /class="say"/);
+  assert.doesNotMatch(out, /class="lift|line place/);
+});
+
+const tabIds = (v: unknown) => [...flat(v).matchAll(/class="tab" data-id=([\w-]+)/g)].map((m) => m[1]);
+const activeTab = (v: unknown) => /class="tab" data-id=(\w+) aria-current=page/.exec(flat(v))?.[1];
+
+test("Home Assistant's menu is one tap away where it is out of sight, unless switched off (#848)", () => {
+  const has = (ctx: Record<string, unknown>, phone: boolean) => /aria-label="Home Assistant"/.test(flat(bar(ctx, phone).render()));
+  for (const phone of [true, false]) {
+    assert.equal(has({ haMenu: true }, phone), true);
+    assert.equal(has({ haMenu: true, haButton: false }, phone), false);
+    assert.equal(has({ haMenu: false }, phone), false, "its sidebar is there");
+  }
+});
+
+test("a phone has the state, the search, the lift, the tiles and a real tab bar", () => {
+  const el = bar({}, true);
+  const out = flat(el.render());
+  assert.deepEqual(tabIds(el.render()), ["house", "rooms", "cameras", "more"]);
+  assert.deepEqual(tabIds(bar({ cameras: false }, true).render()), ["house", "rooms", "more"]);
+  for (const w of [/class="head plate"/, /class="state"/, /class="seek"/, /class="lift one"/, /<fp3d-home-tiles/]) assert.match(out, w);
+  assert.doesNotMatch(out, /class="line/);
+  assert.equal(activeTab(el.render()), "house");
+  el.open("rooms");
+  assert.equal(activeTab(el.render()), "rooms");
+  el.open("more");
+  el.open("views");
+  assert.equal(activeTab(el.render()), "more", "a page behind More");
+  assert.equal(activeTab(bar({ camerasOn: true }, true).render()), "cameras");
+});
+
+test("a phone on a floor has the tiles of that floor, in a room only the way back; the tab bar stays, with the rows hidden too", () => {
+  const b = sample;
+  const floor = flat(bar({ floorId: b.floors[0]!.id }, true).render());
+  assert.match(floor, /<fp3d-home-tiles/);
+  assert.match(floor, /class="lift/);
+  const room = flat(bar({ floorId: b.floors[0]!.id, roomId: b.floors[0]!.rooms[0]!.id }, true).render());
+  assert.match(room, /class="home plate"/);
+  assert.doesNotMatch(room, /class="lift|class="seek|<fp3d-home-tiles/);
+  const bare = bar({}, true);
+  bare.bare = true;
+  assert.equal(tabIds(bare.render()).length, 4);
+  assert.doesNotMatch(flat(bare.render()), /class="state|class="lift|home-tiles/);
+  const wide = bar();
+  wide.bare = true;
+  assert.equal(flat(wide.render()).trim(), "", "a wide screen hides the whole bar");
+});
+
+test("a larger screen has the tiles in one row above its line where this device wants them; what needs the room takes it (#863)", () => {
+  const f = sample.floors[0]!;
+  const tiles = (over: object, phone = false) => /<fp3d-home-tiles[^>]*class="thumb shelf \s*"[^>]*row=true/.test(flat(bar({ tilesOn: true, ...over }, phone).render()));
+  assert.equal(tiles({}), true);
+  assert.equal(tiles({ tilesOn: false }), false, "where one chose phones only");
+  assert.equal(tiles({ floorId: f.id }), true, "a floor keeps the house's tiles");
+  assert.equal(tiles({ floorId: f.id, roomId: f.rooms[0]!.id }), false, "an open room");
+  assert.equal(tiles({ camerasOn: true }), false);
+  assert.equal(tiles({ timeTravel: true }), false);
+  assert.equal(tiles({}, true), false, "a phone has its four at the thumb");
+  // a lamp is on: "All lights off" stands in the bar, unless the first tiles have it
+  const lamp = "light.lamp";
+  const pts = f.rooms[0]!.points;
+  const mid = (k: 0 | 1) => pts.reduce((n, p) => n + p[k], 0) / pts.length;
+  const lit = { ...sample, floors: [{ ...f, placements: [{ entity_id: lamp, x: mid(0), z: mid(1) }] }] } as unknown as Building;
+  const lights = (over: Record<string, unknown>, own: object = {}) => {
+    const el = bar({ building: lit, ...over });
+    Object.assign(el, { hass: { ...HASS, states: { [lamp]: { entity_id: lamp, state: "on", attributes: {}, last_changed: "", last_updated: "" } } } }, own);
+    return />All lights off</.test(flat(el.render()));
+  };
+  assert.equal(lights({ tilesOn: false }), true);
+  assert.equal(lights({ tilesOn: true }), false, "its first tile has that button");
+  assert.equal(lights({ tilesOn: true, building: { ...lit, settings: { ...lit.settings, home_tiles: ["night"] } } }), true, "no such tile");
+  // a phone on its side is too low for the tiles
+  assert.equal(lights({ tilesOn: true }, { _short: true }), true);
+  const bare = bar({ tilesOn: true });
+  bare.bare = true;
+  assert.equal(flat(bare.render()).trim(), "");
+});
+
+test("the floors of a phone are one small button that says where one is; a tap opens the list, a choice closes it (#851)", () => {
+  const f = sample.floors[0]!;
+  const el = bar({}, true) as unknown as { _floors: boolean; render(): unknown };
+  const count = () => (/<nav[^>]*class="lift[\s\S]*?<\/nav>/.exec(flat(el.render()))?.[0].match(/<button/g) ?? []).length;
+  assert.equal(count(), 0);
+  assert.match(flat(el.render()), /class="lift one" aria-expanded="false"/);
+  el._floors = true;
+  assert.equal(count(), sample.floors.length + 1, "each floor and the whole house");
+  assert.doesNotMatch(flat(el.render()), /class="lift one"/);
+  assert.ok(flat(bar({ floorId: f.id }, true).render()).includes(`: ${f.name}"`), "its name for a screen reader");
+});
+
+test("a home with one floor has no lift", () => {
+  assert.doesNotMatch(flat(bar({ building: oneFloorHome(sample) }, true).render()), /class="lift/);
+});
+
+test("in time travel a phone keeps the floors alone, a wide screen its way back; while walking there is no bar", () => {
+  const at = { timeTravel: true, floorId: sample.floors[0]!.id };
+  const phone = flat(bar(at, true).render());
+  assert.match(phone, /class="lift/);
+  assert.doesNotMatch(phone, /class="tabs"|class="state/);
+  assert.match(flat(bar(at).render()), /class="line place/);
   assert.equal(flat(bar({}, false, { walking: true }).render()), "");
 });
 
 test("put-away notices are counted in the bar", () => {
   assert.match(flat(bar({ notices: 2 }).render()), /<i class="count">2<\/i>/);
+  assert.match(flat(bar({ notices: 2 }, true).render()), /<i class="dot l1">/);
   assert.doesNotMatch(flat(bar().render()), /class="count"/);
 });
 
@@ -184,60 +306,91 @@ test("a sheet opens and closes once, tells its host, and the house check ends wh
   assert.deepEqual(el.events, [["bar-sheet", "check"], ["bar-do", { what: "floor", value: sample.floors[0]!.id }], ["bar-sheet", "now"]]);
 });
 
-// ---- the panel More: nothing of the old view is lost
-
-const labels = (v: unknown) => [...flat(v).matchAll(/class="tool"[^>]*>.*?<span>([^<]*)<\/span><\/button>/gs)].map((m) => m[1]);
-
-test("More has everything the old header, floor bar, buttons and phone view had", () => {
-  const el = more({ notices: 1, haMenu: true });
-  const out = flat(el.render());
-  assert.deepEqual(labels(el.render()), ["Cameras", "Favourites", "Walk", "Time travel", "Share", "Save this view", "Hide controls", "View", "Edit", "Extensions", "Settings", "Home Assistant", "Messages"]);
-  for (const w of ["What's going on?", "3D", "2D", "Neon", "Day", "Realistic", "Styles", "Cards", "Room on its own", "Lounge"]) assert.ok(out.includes(`>${w}<`), w);
-  assert.match(out, /<slot name="home">/, "the home switcher");
-  assert.match(out, /role="combobox"/);
+test("Back from a page behind More leads to More, then to the house", () => {
+  const el = bar({}, true);
+  el.open("more");
+  el.open("change");
+  assert.equal(el.parent, "more");
+  el.changeTile(2);
+  assert.deepEqual([el.sheet, el.parent, el.slotAt], ["tile", "change", 2]);
+  el.open("change");
+  assert.equal(el.parent, "more", "the way on stays known");
+  el.open(null);
+  el.changeTile(1);
+  assert.equal(el.parent, null, "from the tile itself: back to the house");
 });
 
-test("a phone's More leaves out what its bar has; its search is the field and the rooms", () => {
-  const el = more({}, true);
-  assert.ok(!labels(el.render()).includes("Cameras") && !labels(el.render()).includes("Favourites"));
-  el.sheet = "find";
-  const out = flat(el.render());
-  assert.equal(labels(el.render()).length, 0);
-  assert.ok(out.includes(">Lounge<"));
+// ---- the pages: nothing of the old view is lost
+
+const labels = (v: unknown) => [...flat(v).matchAll(/class="row(?: switch)?"[^>]*>.*?<span>([^<]*)<\/span>/gs)].map((m) => m[1]);
+/** The switches of a page: their names, how they stand, and a press. */
+function switches(v: unknown, out: { label: string; on: boolean; press: () => void }[] = []): { label: string; on: boolean; press: () => void }[] {
+  if (Array.isArray(v)) v.forEach((x) => switches(x, out));
+  else if (v && typeof v === "object" && "strings" in v) {
+    const r = v as { strings: readonly string[]; values: unknown[] };
+    if (r.strings[0]!.startsWith('<button class="row switch"')) out.push({ on: r.values[0] === "true", label: String(r.values[4]), press: r.values[2] as () => void });
+    else r.values.forEach((x) => switches(x, out));
+  }
+  return out;
+}
+const page = (el: any, sheet: string) => ((el.sheet = sheet), el.render());
+
+test("More is a short list with one last row for those who may change the house; nothing of the old view is lost", () => {
+  const el = more({ notices: 1, haMenu: true }, true);
+  assert.deepEqual(labels(page(el, "more")), ["Style of the house", "Views", "Share", "This phone", "Recent changes", "Messages", "Change the house"], "its button stands in the bar (#848)");
+  assert.ok(labels(page(more({ haMenu: true, haButton: false }, true), "more")).includes("Home Assistant"), "switched off: under More");
+  assert.match(flat(el.render()), /<slot name="home">/, "the home switcher");
+  assert.deepEqual(labels(page(el, "change")), ["Edit", "Tiles of the first screen", "Extensions", "Settings"]);
+  assert.deepEqual(labels(page(el, "views")), ["Walk", "Time travel", "Room on its own", "Floating cards", "What shows", "Hide controls"]);
+  assert.equal(labels(page(more(), "views")).filter((x) => x === "Floating cards").length, 1, "a wide screen has their page too");
+  assert.match(flat(page(el, "views")), /<h3>Saved views<\/h3>.*<b>Save this view<\/b>/s);
+  assert.ok(flat(page(el, "rooms")).includes("<b>Lounge</b>"));
+  const find = flat(page(el, "find"));
+  assert.match(find, /type="search"/);
+  assert.ok(find.includes("<b>Lounge</b>"), "the rooms under the empty field");
+  // and every command is in the search
+  const all = (el.commands() as { label: string }[]).map((c) => c.label);
+  for (const w of ["Cameras", "Favourites", "Walk", "Time travel", "Share", "Save this view", "Hide controls", "What shows", "Edit", "Extensions", "Settings", "Home Assistant", "Messages"]) assert.ok(all.includes(w), w);
 });
 
-test("who may not edit has no editor and no extensions; the locked wall tablet neither settings, styles nor time travel", () => {
-  const viewer = labels(more({ canEdit: false }).render());
-  assert.ok(!viewer.includes("Edit") && !viewer.includes("Extensions") && viewer.includes("Settings"));
+test("who may not edit has no last row; the locked wall tablet neither settings, styles nor time travel", () => {
+  const viewer = more({ canEdit: false });
+  assert.ok(!labels(page(viewer, "more")).includes("Change the house"));
+  assert.ok(labels(page(viewer, "more")).includes("This screen"));
   const el = more({ canEdit: false, tablet: true, share: false, haMenu: false });
-  const tablet = labels(el.render());
-  for (const w of ["Edit", "Extensions", "Settings", "Share", "Time travel", "Home Assistant"]) assert.ok(!tablet.includes(w), w);
-  for (const w of ["View", "Hide controls", "Walk"]) assert.ok(tablet.includes(w), w);
-  assert.doesNotMatch(flat(el.render()), />Styles</);
+  assert.deepEqual(labels(page(el, "more")), ["Views", "Recent changes"]);
+  assert.deepEqual(labels(page(el, "views")).includes("Time travel"), false);
+  const all = (el.commands() as { label: string }[]).map((c) => c.label);
+  for (const w of ["Edit", "Extensions", "Settings", "Share", "Time travel", "Home Assistant"]) assert.ok(!all.includes(w), w);
+  for (const w of ["What shows", "Hide controls", "Walk"]) assert.ok(all.includes(w), w);
 });
 
 test("the search finds a room, a command by the start of any word, and what is there says what it is", () => {
   assert.ok(commandHit("Time travel", "tra") && commandHit("Share", "sh"));
   assert.ok(!commandHit("Share", "are"));
   const el = more();
+  el.sheet = "find";
   el._q = "lou";
-  let hits = el.hits("lou") as { name: string; run(): void }[];
-  assert.equal(hits[0]!.name, "Lounge");
-  hits[0]!.run();
+  assert.match(flat(el.render()), /<fp3d-results[^>]*\.q=lou/, "the answers have a part of their own (#810)");
+  // a room of the answers opens it
   const at = sample.floors.find((f) => f.rooms.some((r) => r.name === "Lounge"))!;
-  assert.deepEqual(el.events, [["more-sheet", null], ["bar-do", { what: "room", value: `${at.id}|${at.rooms.find((r) => r.name === "Lounge")!.id}` }]]);
-  hits = el.hits("cam");
-  assert.equal(hits[0]!.name, "Cameras");
-  assert.match(flat(el.render()), /role="option" id=hit-0 aria-selected=true/);
-  el._q = "zzzz";
-  assert.match(flat(el.render()), /class="none"/);
+  const room = at.rooms.find((r) => r.name === "Lounge")!;
+  el.run("room", `${at.id}|${room.id}`);
+  assert.deepEqual(el.events, [["more-sheet", null], ["bar-do", { what: "room", value: `${at.id}|${room.id}` }]]);
 });
 
-test("the switch of the cards closes them all or opens them again; its name leads to the list", () => {
-  const el = more({ cards: { total: 3, hidden: 1 } });
-  assert.match(flat(el.render()), />2\/3</);
-  assert.match(flat(more({ cards: { total: 3, hidden: 3 } }).render()), /role="switch" aria-checked=false aria-label=Cards/);
-  assert.doesNotMatch(flat(more({ cards: { total: 0, hidden: 0 } }).render()), />Cards</, "no cards, no switch");
+test("the floating cards have a page: all of them with one switch, then each by its name (#824)", () => {
+  const cardList = [{ key: "a", name: "Washer", icon: "w", on: true, when: "always" }, { key: "b", name: "Dryer", icon: "d", on: false, when: "never" }];
+  const el = more({ cards: { total: 2, hidden: 1 } }, false, { cardList });
+  assert.match(flat(page(el, "views")), />1\/2</);
+  const rows = switches(page(el, "cards"));
+  assert.deepEqual(rows.map((r) => [r.label, r.on]), [["All cards", true]]);
+  rows[0]!.press();
+  assert.deepEqual(el.events, [["bar-do", { what: "cards-all", value: "0" }]]);
+  const out = flat(page(el, "cards"));
+  for (const w of ["Washer", "Dryer"]) assert.match(out, new RegExp(`role="radiogroup" aria-label=${w}`), w);
+  assert.equal(out.match(/aria-checked=true/g)?.length, 3, "all of them, and one choice for each card (#842)");
+  assert.doesNotMatch(flat(page(more({ cards: { total: 0, hidden: 0 } }), "views")), />Floating cards</, "no cards, no row");
 });
 
 // ---- the blinds
@@ -293,7 +446,7 @@ test("the clock shows from the start and stays; a place chosen on this device is
   delete g.localStorage;
 });
 
-test("a floor and a room are one tap; the open room again steps out, and a closed panel comes back", () => {
+test("a floor and a room are one tap; the open room again opens its menu, and then shuts it (#803)", () => {
   const p = panel();
   const [ground, first] = p.data.building.floors;
   const room = ground.rooms[0].id;
@@ -301,43 +454,54 @@ test("a floor and a room are one tap; the open room again steps out, and a close
   assert.deepEqual([p._floorId, p._roomId], [ground.id, null]);
   ask(p, "room", `${ground.id}|${room}`);
   assert.deepEqual([p._floorId, p._roomId], [ground.id, room]);
-  p._shutRoom = room;
+  assert.equal(p.roomPanelShown, false);
   ask(p, "room", `${ground.id}|${room}`);
-  assert.deepEqual([p._roomId, p._shutRoom], [room, null], "its panel is back");
+  assert.deepEqual([p._roomId, p.roomPanelShown], [room, true]);
   ask(p, "room", `${ground.id}|${room}`);
-  assert.equal(p._roomId, null);
+  assert.deepEqual([p._roomId, p.roomPanelShown], [room, false]);
   ask(p, "room", `${first.id}|${first.rooms[0].id}`);
   assert.equal(p._floorId, first.id, "a room of another floor brings its floor");
   ask(p, "floor", null);
   assert.deepEqual([p._floorId, p._roomId], [null, null]);
 });
 
-test("with the controls hidden there is no bar, whichever floor is open; the eye brings it back (#317)", () => {
+test("with the controls hidden the bar knows it, whichever floor is open; the tab House brings the rows back (#317, #813)", () => {
   const p = panel();
   assert.match(flat(p.render()), /<fp3d-view-bar/);
   ask(p, "clean");
   for (const f of [null, ...p.data.building.floors.map((x: { id: string }) => x.id)]) {
     p._floorId = f;
-    assert.doesNotMatch(flat(p.render()), /<fp3d-view-bar/, String(f));
+    assert.match(flat(p.render()), /<fp3d-view-bar\s+\.bare=true/, String(f));
   }
+  ask(p, "home");
+  assert.equal(p._clean, false);
+  assert.equal(p._floorId, null);
 });
 
 test("the prototypes are gone", () => {
   for (const f of ["./panel.ts", "./load-parts.ts", "./components/view3d.ts", "./components/editor/toolbar.ts", "./components/extensions.ts", "./settings/settings-page.ts"]) assert.doesNotMatch(src(f), /calm(Here|=|\.ts)|loadCalm/, f);
 });
 
-test("a room opens with its devices on a phone, unless one folded the last one; a card's phone view starts folded (#754)", async () => {
-  const { Fp3dRoomPanel } = await import("./components/room-panel.ts");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const el = new (Fp3dRoomPanel as unknown as new () => any)();
-  el.findCleaner = () => undefined;
-  const opened = (startFolded: boolean) => {
-    Object.assign(el, { collapsible: true, startFolded, room: { id: "r" } });
-    el.willUpdate(new Map([["room", null]]));
-    return el.compact as boolean;
+test("the message with Undo stands at the foot of an open sheet: the tiles under it are no obstacle (#835)", () => {
+  const at = (top: number, bottom: number) => ({ getBoundingClientRect: () => ({ left: 0, right: 412, top, bottom, width: 412, height: bottom - top }) });
+  const [tiles, sheet, tabs] = [at(463, 760), at(52, 772), at(772, 852)];
+  const foot = (open: boolean) => {
+    const has: Record<string, unknown[]> = { ".thumb, .line, .tabs": [tiles, tabs], ".sheet": open ? [sheet] : [] };
+    const root = { querySelectorAll: (sel: string) => has[sel] ?? [], querySelector: (sel: string) => has[sel]?.[0] ?? null };
+    return (Fp3dViewBar.prototype as unknown as { atFoot(): unknown[] }).atFoot.call({ renderRoot: root });
   };
-  assert.equal(new (Fp3dRoomPanel as unknown as new () => { startFolded: boolean })().startFolded, true, "a card");
-  assert.equal(opened(true), true);
-  assert.equal(opened(false), false);
-  assert.match(readFileSync(new URL("./panel.ts", import.meta.url), "utf8"), /\.startFolded=\$\{prefs\.get\("room_fold"\) === "1"\}/);
+  assert.deepEqual(foot(false), [tiles, tabs]);
+  assert.deepEqual(foot(true), [sheet, tabs]);
+});
+
+test("a long press on a tile of any page opens that tile's own settings (#854, #860)", () => {
+  const at = (slot: number) => {
+    const did: unknown[] = [];
+    const el = Object.create(Fp3dViewBar.prototype) as { slotAt: number };
+    Object.defineProperties(el, { do: { value: (...a: unknown[]) => did.push(a) }, open: { value: (s: string) => did.push(s) }, requestUpdate: { value: () => {} } });
+    (el as unknown as { changeTile(n: number): void }).changeTile(slot);
+    return did;
+  };
+  assert.deepEqual(at(3), ["tile"]);
+  assert.deepEqual(at(4), ["tile"]);
 });

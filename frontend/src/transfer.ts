@@ -1,6 +1,7 @@
 // Export and import of the building as a JSON file. Without entities, a plan can be shared with others:
 // areas, lights, sensors and every other link to this Home Assistant are removed.
 
+import { repairLetters } from "./letters.ts";
 import { knownPlanVersion, normalizeBuilding, PLAN_VERSION, type Building } from "./model.ts";
 
 export const EXPORT_FORMAT = "home3d";
@@ -28,10 +29,10 @@ export function isEntityLink(v: unknown): boolean {
 
 /** Fields that hold an area or floor of this Home Assistant (plain ids, so no pattern finds them). */
 const AREA_KEYS = new Set(["area_id", "ha_floor"]);
-/** Whole blocks that only hold links to this Home Assistant: its entity sets, module data and menu buttons. */
-const LINK_BLOCKS = new Set(["mods", "car", "buttons"]);
+/** Whole blocks that only hold links to this Home Assistant: its entity sets, module data, menu buttons and first screen's tiles. */
+const LINK_BLOCKS = new Set(["mods", "car", "buttons", "home_tiles"]);
 /** Lists of rules that are nothing without their entity: an element that names one goes. */
-const RULE_LISTS = new Set(["triggers", "alert_snoozed", "alert_ignored", "pictures"]);
+const RULE_LISTS = new Set(["triggers", "alert_snoozed", "alert_ignored", "alert_sensors", "pictures"]);
 
 function stripLinks(node: unknown, key = ""): void {
   if (Array.isArray(node)) {
@@ -61,6 +62,7 @@ export function withoutEntities(b: Building): Building {
   const out = structuredClone(b);
   out.energy = { ...out.energy, grid: null, solar: null, battery: null, battery_soc: null, tariff: null, ...(out.energy.cost_sensors ? { cost_sensors: [] } : {}), ...(out.energy.earning_sensors ? { earning_sensors: [] } : {}), ...(out.energy.systems ? { systems: out.energy.systems.map((x) => ({ ...x, grid: null, solar: null, battery: null, battery_soc: null, inverter: null })) } : {}) };
   out.presence = [];
+  delete out.opening_links_new;
   for (const f of out.floors) {
     f.placements = [];
     f.background = null;
@@ -92,6 +94,8 @@ export function parseExport(text: string): Building {
   if (!knownPlanVersion(b.version)) throw new Error("not_plan");
   // background images are not part of an export
   for (const f of b.floors) f.background = null;
+  // "KÃ¼che": a file written as UTF-8 and read as something else on its way here (#817)
+  repairLetters(b);
   return normalizeBuilding(b);
 }
 

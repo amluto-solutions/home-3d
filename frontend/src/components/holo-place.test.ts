@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitIn, HoloPlacer, type Box, type PlacedCard } from "./holo-place.ts";
+import { besideRoom, fitIn, HoloPlacer, nearDevice, type Box, type PlacedCard } from "./holo-place.ts";
 
 const box = (x: number, y: number, w: number, h: number): Box => ({ x0: x, y0: y, x1: x + w, y1: y + h });
 const AREA = box(8, 8, 984, 584);
@@ -14,6 +14,39 @@ test("a card is moved in from every edge and off what lies over the view, by the
   // two things side by side: not from one into the other
   const free = fitIn(box(620, 100, 200, 100), AREA, [box(700, 0, 300, 600), box(500, 90, 150, 40)]);
   for (const o of [box(700, 0, 300, 600), box(500, 90, 150, 40)]) assert.ok(free.x1 <= o.x0 || free.x0 >= o.x1 || free.y1 <= o.y0 || free.y0 >= o.y1, JSON.stringify(free));
+});
+
+test("in an open room a card hangs beside the room, on the side nearer to its device, and stays there (#803)", () => {
+  const room = box(300, 100, 400, 400);
+  assert.deepEqual(besideRoom(box(640, 200, 200, 100), room, AREA), { left: 708, side: "r" });
+  assert.deepEqual(besideRoom(box(340, 200, 200, 100), room, AREA), { left: 92, side: "l" });
+  assert.deepEqual(besideRoom(box(640, 200, 200, 100), room, AREA, "l"), { left: 92, side: "l" }, "it keeps its side while the house turns");
+  assert.equal(besideRoom(box(340, 20, 200, 60), room, AREA), null, "one above the room is not in the way");
+  assert.deepEqual(besideRoom(box(640, 200, 200, 100), room, AREA, undefined, [box(800, 0, 200, 600)]), { left: 92, side: "l" }, "a panel lies on the right side");
+  // no space on either side: the edge with more of it
+  assert.deepEqual(besideRoom(box(340, 200, 200, 100), box(150, 100, 700, 400), AREA), { left: 792, side: "r" });
+  assert.deepEqual(besideRoom(box(640, 200, 200, 100), box(300, 100, 690, 400), AREA), { left: 92, side: "l" });
+});
+
+test("the card of a TV or a speaker hangs close to its device, over no other card or button, whole on a narrow screen (#830)", () => {
+  const gap = (b: Box, x: number, y: number) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+  // above it where there is room
+  assert.deepEqual(nearDevice({ x: 500, y: 300 }, 200, 100, AREA, [])!.box, box(400, 184, 200, 100));
+  // a phone 370 px wide: it slides along the edge
+  const phone = box(8, 8, 354, 700);
+  for (const x of [10, 60, 185, 350]) for (const y of [20, 300, 690]) {
+    const n = nearDevice({ x, y }, 256, 130, phone, [])!;
+    assert.ok(n.box.x0 >= 8 && n.box.x1 <= 362 && n.box.y0 >= 8 && n.box.y1 <= 708, JSON.stringify(n));
+    assert.ok(gap(n.box, x, y) <= 60, `${gap(n.box, x, y)}`);
+  }
+  // something lies above: beside it; it keeps that side when the place above is free again
+  const beside = nearDevice({ x: 500, y: 300 }, 200, 100, AREA, [box(300, 100, 400, 150)])!;
+  assert.ok(beside.box.x0 >= 516 || beside.box.x1 <= 484);
+  assert.equal(nearDevice({ x: 505, y: 300 }, 200, 100, AREA, [], [], beside.way)!.way, beside.way);
+  // rather not over the device of another sticker
+  const n = nearDevice({ x: 500, y: 300 }, 200, 100, AREA, [], [{ x: 500, y: 230 }])!;
+  assert.ok(!(n.box.x0 < 500 && n.box.x1 > 500 && n.box.y0 < 230 && n.box.y1 > 230));
+  assert.equal(nearDevice({ x: 500, y: 300 }, 200, 100, AREA, [AREA]), null);
 });
 
 /** A stage of 1000 x 600 with cards of the given sizes; `reads` counts how often a card's size was read. */
@@ -33,7 +66,7 @@ function stage(cards: { key: string; w: number; h: number; tag?: boolean }[]) {
     get offsetHeight() {
       return c.h;
     },
-    style: { transform: "" },
+    style: { transform: "", getPropertyValue: () => "", setProperty: () => undefined },
     classList: { contains: () => false, toggle: () => undefined, add: () => undefined, remove: () => undefined },
   }));
   const links = cards.map((_, i) => ({ dataset: { holo: String(i) }, line: attr(), dot: attr(), get firstElementChild() { return this.line; }, get lastElementChild() { return this.dot; }, hasAttribute: () => false, toggleAttribute: () => undefined }));

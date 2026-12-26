@@ -200,6 +200,7 @@ export class Fp3dAskDialog extends LitElement implements AskHost {
         inset: 0;
         z-index: 10000;
         display: none;
+        touch-action: pan-x pan-y;
       }
       :host([open]) {
         display: block;
@@ -259,7 +260,7 @@ export class Fp3dAskDialog extends LitElement implements AskHost {
         gap: 8px;
       }
       .buttons .fp3d-btn {
-        min-height: 40px;
+        min-height: 48px;
         min-width: 88px;
       }
       .ask-error {
@@ -273,8 +274,9 @@ export class Fp3dAskDialog extends LitElement implements AskHost {
         cursor: not-allowed;
       }
       .ask-danger {
-        background: var(--fp3d-danger);
-        color: #1a0208;
+        /* the danger colour of a light look is too dark for dark words: one red for all looks, 5.9:1 */
+        background: #c2204c;
+        color: #fff;
         border-color: transparent;
       }
       button:focus-visible,

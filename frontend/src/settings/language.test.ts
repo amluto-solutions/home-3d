@@ -35,3 +35,22 @@ test("Automatic follows Home Assistant, a chosen language overrides it", () => {
   setChosenLanguage("auto");
   assert.equal(languageCode("nl"), "nl");
 });
+
+test("\"More languages …\" opens the packs and never becomes the choice (#791)", async () => {
+  const { MORE, openedMore } = await import("./view-settings.ts");
+  const sent: { type: string; detail: unknown }[] = [];
+  const select = (value: string) => ({ value, dispatchEvent: (e: CustomEvent) => sent.push({ type: e.type, detail: e.detail }) });
+  const more = select(MORE);
+  assert.equal(openedMore({ target: more } as never, "de", "language"), true);
+  assert.equal(more.value, "de", "the drop-down shows what it had");
+  assert.deepEqual(sent, [{ type: "open-packs", detail: { kind: "language" } }]);
+  // another choice is a choice, and a drop-down without the line has none
+  assert.equal(openedMore({ target: select("fr") } as never, "de", "language"), false);
+  assert.equal(openedMore({ target: select(MORE) } as never, "de", undefined), false);
+  assert.equal(sent.length, 1);
+  // every menu of styles ends with it, and the language one
+  for (const id of ["language", "appearance"]) {
+    const c = settingById(id)?.control as { more?: string } | undefined;
+    if (c) assert.ok(c.more, id);
+  }
+});

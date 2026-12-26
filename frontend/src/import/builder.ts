@@ -2,6 +2,7 @@
 // describes them (plan units in metres, x to the right, z down the plan) become a clean Home 3D plan – rooms
 // tidied and joined, every door and window placed on a room edge, furniture mapped to Home 3D's types.
 
+import { markBetter, type Better } from "./better-away.ts";
 import type { Building, Floor, FreeWall, Furniture, FurnitureType, Opening, OutdoorType, Room, RoofSection, RoofShape, SillBoard, Vec2 } from "../model.ts";
 import { canLift, signedArea, DEFAULT_ROOF, emptyBuilding, FURNITURE_SIZE, FURNITURE_TYPES, newFloor, normalizeBuilding, pointInPolygon, polygonArea } from "../model.ts";
 import { singleRoofSection } from "../roof-sections.ts";
@@ -154,6 +155,8 @@ export interface BuildOptions {
   align?: boolean;
   /** Looks an item up in the library (find-item.ts); null when nothing fits. */
   find?: (m: RawFurniture) => Found | null;
+  /** A better item in a pack that is not installed (better-away.ts). */
+  better?: (m: RawFurniture) => Better | null;
 }
 
 export interface Warning {
@@ -503,6 +506,7 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
           ...(name ? { name } : {}),
           ...(hit?.mirror ? { mirror: true } : {}),
         };
+        if (m.item || m.find) markBetter(f, opt.better?.(m));
         if (m.color) colours.set(f.id, m.color);
         link(m.links, fi, "furniture", { id: f.id, name: m.name || m.find || "", type });
         if (y > 0.05 && canLift(f)) f.mount_y = r3(clamp(y, 0, floor.height));

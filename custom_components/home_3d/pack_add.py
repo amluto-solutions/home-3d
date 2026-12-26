@@ -19,7 +19,7 @@ from .const import DATA_PACK_UPDATES
 from .pack_fetch import FetchedPack
 from .pack_github import RateLimited, parse_url
 from .pack_updates import PackUpdates
-from .packs import ITEM_IDS, PackError, chosen_only, is_language_pack
+from .packs import ITEM_IDS, PackError, chosen_only, content_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,16 +50,11 @@ def error_of(err: PackError) -> dict[str, Any]:
 
 def summary_of(payload: dict[str, Any]) -> dict[str, Any]:
     """What an answer says of an installed pack: how many items it has here, and of how many when that is not all
-    (#777); of a language pack (#196) its language and how many texts it has."""
+    (#777); of a language pack (#196) its language and how many texts it has, of a style pack (#783) how many styles."""
     payload = chosen_only(payload)
     fields = {k: payload[k] for k in ("id", "name", "publisher", "licence")}
-    texts = (
-        {"kind": "language", "language": payload["language"], "texts": len(payload["strings"])}
-        if is_language_pack(payload)
-        else {}
-    )
     total = {"total": payload["total"]} if "total" in payload else {}
-    return {**fields, "items": len(payload["items"]), **total, **texts}
+    return {**fields, "items": len(payload["items"]), **total, **content_of(payload)}
 
 
 async def _async_fetched(
@@ -85,6 +80,8 @@ async def _async_fetched(
     {
         vol.Required("type"): "home_3d/packs/install_many",
         vol.Required("packs"): vol.All([ADDED_SCHEMA], vol.Length(min=1, max=MAX_ADDED)),
+        # more requests are coming, and packs/write after the last one (#796): the file is written once for all
+        vol.Optional("later", default=False): bool,
     }
 )
 @websocket_api.async_response
@@ -105,7 +102,7 @@ async def ws_packs_install_many(
         for index, (pack, wanted) in enumerate(zip(answers, msg["packs"], strict=True))
         if isinstance(pack, FetchedPack)
     ]
-    installed = await updates.async_install_many([asked for _index, _pack, asked in fetched])
+    installed = await updates.async_install_many([asked for _index, _pack, asked in fetched], later=msg["later"])
     for (index, pack, _asked), answer in zip(fetched, installed, strict=True):
         answers[index] = answer
         if not isinstance(answer, PackError):
@@ -119,6 +116,27 @@ async def ws_packs_install_many(
     added = ", ".join(r["pack_id"] for r in results if r["ok"])
     _LOGGER.info("%s (%s) added packs: %s", connection.user.name or "unknown user", connection.user.id, added or "none")
     connection.send_result(msg["id"], {"results": results})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_3d/packs/write",
+        vol.Required("packs"): vol.All([vol.All(str, vol.Length(max=64))], vol.Length(min=1, max=100)),
+    }
+)
+@websocket_api.async_response
+async def ws_packs_write(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """After several install_many with `later` (#796): write their packs now. The answer names those of `packs` that
+    are not here (`missing`), with the reason: the disk was full, now or when a part of them was written before."""
+    updates: PackUpdates | None = hass.data.get(DATA_PACK_UPDATES)
+    if updates is None:
+        connection.send_error(msg["id"], "not_loaded", "Home 3D is not set up")
+        return
+    await updates.async_written()
+    here = {pack["id"] for pack in updates.data.packs}
+    missing = [pack_id for pack_id in msg["packs"] if pack_id not in here]
+    why = {"error": error_of(updates.write_error or PackError("other", "not installed"))} if missing else {}
+    connection.send_result(msg["id"], {"missing": missing, **why})
 
 
 @websocket_api.websocket_command(
@@ -155,4 +173,4 @@ async def ws_packs_choose(hass: HomeAssistant, connection: websocket_api.ActiveC
 
 
 # all of them are for editors only (websocket.py wraps them)
-COMMANDS = (ws_packs_install_many, ws_packs_choose)
+COMMANDS = (ws_packs_install_many, ws_packs_write, ws_packs_choose)

@@ -7,7 +7,7 @@
   "name": "Deutsch",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 25,
+  "release": 28,
   "description": "German texts for Home 3D.",
-  "release_note": "Release 25: texts for Home 3D 1.25.0 (the calmer view and its More panel, the TV view, the walk, single items of a pack, the SpaceMouse)."
+  "release_note": "The newest texts of Home 3D 2.0.0: tiles you arrange yourself, what is on TV, the weather page, your own style, Undo for settings."
 }

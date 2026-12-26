@@ -3,6 +3,7 @@
 // placed as often as wanted, and every placed copy follows a later change here. It lives in its own bundle
 // (home-3d-kits.js), loaded when an editor opens it; the picture is drawn by the 3D bundle (itemPicture).
 
+import { backPane } from "../back-pane.ts";
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing, unsafeCSS } from "lit";
 import { removeCustomItem, saveCustomItem } from "../api.ts";
@@ -431,7 +432,7 @@ export class KitEditor extends LitElement {
   protected render() {
     const d = this._draft;
     return html`<div class="ke-backdrop" @click=${(e: Event) => onVeil(e) && this.close()}>
-      <div class="ke" role="dialog" aria-modal="true" aria-label=${this.t("kit_title")} ${modalFocus()}>
+      <div class="ke" role="dialog" aria-modal="true" aria-label=${this.t("kit_title")} ${modalFocus()} ${backPane("kit-editor", () => this.close())}>
         <header class="ke-head">
           <h2>${this.t("kit_title")}</h2>
           ${d

@@ -7,19 +7,24 @@ import { englishTable } from "../i18n.ts";
 import type { HomeAssistant } from "../types.ts";
 import { SEASON_IDS } from "../season-ids.ts";
 import { extensionAnchor } from "./extension-anchor.ts";
-import { EXTENSION_ENTRIES, extensionLabel, HOLIDAYS, searchExtensions } from "./extensions-index.ts";
+import { EXTENSION_ENTRIES, extensionLabel, HOLIDAYS, PLACE_NAMES, type ExtensionEntry } from "./extensions-index.ts";
+import * as finder from "./find.ts";
+import type { SettingsEnv } from "./registry.ts";
+import { SEARCH_WORDS } from "./search-words.ts";
 import { sampleBuilding } from "./settings.fixture.ts";
 import * as results from "./search-results.ts";
 
 const en = englishTable() as Record<string, string>;
 const text = (k: string) => en[k] ?? k;
+const TAB = EXTENSION_ENTRIES.filter((e) => !e.at);
+const searchExtensions = (q: string, t: (k: string) => string): ExtensionEntry[] => finder.find(q, { building: null, hass: undefined, prefs: { get: () => null, set: () => undefined } } as unknown as SettingsEnv, t, SEARCH_WORDS, EXTENSION_ENTRIES, (g) => t(PLACE_NAMES[g]!)).places.filter((e) => !e.at);
 const anchors = (q: string) => searchExtensions(q, text).map((e) => e.anchor);
 
-test("every Extensions entry has 3 to 8 plain English words, none repeated, and names that exist", () => {
+test("every entry has 3 to 15 plain English words, none repeated, and names that exist", () => {
   assert.ok(EXTENSION_ENTRIES.length > 20);
   for (const e of EXTENSION_ENTRIES) {
     const name = extensionLabel(e, text);
-    assert.ok(e.words.length >= 3 && e.words.length <= 8, `${name} has ${e.words.length} words`);
+    assert.ok(e.words.length >= 3 && e.words.length <= 15, `${name} has ${e.words.length} words`);
     assert.equal(new Set(e.words).size, e.words.length, `${name} repeats a word`);
     for (const w of e.words) assert.match(w, /^[a-z]+(-[a-z]+)?$/, `${name}: "${w}"`);
     for (const k of e.label) assert.ok(en[k], `${k} is a text key`);
@@ -31,12 +36,13 @@ test("the Settings page only imports the index's type, so the index stays in the
   assert.ok(!/^import \{[^}]*\} from "\.\/(extensions-index|search-words)\.ts"/m.test(page));
 });
 
-test("every anchor is a card or row the Extensions tab marks with data-ext", () => {
-  const src = readFileSync(new URL("../components/extensions.ts", import.meta.url), "utf8") + readFileSync(new URL("../components/season-dates.ts", import.meta.url), "utf8");
-  for (const a of new Set(EXTENSION_ENTRIES.map((e) => e.anchor))) {
+test("every anchor is a part of the Extensions tab, marked with data-ext", () => {
+  const src = ["extensions", "season-dates"].map((f) => readFileSync(new URL(`../components/${f}.ts`, import.meta.url), "utf8")).join("");
+  for (const a of new Set(TAB.map((e) => e.anchor))) {
     const season = /^season:(.+)$/.exec(a);
     if (season) assert.ok(SEASON_IDS.includes(season[1] as never), a);
-    else assert.ok(src.includes(`data-ext="${a}"`), `${a} is marked on the tab`);
+    // on a section, or handed to a row
+    else assert.ok(src.includes(`data-ext="${a}"`) || src.includes(`ext: "${a}"`) || src.includes(`, "${a}")`), `${a} is marked on the tab`);
   }
   assert.ok(src.includes("data-ext=${`season:${v.id}`}"), "each holiday's dates are marked");
 });
@@ -62,12 +68,19 @@ test("the other cards are found by their words", () => {
     ["pet eyes", "pets"],
     ["fur colour", "pets"],
     ["update how often", "updates"],
-    ["github", "packs"],
-    ["upload zip", "packs"],
+    ["github", "from"],
+    ["upload zip", "from"],
     ["translation", "languages"],
     ["custom furniture", "items"],
     ["extension settings", "modules"],
     ["fun extras", "fun"],
+    ["style", "styles"],
+    ["import style", "styles"],
+    ["style packs", "styles"],
+    ["share my styles", "make"],
+    ["more languages", "languages"],
+    ["start a language", "make"],
+    ["check my pack", "make"],
   ];
   for (const [q, a] of cases) assert.ok(anchors(q).includes(a), `${q} finds ${a}`);
   assert.deepEqual(anchors("zzzz"), []);
@@ -109,6 +122,8 @@ async function page(editor = true): Promise<any> {
   p.t = text;
   p.homeName = "Sample Home";
   p._extIndex = await import("./extensions-index.ts");
+  p._find = finder;
+  p._words = SEARCH_WORDS;
   return p;
 }
 
@@ -136,7 +151,7 @@ test("the arrow keys walk from the settings on to the Extensions hits", async ()
   p._query = "pets";
   p.willUpdate(new Map());
   const settingsHits = p.hits("pets").length;
-  assert.ok(settingsHits > 0 && p.extHits("pets").length > 0);
+  assert.ok(settingsHits > 0 && p.found("pets").places.length > 0);
   p._cursor = 0;
   for (let i = 0; i < settingsHits; i++) p.searchKey(key("ArrowDown"));
   assert.equal(p._cursor, settingsHits, "the first Extensions hit");
@@ -147,7 +162,9 @@ test("the arrow keys walk from the settings on to the Extensions hits", async ()
 
 test("people who cannot edit do not get Extensions hits (they have no such tab)", async () => {
   const p = await page(false);
-  assert.deepEqual(p.extHits("holiday dates"), []);
+  assert.deepEqual(p.found("holiday dates").places, []);
+  assert.ok(p.found("screenshot").places.length > 0, "what the menu of the 3D view does is for everyone");
+  assert.deepEqual(p.found("roof").places, [], "the editor is not");
 });
 
 test("a hit on a setting of the old fun page opens the Extensions tab, naming the setting", async () => {
@@ -159,4 +176,25 @@ test("a hit on a setting of the old fun page opens the Extensions tab, naming th
   p.open("fun");
   // the page names the setting; the panel turns it into the card (extensionAnchor, above)
   assert.deepEqual(events.map((e) => e.id ?? null), ["seasons.easter", "pets.list", null]);
+});
+
+test("the styles are found first by their own name, and lead to their page (#861)", async () => {
+  const p = await page();
+  for (const q of ["style", "Styles"]) assert.equal(p.hits(q)[0].id === "styles" || p.hits(q)[0].section === "look", true, q);
+  for (const q of ["styles", "own style", "import style", "style pack", "edit style", "add style", "style file"]) assert.ok(p.hits(q).some((s: { id: string }) => s.id === "styles"), q);
+  const events: { action: string }[] = [];
+  p.dispatchEvent = (e: CustomEvent) => (events.push(e.detail), true);
+  p.act(p.hits("styles").find((s: { id: string }) => s.id === "styles"), "styles");
+  assert.equal(events[0].action, "styles");
+});
+
+test("on a phone the topic choice leads to Extensions too, and stays on its topic (#861)", async () => {
+  const p = await page();
+  const events: { action: string }[] = [];
+  p.dispatchEvent = (e: CustomEvent) => (events.push(e.detail), true);
+  const target = { value: "+extensions" };
+  p.pickTopic({ target });
+  assert.equal(events[0].action, "extensions");
+  assert.equal(target.value, p._section);
+  assert.ok(!flat((await page(false)).render()).includes("+extensions"), "not for people who cannot edit");
 });

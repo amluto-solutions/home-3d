@@ -194,14 +194,16 @@ def test_car_trackers_come_from_the_parking_spots() -> None:
                     {"type": "parking", "entity": None, "car": {"device": "sensor.ev_soc", "tracker": None}},
                     {"type": "parking", "entity": "sensor.spot4", "car": {}},
                     {"type": "parking", "entity": "sensor.no_car"},
+                    {"type": "pack:x:my_car", "entity": "sensor.pack", "car": {"tracker": "device_tracker.pack"}},
+                    {"type": "pack:x:my_car", "entity": "device_tracker.only_an_item"},
                     {"type": "sofa", "entity": "device_tracker.not_a_car"},
                 ]
             }
         ]
     }
     trackers, seeds = car_refs(building)
-    assert trackers == {"device_tracker.spot", "device_tracker.named"}
-    assert seeds == {"binary_sensor.spot2", "sensor.ev_soc", "sensor.spot4"}
+    assert trackers == {"device_tracker.spot", "device_tracker.named", "device_tracker.pack"}
+    assert seeds == {"binary_sensor.spot2", "sensor.ev_soc", "sensor.spot4", "sensor.pack"}
     assert car_refs({}) == (set(), set())
 
 

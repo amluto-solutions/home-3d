@@ -2,7 +2,9 @@
 // aliases (#435).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseOf, isOwnStyleId, newStyleId, phaseOf, resolveStyle, STYLE_IDS, styleFromText, STYLES } from "./looks.ts";
+import { readFileSync } from "node:fs";
+import { swatch } from "./style-swatch.ts";
+import { allStyles, baseOf, isOwnStyleId, isStyleId, menuStyleId, newStyleId, OLD_STYLES, onPackStyles, phaseOf, resolveStyle, setPackStyles, STYLE_IDS, styleById, styleChoices, styleFromText, STYLES, type PackStyles } from "./looks.ts";
 import { THEMES } from "./themes.ts";
 
 const at = (h: number, m = 0) => new Date(2026, 10, 12, h, m);
@@ -11,17 +13,13 @@ test("every style has a unique id and a classic look underneath; the classic loo
   assert.equal(new Set(STYLES.map((s) => s.id)).size, STYLES.length);
   for (const s of STYLES) assert.ok(THEMES.includes(s.base), s.id);
   for (const t of THEMES) assert.equal(baseOf(t), t);
-  assert.deepEqual(
-    [...STYLE_IDS].sort(),
-    ["blueprint", "cozy", "day", "evening", "focus", "model", "neon", "pastel", "realistic", "synthwave", "warm", "winter"],
-  );
-  assert.equal(STYLES.find((s) => s.id === "realistic")?.group, "homely");
+  assert.deepEqual([...STYLE_IDS].sort(), ["blueprint", "day", "neon", "realistic"]);
   assert.equal(baseOf("nonsense"), "neon");
 });
 
 test("only English words in the aliases; no upstream names", () => {
-  for (const s of STYLES) for (const a of s.aliases) assert.match(a, /^[a-z ]+$/, `${s.id}: ${a}`);
-  const all = STYLES.flatMap((s) => s.aliases);
+  for (const s of [...STYLES, ...OLD_STYLES]) for (const a of s.aliases) assert.match(a, /^[a-z ]+$/, `${s.id}: ${a}`);
+  const all = [...STYLES, ...OLD_STYLES].flatMap((s) => s.aliases);
   for (const word of ["wohnlich", "abend", "bauplan", "modell", "pastell", "holz", "neonplan"]) assert.ok(!all.includes(word), word);
 });
 
@@ -116,16 +114,15 @@ test("own style ids: my_ and letters or digits; new ones have that form", () => 
   for (const v of ["my_", "my-x", "cozy", "my_a b", null, 3]) assert.equal(isOwnStyleId(v), false, String(v));
 });
 
-test("the style menu: automatic first, then neon, homely, designed (and own ones); a card's evening and night choices may be empty", async () => {
-  const { styleChoices } = await import("./looks.ts");
-  assert.deepEqual(styleChoices({ theme: true, auto: true, house: true }).map((g) => [g.group, g.values.length]), [["auto", 3], ["neon", 5], ["homely", 4], ["designed", 3]]);
+test("the style menu: automatic first, then the styles that ship; a card's evening and night choices may be empty", () => {
+  assert.deepEqual(styleChoices({ theme: true, auto: true, house: true }).map((g) => [g.group, g.values.length]), [["auto", 3], ["neon", 4]]);
   assert.deepEqual(styleChoices({ none: true })[0], { group: "none", values: [""] });
   assert.equal(styleChoices({}).flatMap((g) => g.values).length, STYLE_IDS.length);
 });
 
 test("an own style made from cozy keeps its settings, is clamped, and survives a save and a reload (#441)", async () => {
   const { cleanOwnStyle, ownStyleFrom, setCustomStyles, allStyles, styleById: byId, styleChoices } = await import("./looks.ts");
-  const cozy = STYLES.find((s) => s.id === "cozy")!;
+  const cozy = OLD_STYLES.find((s) => s.id === "cozy")!;
   const mine = ownStyleFrom(cozy, "Cosy blue");
   assert.ok(isOwnStyleId(mine.id));
   assert.equal(mine.natural, true);
@@ -153,4 +150,100 @@ test("an own style made from cozy keeps its settings, is clamped, and survives a
   setCustomStyles([{ id: "my_a", name: "a", base: "day" }, { id: "my_a", name: "b", base: "day" }]);
   assert.equal(allStyles().length, STYLES.length + 1);
   setCustomStyles(null);
+});
+
+// ------------------------------------------------------------------ the eight that are packs since 2.0 (#791)
+
+const backend = (f: string) => readFileSync(new URL(`../../custom_components/home_3d/${f}`, import.meta.url), "utf8");
+const SUNNY: PackStyles = { id: "some.pack", name: "Some looks", styles: [{ id: "sunny", name: { en: "Sunny side", de: "Sonnenseite" }, base: "day", palette: { line: "#112233", dark: "#998877", light: "#ffeedd" } }] };
+const COZY: PackStyles = { id: "amluto.style-cozy", name: "Cozy looks", styles: [{ id: "cozy", name: { en: "Cozy" }, base: "day", natural: true, floors: 0.5 }] };
+
+test("the eight styles of 1.x keep their look without their packs, and a menu lists one only while it is in use", () => {
+  assert.deepEqual(OLD_STYLES.map((s) => s.id).sort(), ["cozy", "evening", "focus", "model", "pastel", "synthwave", "warm", "winter"]);
+  const menu = styleChoices({}).flatMap((g) => g.values);
+  for (const s of OLD_STYLES) {
+    assert.ok(isStyleId(s.id));
+    assert.equal(resolveStyle({ choice: s.id, now: at(12), sunUp: true }), s.id);
+    assert.equal(styleById(s.id), s);
+    assert.equal(baseOf(s.id), s.base);
+    assert.ok(!menu.includes(s.id), s.id);
+    assert.deepEqual(styleChoices({ used: s.id }).at(-1), { group: "used", values: [s.id] });
+  }
+  assert.ok(!styleChoices({ used: "neon" }).some((g) => g.group === "used"));
+});
+
+test("packs_left.py has the same table of the eight", () => {
+  const table = backend("packs_left.py").split("STYLES_LEFT = {")[1]!.split("}")[0]!;
+  assert.deepEqual(Object.fromEntries([...table.matchAll(/"([a-z]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]])), Object.fromEntries(OLD_STYLES.map((s) => [s.id, s.ref])));
+});
+
+test("every word for a style of ours is refused in the packs of others (packs.py STYLE_NAMES)", () => {
+  const names = backend("packs.py").split("\nSTYLE_NAMES = (")[1]!.split("\n)")[0]!;
+  const taken = new Set([...names.matchAll(/"([^"]+)"/g)].map((m) => m[1]!));
+  const ours = [...STYLES, ...OLD_STYLES].flatMap((s) => [s.id, ...s.aliases]);
+  assert.deepEqual([...new Set(ours)].filter((n) => !taken.has(n)), []);
+  for (const choice of ["auto", "theme", "house", "reset"]) assert.ok(taken.has(choice), choice);
+});
+
+// ------------------------------------------------------------------------------------------- style packs (#783)
+
+test("a pack's styles: listed under its name, named by every language's word, kept with their base look", () => {
+  let heard = 0;
+  const stop = onPackStyles(() => heard++);
+  setPackStyles([SUNNY]);
+  setPackStyles(structuredClone([SUNNY])); // the same again: nobody hears it
+  assert.equal(heard, 1);
+  const id = "some.pack/sunny@day";
+  assert.deepEqual(styleChoices({}).at(-1), { group: "pack", title: "Some looks", values: [id] });
+  assert.equal(allStyles().length, STYLES.length + 1);
+  assert.equal(resolveStyle({ choice: id, now: at(12), sunUp: true }), id);
+  assert.deepEqual(styleById(id)?.palette, { hue: 0, lift: 0.2, contrast: 2.5, line: "#112233", dark: "#998877", light: "#ffeedd" });
+  for (const said of ["Sunny side", "sonnenseite", "some.pack/sunny", id]) assert.equal(styleFromText(said), id, said);
+  stop();
+  setPackStyles([]);
+  assert.equal(heard, 1);
+});
+
+test("a pack that is gone: its base look, still chosen in the menu; back again: its look", () => {
+  const id = "some.pack/sunny@day";
+  setPackStyles(null);
+  assert.ok(isStyleId(id));
+  assert.equal(baseOf(id), "day");
+  assert.equal(styleById(id)?.palette, undefined);
+  assert.deepEqual(styleChoices({ used: id }).at(-1), { group: "used", values: [id] });
+  // a new release of the pack with another base: the stored choice still finds it
+  setPackStyles([{ ...SUNNY, styles: [{ ...SUNNY.styles[0]!, base: "neon" }] }]);
+  assert.equal(menuStyleId(id), "some.pack/sunny@neon");
+  assert.equal(baseOf(id), "neon");
+  setPackStyles(null);
+  for (const no of ["some.pack/sunny@gone", "some.pack/", "../x/y@day", "some.pack/Sunny@day"]) assert.equal(isStyleId(no), false, no);
+});
+
+test("a pack of the eight: the id stays the old one, the pack's values win, and it is listed once", () => {
+  setPackStyles([COZY]);
+  assert.deepEqual(styleChoices({ used: "cozy" }).at(-1), { group: "pack", title: "Cozy looks", values: ["cozy"] });
+  assert.equal(styleById("cozy")?.floors, 0.5);
+  assert.equal(styleById("amluto.style-cozy/cozy@day")?.id, "cozy");
+  assert.equal(styleFromText("cosy"), "cozy");
+  setPackStyles(null);
+  assert.equal(styleById("cozy")?.floors, 1);
+  assert.equal(styleById("amluto.style-cozy/cozy")?.id, "cozy");
+});
+
+test("the numbers a pack's style may have are the ones an own style keeps (packs.py _STYLE_SCHEMA)", async () => {
+  const { cleanOwnStyle } = await import("./looks.ts");
+  const schema = backend("packs.py").split("_STYLE_SCHEMA = vol.Schema(")[1]!.split("\n)\n")[0]!;
+  const ranges = Object.fromEntries([...schema.matchAll(/vol\.Optional\("(\w+)"\): _amount\(([\d.]+), ([\d.]+)\)/g)].map((m) => [m[1]!, [Number(m[2]), Number(m[3])]]));
+  assert.deepEqual(Object.keys(ranges).sort(), ["ao", "contrast", "dim", "floors", "hue", "lift", "sun"]);
+  for (const [key, [low, high]] of Object.entries(ranges)) {
+    for (const [given, kept] of [[-9, low], [99, high]] as const) {
+      const inPalette = ["contrast", "hue", "lift"].includes(key);
+      const style = cleanOwnStyle({ id: "my_a", name: "a", base: "day", natural: !inPalette, ...(inPalette ? { palette: { line: "#111111", dark: "#222222", light: "#eeeeee", [key]: given } } : { [key]: given }) });
+      assert.equal((inPalette ? style!.palette : style)![key as never], kept, key);
+    }
+  }
+});
+
+test("each style that comes with Home 3D has a small picture of its own (#856)", () => {
+  assert.equal(new Set(STYLES.map((s) => JSON.stringify(swatch(s)))).size, STYLES.length);
 });

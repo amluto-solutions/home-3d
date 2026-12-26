@@ -96,6 +96,7 @@ export class IdleClock {
   touch(): void {
     clearTimeout(this.timer);
     this.timer = this.seconds > 0 ? setTimeout(this.onIdle, this.seconds * 1000) : undefined;
+    (this.timer as { unref?: () => void } | undefined)?.unref?.(); // Node (tests) must not wait for it
   }
 
   /** No more waiting until the next touch or arm. */

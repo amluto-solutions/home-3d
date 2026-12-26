@@ -2,13 +2,15 @@
 // a window open while it rains, a power outage and (household feature) a fridge door standing open too long; modules
 // add their own (a pool's pH far off). The rooms concerned pulse in the warning's colour.
 
-import { areaEntities, entityName, openingState, type OpeningEntities } from "./devices.ts";
-import { translate } from "./i18n.ts";
-import type { Building, BuildingSettings } from "./model.ts";
+import { areaEntities, entityAreaId, openingState, type OpeningEntities } from "./devices.ts";
+import { translate, type I18nKey } from "./i18n.ts";
+import { cleanName, inSentence } from "./names.ts";
+import { zonesOf, type Building, type BuildingSettings } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
 import { stationRain, weatherEntity } from "./weather.ts";
 import { isOutage } from "./outage.ts";
 import { doorsOf, fridgeOpenTooLong } from "./household.ts";
+import { itemKind } from "./item-kind.ts";
 import { pointInPolygon } from "./model.ts";
 import { leadsOutside } from "./geometry/outside.ts";
 import { LEAK_COLOR, roomLiveSensors } from "./room-effects.ts";
@@ -33,6 +35,8 @@ export interface Alert {
   color?: [number, number, number];
   /** Shows at the top only, no room pulses (a pool's warning: the pool is outside). */
   quiet?: boolean;
+  /** The window or door of the plan it is about: "Show" looks at it. */
+  opening?: string;
   /**
    * When this activation of the warning began (ms, Home Assistant's `last_changed`), #138: a "for now" dismissal from
    * before it does not hide it. Unset where no entity time tells it (a module's warning, a voltage reading).
@@ -61,17 +65,26 @@ export interface AlertSources {
   outage: string | null;
   /** A weather station's rain sensor or rain rate, used instead of the weather entity (D407). */
   rain?: string | null;
+  /** Sensors chosen by hand for a kind of warning, with their room (#817); they are not in `rooms`. */
+  chosen?: { entity: string; kind: AlertKind; floorId: string | null; roomId: string | null }[];
   /** Household: the fridges with door sensors (their doors may not stand open too long). */
   fridges?: { floorId: string; roomId: string | null; furnitureId: string; ids: string[] }[];
 }
 
 export const RAIN_STATES = new Set(["rainy", "pouring", "lightning-rainy", "hail", "snowy-rainy"]);
 
+/** What a sensor chosen by hand warns of (#817): one whose integration gives it no device class. */
+export const HAND_KINDS = ["smoke", "co", "gas", "water"] as const;
+/** States of such a sensor that mean "it has gone off" (a binary sensor's "on", a text sensor's words). */
+const RAISED = new Set(["on", "true", "detected", "alarm", "alert", "triggered", "wet", "leak", "smoke", "fire", "problem"]);
+
 const CLASS_KIND: Record<string, AlertKind> = { smoke: "smoke", gas: "gas", carbon_monoxide: "co", moisture: "water" };
 
 /** Warning sensors per room, alarm panels and the weather entity (the chosen one, else the first; none without the rain warning). */
 export function alertSources(hass: HomeAssistant, building: Building, weatherId?: string | null): AlertSources {
   const rooms: AlertSources["rooms"] = [];
+  const byHand = (building.settings.alert_sensors ?? []).filter((s) => HAND_KINDS.includes(s.kind) && !!hass.states[s.entity]);
+  const own = new Set(byHand.map((s) => s.entity));
   for (const floor of building.floors) {
     for (const room of floor.rooms) {
       // smoke, gas and CO from the room's area; leak sensors as the room effects find them (placed, chosen, #10)
@@ -79,7 +92,7 @@ export function alertSources(hass: HomeAssistant, building: Building, weatherId?
         const kind = id.startsWith("binary_sensor.") ? CLASS_KIND[String(hass.states[id]?.attributes.device_class)] : undefined;
         return !!kind && kind !== "water";
       });
-      const sensors = [...others, ...roomLiveSensors(hass, floor, room, "leak")];
+      const sensors = [...others, ...roomLiveSensors(hass, floor, room, "leak")].filter((id) => !own.has(id));
       if (sensors.length) rooms.push({ floorId: floor.id, roomId: room.id, sensors });
     }
   }
@@ -88,17 +101,38 @@ export function alertSources(hass: HomeAssistant, building: Building, weatherId?
   const outage = building.settings.outage_entity && hass.states[building.settings.outage_entity] ? building.settings.outage_entity : null;
   const fridges = building.floors.flatMap((floor) =>
     floor.furniture
-      .filter((f) => (f.type === "fridge" || f.type === "fridge_smart") && doorsOf(f).length)
+      .filter((f) => itemKind(f.type) === "fridge" && doorsOf(f).length)
       .map((f) => ({ floorId: floor.id, roomId: floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points))?.id ?? null, furnitureId: f.id, ids: doorsOf(f) })),
   );
   const rainId = building.settings.rain_warning === false ? null : building.settings.rain_entity;
   const rain = rainId && hass.states[rainId] ? rainId : null;
-  return { rooms, alarms: ids.filter((id) => id.startsWith("alarm_control_panel.")), weather, outage, rain, fridges };
+  const chosen = byHand.map((s) => ({ entity: s.entity, kind: s.kind, ...sensorRoom(hass, building, s.entity) }));
+  return { rooms, alarms: ids.filter((id) => id.startsWith("alarm_control_panel.")), weather, outage, rain, fridges, ...(chosen.length ? { chosen } : {}) };
+}
+
+/** The room a sensor is in: where it is placed, else its area; nulls when the plan has neither. */
+function sensorRoom(hass: HomeAssistant, building: Building, entity: string): { floorId: string | null; roomId: string | null } {
+  for (const floor of building.floors) {
+    const p = floor.placements.find((x) => x.entity_id === entity);
+    const room = p && floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([p.x, p.z], r.points));
+    if (room) return { floorId: floor.id, roomId: room.id };
+  }
+  const area = entityAreaId(hass, entity);
+  for (const floor of area ? building.floors : []) {
+    const room = floor.rooms.find((r) => r.area_id === area);
+    if (room) return { floorId: floor.id, roomId: room.id };
+  }
+  return { floorId: null, roomId: null };
+}
+
+/** Whether a sensor chosen by hand has gone off. */
+export function handAlarm(settings: Pick<BuildingSettings, "alert_sensors">, st: { entity_id: string; state: string } | undefined): boolean {
+  return !!st && RAISED.has(st.state.trim().toLowerCase()) && !!settings.alert_sensors?.some((s) => s.entity === st.entity_id && HAND_KINDS.includes(s.kind));
 }
 
 /** Entities whose state changes may raise or clear a warning. */
 export function alertEntities(sources: AlertSources): string[] {
-  return [...sources.rooms.flatMap((r) => r.sensors), ...sources.alarms, ...(sources.weather ? [sources.weather] : []), ...(sources.outage ? [sources.outage] : []), ...(sources.rain ? [sources.rain] : []), ...(sources.fridges ?? []).flatMap((f) => f.ids)];
+  return [...sources.rooms.flatMap((r) => r.sensors), ...(sources.chosen ?? []).map((c) => c.entity), ...sources.alarms, ...(sources.weather ? [sources.weather] : []), ...(sources.outage ? [sources.outage] : []), ...(sources.rain ? [sources.rain] : []), ...(sources.fridges ?? []).flatMap((f) => f.ids)];
 }
 
 /** The active warnings, rooms first, then the house-wide alarm. */
@@ -108,8 +142,12 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
     for (const id of r.sensors) {
       const st = hass.states[id];
       if (st?.state !== "on") continue;
-      out.push({ kind: CLASS_KIND[String(st.attributes.device_class)], entity: id, roomId: r.roomId, floorId: r.floorId, since: changedAt(hass, id) });
+      // a leak sensor picked for the room may have no class of its own
+      out.push({ kind: CLASS_KIND[String(st.attributes.device_class)] ?? "water", entity: id, roomId: r.roomId, floorId: r.floorId, since: changedAt(hass, id) });
     }
+  }
+  for (const c of sources.chosen ?? []) {
+    if (handAlarm(building.settings, hass.states[c.entity])) out.push({ kind: c.kind, entity: c.entity, roomId: c.roomId, floorId: c.floorId, since: changedAt(hass, c.entity) });
   }
   // a weather station of its own answers first; without one the weather entity's condition counts
   const station = sources.rain ? stationRain(hass, sources.rain) : null;
@@ -126,7 +164,7 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
         // since the window's sensors last changed (opened, tilted); the rain's own changes do not count: a rain rate or
         // a weather condition moves all the time
         const since = latestChange(hass, [link.contact, link.tilt, link.contact2, link.tilt2]);
-        out.push({ kind: "window_rain", entity: link.contact ?? link.tilt ?? link.contact2 ?? o.id, roomId: o.room_id, floorId: floor.id, since });
+        out.push({ kind: "window_rain", entity: link.contact ?? link.tilt ?? link.contact2 ?? o.id, roomId: o.room_id, floorId: floor.id, opening: o.id, since });
       }
     }
   }
@@ -151,7 +189,7 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
           const since = Date.parse(st.last_changed ?? "");
           if (Number.isFinite(since) && now - since < UNAVAILABLE_AFTER) continue;
           seen.add(id);
-          out.push({ kind: "contact_unavailable", entity: id, roomId: o.room_id, floorId: floor.id, since: Number.isFinite(since) ? since : undefined });
+          out.push({ kind: "contact_unavailable", entity: id, roomId: o.room_id, floorId: floor.id, opening: o.id, since: Number.isFinite(since) ? since : undefined });
         }
       }
     }
@@ -162,8 +200,8 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
       const link = links.get(o.id);
       if (!link?.lock) continue;
       const look = openingState(hass, link, o.type).lock;
-      if (look === "jammed") out.push({ kind: "lock_jammed", entity: link.lock, roomId: o.room_id, floorId: floor.id, since: changedAt(hass, link.lock) });
-      else if (look === "open_locked") out.push({ kind: "door_open_locked", entity: link.lock, roomId: o.room_id, floorId: floor.id, since: latestChange(hass, [link.lock, link.contact, link.contact2]) });
+      if (look === "jammed") out.push({ kind: "lock_jammed", entity: link.lock, roomId: o.room_id, floorId: floor.id, opening: o.id, since: changedAt(hass, link.lock) });
+      else if (look === "open_locked") out.push({ kind: "door_open_locked", entity: link.lock, roomId: o.room_id, floorId: floor.id, opening: o.id, since: latestChange(hass, [link.lock, link.contact, link.contact2]) });
     }
   }
   // Household: a fridge door open longer than its limit
@@ -208,17 +246,23 @@ export function alertTint(a: Pick<Alert, "kind" | "color">): [number, number, nu
   return a.kind === "water" && !a.color ? LEAK_COLOR : alertColor(a);
 }
 
-/** Short text for the banner: "Kitchen · Smoke: Smoke alarm". */
+/** A warning as a person says it: "Water leak in the lounge". The sensor's name is not in it (alertDetail). */
 export function alertText(hass: HomeAssistant | undefined, building: Building, a: Alert): string {
-  const room = a.roomId ? building.floors.flatMap((f) => f.rooms).find((r) => r.id === a.roomId) : null;
+  const room = a.roomId ? building.floors.flatMap((f) => zonesOf(f)).find((r) => r.id === a.roomId)?.name : null;
   // a module's warning brings its text
-  if (a.text !== undefined) return room ? `${iso(room.name)} · ${a.text}` : a.text;
-  const name = hass ? entityName(hass, a.entity) : a.entity;
-  const text = translate(hass, `alert_${a.kind}` as Parameters<typeof translate>[1], { name });
-  if (!room) return text;
-  // without the device name: "Guest WC · Window open in the rain" (the room already says where, #374)
-  if (building.settings.alert_names === false) return `${iso(room.name)} · ${translate(hass, `alert_short_${a.kind}` as Parameters<typeof translate>[1])}`;
-  return `${iso(room.name)} · ${text}`;
+  const what = a.text ?? translate(hass, `alert_say_${a.kind}` as I18nKey);
+  if (!room) return what;
+  return a.text !== undefined ? `${iso(room)} · ${what}` : translate(hass, "alert_say_in", { what, room: inSentence(hass, room) });
+}
+
+/** The name of the device behind a warning, where it says more than the warning does ("Tank sensor"); "" else, or when the home leaves names out. */
+export function alertDetail(hass: HomeAssistant | undefined, building: Building, a: Alert): string {
+  if (!hass?.states[a.entity] || a.text !== undefined || building.settings.alert_names === false) return "";
+  const room = building.floors.flatMap((f) => zonesOf(f)).find((r) => r.id === a.roomId)?.name;
+  const name = cleanName(hass, a.entity, { plan: building, room });
+  // "Water sensor", "Water leak": the warning says it already
+  const said = alertText(hass, building, a).toLowerCase();
+  return !name || name === cleanName(hass, a.entity, { room: name }) || name.toLowerCase().split(/\s+/).every((w) => said.includes(w)) ? "" : name;
 }
 
 // ---------------------------------------------------------------- dismissed warnings (#138)

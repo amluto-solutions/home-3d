@@ -309,7 +309,7 @@ export const sideStyles = css`
       }
       /* the Library's Items / Browse packs tabs (#336) */
       .fp3d-lib-tabs {
-        margin: 2px 0 6px;
+        margin: 2px 0 16px; /* clear of the search row, which paints 14 px above itself (#320) */
       }
       /* the background picture while it is edited: a dashed frame and a corner handle */
       .fp3d-bg-frame {

@@ -9,6 +9,7 @@ import { SHOW_PRESENCE } from "../../flags.ts";
 import { type Floor, type Furniture } from "../../model.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { type EditorTopic } from "./helpers.ts";
+import { faultsChunk, loadPlanFaults, loadTopics, topicsChunk } from "./lazy.ts";
 import { moduleSettings } from "../../modules.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { vacuumTag } from "./vacuums.ts";
@@ -19,26 +20,19 @@ export class SidePanelPart {
   renderTopic(this: Fp3dEditor, topic: EditorTopic): TemplateResult {
     const doc = this._doc;
     if (!doc) return html``;
-    let body: unknown = nothing;
-    if (topic === "director_triggers") {
-      const placed = [...new Set(doc.floors.flatMap((f) => f.placements.map((p) => p.entity_id)))];
-      body = this.renderDirectorTriggers(doc.settings.director ?? {}, placed);
-    } else if (topic === "favorites") body = this.renderFavorites();
-    else if (topic === "own_buttons") body = this.renderOwnButtons();
-    else if (topic === "media_presets") body = this.renderMediaPresets();
-    else if (topic === "editors") body = this.renderEditors();
-    else if (topic === "tablet_users") {
-      this.askEditors();
-      body = this.editorsList ? html`<div class="fp3d-form">${this.renderTabletUsers(this.editorsList.users)}</div>` : html`<p class="fp3d-sub">${this.t("loading")}</p>`;
-    } else if (topic === "backup") body = html`${this.renderBackup()}${this.renderImport()}`;
-    else if (topic === "energy_balance") body = this.renderEnergyBalance();
+    let body: unknown;
+    if (topic === "energy_balance") body = this.renderEnergyBalance();
     else if (topic === "hologram") body = this.renderHologramSettings();
     else if (topic === "household_card") body = this.renderHouseholdCardRule();
-    else if (topic === "presence") body = this.renderPresenceSettings();
-    else if (topic === "person_dots") body = this.renderPersonDots();
-    else if (topic === "irrigation") body = this.renderIrrigation();
+    else if (topic === "plan_faults") body = this.lazyPart(faultsChunk(), loadPlanFaults, (m) => m.renderPlanFaults(this));
+    else if (topic === "alert_sensors") body = this.lazyPart(faultsChunk(), loadPlanFaults, (m) => m.renderAlertSensors(this));
     // an extension's own settings, on its card on the Extensions tab (#248)
     else if (topic.startsWith("module:")) body = this.renderFields(this.memoFields(doc, () => moduleSettings(topic.slice(7), this.editorHost())));
+    else
+      body = this.lazyPart(topicsChunk(), loadTopics, (m) => {
+        m.mixTopics(this.constructor as typeof Fp3dEditor);
+        return m.renderOwnTopic(this, topic);
+      });
     return html`<div class="fp3d-embed">${body}</div>`;
   }
 

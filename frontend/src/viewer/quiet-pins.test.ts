@@ -78,5 +78,5 @@ test("what is off, and a lamp that is on, joins the number; what is open, or set
 test("a full floor goes quiet as needed and with all devices, never on the plan", () => {
   const src = readFileSync(new URL("../components/view3d.ts", import.meta.url), "utf8");
   assert.match(src, /const all = this\.markerMode === "all";/);
-  assert.match(src, /if \(\(all \|\| this\.markerMode === "auto"\) && !this\.plan2d && !this\.furnish\)/);
+  assert.match(src, /if \(all && !this\.plan2d && !this\.furnish\)/);
 });

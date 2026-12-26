@@ -7,6 +7,8 @@ light is on, in the light's colour and brightness. A tap opens the printer's cam
 This is for watching only. Home 3D never starts, pauses or stops a print and never talks to the printer or its maker's
 cloud. Everything comes from the entities that your printer integration already makes in Home Assistant.
 
+![Eight desktop 3D printers side by side, open, enclosed and resin](images/readme-printers-range.jpg)
+
 ## Set up a printer
 
 1. Place a printer from the library. The makers pack has enclosed printers (Bambu Lab, Prusa Core One, Creality K1 and
@@ -113,7 +115,7 @@ section. Some names they are found by:
 
 Target temperatures and the electronics' temperatures are never taken for the heaters.
 
-Fold the card with a tap on its head. ✕ closes the card on this device only. Open it again under **More → Cards**, or tap the printer. The
+Fold the card with a tap on its head. ✕ closes the card on this device only. To open it again, tap the printer, or choose **Auto** or **Always** for it under **More → Views → Floating cards**. The
 pictures come through Home Assistant's own signed addresses, so no password or key leaves it. The card follows Home
 Assistant's states by itself, so a temperature that changes does not make the whole house draw again.
 

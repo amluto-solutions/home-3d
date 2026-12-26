@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -11,6 +12,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.home_3d import packs
 from custom_components.home_3d.const import DOMAIN, STORAGE_KEY_BUILDING, STORAGE_KEY_PACKS
+from custom_components.home_3d.pack_updates import pending_items
+from custom_components.home_3d.recipes import recipe_copy
 
 PACK_JSON = {
     "format": "home3d-pack",
@@ -262,3 +265,72 @@ async def test_a_copy_sent_back_by_a_browser_keeps_its_hash(hass: HomeAssistant,
     await _call(client, type="home_3d/building/save", building=as_js)
     again = (await _call(client, type="home_3d/building/get"))["building"]["recipes"][CHAIR_TYPE]
     assert again == stored
+
+
+def _by_browser(value: Any) -> Any:
+    """A recipe as a page sends it back: JavaScript writes 1.0 as 1 and -0.0 as 0."""
+    if isinstance(value, dict):
+        return {k: _by_browser(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_by_browser(v) for v in value]
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def test_no_bundled_item_shows_an_update_after_a_browser_saved_it() -> None:
+    """What a save of the page writes in another way made an "update" at every start (#817)."""
+    bundled = packs.load_bundled()
+    copies = {
+        f"pack:{pack['id']}:{item['id']}": {**recipe_copy(pack, item), "recipe": _by_browser(item), "hash": ""}
+        for pack in bundled
+        for item in pack["items"]
+    }
+    plan = _building(*(_furniture(f"i{n}", type_) for n, type_ in enumerate(copies)))
+    assert pending_items({**plan, "recipes": copies}, bundled) == []
+
+
+async def test_a_restart_makes_no_new_revision_when_only_the_way_of_writing_zero_differs(
+    hass: HomeAssistant, hass_ws_client
+) -> None:
+    """The recipes went to and fro between a pack's -0.0 and the page's 0 (#817): each time a new revision, and an open
+    editor's save failed with a conflict. The same in both orders: saved by the page, then loaded, and loaded first."""
+    client = await _client(hass, hass_ws_client)
+    parts = [{**CHAIR["parts"][0], "x": -0.0}, CHAIR["parts"][1]]
+    await _call(client, type="home_3d/packs/import", files=_files(parts=parts))
+    await _call(client, type="home_3d/packs/updates/settings", auto_update=True)
+    await _call(client, type="home_3d/building/save", building=_building(_furniture("a", CHAIR_TYPE)))
+    first = await _call(client, type="home_3d/building/get")
+
+    async def reload() -> dict:
+        assert await hass.config_entries.async_reload(hass.config_entries.async_entries(DOMAIN)[0].entry_id)
+        await hass.async_block_till_done()
+        return await _call(client, type="home_3d/building/get")
+
+    again = await reload()
+    assert again["revision"] == first["revision"]
+    assert again["building"]["recipes"] == first["building"]["recipes"]
+
+    page = await _call(client, type="home_3d/building/save", building=_by_browser(again["building"]))
+    # the copy and its hash stay as the pack wrote them
+    kept = (await _call(client, type="home_3d/building/get"))["building"]["recipes"][CHAIR_TYPE]
+    assert kept["hash"] == first["building"]["recipes"][CHAIR_TYPE]["hash"]
+    assert str(kept["recipe"]["parts"][0]["x"]) == "-0.0"
+    for _ in range(2):
+        after = await reload()
+        assert after["revision"] == page["revision"]
+        assert after["building"]["recipes"] == first["building"]["recipes"]
+
+
+async def test_the_newest_release_wins_in_any_order_and_a_tie_goes_to_the_installed_pack() -> None:
+    old, new = ({"id": "test.starter", "release": r, "items": [], "from": r} for r in (1, 2))
+    assert packs.with_bundled([old], [new]) == [new]
+    assert packs.with_bundled([new], [old]) == [new]
+    installed = {**new, "from": "installed"}
+    assert packs.with_bundled([new], [installed]) == [installed]
+
+
+async def test_a_change_of_the_servers_own_that_changes_nothing_is_no_save(hass: HomeAssistant, hass_ws_client) -> None:
+    client = await _client(hass, hass_ws_client)
+    saved = await _call(client, type="home_3d/building/save", building=_building(_furniture("a", "sofa")))
+    home = hass.data[DOMAIN].active
+    assert await home.async_update_building(copy.deepcopy) == saved["revision"]
+    assert home.revision == saved["revision"]

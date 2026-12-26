@@ -9,6 +9,7 @@ import type { HomeAssistant } from "../types.ts";
 for (const name of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN", "VOICE", "TIMETRAVEL", "CARD_EDITOR"]) (globalThis as Record<string, unknown>)[`__FP3D_${name}_HASH__`] = "test";
 (globalThis as Record<string, unknown>).__FP3D_VERSION__ = "test";
 const { Fp3dEditor } = await import("./editor.ts");
+(await import("./editor/topic-parts.ts")).mixTopics(Fp3dEditor);
 
 const floor = (id: string, rooms: unknown[] = []) => ({ id, name: id === "f" ? "Ground" : "Upper", elevation: 0, height: 2.5, rooms, walls: [], openings: [], placements: [], furniture: [], outdoor: [] });
 const room = (id: string) => ({ id, name: id, points: [[0, 0], [4, 0], [4, 3], [0, 3]] });
@@ -62,19 +63,6 @@ test("a fixed item is deleted only after the dialog says yes; a free one without
     await el.deleteFurniture();
     assert.deepEqual(ids(), []);
     assert.equal(asked.length, 2, "the free item is not asked about");
-  } finally {
-    setAskHost(null);
-  }
-});
-
-test("restoring a restore point asks first; no sends nothing (#59)", async () => {
-  const { el, asked } = editor({ version: 1, settings: { roof: {} }, floors: [floor("f")] }, [no]);
-  const sent: unknown[] = [];
-  el.hass.callWS = async (msg: unknown) => (sent.push(msg), { revision: 2, snapshots: [] });
-  try {
-    await el.restoreFromHistory({ id: "s1", time: "2026-10-30T10:00:00Z", revision: 1 });
-    assert.equal(asked.length, 1);
-    assert.deepEqual(sent, []);
   } finally {
     setAskHost(null);
   }

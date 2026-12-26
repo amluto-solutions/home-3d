@@ -96,6 +96,22 @@ export function definePhoneBar(kit: PhoneBarKit) {
       this.menu = null;
     }
 
+    /** The message "… · Undo" stands above this bar: undo-bar.ts keeps what is at the foot in one list for the whole page. */
+    private readonly foot = (): Element => this;
+    private get feet(): Set<() => Element> | undefined {
+      return (globalThis as { __fp3dUndo?: { clear: Set<() => Element> } }).__fp3dUndo?.clear;
+    }
+
+    connectedCallback(): void {
+      super.connectedCallback();
+      this.feet?.add(this.foot);
+    }
+
+    disconnectedCallback(): void {
+      super.disconnectedCallback();
+      this.feet?.delete(this.foot);
+    }
+
     private t(key: I18nKey): string {
       return this.ed.t(key);
     }

@@ -8,6 +8,7 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/browser-check.mjs",
+    "layout": "node scripts/layout-check.mjs",
     "speed": "node scripts/browser-check.mjs --speed",
     "deploy": "node build.mjs && node ../scripts/deploy.mjs"
   },

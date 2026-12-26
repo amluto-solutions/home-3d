@@ -2,6 +2,9 @@
 // small rules the extensions page follows. Installed packs are checked on a schedule; a newer release goes into the
 // library, and a placed item takes it only when it is updated (one by one, or by the auto-update setting).
 
+import type { PackStyle } from "./looks.ts";
+import type { PackKind } from "./pack-kinds.ts";
+
 export type CheckFrequency = "off" | "daily" | "weekly" | "monthly";
 
 export interface PackUpdateSettings {
@@ -107,12 +110,6 @@ export function updatesOnCard(types: readonly string[], updates: ReadonlySet<str
   return editor ? types.filter((t) => updates.has(t)) : [];
 }
 
-/** The placed items with an update (not counting pinned packs), the pinned ones, and how many placements wait. */
-export function updateSummary(status: PackUpdateStatus): { updates: number; pinned: number; placed: number } {
-  const open = status.items.filter((i) => !i.pinned);
-  return { updates: open.length, pinned: status.items.length - open.length, placed: open.reduce((s, i) => s + i.placed, 0) };
-}
-
 /** When the next scheduled check runs (local time), null when checks are off. */
 export function nextCheck(settings: PackUpdateSettings, now: Date = new Date()): Date | null {
   if (settings.frequency === "off") return null;
@@ -136,8 +133,9 @@ export interface PreviewItem {
 
 /** What installing a pack release from GitHub would change (#189; backend pack_preview.py). Nothing is installed yet. */
 export interface PackPreview {
-  /** `kind`, `language`, `texts`: a language pack (#196), whose `changes` are its text keys. */
-  pack: { id: string; name: string; publisher: string; licence: string; release: number; note?: string; items: number; kind?: "language"; language?: string; texts?: number };
+  /** `kind`, `language`, `texts`: a language pack (#196), whose `changes` are its text keys. A style pack (#783) says how
+   * many `styles` it has, and its `changes` are those. */
+  pack: { id: string; name: string; publisher: string; licence: string; release: number; note?: string; items: number; kind?: "language" | "style"; language?: string; texts?: number; styles?: number };
   /** Where it comes from; `commit` is the pin: the install insists on exactly this commit. */
   origin: { url: string; owner: string; repo: string; ref: string; folder: string; commit: string; default_branch: boolean };
   /** The pack the library offers now under this id, null when it is new. */
@@ -158,6 +156,11 @@ export interface PackPreview {
   /** From Home 3D's own account, and at exactly the commit the pack list names (#727); missing from an older backend. */
   official?: boolean;
   listed?: boolean;
+  /** A style pack's styles, to show them before they are here. */
+  styles?: PackStyle[];
+  /** What a language pack does to the texts on the screens (#784): how many of Home 3D's own it changes, and how many it
+   * has that only Home 3D may word (locks, alarms, warnings, questions). */
+  texts?: { replaces: number; left_out: number };
   /** The text keys of a language pack the warning "placeholders" is about (#720). */
   placeholders?: string[];
 }
@@ -170,6 +173,25 @@ export function placeholderVars(keys: readonly string[] | undefined): { n: numbe
 /** What a preview's warnings name (`pp_warn_*`): the account and repository, and a language pack's texts. */
 export function warningVars(p: PackPreview): Record<string, string | number> {
   return { ...placeholderVars(p.placeholders), place: `${p.origin.owner}/${p.origin.repo}` };
+}
+
+/** The line that says how much a pack holds (`pb_meta*`), and the number in it: items, texts or styles. */
+export function packMeta(p: { kind?: PackKind; items: number; texts?: number; styles?: number }): ["pb_meta" | "pb_meta_texts" | "pb_meta_styles", number] {
+  return p.kind === "language" ? ["pb_meta_texts", p.texts ?? 0] : p.kind === "style" ? ["pb_meta_styles", p.styles ?? 0] : ["pb_meta", p.items];
+}
+
+/** What a preview says about the texts of a language pack (#784): how many of ours it changes, how many are not used. */
+export function textsLines(p: PackPreview): ["pp_texts" | "pp_texts_left_out", number][] {
+  const lines: ["pp_texts" | "pp_texts_left_out", number][] = [
+    ["pp_texts", p.texts?.replaces ?? 0],
+    ["pp_texts_left_out", p.texts?.left_out ?? 0],
+  ];
+  return lines.filter(([, n]) => n > 0);
+}
+
+/** The question before a pack is removed: what is lost differs by kind. */
+export function removeText(pack: { kind?: PackKind }): "pack_remove_confirm" | "looks_remove_confirm" | "lang_pack_remove_confirm" {
+  return pack.kind === "style" ? "looks_remove_confirm" : pack.kind === "language" ? "lang_pack_remove_confirm" : "pack_remove_confirm";
 }
 
 /** A commit as shown to people: the first seven characters. */

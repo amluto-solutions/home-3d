@@ -254,7 +254,7 @@ test("every control the 'Sun and lights' sheet held is still reachable in Settin
     assert.ok(!SECTIONS.find((x) => x.id === section)!.hidden, `${id} is in the menu`);
   }
   // the View menu's set-once rows (#246) are still where the drawings put them
-  for (const [id, section] of [["quality", "look"], ["controls", "screen"], ["keep_view", "screen"], ["angle_lock", "screen"], ["floor_pictures", "screen"], ["stats", "screen"], ["start_view", "general"]] as const) assert.equal(settingById(id)?.section, section, id);
+  for (const [id, section] of [["quality", "look"], ["keep_view", "screen"], ["angle_lock", "screen"], ["stats", "screen"], ["start_view", "general"]] as const) assert.equal(settingById(id)?.section, section, id);
   // every setting appears once
   assert.equal(new Set(SETTINGS.map((s) => s.id)).size, SETTINGS.length);
 });
@@ -314,7 +314,7 @@ test("search keeps its box: on a phone the box stays above the results and the t
   assert.doesNotMatch(flat(p.render()), /st-query/);
   const code = src("./settings-page.ts");
   assert.match(code, /\.st-nav > :not\(\.st-search\) \{\s*display: none/);
-  assert.match(code, /\.st-query \.st-pick \{\s*display: none/);
+  assert.match(code, /\.st-query \.st-pickbar \{\s*display: none/);
 });
 
 test("search matches word starts, and a hint only by whole words", () => {

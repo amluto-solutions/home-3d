@@ -39,7 +39,7 @@ globalThis.C = {
   windows() {
     const v = C.view();
     const p = H.panel();
-    const seen = [...C.root().querySelectorAll("fp3d-card-zoom, fp3d-tv-view, fp3d-device-popup, fp3d-quick-menu, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-cards-menu, .fp3d-central, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.tagName + (typeof e.className === "string" && e.className ? "." + e.className.split(" ").pop() : "")).toLowerCase());
+    const seen = [...C.root().querySelectorAll("fp3d-card-zoom, fp3d-tv-view, fp3d-device-popup, fp3d-device-sheet, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-cards-menu, .fp3d-central, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.tagName + (typeof e.className === "string" && e.className ? "." + e.className.split(" ").pop() : "")).toLowerCase());
     if (p._barSheet) seen.push("sheet:" + p._barSheet);
     if (p._viewOpen) seen.push("view-panel");
     if (p._stylesOpen) seen.push("styles");
@@ -457,7 +457,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
         await sleep(700);
         const now = await windows();
         must(now.length === 1, `${first} then ${then}: ${now.length ? now : "nothing"} open`);
-        const inside = await page.evaluate(() => { const e = C.root().querySelector("fp3d-device-popup, fp3d-quick-menu, .fp3d-gang-menu"); return e && { ...C.box(e), stage: C.stage(), x2: H.all("button", e).some((b) => b.textContent.trim() === "✕" || /close/i.test(b.getAttribute("aria-label") ?? "")) }; });
+        const inside = await page.evaluate(() => { const e = C.root().querySelector("fp3d-device-popup, fp3d-device-sheet, .fp3d-gang-menu"); return e && { ...C.box(e), stage: C.stage(), x2: H.all("button", e).some((b) => b.textContent.trim() === "✕" || /close/i.test(b.getAttribute("aria-label") ?? "")) }; });
         if (inside) {
           must(inside.x2, `${w} has no ✕`);
           must(inside.x >= inside.stage.x - 1 && inside.y >= inside.stage.y - 1 && inside.x + inside.w <= inside.stage.x + inside.stage.w + 1 && inside.y + inside.h <= inside.stage.y + inside.stage.h + 1, `${w} leaves the view ${JSON.stringify(inside)}`);

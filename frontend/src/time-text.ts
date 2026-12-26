@@ -1,7 +1,7 @@
 // Times as text in the device's 12 or 24 hours (#318): the clock, the sun ring labels, time travel, trails, backups.
 // The choice itself (and uses12Hours) is in time-format.ts, which the Settings page loads; this part is not needed there.
 
-import { uses12Hours, type HassLocale } from "./time-format.ts";
+import { dateLanguage, uses12Hours, type HassLocale } from "./time-format.ts";
 
 /** What times look like: 12 hours with am/pm or 24 hours, in a language. */
 export interface TimeStyle {
@@ -10,8 +10,8 @@ export interface TimeStyle {
 }
 
 /** The style for a Home Assistant connection (anything with `locale` and `language`). */
-export function timeStyleOf(hass: { locale?: HassLocale; language?: string } | null | undefined): TimeStyle {
-  return { h12: uses12Hours(hass?.locale, hass?.language), language: hass?.language };
+export function timeStyleOf(hass: { locale?: HassLocale; language?: string; config?: { country?: string | null } } | null | undefined): TimeStyle {
+  return { h12: uses12Hours(hass?.locale, hass?.language), language: dateLanguage(hass) };
 }
 
 /** The Intl options that make the hours 12 or 24 (24 hour times never read "24:05"). */

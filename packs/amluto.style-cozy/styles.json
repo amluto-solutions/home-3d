@@ -1,0 +1,46 @@
+{
+  "styles": [
+    {
+      "id": "cozy",
+      "name": {"en": "Cozy", "de": "Wohnlich", "fr": "Cosy", "es": "Acogedor", "nl": "Gezellig", "it": "Accogliente", "pl": "Przytulny", "pt": "Aconchegante", "sv": "Mysig", "da": "Hyggelig"},
+      "base": "day",
+      "natural": true,
+      "floors": 1,
+      "cutDark": true,
+      "dim": 0,
+      "signal": true,
+      "shadows": true,
+      "sun": 0.45,
+      "ao": 0.45,
+      "bg": ["#f1efeb", "#d9d5ce"]
+    },
+    {
+      "id": "evening",
+      "name": {"en": "Cozy evening", "de": "Wohnlicher Abend", "fr": "Soirée cosy", "es": "Tarde acogedora", "nl": "Gezellige avond", "it": "Sera accogliente", "pl": "Przytulny wieczór", "pt": "Noite aconchegante", "sv": "Mysig kväll", "da": "Hyggelig aften"},
+      "base": "neon",
+      "natural": true,
+      "floors": 1,
+      "cutDark": true,
+      "dim": 0.75,
+      "signal": true,
+      "shadows": true,
+      "sun": 0.4,
+      "ao": 0.45,
+      "bg": ["#14161c", "#272630"]
+    },
+    {
+      "id": "winter",
+      "name": {"en": "Winter evening", "de": "Winterabend", "fr": "Soirée d'hiver", "es": "Tarde de invierno", "nl": "Winteravond", "it": "Sera d'inverno", "pl": "Zimowy wieczór", "pt": "Noite de inverno", "sv": "Vinterkväll", "da": "Vinteraften"},
+      "base": "neon",
+      "natural": true,
+      "floors": 1,
+      "cutDark": true,
+      "dim": 0.8,
+      "signal": true,
+      "shadows": true,
+      "sun": 0.4,
+      "ao": 0.45,
+      "bg": ["#0b1322", "#1d2a40"]
+    }
+  ]
+}

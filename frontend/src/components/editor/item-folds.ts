@@ -12,7 +12,8 @@ import { itemProfile, type ItemProfile, type PanelFold } from "../../item-profil
 import { GESTURES } from "../../item-actions.ts";
 import { isLamp, type Furniture, type Placement } from "../../model.ts";
 import { isElectric, packInfo, tallerThanCut } from "../../packs.ts";
-import { isPackBin, isPackPlant } from "../../household.ts";
+import { isPackPlant } from "../../household.ts";
+import { itemKind } from "../../item-kind.ts";
 import { isTvItemType } from "../../devices.ts";
 import { isVehicleItem } from "../../furniture-links.ts";
 import { volumeMeter } from "./helpers.ts";
@@ -94,7 +95,7 @@ export class ItemFoldsPart {
         </section>`;
       }
       case "household":
-        return html`${f.type === "waste_bin" ? this.renderBinKerb(f) : nothing}${this.renderHouseholdForm(f)}`;
+        return html`${itemKind(f.type) === "waste_bin" ? this.renderBinKerb(f) : nothing}${this.renderHouseholdForm(f)}`;
       case "switch":
         return this.renderGangsForm(f);
       case "tech":
@@ -112,8 +113,8 @@ export class ItemFoldsPart {
             <div class="fp3d-h3row"><h3 id="fp3d-main-h">${this.t("link_device")}</h3></div>
             ${this.renderFurnitureLinks(f)}
           </section>`;
-        // a plant's moisture; a bin from a pack says where its kerb spot and calendar are (#170)
-        return f.type === "plant" || isPackPlant(f.type) || isPackBin(f.type) ? this.renderHouseholdExtras(f) : nothing;
+        // a plant's moisture
+        return f.type === "plant" || isPackPlant(f.type) ? this.renderHouseholdExtras(f) : nothing;
     }
   }
 

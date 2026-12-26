@@ -1,6 +1,11 @@
 {
   "about": "Packs that belong together, added with one preview in Home 3D (Browse packs). tools/build_list.py puts them into the pack list; a pack that is not in the list is left out of its set.",
   "sets": [
+    {
+      "id": "styles",
+      "name": { "en": "Styles", "de": "Stile", "fr": "Styles", "es": "Estilos", "nl": "Stijlen" },
+      "packs": ["amluto.style-cozy", "amluto.style-studio", "amluto.style-night", "amluto.style-southern", "amluto.style-dusk"]
+    },
     { "id": "garden", "name": { "en": "Garden" }, "packs": ["amluto.outdoor-plants", "amluto.outdoor-hardscape"] },
     {
       "id": "hobbies",

@@ -1,14 +1,15 @@
 // "Reset this device's preferences" (#254-#256): a chunk of its own, loaded when the button is pressed, so the Settings page's
 // first open stays in budget. It asks first, then removes every device preference.
 import { askConfirm } from "../ask.ts";
+import { noteDevice } from "../change-note.ts";
 import type { DevicePrefs } from "./registry.ts";
 
 /**
- * What "Reset this device's preferences" leaves alone: the lab and projection unlocks, unsaved edits of the editor
- * and the remembered home. Every other `home3d.*` key (the rows' own, and the toggles several parts of the view and
- * editor write straight to the browser) and every `fp3d-tt-*` time-travel choice goes.
+ * What "Reset this device's preferences" leaves alone: the lab and projection unlocks, unsaved edits of the editor,
+ * the remembered home and the list of recent changes (#835). Every other `home3d.*` key (the rows' own, and the toggles
+ * several parts of the view and editor write straight to the browser) and every `fp3d-tt-*` time-travel choice goes.
  */
-export const KEEP_ON_RESET: readonly string[] = ["home3d.lab", "home3d.projection", "home3d.unsaved", "home3d.unsaved.", "home3d.home."];
+export const KEEP_ON_RESET: readonly string[] = ["home3d.lab", "home3d.projection", "home3d.unsaved", "home3d.unsaved.", "home3d.home.", "home3d.changes"];
 
 /** Whether the browser key is a device preference that a reset removes. */
 export function isDevicePrefKey(key: string): boolean {
@@ -55,6 +56,12 @@ function browserStores(): KeyStore[] {
 /** Asks, then resets this device's preferences; false when it was cancelled. */
 export async function resetDevice(prefs: DevicePrefs, keys: string[], text: { ask: string; ok: string; cancel: string }): Promise<boolean> {
   if (!(await askConfirm(text.ask, { ok: text.ok, cancel: text.cancel, danger: true }))) return false;
+  // all of it is one change that can be taken back (#835)
+  const own = browserStores()[0];
+  for (let i = 0; own && i < own.length; i++) {
+    const k = own.key(i);
+    if (k !== null && isDevicePrefKey(k)) noteDevice(k, localStorage.getItem(k), null);
+  }
   for (const key of keys) prefs.set(key, null);
   // and the toggles the view, editor and time travel keep in the browser outside the rows
   resetDevicePrefs(...browserStores());

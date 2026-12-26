@@ -1,0 +1,11 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "style",
+  "id": "yourname.my-styles",
+  "name": "My styles",
+  "publisher": "Your name",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Two styles to start from: one with colours of your own, one with real materials."
+}

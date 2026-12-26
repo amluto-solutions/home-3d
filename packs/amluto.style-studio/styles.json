@@ -1,0 +1,37 @@
+{
+  "styles": [
+    {
+      "id": "model",
+      "name": {"en": "Architectural model", "de": "Architekturmodell", "fr": "Maquette d'architecte", "es": "Maqueta arquitectónica", "nl": "Architectuurmodel", "it": "Modello architettonico", "pl": "Model architektoniczny", "pt": "Maquete de arquitetura", "sv": "Arkitektmodell", "da": "Arkitektmodel"},
+      "base": "day",
+      "palette": {"line": "#8a8f98", "dark": "#cfcac2", "light": "#fbfaf7", "hue": 0.08, "lift": 0.35, "contrast": 3.2},
+      "signal": true,
+      "shadows": true,
+      "sun": 0.3,
+      "ao": 0.3,
+      "bg": ["#eeece8", "#d6d2cb"]
+    },
+    {
+      "id": "pastel",
+      "name": {"en": "Pastel", "de": "Pastell", "fr": "Pastel", "es": "Pastel", "nl": "Pastel", "it": "Pastello", "pl": "Pastelowy", "pt": "Pastel", "sv": "Pastell", "da": "Pastel"},
+      "base": "day",
+      "palette": {"line": "#3b3f5c", "dark": "#b7c4e6", "light": "#fff4ea", "hue": 0.55, "lift": 0.3, "contrast": 3},
+      "signal": true,
+      "shadows": true,
+      "sun": 0.25,
+      "ao": 0.2,
+      "bg": ["#f4efe8", "#e3e7f2"]
+    },
+    {
+      "id": "warm",
+      "name": {"en": "Wood and paper", "de": "Holz und Papier", "fr": "Bois et papier", "es": "Madera y papel", "nl": "Hout en papier", "it": "Legno e carta", "pl": "Drewno i papier", "pt": "Madeira e papel", "sv": "Trä och papper", "da": "Træ og papir"},
+      "base": "day",
+      "palette": {"line": "#5a4632", "dark": "#b0906c", "light": "#f4ead9", "hue": 0.15, "lift": 0.3, "contrast": 3},
+      "signal": true,
+      "shadows": true,
+      "sun": 0.3,
+      "ao": 0.3,
+      "bg": ["#f0e7d7", "#d9cbb3"]
+    }
+  ]
+}

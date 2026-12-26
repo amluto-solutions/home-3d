@@ -135,12 +135,12 @@ test("without entity lists an entity that comes matters only when a render looke
 test("a skipped render hands the new hass to the listed children that had the old one (#177)", () => {
   const hass = base();
   const next = withState(hass, "sensor.t", "21");
-  const menu = { localName: "fp3d-quick-menu", hass: hass as unknown };
-  const other = { localName: "fp3d-quick-menu", hass: "something else" as unknown };
+  const menu = { localName: "fp3d-device-sheet", hass: hass as unknown };
+  const other = { localName: "fp3d-device-sheet", hass: "something else" as unknown };
   let asked = "";
   const root = { querySelectorAll: (sel: string) => ((asked = sel), [menu, other]) } as unknown as ParentNode;
-  forwardHass(root, ["fp3d-quick-menu", "fp3d-mic-probe"], [[hass, next]]);
-  assert.equal(asked, "fp3d-quick-menu,fp3d-mic-probe");
+  forwardHass(root, ["fp3d-device-sheet", "fp3d-mic-probe"], [[hass, next]]);
+  assert.equal(asked, "fp3d-device-sheet,fp3d-mic-probe");
   assert.equal(menu.hass, next);
   assert.equal(other.hass, "something else");
 });

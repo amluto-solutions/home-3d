@@ -251,6 +251,7 @@ export class RoomsPart {
   async deleteRoom(this: Fp3dEditor): Promise<void> {
     const id = this._roomId;
     if (!id || !this.isEditor || !(await this.confirmFixedDelete("room", id))) return;
+    const name = this.room?.name || this.t("room");
     this.change((_, floor) => {
       const room = floor.rooms.find((r) => r.id === id);
       floor.rooms = floor.rooms.filter((r) => r.id !== id);
@@ -261,6 +262,7 @@ export class RoomsPart {
     });
     this._roomId = null;
     this._vertex = null;
+    this.sayChange("note_deleted", undefined, { name });
   }
 
   duplicateRoom(this: Fp3dEditor): void {
@@ -411,24 +413,37 @@ export class RoomsPart {
   }
 
   renderRooms(this: Fp3dEditor, floor: Floor) {
-    const shown = this.planLabels(floor);
     return svg`
       <g>${floor.rooms.map((r) => {
-        const pts = r.points.map((p) => this.toScreen(p).join(",")).join(" ");
+        const at = r.points.map((p) => this.toScreen(p));
+        if (r.id !== this._roomId && !this.drawsShape(at)) return nothing;
+        const pts = at.join(" ");
         return svg`<polygon data-room=${r.id} class=${r.id === this._roomId ? "fp3d-room fp3d-room-sel" : "fp3d-room"} points=${pts} />`;
       })}</g>
       ${this.renderEdgeHighlight()}
+    `;
+  }
+
+  /** The rooms' names, over furniture and badges (#834): they are what a plan is read by. */
+  renderRoomNames(this: Fp3dEditor, floor: Floor) {
+    const shown = this.planLabels(floor);
+    const k = this._view.scale;
+    return svg`
       <g pointer-events="none">${floor.rooms.map((r) => {
         // names that would sit on another's give way (#341)
         if (!shown.has(`r:${r.id}`)) return nothing;
         const [cx, cy] = this.toScreen(labelPoint(r));
+        if (r.id !== this._roomId && !this.drawsAt(cx, cy, 200, 40)) return nothing;
         // the selected room's name gets a handle to move it where it covers no other name (#458)
         const g = r.id === this._roomId && this.isEditor && this._tool === "select" ? this.labelGrip(r) : null;
         const grip = g
           ? svg`<g class="fp3d-label-grip" data-room-label=${r.id} pointer-events="all"><title>${this.t("room_label_move")}</title><circle class="fp3d-hit" cx=${g[0]} cy=${g[1]} r="14" /><circle cx=${g[0]} cy=${g[1]} r="7" /><path d=${`M${g[0] - 4} ${g[1]}h8M${g[0]} ${g[1] - 4}v8`} /></g>`
           : nothing;
+        // the size only where the room has space for a second line
+        const b = bounds(r.points);
+        const roomy = r.id === this._roomId || ((b.x1 - b.x0) * k > 90 && (b.z1 - b.z0) * k > 70);
         return svg`<text class="fp3d-room-name" x=${cx} y=${cy - 2}>${r.name}</text>
-          <text class="fp3d-room-area" x=${cx} y=${cy + 14}>${this.area(polygonArea(r.points))}</text>${grip}`;
+          ${roomy ? svg`<text class="fp3d-room-area" x=${cx} y=${cy + 14}>${this.area(polygonArea(r.points))}</text>` : nothing}${grip}`;
       })}</g>
     `;
   }

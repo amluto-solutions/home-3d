@@ -8,6 +8,7 @@ from pathlib import Path
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -95,6 +96,7 @@ def test_the_bundled_german_pack_is_complete_and_checks() -> None:
     assert len(german["strings"]) > 2000
 
 
+SHIPPED = ["de", "es", "fr", "nl"]
 LANGUAGES = [
     "de",
     "fr",
@@ -117,13 +119,15 @@ LANGUAGES = [
 ]
 
 
-def test_every_language_ships_as_a_bundled_pack_that_checks() -> None:
-    """#217: German and the 17 partial languages are bundled packs (no lang/*.json next to the bundles any more)."""
+def test_five_languages_ship_and_the_others_are_packs_that_check() -> None:
+    """English is in the page and four packs ship; the other 14 are in packs/ (#791). Every one is complete enough."""
     bundled = packs.load_languages()
-    by_language = {p["language"]: p for p in bundled}
-    assert sorted(by_language) == sorted(LANGUAGES)
+    assert sorted(p["language"] for p in bundled) == SHIPPED and all(p["bundled"] for p in bundled)
+    others = packs.load_languages(PACKS)
+    by_language = {p["language"]: p for p in [*bundled, *others]}
+    assert len(others) == 14 and sorted(by_language) == sorted(LANGUAGES)
     for code, pack in by_language.items():
-        assert pack["id"] == f"amluto.lang-{code}" and pack["bundled"] and pack["licence"] == "MIT"
+        assert pack["id"] == f"amluto.lang-{code}" and pack["licence"] == "MIT"
         assert len(pack["strings"]) > 500, code
         # every pack carries the locating setup and the item editor texts: those pages are not English-only any more
         assert "loc_title" in pack["strings"], code
@@ -208,6 +212,9 @@ async def test_install_list_use_and_remove_a_language_pack(hass: HomeAssistant, 
     got = (await _call(client, type="home_3d/languages/get", language="de"))["result"]
     assert got["packs"] == ["amluto.lang-de", "community.lang-de"]
     assert got["strings"]["view"] == "Ansicht" and got["strings"]["no_persons"].startswith("In Home")
+    # who makes that pack sees what is there without it (#787)
+    bare = (await _call(client, type="home_3d/languages/get", language="de", without="community.lang-de"))["result"]
+    assert bare["packs"] == ["amluto.lang-de"] and bare["strings"]["view"] != "Ansicht" and bare["hash"] != got["hash"]
 
     assert (await _call(client, type="home_3d/packs/remove", pack_id="community.lang-uk"))["success"]
     got = (await _call(client, type="home_3d/languages/get", language="uk"))["result"]

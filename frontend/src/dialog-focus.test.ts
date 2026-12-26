@@ -81,7 +81,7 @@ test("the modal dialogs are marked aria-modal and keep the focus (ask, help, wal
   assert.match(ask, /aria-modal="true"/);
   assert.match(ask, /trapTab\(e, e\.currentTarget/);
   for (const [file, cls] of [
-    ["./components/editor/toolbar.ts", "fp3d-help-overlay"],
+    ["./components/editor/help-view.ts", "fp3d-help-overlay"],
     ["./components/editor/wall-view.ts", 'class="fp3d-wv"'],
     ["./components/editor/pool.ts", 'class="fp3d-pc"'],
     ["./components/rack-sheet.ts", 'class="fp3d-rack-sheet"'],

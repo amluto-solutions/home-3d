@@ -1,0 +1,26 @@
+{
+  "styles": [
+    {
+      "id": "red_fog",
+      "name": { "en": "Red fog" },
+      "base": "neon",
+      "palette": { "line": "#8a2a2a", "dark": "#c23434", "light": "#d84040", "hue": 0, "lift": 0.6, "contrast": 0.5 },
+      "signal": false,
+      "shadows": false,
+      "sun": 0.7,
+      "ao": 0.7,
+      "bg": ["#ff3b4f", "#ff3b4f"]
+    },
+    {
+      "id": "blackout",
+      "name": { "en": "Blackout" },
+      "base": "neon",
+      "natural": true,
+      "signal": false,
+      "floors": 1,
+      "ao": 0.7,
+      "dim": 0.9,
+      "bg": ["#000000", "#000000"]
+    }
+  ]
+}

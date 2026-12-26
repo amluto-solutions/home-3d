@@ -27,6 +27,8 @@ test("the styles live in their own files, not in editor.ts (#202)", () => {
 
 test("every area module's methods are the element's own, the very same functions (#202)", async () => {
   const { Fp3dEditor } = await import("./editor.ts");
+  // the parts only the Settings page shows come with their chunk
+  (await import("./editor/topic-parts.ts")).mixTopics(Fp3dEditor);
   const proto = Fp3dEditor.prototype as unknown as Record<string, unknown>;
   let parts = 0;
   for (const file of editorFiles()) {

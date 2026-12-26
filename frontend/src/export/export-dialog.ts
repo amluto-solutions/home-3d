@@ -2,6 +2,7 @@
 // all), a picture of the 3D view (PNG) and the house as a 3D model (GLB for Blender, STL for printing). A lazy chunk of
 // the editor (home-3d-editor-export-dialog-<hash>.js): nothing of it loads before an editor opens it, never on a wall tablet.
 
+import { backPane } from "../back-pane.ts";
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { modalFocus } from "../dialog-focus.ts";
@@ -28,6 +29,8 @@ export interface ExportOptions {
   floorId: string | null;
   unit: LengthUnit;
   lang: string | undefined;
+  /** The language with the home's country, for the date. */
+  dates?: string;
   t: (key: string, vars?: Record<string, string | number>) => string;
   /** The editor's 3D view, if it is open. */
   viewer: () => ExportViewer | null;
@@ -142,7 +145,7 @@ export class ExportDialog extends LitElement {
 
   private makeSheets(): PlanSheet[] {
     const o = this.options;
-    const date = new Intl.DateTimeFormat(o.lang, { dateStyle: "long" }).format(new Date());
+    const date = new Intl.DateTimeFormat(o.dates ?? o.lang, { dateStyle: "long" }).format(new Date());
     const floors = this._floor === "all" ? this.floors : this.floors.filter((f) => f.id === this._floor);
     return floors.map((f) =>
       planSheet(o.building, f, {
@@ -253,7 +256,7 @@ export class ExportDialog extends LitElement {
       }
     }
     return html`<div class="ex-backdrop" @click=${(e: Event) => onVeil(e) && this.close()} @keydown=${this.onKey}>
-      <div class="ex" role="dialog" aria-modal="true" aria-label=${this.t("export_title")} ${modalFocus()}>
+      <div class="ex" role="dialog" aria-modal="true" aria-label=${this.t("export_title")} ${modalFocus()} ${backPane("export", this.close)}>
         <header class="ex-head">
           <h2>${this.t("export_title")}</h2>
           <button class="fp3d-btn ex-close" @click=${this.close}>${this.t("export_close")}</button>

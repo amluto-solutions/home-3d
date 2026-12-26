@@ -2,8 +2,8 @@
 // its temperature, the lights on, the open windows and doors, a player that plays, and the room's blinds. The room's
 // entities are the room panel's own choice (roomPanelEntities), so tile and panel agree. What a room holds is worked out
 // once per registry and plan; a state change only reads the states again.
-import { fromCelsius, kindOf, roomClimateValue, roomPanelEntities } from "./devices.ts";
-import { zonesOf, type Building, type Floor, type Room } from "./model.ts";
+import { floorLinks, fromCelsius, kindOf, primaryEntities, roomClimateValue, roomPanelEntities, type FloorLinks } from "./devices.ts";
+import { mainPart, zonesOf, type Building, type Floor, type Room } from "./model.ts";
 import { roofWindowsOver } from "./solar.ts";
 import type { HomeAssistant } from "./types.ts";
 
@@ -33,11 +33,15 @@ const OPENINGS = new Set(["window", "door", "opening", "garage_door"]);
 
 let memo: { entities: unknown; building: Building; rooms: Map<string, string[]> } | null = null;
 
-function roomEntities(hass: HomeAssistant, b: Building, floor: Floor, room: Room): string[] {
+function roomEntities(hass: HomeAssistant, b: Building, floor: Floor, room: Room, links: () => FloorLinks): string[] {
   if (!memo || memo.entities !== hass.entities || memo.building !== b) memo = { entities: hass.entities, building: b, rooms: new Map() };
   let ids = memo.rooms.get(room.id);
   if (!ids) {
-    ids = roomPanelEntities(hass, floor, room, roofWindowsOver(b, room.id)).shown;
+    const { shown, more } = roomPanelEntities(hass, floor, room, roofWindowsOver(b, room.id), links());
+    // the lamps of the room's area count too, without a place in the plan; the parts of a strip that has one do not
+    const of = (id: string) => (kindOf(id) === "light" && hass.entities?.[id]?.device_id) || id;
+    const there = new Set(shown.map(of));
+    ids = [...shown, ...primaryEntities(hass, more.filter((id) => kindOf(id) === "light" && !there.has(of(id))))];
     memo.rooms.set(room.id, ids);
   }
   return ids;
@@ -49,10 +53,12 @@ export function roomTiles(hass: HomeAssistant, b: Building, floorId: string | nu
   const out: RoomTile[] = [];
   for (const floor of floors) {
     const zones = zonesOf(floor);
+    let links: FloorLinks | undefined;
+    const once = () => (links ??= floorLinks(hass, floor));
     for (const [i, room] of zones.entries()) {
       // the parts of one garden (same area, same name) share one tile
       if (!room.name?.trim() || (room.outdoor && zones.findIndex((x) => x.outdoor && x.area_id === room.area_id && x.name === room.name) < i)) continue;
-      const ids = roomEntities(hass, b, floor, room);
+      const ids = roomEntities(hass, b, floor, room, once);
       const lights = ids.filter((id) => kindOf(id) === "light" && hass.states[id]);
       const lightsOn = lights.filter((id) => hass.states[id].state === "on");
       const open = ids.filter((id) => {
@@ -68,7 +74,8 @@ export function roomTiles(hass: HomeAssistant, b: Building, floorId: string | nu
         const t = ids.filter((id) => kindOf(id) === "climate").map((id) => hass.states[id]?.attributes.current_temperature).find((v) => typeof v === "number");
         if (typeof t === "number") temp = t;
       }
-      out.push({ floorId: floor.id, roomId: room.id, name: room.name, temp, lights, lightsOn, open, playing, covers, climates, active: lightsOn.length > 0 || open > 0 || playing });
+      // the largest part speaks for all of them
+      out.push({ floorId: floor.id, roomId: room.outdoor ? mainPart(floor, room).id : room.id, name: room.name, temp, lights, lightsOn, open, playing, covers, climates, active: lightsOn.length > 0 || open > 0 || playing });
     }
   }
   return out;

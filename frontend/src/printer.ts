@@ -3,11 +3,11 @@
 // printer-live.ts, a lazy chunk the 3D view loads only for a plan with a printer (a wall tablet without one never
 // fetches it). Monitoring only: nothing here starts, pauses or stops a print.
 
-import { isPackType } from "./packs.ts";
+import { isPackType, packInfo } from "./packs.ts";
 
-/** A pack item whose id names a 3D printer ("3d_printer", "3d_printer_enclosed", "resin_3d_printer"). */
+/** A pack item whose id names a 3D printer ("3d_printer", "3d_printer_enclosed", "resin_3d_printer"), or an own one tagged as such. */
 export function isPrinter(type: string): boolean {
-  return isPackType(type) && /:(?:[a-z0-9_.-]*_)?3d_printer(?:_[a-z0-9_.-]*)?$/.test(type);
+  return isPackType(type) && (/:(?:[a-z0-9_.-]*_)?3d_printer(?:_[a-z0-9_.-]*)?$/.test(type) || (!!packInfo(type)?.electric && !!packInfo(type)?.tags?.some((t) => t.toLowerCase() === "3d printer")));
 }
 
 /** A filament unit placed on its own (#660): "bambu_ams", "bambu_ams_2_pro", "bambu_ams_ht", "bambu_ams_lite". */

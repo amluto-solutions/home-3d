@@ -1,9 +1,10 @@
 // Live director (Kamera-Cockpit): a wall tablet shows by itself what happens in the house. The doorbell rings and
 // the view flies to the front door and looks through its camera; a camera sees someone; the washer is done; a
-// warning comes up. After a while the view goes back to where it was. Nothing of it is on unless switched on, per
-// event in the house settings and per screen (card option or this device's switch).
+// warning comes up. After a while the view goes back to where it was. Nothing of it moves unless
+// switched on per screen (card option or this device's switch); the house settings say which events count.
 
 import type { BuildingSettings } from "./model.ts";
+import { writeKey } from "./device-prefs.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
 export type DirectorSettings = NonNullable<BuildingSettings["director"]>;
@@ -49,12 +50,17 @@ export function directorOnHere(): boolean {
 }
 
 export function setDirectorHere(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(LOCAL_KEY, "1");
-    else localStorage.removeItem(LOCAL_KEY);
-  } catch {
-    // private mode: nothing remembered
-  }
+  writeKey(LOCAL_KEY, on ? "1" : null);
+}
+
+/**
+ * What a home that never set its events shows on a screen where the director is switched on (#839): the doorbell and
+ * warnings. Movement, appliances and live pictures stay a choice. A stored choice, all off too, is kept as it is.
+ */
+export const DIRECTOR_DEFAULT: DirectorSettings = { doorbell: true, alerts: true };
+
+export function directorOf(b: { settings: Pick<BuildingSettings, "director"> } | null | undefined): DirectorSettings {
+  return b?.settings.director ?? DIRECTOR_DEFAULT;
 }
 
 /** Whether any event is switched on in the house settings. */

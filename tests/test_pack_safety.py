@@ -10,8 +10,10 @@ from __future__ import annotations
 import json
 import time
 
+import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -20,6 +22,7 @@ from custom_components.home_3d import pack_github, packs, recipes
 from custom_components.home_3d.const import DOMAIN, STORAGE_KEY_PACK_UPDATES, STORAGE_KEY_PACKS
 from custom_components.home_3d.pack_index import checked_setting, index_url, read_index
 from custom_components.home_3d.packs import PackError, looks_like_us
+from tests.all_packs import every_pack
 
 PART = {"shape": "box", "x": 0, "z": 0, "w": 1, "d": 1, "y": 0, "h": 0.55, "color": "fabric"}
 CHAIR = {"id": "chair", "name": {"en": "Chair"}, "size": [0.8, 0.8, 0.75], "parts": [PART]}
@@ -301,13 +304,13 @@ OLD_ITEM = {
 
 
 def _our_languages() -> list[dict]:
-    return [packs.verify_folder(packs.read_folder(path)) for path in sorted(packs.BUNDLED_LANGUAGES_DIR.iterdir())]
+    return [*packs.load_languages(), *packs.load_languages(PACKS)]
 
 
 def test_every_pack_of_ours_meets_the_new_rules() -> None:
-    furniture = packs.load_bundled()
+    furniture = every_pack()
     languages = _our_languages()
-    assert (len(furniture), len(languages)) == (20, 18)
+    assert (len(packs.load_bundled()), len(furniture), len(languages)) == (9, 22, 18)
     for pack in furniture:
         for item in pack["items"]:
             packs._new_item(item["id"], item)
@@ -376,19 +379,19 @@ async def test_a_language_pack_with_other_placeholders_is_installed_with_a_warni
     client = await _client(hass, hass_ws_client)
     strings = {
         "view": "Vue",
-        "pack_error_too_large": "Trop grand",  # {detail} is missing
-        "pack_error_not_found": "{detail} {name}",  # {name} is one too many
-        "pack_error_bad_url": "{detail}, {detail}",  # twice the same: fine
+        "pi_some": "{total}",  # {n} is missing
+        "pb_removed": "{name} {n}",  # {n} is one too many
+        "style_set": "{name}, {name}",  # twice the same: fine
         "no_such_text": "{anything}",  # no text of this Home 3D: nothing to compare with
     }
     files = _texts(strings)
     url = _github(aioclient_mock, "acme", "main", files)
     preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
     assert preview["warnings"] == ["placeholders"]
-    assert preview["placeholders"] == ["pack_error_not_found", "pack_error_too_large"]
+    assert preview["placeholders"] == ["pb_removed", "pi_some"]
 
     done = await _send(client, type="home_3d/packs/import", files=files)
-    assert done["success"] and done["result"]["placeholders"] == ["pack_error_not_found", "pack_error_too_large"]
+    assert done["success"] and done["result"]["placeholders"] == ["pb_removed", "pi_some"]
     good = await _send(client, type="home_3d/packs/import", files=_texts({"view": "Vue"}, pack_id="acme.lang-ja"))
     assert good["success"] and "placeholders" not in good["result"]
 
@@ -455,6 +458,17 @@ async def test_a_commit_that_is_not_on_our_main_branch_is_not_ours(
         # refused before any file was fetched
         assert not any("raw." in str(url) for _method, url, _data, _headers in aioclient_mock.mock_calls)
     assert hass.data[DOMAIN].packs == []
+
+
+async def test_no_connection_says_so_without_technical_words(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    client = await _client(hass, hass_ws_client)
+    url = _github(aioclient_mock, OFFICIAL, SHA, _files(**OURS))
+    _compare(aioclient_mock, exc=aiohttp.ClientError("Cannot connect to host api.github.com:443 ssl:True [...]"))
+    refused = await _send(client, type="home_3d/packs/preview_url", url=url)
+    assert refused["error"]["code"] == "fetch_failed"
+    assert refused["error"]["message"].endswith(": no connection"), refused
 
 
 async def test_a_commit_on_our_main_branch_is_asked_about_once(

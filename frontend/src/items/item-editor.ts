@@ -4,6 +4,7 @@
 // It lives in its own bundle (home-3d-items.js), loaded when an editor opens it; the picture is drawn by the 3D
 // bundle (itemPicture), so nothing of this editor is in that bundle.
 
+import { backPane } from "../back-pane.ts";
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { removeCustomItem, saveCustomItem } from "../api.ts";
@@ -534,7 +535,7 @@ export class ItemEditor extends LitElement {
 
   protected render() {
     return html`<div class="ie-backdrop" @click=${(e: Event) => onVeil(e) && this.close()}>
-      <div class="ie" role="dialog" aria-modal="true" aria-label=${this.t("ie_title")} ${modalFocus()}>
+      <div class="ie" role="dialog" aria-modal="true" aria-label=${this.t("ie_title")} ${modalFocus()} ${backPane("item-editor", () => this.close())}>
         <header class="ie-head">
           <h2>${this.t("ie_title")}</h2>
           ${this._draft ? this.renderActions() : nothing}

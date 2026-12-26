@@ -75,6 +75,21 @@ test("away from home, the people line comes right after the warnings", () => {
   assert.deepEqual(nowItems({ ...input, away: false }, words).map((i) => i.kind), ["open", "people"]);
 });
 
+test("all is well: one line says it, with who is home or out below it (#855)", () => {
+  const out = { name: "Person A", home: false, room: null };
+  const rows = (o: Partial<NowInput>) => nowItems({ ...empty, ...o }, { ...words, notKnown: "Not known" }).map((i) => [i.kind, i.title, i.detail]);
+  // everybody is out: no names
+  assert.deepEqual(rows({ away: true, people: [out, { ...out, name: "Person B" }] }), [["calm", "All well", "Nobody in"]]);
+  assert.deepEqual(rows({ away: true, people: [out, { ...out, name: "Person B", known: false }] }), [["calm", "All well", "Out: Person A · Not known: Person B"]]);
+  // a tap goes to the room of the one who is home
+  const home = nowItems({ ...empty, away: true, people: [out, { name: "Person B", home: true, room: "Study", floorId: "upper", roomId: "study" }], lights: [{ room: "Bath", count: 1 }] }, words);
+  assert.deepEqual(home.map((i) => i.kind), ["calm", "lights"]);
+  assert.equal(home[0].detail, "Home: Person B (Study) · Out: Person A");
+  assert.deepEqual(home[0].targets.map((t) => t.roomId), ["study"]);
+  // something is open: the people keep their own line
+  assert.deepEqual(nowItems({ ...empty, away: true, people: [out], openings: [win("w1", "Bath", true)] }, words).map((i) => i.kind), ["people", "open"]);
+});
+
 test("the household: due jobs stand alone, the rest share a line; cars and energy come last", () => {
   const items = nowItems(
     {

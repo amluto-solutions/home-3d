@@ -10,6 +10,7 @@
 
 import { hasScreen } from "./devices.ts";
 import { isCameraItem, isHeaterItem, isSensorItem, isThermostatItem, isVehicleItem } from "./furniture-links.ts";
+import { itemKind } from "./item-kind.ts";
 import { ENERGY_DEVICES, GANG_TYPES, isLamp, TECH_TYPES } from "./model.ts";
 import { energyRole, isElectric, isPictureFrame, isPlainTowelRail, packInfo } from "./packs.ts";
 import { isPrinterLike } from "./printer.ts";
@@ -101,7 +102,8 @@ export function isSofaItem(type: string): boolean {
 function kindOf(type: string): ItemKind {
   if (type === "parking") return "parking";
   if (isVehicleItem(type)) return "car";
-  if (type === "waste_bin" || type === "mailbox") return "household";
+  const shared = itemKind(type);
+  if (shared === "waste_bin" || (shared === "mailbox" && !isElectric(type))) return "household";
   if (GANG_TYPES.has(type)) return "switch";
   if (TECH_TYPES.has(type)) return "tech";
   if (type === "stairwell") return "opening";
@@ -185,6 +187,9 @@ export function itemProfile(type: string): ItemProfile {
   // (an electric towel rail on a smart plug has both, #675)
   const controlOnly = kind === "heating" && isThermostatItem(type) && !(isPlainTowelRail(type) && packInfo(type)?.electric);
   const folds = FOLDS[kind].filter((f) => !(f === "glow" && kind === "furniture" && NO_GLOW.has(type)) && !(f === "energy" && controlOnly));
+  // a bin or a mailbox from a pack keeps the glow it could have as plain furniture
+  const packed = kind === "household" && type.startsWith("pack:");
+  if (packed) folds.splice(2, 0, "glow");
   const profile: ItemProfile = {
     kind,
     // a picture frame links what it shows: a calendar, a to-do list, an image or a camera (#628)
@@ -192,7 +197,7 @@ export function itemProfile(type: string): ItemProfile {
     folds,
     openFirst: furnitureLike ? "appearance" : null,
     mirror: kind !== "lamp" && kind !== "car" && kind !== "opening",
-    glow: !NO_GLOW.has(type) && (furnitureLike || kind === "appliance" || kind === "car" || kind === "printer" || kind === "network"),
+    glow: !NO_GLOW.has(type) && (furnitureLike || packed || kind === "appliance" || kind === "car" || kind === "printer" || kind === "network"),
     secondState: kind === "bed" || (kind === "seating" && isSofaItem(type)),
     // a boiler's yearly service and an air conditioner's filter stay; a radiator valve has none
     consumable: (kind === "appliance" && type !== "neon_sign") || kind === "screen" || kind === "printer" || (kind === "heating" && !controlOnly),

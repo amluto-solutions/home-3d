@@ -85,30 +85,3 @@ test("a camera's still gets a changing query so it refreshes (#284)", () => {
   assert.equal(stillUrl(st("camera.a", "idle", { entity_picture: "data:image/png;base64,AA" }), 3), "data:image/png;base64,AA");
   assert.equal(stillUrl(st("camera.a", "idle"), 3), null);
 });
-
-test("the popup element lives in a chunk of its own and draws a light's controls (#272)", async () => {
-  const { Fp3dDevicePopup } = await import("./components/device-popup.ts");
-  const hass = { language: "en", states: { "light.a": st("light.a", "on", { supported_color_modes: ["hs", "color_temp"], brightness: 200, friendly_name: "Lamp" }) } } as unknown as HomeAssistant;
-  const el = new (Fp3dDevicePopup as unknown as { new (): Record<string, any> })();
-  el.hass = hass;
-  el.entity = "light.a";
-  const text = flat(el.render());
-  assert.match(text, /Lamp/);
-  assert.match(text, /type="range"/);
-  assert.match(text, /dp-kelvin/);
-  assert.match(text, /dp-hue/);
-  // a light that only switches shows no sliders
-  el.hass = { language: "en", states: { "light.a": st("light.a", "on", { supported_color_modes: ["onoff"] }) } };
-  assert.doesNotMatch(flat(el.render()), /type="range"/);
-});
-
-/** Every string and value of a lit template, flattened into one text. */
-function flat(v: unknown): string {
-  if (v == null || typeof v === "symbol" || typeof v === "function") return "";
-  if (Array.isArray(v)) return v.map(flat).join("");
-  if (typeof v === "object" && "strings" in (v as object)) {
-    const t = v as { strings: readonly string[]; values: unknown[] };
-    return t.strings.map((s, i) => s + (i < t.values.length ? flat(t.values[i]) : "")).join("");
-  }
-  return String(v);
-}

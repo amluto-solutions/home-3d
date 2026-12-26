@@ -36,32 +36,33 @@ async def check(repo: str, pack_ids: list[str]) -> bool:
         async def run(job, *args):
             return job(*args)
 
-        hass = SimpleNamespace(async_add_executor_job=run)
+        hass = SimpleNamespace(async_add_executor_job=run, loop=asyncio.get_running_loop())
+        kept = pack_fetch.KeptPacks(hass)
         for pack_id in pack_ids:
             url = f"{repo}/tree/main/{pack_id}"
             try:
-                fetched = await pack_fetch.async_fetch(hass, url)
+                fetched = await pack_fetch.async_fetch(hass, url, kept)
                 pack, origin = fetched.payload, fetched.origin
+                parts = pack.get("items") or pack.get("styles") or pack.get("strings") or ()
                 if pack["id"] != pack_id:
                     raise packs.PackError("invalid_content", f"the folder holds {pack['id']}")
                 sha, latest = await pack_github.latest_release(hass, {**origin, "commit": "0" * 40})
                 if sha != origin["commit"] or latest is None or latest["id"] != pack_id:
                     raise packs.PackError("fetch_failed", "the update check did not read the pack's own pack.json")
                 print(
-                    f"ok    {url}: {pack['id']}, {len(pack['items'])} items, release {pack['release']},"
+                    f"ok    {url}: {pack['id']}, {len(parts)} parts, release {pack['release']},"
                     f" {pack['licence']}, commit {origin['commit'][:7]}, update check reads release {latest['release']}"
                 )
             except packs.PackError as err:
                 ok = False
                 print(f"FAIL  {url}: {err.code}: {err.detail}")
         try:
-            await pack_fetch.async_fetch(hass, repo)
+            await pack_fetch.async_fetch(hass, repo, kept)
             ok = False
             print(f"FAIL  {repo}: installed although it holds several packs")
         except packs.PackError as err:
-            # the refusal lists at most 10 folders (pack_github.py)
-            shown = sum(pack_id in err.detail for pack_id in pack_ids)
-            good = err.code == "not_a_pack" and shown >= min(10, len(pack_ids))
+            # the refusal names the first folders, whichever these are
+            good = err.code == "not_a_pack" and "/tree/" in err.detail
             ok = ok and good
             print(f"{'ok  ' if good else 'FAIL'}  {repo}: refused ({err.code}), folders listed")
     return ok

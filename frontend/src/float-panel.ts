@@ -272,7 +272,8 @@ export class SheetResize {
   static readonly MIN = 0.2;
   static readonly MAX = 0.9;
   frac: number | null = null;
-  private drag: { py: number; h: number; stage: number } | null = null;
+  /** Where a pull began: the sheet's height, the stage's, and the share kept before it. */
+  private drag: { h: number; stage: number; was: number | null } | null = null;
 
   private readonly host: HTMLElement;
   private readonly name: string;
@@ -299,26 +300,29 @@ export class SheetResize {
     else at.style.setProperty("--fp3d-sheet-h", `${Math.round(this.frac * 1000) / 10}%`);
   }
 
-  /** Pointer down on the grab bar or the header: buttons and fields keep their own clicks. */
-  begin(e: PointerEvent): void {
-    if (e.button !== 0 || !this.sheet || (e.target as HTMLElement).closest?.("button, input, select, a")) return;
-    const stage = this.host.parentElement?.clientHeight ?? window.innerHeight;
-    if (!stage) return;
-    this.drag = { py: e.clientY, h: this.host.getBoundingClientRect().height, stage };
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    e.preventDefault();
+  /** The stage the sheet stands on, in pixels. */
+  get stage(): number {
+    return this.host.parentElement?.clientHeight || window.innerHeight;
   }
 
-  move(e: PointerEvent): void {
-    const d = this.drag;
-    if (!d) return;
-    this.frac = clampSheet((d.h + d.py - e.clientY) / d.stage);
+  /** A finger takes the sheet. */
+  begin(): void {
+    this.drag = null;
+  }
+
+  /** The finger is `px` above where it took the sheet: that much taller; 0 is the height it had (sheet-pull.ts). */
+  stretch(px: number): void {
+    if (!px && !this.drag) return;
+    const d = (this.drag ??= { h: this.host.getBoundingClientRect().height, stage: this.stage, was: this.frac });
+    this.frac = px ? clampSheet((d.h + px) / d.stage) : d.was;
     this.apply();
   }
 
-  end(): void {
-    if (!this.drag) return;
+  /** The pull is over: the sheet keeps this height (px), or the one it was stretched to. */
+  settle(height?: number): void {
     this.drag = null;
+    if (height !== undefined) this.frac = clampSheet(height / this.stage);
+    this.apply();
     write(this.name, this.frac === null ? null : String(this.frac));
   }
 
@@ -327,8 +331,7 @@ export class SheetResize {
     const step = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key];
     if (!step || !this.sheet) return;
     e.preventDefault();
-    const stage = this.host.parentElement?.clientHeight || window.innerHeight;
-    const cur = this.frac ?? this.host.getBoundingClientRect().height / stage;
+    const cur = this.frac ?? this.host.getBoundingClientRect().height / this.stage;
     this.frac = clampSheet(cur + step);
     this.apply();
     write(this.name, String(this.frac));

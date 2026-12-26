@@ -126,10 +126,14 @@ With no rule the row says **Always shows**. The ready choices:
 
 In **Custom**, choose an entity, then what it must be:
 
-- **While the entity is available** (the default): the item hides while the entity is unavailable.
-- **When it is on**, **When it is off**, or **When it has this state** (one of the states you type, separated by
+- **When it is on** (the default for a new entity), **When it is off**, or **When it has this state** (one of the states you type, separated by
   commas). With one of these, **While unavailable or unknown** says whether an unavailable entity keeps the item
   (**Keep showing**, the default) or hides it (**Hide**).
+- **While the entity is available**: the item hides while the entity is unavailable.
+
+Unavailable means "not known", so an item never hides for it unless the rule says so. A plan from before 2.0.0 with an
+entity and no state keeps its item on show while the entity is unavailable; choose **While the entity is available** to
+hide it again.
 
 Add intervals with **+ Interval**. The item shows inside any one of them. With an entity and intervals, both must pass.
 Days count every year: 1 December to 6 January runs over the new year. Times count every day: 22:00 to 06:00 runs over

@@ -1,11 +1,11 @@
 // One row of places to go to: the floors, and the rooms of the chosen floor (#754). The same element on every screen. What
-// does not fit scrolls sideways: the row fades out at that side and shows an arrow, the mouse wheel moves it, and the
-// chosen place always comes into view. For the keyboard and a screen reader it is a toolbar: one stop of the Tab key,
-// then the arrow keys, Home and End.
+// does not fit is one page further: an arrow, a swipe or the mouse wheel goes there, and the chosen place always comes
+// into view. Only whole names show (#819): the row is as wide as the names that fit, and with room for fewer than two
+// it is not there at all ("All rooms" beside it leads to them). For the keyboard and a screen reader it is a toolbar:
+// one stop of the Tab key, then the arrow keys, Home and End.
 
-import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+import { css, html, LitElement, nothing, unsafeCSS, type PropertyValues } from "lit";
 import { defineElement } from "../define.ts";
-import { navEdges } from "../nav-edges.ts";
 import { names } from "../names-css.ts";
 
 export interface Chip {
@@ -13,10 +13,56 @@ export interface Chip {
   name: string;
 }
 
-/** Where a row stands: more to its left, more to its right (in a right-to-left row it scrolls to negative values). */
-export function rowSides(left: number, scrollWidth: number, clientWidth: number, rtl: boolean): { left: boolean; right: boolean } {
-  const { start, end } = navEdges(Math.abs(left), scrollWidth, clientWidth);
-  return rtl ? { left: end, right: start } : { left: start, right: end };
+const GAP = 2;
+/** An arrow is a target for a finger. */
+const ARROW = 44;
+
+export interface RowWindow {
+  /** The first and the last name that show. */
+  from: number;
+  to: number;
+  width: number;
+}
+
+/** The whole names that show from `from` on, in `avail` px less the arrows that are needed; `to` < `from`: not one. */
+export function rowPage(widths: readonly number[], avail: number, from: number): RowWindow {
+  const last = widths.length - 1;
+  const room = avail - (from > 0 ? ARROW : 0);
+  let to = from - 1;
+  let width = 0;
+  for (let i = from, sum = 0; i <= last; i++) {
+    sum += widths[i]! + (i > from ? GAP : 0);
+    if (sum > room) break;
+    if (sum > room - (i < last ? ARROW : 0)) continue;
+    to = i;
+    width = sum;
+  }
+  return { from, to, width };
+}
+
+/**
+ * The page of names around `keep` (the chosen one, or the one the keyboard is on), near `from`, where the row stands.
+ * Null: there is no room for two whole names.
+ */
+export function rowWindow(widths: readonly number[], avail: number, from: number, keep: number): RowWindow | null {
+  const last = widths.length - 1;
+  if (last < 0) return null;
+  let at = Math.max(0, Math.min(last, from));
+  // before the page: with its neighbour in front of it, if both fit; behind it: just so far that it shows
+  if (keep >= 0 && keep < at) at = Math.max(0, keep - 1);
+  while (keep > rowPage(widths, avail, at).to && at < keep) at++;
+  // nothing behind it: names in front of it take the room that is left
+  while (at > 0 && rowPage(widths, avail, at - 1).to === last) at--;
+  const page = rowPage(widths, avail, at);
+  return page.to - page.from + 1 >= Math.min(2, widths.length) ? page : null;
+}
+
+/** Where the arrow leads: the page behind this one, or the page that ends just before it. */
+export function rowTurn(widths: readonly number[], avail: number, now: RowWindow, side: -1 | 1): number {
+  if (side > 0) return Math.min(widths.length - 1, now.to + 1);
+  let at = now.from - 1;
+  while (at > 0 && rowPage(widths, avail, at - 1).to >= now.from - 1) at--;
+  return Math.max(0, at);
 }
 
 /** The chip the arrow keys go to from `at`; null: the key does not move. In a right-to-left row Left goes on. */
@@ -37,6 +83,8 @@ export class Fp3dChipRow extends LitElement {
   private seen: ResizeObserver | null = null;
   /** The chip that holds the row's one tab stop, once the keys moved it. */
   private at = -1;
+  private page: RowWindow | null = null;
+  private scrolled: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
@@ -48,12 +96,13 @@ export class Fp3dChipRow extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     // a new width may cut the chosen one off (a room's panel opens beside the row)
-    if (typeof ResizeObserver === "function") (this.seen = new ResizeObserver(() => this.reveal(false))).observe(this);
+    if (typeof ResizeObserver === "function") (this.seen = new ResizeObserver(() => this.fit(this.page?.from ?? 0, this.keep, false))).observe(this);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.seen?.disconnect();
+    clearTimeout(this.scrolled);
   }
 
   private get row(): HTMLElement | null {
@@ -64,26 +113,45 @@ export class Fp3dChipRow extends LitElement {
     return getComputedStyle(this).direction === "rtl";
   }
 
-  private readonly mark = () => {
-    const row = this.row;
-    if (!row) return;
-    const more = rowSides(row.scrollLeft, row.scrollWidth, row.clientWidth, this.rtl);
-    this.toggleAttribute("more-left", more.left);
-    this.toggleAttribute("more-right", more.right);
-  };
-
-  /** Brings the chosen chip into view, with a piece of its neighbour, which says that there is more. */
-  private reveal(smooth: boolean): void {
-    const row = this.row;
-    const on = row?.querySelector<HTMLElement>("[aria-pressed='true']");
-    if (row && on && row.scrollWidth > row.clientWidth) {
-      const r = row.getBoundingClientRect();
-      const c = on.getBoundingClientRect();
-      const by = c.left < r.left + 48 ? c.left - r.left - 48 : c.right > r.right - 48 ? c.right - r.right + 48 : 0;
-      if (by) row.scrollBy?.({ left: by, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
-    }
-    this.mark();
+  /** What has to stay in sight. */
+  private get keep(): number {
+    return this.at >= 0 ? this.at : this.items.findIndex((i) => i.id === this.value);
   }
+
+  private widths(): number[] {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>(".chip")].map((c) => c.offsetWidth);
+  }
+
+  /** Shows the whole names that fit, from `from` on, with `keep` among them. */
+  private fit(from: number, keep: number, smooth: boolean): void {
+    const row = this.row;
+    const avail = this.clientWidth;
+    if (!row || !avail) return;
+    const page = (this.page = rowWindow(this.widths(), avail, from, keep));
+    this.toggleAttribute("none", !page);
+    if (!page) return;
+    this.toggleAttribute("before", page.from > 0);
+    this.toggleAttribute("after", page.to < this.items.length - 1);
+    row.style.width = `${page.width}px`;
+    const first = row.querySelectorAll<HTMLElement>(".chip")[page.from]!;
+    const r = row.getBoundingClientRect();
+    const c = first.getBoundingClientRect();
+    const by = this.rtl ? c.right - r.right : c.left - r.left;
+    if (Math.abs(by) > 1) row.scrollBy?.({ left: by, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+  }
+
+  /** A swipe has ended: the row takes the width of the names that stand there now. */
+  private readonly onScroll = () => {
+    clearTimeout(this.scrolled);
+    this.scrolled = setTimeout(() => {
+      const row = this.row;
+      if (!row || !this.page) return;
+      const r = row.getBoundingClientRect();
+      const off = [...row.querySelectorAll<HTMLElement>(".chip")].map((e) => Math.abs(this.rtl ? e.getBoundingClientRect().right - r.right : e.getBoundingClientRect().left - r.left));
+      const from = off.indexOf(Math.min(...off));
+      if (from !== this.page.from || Math.min(...off) > 1) this.fit(from, -1, false);
+    }, 120);
+  };
 
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has("items") || changed.has("value")) this.at = -1;
@@ -91,14 +159,14 @@ export class Fp3dChipRow extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     // laid out in the next frame anyway: no layout in the middle of the page's load
-    if (changed.has("items") || changed.has("value")) requestAnimationFrame(() => this.reveal(changed.get("value") !== undefined));
+    if (changed.has("items") || changed.has("value")) requestAnimationFrame(() => this.fit(this.page?.from ?? 0, this.keep, changed.get("value") !== undefined));
   }
 
   private readonly onWheel = (e: WheelEvent) => {
     const row = e.currentTarget as HTMLElement;
-    if (!e.deltaY || e.deltaX || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft += this.rtl ? -e.deltaY : e.deltaY;
+    if (!e.deltaY || e.deltaX || row.scrollWidth <= row.clientWidth + 1) return;
     e.preventDefault();
+    this.turn(e.deltaY < 0 ? -1 : 1);
   };
 
   private readonly onKey = (e: KeyboardEvent) => {
@@ -108,21 +176,28 @@ export class Fp3dChipRow extends LitElement {
     e.preventDefault();
     this.at = to;
     this.requestUpdate();
-    chips[to]?.focus();
+    chips[to]?.focus({ preventScroll: true });
+    this.fit(this.page?.from ?? 0, to, true);
   };
 
-  private slide(side: -1 | 1): void {
-    this.row?.scrollBy({ left: side * this.row.clientWidth * 0.7, behavior: "smooth" });
+  private turned = 0;
+  /** One page on or back. */
+  private turn(side: -1 | 1): void {
+    const now = Date.now();
+    // a wheel and a trackpad send many small steps
+    if (!this.page || now - this.turned < 200) return;
+    this.turned = now;
+    this.fit(rowTurn(this.widths(), this.clientWidth, this.page, side), -1, true);
   }
 
   protected render() {
     const chosen = this.items.findIndex((i) => i.id === this.value);
     const stop = this.at >= 0 ? this.at : Math.max(0, chosen);
-    const arrow = (side: -1 | 1) => html`<button class="arrow ${side < 0 ? "left" : "right"}" tabindex="-1" aria-hidden="true" @click=${() => this.slide(side)}>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d=${side < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} /></svg>
+    const arrow = (side: -1 | 1) => html`<button class="arrow ${side < 0 ? "back" : "on"}" tabindex="-1" aria-hidden="true" @click=${() => this.turn(side)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d=${side < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} /></svg>
     </button>`;
     return html`${arrow(-1)}
-      <div class="row" role="toolbar" aria-label=${this.label} @scroll=${this.mark} @wheel=${this.onWheel} @keydown=${this.onKey}>
+      <div class="row" role="toolbar" aria-label=${this.label} @scroll=${this.onScroll} @wheel=${this.onWheel} @keydown=${this.onKey}>
         ${this.items.map(
           (it, i) => html`<button
             class="chip"
@@ -141,33 +216,26 @@ export class Fp3dChipRow extends LitElement {
   static styles = css`
     ${names}
     :host {
-      position: relative;
       display: flex;
+      justify-content: center;
       min-width: 0;
       max-width: 100%;
     }
+    :host([none]) {
+      visibility: hidden;
+    }
     .row {
       display: flex;
-      justify-content: safe center;
-      gap: 2px;
-      flex: 1;
-      min-width: 0;
-      padding: 0 3px;
+      gap: ${unsafeCSS(GAP)}px;
+      flex: none;
+      max-width: 100%;
       overflow-x: auto;
       overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
       scrollbar-width: none;
     }
     .row::-webkit-scrollbar {
       display: none;
-    }
-    :host([more-left]) .row {
-      mask-image: linear-gradient(90deg, transparent 22px, #000 56px);
-    }
-    :host([more-right]) .row {
-      mask-image: linear-gradient(270deg, transparent 22px, #000 56px);
-    }
-    :host([more-left][more-right]) .row {
-      mask-image: linear-gradient(90deg, transparent 22px, #000 56px calc(100% - 56px), transparent calc(100% - 22px));
     }
     button {
       font: inherit;
@@ -181,6 +249,7 @@ export class Fp3dChipRow extends LitElement {
     /* the whole height of the row takes the finger; the fill inside is lower */
     .chip {
       flex: none;
+      scroll-snap-align: start;
       display: grid;
       align-items: center;
       min-width: 44px;
@@ -225,24 +294,24 @@ export class Fp3dChipRow extends LitElement {
       outline-offset: -2px;
     }
     .arrow {
-      position: absolute;
-      z-index: 1;
-      top: 0;
-      bottom: 0;
-      width: 30px;
+      flex: none;
+      width: ${unsafeCSS(ARROW)}px;
       padding: 0;
+      border-radius: 12px;
       display: none;
       place-items: center;
       color: var(--fp3d-text);
     }
-    .arrow.left {
-      left: 0;
+    @media (hover: hover) {
+      .arrow:hover {
+        background: color-mix(in srgb, var(--fp3d-text) 9%, transparent);
+      }
     }
-    .arrow.right {
-      right: 0;
+    :host(:dir(rtl)) .arrow svg {
+      scale: -1 1;
     }
-    :host([more-left]) .arrow.left,
-    :host([more-right]) .arrow.right {
+    :host([before]) .back,
+    :host([after]) .on {
       display: grid;
     }
   `;

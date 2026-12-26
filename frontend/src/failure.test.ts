@@ -34,18 +34,6 @@ test("errorText reads Home Assistant's error shapes", () => {
   assert.equal(errorText("plain"), "plain");
 });
 
-test("a restore point that cannot be restored is told, not swallowed", async () => {
-  const ed = await makeEditor([square("r", 0, 0, 4, 4)]);
-  ed.hass = { ...ed.hass, callWS: async () => { throw { message: "disk full" }; } };
-  const told: string[] = [];
-  ed.ask = async () => true;
-  ed.tell = async (text: string) => void told.push(text);
-  await ed.restoreFromHistory({ id: "p1", revision: 3, saved_at: 1_700_000_000, floors: 1, rooms: 1, furniture: 0, missing_pictures: 0 });
-  assert.equal(told.length, 1);
-  assert.match(told[0], /could not be restored: disk full/);
-  assert.equal(ed._notice ?? null, null);
-});
-
 test("a background that cannot be stored is told", async () => {
   const ed = await makeEditor([square("r", 0, 0, 4, 4)]);
   const told: string[] = [];

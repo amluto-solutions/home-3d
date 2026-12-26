@@ -28,7 +28,7 @@ test("up, down and remove buttons: the first can't go up, the last can't go down
 });
 
 test("favourites and own buttons use the shared column, and the column is a fixed width (#326)", () => {
-  const settings = readFileSync(new URL("./editor/settings.ts", import.meta.url), "utf8");
+  const settings = readFileSync(new URL("./editor/topic-forms.ts", import.meta.url), "utf8");
   assert.equal((settings.match(/this\.orderTools\(/g) ?? []).length, 2);
   assert.ok(!settings.includes('class="fp3d-pin"'), "no loose arrow buttons left in the Settings lists");
   const css = readFileSync(new URL("./editor/styles/forms.ts", import.meta.url), "utf8");

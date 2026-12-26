@@ -17,6 +17,7 @@ export function saveAutomaticOpeningLinks(hass: HomeAssistant, building: Buildin
   if (!Object.keys(hass.states ?? {}).length) return 0;
   const pairs = legacyContactPairs(hass, building.floors);
   let written = 0;
+  const fresh: string[] = [];
   for (const floor of building.floors) {
     for (const o of floor.openings) {
       if (o.contact != null) continue;
@@ -24,10 +25,13 @@ export function saveAutomaticOpeningLinks(hass: HomeAssistant, building: Buildin
       const id = pairs.get(o.id);
       if (!id) continue;
       o.contact = id;
+      fresh.push(o.id);
       written++;
     }
   }
   building.opening_links_saved = true;
+  // shown once in the plan check for a yes (#817)
+  if (written) building.opening_links_new = fresh;
   return written;
 }
 

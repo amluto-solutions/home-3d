@@ -12,6 +12,8 @@ import { PHONE_MEDIA } from "../phone.ts";
 import { tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
 import { healthBadgeSvg, type HealthBadge } from "../viewer/health-badge.ts";
+import type { Building } from "../model.ts";
+import { goneLinks, homeReady } from "../plan-faults.ts";
 import { healthBadges, healthReport, type HealthIssue, type HealthKind, type HealthLimits, type HealthReport } from "../health.ts";
 
 export { healthBadges, healthReport };
@@ -151,6 +153,7 @@ export class Fp3dHealthPanel extends LitElement {
     report: { attribute: false },
     now: { attribute: false },
     open: { type: Boolean, reflect: true },
+    plan: { attribute: false },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -158,12 +161,16 @@ export class Fp3dHealthPanel extends LitElement {
   /** The view's clock (time travel shows the past). */
   declare now: number;
   declare open: boolean;
+  /** The plan, for somebody who may repair it (#817); null: the list says nothing about links that are gone. */
+  declare plan: Building | null;
+  private counted: { plan: Building; entities: unknown; n: number } | null = null;
 
   constructor() {
     super();
     this.report = null;
     this.now = Date.now();
     this.open = false;
+    this.plan = null;
   }
 
   private t(key: I18nKey, vars?: Record<string, string | number>): string {
@@ -194,9 +201,18 @@ export class Fp3dHealthPanel extends LitElement {
     </li>`;
   }
 
+  /** How many linked entities Home Assistant does not know; counted while the list is open, again for a new plan or registry. */
+  private gone(): number {
+    const { plan, hass } = this;
+    if (!plan || !homeReady(hass)) return 0;
+    if (this.counted?.plan !== plan || this.counted.entities !== hass.entities) this.counted = { plan, entities: hass.entities, n: goneLinks(plan, hass).length };
+    return this.counted.n;
+  }
+
   protected render() {
     const r = this.report;
     if (!r || !this.hass) return nothing;
+    const gone = this.open ? this.gone() : 0;
     const counts = KINDS.filter((k) => r.counts[k] > 0);
     const label = [this.t("health"), ...counts.map((k) => this.t(`health_count_${k}`, { n: r.counts[k] }))].join(", ");
     return html`<button type="button" class="chip" aria-expanded=${this.open ? "true" : "false"} aria-controls="health-list" aria-label=${label} @click=${() => this.fire("health-open", !this.open)}>
@@ -209,6 +225,7 @@ export class Fp3dHealthPanel extends LitElement {
       ${this.open
         ? html`<div class="list" id="health-list" role="region" aria-label=${this.t("health")}>
             ${r.list.length ? html`<ul>${r.list.map((issue) => this.renderLine(issue))}</ul>` : html`<p class="none">${this.t("health_none")}</p>`}
+            ${gone ? html`<p class="gone"><span>${this.t("health_gone", { n: gone })}</span><button type="button" class="show" @click=${() => this.fire("health-repair", null)}>${this.t("health_repair")}</button></p>` : nothing}
           </div>`
         : nothing}`;
   }
@@ -219,11 +236,11 @@ export class Fp3dHealthPanel extends LitElement {
       :host {
         position: absolute;
         z-index: 6;
-        right: 12px;
-        bottom: calc(12px + var(--fp3d-bottom-inset, 0px));
+        /* over the panel's picture view-places.ts gives it a free corner */
+        inset: var(--dock, auto 12px calc(12px + var(--fp3d-bottom-inset, 0px)) auto);
         display: flex;
-        flex-direction: column-reverse;
-        align-items: flex-end;
+        flex-direction: var(--dock-way, column-reverse);
+        align-items: var(--dock-side, flex-end);
         gap: 6px;
         max-width: min(340px, calc(100% - 24px));
         font: 500 13px var(--fp3d-font);
@@ -362,6 +379,15 @@ export class Fp3dHealthPanel extends LitElement {
         font: inherit;
         font-size: 12px;
         cursor: pointer;
+      }
+      .gone {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0;
+        padding: 8px 10px;
+        border-top: 1px solid var(--fp3d-line);
       }
       .none {
         margin: 0;

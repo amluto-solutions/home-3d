@@ -9,10 +9,13 @@ const RTL = /^(?:ar|he|iw|fa|ur|ps|sd|ug|yi|dv|ckb)\b/i;
 /** The language the page's texts are in, for our dialogs outside the panel; every bundle has its own copy of this module. */
 const page = globalThis as { __fp3dShown?: string };
 
+/** The direction a language is written in. */
+export const directionOf = (lang: string): "rtl" | "ltr" => (RTL.test(lang) ? "rtl" : "ltr");
+
 /** Gives an element the `lang` of the texts it shows and their direction; without a language, those of the panel or card on the page. */
 export function markLanguage(el: HTMLElement, lang: string = page.__fp3dShown ?? "en"): void {
   page.__fp3dShown = lang;
-  const dir = RTL.test(lang) ? "rtl" : "ltr";
+  const dir = directionOf(lang);
   if (el.getAttribute("lang") !== lang) el.setAttribute("lang", lang);
   if (el.getAttribute("dir") !== dir) el.setAttribute("dir", dir);
 }

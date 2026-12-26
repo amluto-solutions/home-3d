@@ -4,6 +4,8 @@
 // registry, filled with setPacks() from the packs the backend returns.
 
 import { builtinBase, isLamp, techBase, ELECTRIC_FURNITURE, type Building, FURNITURE_SIZE, LIFT_SPOTS, outdoorGround, pointInPolygon, spotDepth, surfaceHeight, WALL_LAMP_Y, type Floor, type Furniture } from "./model.ts";
+import type { PackStyle } from "./looks.ts";
+import type { PackKind } from "./pack-kinds.ts";
 import type { LampModel } from "./viewer/viewer3d.ts";
 import type { RackFrameSpec } from "./rack-frame.ts";
 import type { RackGearSpec } from "./rack.ts";
@@ -212,8 +214,10 @@ export interface FurniturePack {
   version?: number;
   /** "publisher.pack". */
   id: string;
-  /** What the pack holds (#196): furniture (missing) or the texts of a language. */
-  kind?: "furniture" | "language";
+  /** What the pack holds: furniture (missing), the texts of a language (#196) or styles of the 3D view (#783). */
+  kind?: PackKind;
+  /** A style pack's styles, whole. */
+  styles?: PackStyle[];
   /** A language pack's language, a base code such as "de". */
   language?: string;
   /** How many texts a language pack has (the texts themselves come with languages/get). */

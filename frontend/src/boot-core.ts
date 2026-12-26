@@ -48,9 +48,13 @@ export async function currentBuild(base: string, fetcher: Fetch = (url, init) =>
   }
 }
 
-/** The app's URL for a build (kept for a year by the browser); without one the plain URL, checked on each load. */
-export function appUrl(base: string, build: string | null): string {
-  return new URL(build ? `${APP_FILE}?v=${encodeURIComponent(build)}` : APP_FILE, base).href;
+/**
+ * The app's URL for a build (kept for a year by the browser); without one (Home Assistant is still starting, or busy) a
+ * URL no cache has seen. While Home Assistant starts it answers "not found", and a proxy such as Cloudflare tells the
+ * browser to keep that answer for hours: a fixed URL would stay "not found" long after Home 3D is there.
+ */
+export function appUrl(base: string, build: string | null, now = Date.now()): string {
+  return new URL(`${APP_FILE}?${build ? `v=${encodeURIComponent(build)}` : `t=${now}`}`, base).href;
 }
 
 /** The app's import on this page, shared by every copy of the start file (the extra module, the panel, the loader's
@@ -66,7 +70,7 @@ interface Boot {
   /** The import under way or done: a loaded app is never imported again. */
   load?: Promise<unknown>;
   /** Failed imports so far (#360). The browser keeps a failed module import under its URL for the page's life, so the
-   * next try adds `retry=<n>`: a URL it has not failed on. */
+   * next try adds `retry=<n>-<time>`: a URL it has not failed on, and one no cache holds a "not found" for. */
   failed: number;
 }
 
@@ -77,13 +81,14 @@ export interface BootEnv {
   build?: () => Promise<string | null>;
   wait?: (ms: number) => Promise<void>;
   again?: readonly number[];
+  now?: () => number;
 }
 
-/** The app URL for the n-th try: the chosen one, then with `retry=<n>`. */
-export function retryUrl(url: string, n: number): string {
+/** The app URL for the n-th try: the chosen one, then with `retry=<n>-<time>`. */
+export function retryUrl(url: string, n: number, now = Date.now()): string {
   if (!n) return url;
   const u = new URL(url);
-  u.searchParams.set("retry", String(n));
+  u.searchParams.set("retry", `${n}-${now}`);
   return u.href;
 }
 
@@ -95,12 +100,13 @@ export function retryUrl(url: string, n: number): string {
 export async function loadApp(base: string, importer: (url: string) => Promise<unknown>, env: BootEnv = {}): Promise<void> {
   const page = (env.page ?? globalThis) as Record<symbol, Boot | undefined>;
   const s = (page[BOOT] ??= { failed: 0 });
-  s.url ??= (env.build ?? (() => currentBuild(base)))().catch(() => null).then((build) => appUrl(base, build));
+  const now = env.now ?? Date.now;
+  s.url ??= (env.build ?? (() => currentBuild(base)))().catch(() => null).then((build) => appUrl(base, build, now()));
   const url = await s.url;
   const again = env.again ?? AGAIN_MS;
   const wait = env.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   for (let tries = 0; ; tries++) {
-    s.load ??= importer(retryUrl(url, s.failed)).catch((err: unknown) => {
+    s.load ??= importer(retryUrl(url, s.failed, now())).catch((err: unknown) => {
       s.failed++;
       s.load = undefined;
       throw err;

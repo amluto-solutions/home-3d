@@ -6,13 +6,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildIndex, searchLibrary } from "./library-index.ts";
-import { PACKS_DIR } from "./pack-source.ts";
+import { furnitureFolders, PACKS_DIR } from "./pack-source.ts";
 import { energyRole, setPacks, type FurniturePack, type PackItem } from "./packs.ts";
 
 const BUNDLED = PACKS_DIR;
 const filesIn = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? filesIn(join(dir, n)) : [join(dir, n)]));
 
-const packs: FurniturePack[] = readdirSync(BUNDLED)
+const packs: FurniturePack[] = furnitureFolders()
   .map((n) => join(BUNDLED, n))
   .filter((d) => statSync(d).isDirectory())
   .map((d) => ({

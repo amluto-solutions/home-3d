@@ -1,0 +1,13 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "language",
+  "language": "zh-hant",
+  "id": "amluto.lang-zh-hant",
+  "name": "中文（繁體）",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 28,
+  "description": "Traditional Chinese texts for Home 3D.",
+  "release_note": "The newest texts of Home 3D 2.0.0: tiles you arrange yourself, what is on TV, the weather page, your own style, Undo for settings."
+}

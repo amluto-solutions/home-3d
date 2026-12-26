@@ -726,6 +726,8 @@ async def test_options_flow_sets_show_in_sidebar(hass: HomeAssistant, mock_front
     # the pictures of restore points are kept 90 days unless set otherwise (#154), and no AI agent gets in (#697)
     assert entry.options == {
         "show_in_sidebar": False,
+        "restore_points": 20,
+        "restore_point_days": 0,
         "restore_picture_days": 90,
         "agent_access": False,
         "agent_devices": False,

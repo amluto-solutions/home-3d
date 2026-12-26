@@ -185,6 +185,17 @@ export class PackChoice extends LitElement {
         color: var(--fp3d-primary-text);
         border-color: transparent;
       }
+      /* on the Extensions page (#818), among its large buttons */
+      :host([roomy]) .fp3d-btn {
+        min-height: 48px;
+        padding: 6px 18px;
+        border-radius: 15px;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      :host([roomy]) .pc-bar {
+        margin: 0;
+      }
       @media (pointer: coarse) {
         .fp3d-btn {
           min-height: var(--fp3d-touch, 44px);

@@ -1,5 +1,6 @@
 // Time travel: which entities to fetch (and how), and what each one means for the event markers.
 
+import { runsProgramme } from "../item-kind.ts";
 import type { Building, Floor, Furniture, Opening } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
 import type { HistorySpec } from "./types.ts";
@@ -130,7 +131,6 @@ export function historyRequest(
 export type Role = "door" | "garage" | "lock" | "alarm" | "smoke" | "gas" | "co" | "water" | "window" | "window_more" | "motion" | "camera" | "robot" | "washer" | "weather";
 
 const SAFETY: Record<string, Role> = { smoke: "smoke", gas: "gas", carbon_monoxide: "co", moisture: "water" };
-const APPLIANCES = new Set(["washer", "dryer", "dishwasher"]);
 
 /** A door in an outer wall: a front door look, or no other room behind it. */
 export function exteriorDoor(floor: Floor, o: Opening): boolean {
@@ -147,7 +147,7 @@ export function appliancePower(hass: HomeAssistant, building: Building, spec: Hi
   const links = new Map(spec.furniture);
   for (const floor of building.floors)
     for (const f of floor.furniture) {
-      if (!APPLIANCES.has(f.type)) continue;
+      if (!runsProgramme(f.type)) continue;
       const linked = links.get(f.id)?.power;
       const near = floor.placements.find((p) => hass.states[p.entity_id]?.attributes.device_class === "power" && Math.hypot(p.x - f.x, p.z - f.z) <= 1.2)?.entity_id;
       const id = linked ?? near;

@@ -1,0 +1,1 @@
+var r=t=>t.state!=="unknown"&&t.state!=="unavailable";function c(t){let s=[];for(let o in t.states){if(!o.startsWith("person."))continue;let e=t.states[o],n=e.attributes?.device_trackers;(r(e)||(Array.isArray(n)?n.length>0:n))&&s.push(e)}return s}function u(t){return t.length>0&&t.every(s=>r(s)&&s.state!=="home")}export{r as a,c as b,u as c};

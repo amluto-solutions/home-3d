@@ -25,7 +25,8 @@ test("a saved When it shows rule reads as one sentence (#547)", () => {
   assert.equal(say(null), "Always shows");
   assert.equal(say({}), "Always shows", "an empty rule is no rule, as the plan heals it on load");
   assert.equal(say({ entity: "binary_sensor.guests", when: "on", intervals: [{ start: "07:00", end: "23:00" }] }), "Show when Guests is on and 07:00–23:00");
-  assert.equal(say({ entity: "binary_sensor.guests" }), "Show while Guests is available");
+  assert.equal(say({ entity: "binary_sensor.guests" }), "Always shows", "an entity alone hides nothing (#817)");
+  assert.equal(say({ entity: "binary_sensor.guests", unavailable: "hide" }), "Show while Guests is available");
   assert.equal(say({ entity: "binary_sensor.guests", when: "off" }), "Show when Guests is off");
   assert.equal(say({ entity: "binary_sensor.guests", when: "state", state: "party, dinner" }), "Show when Guests is party, dinner");
   assert.equal(say({ intervals: [{ from: "12-01", to: "01-06" }] }), "Show 1 Dec–6 Jan");

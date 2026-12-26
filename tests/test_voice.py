@@ -547,7 +547,7 @@ async def test_set_style_schema(hass: HomeAssistant) -> None:
         {},
         {"style": "cozy", "minutes": 0},
         {"style": "cozy", "minutes": 10081},
-        {"style": "x" * 61},
+        {"style": "x" * 65},
         {"style": "cozy", "x": 1},
     ):
         with pytest.raises(vol.Invalid):

@@ -48,7 +48,11 @@ test("search finds every word in the name, description, publisher or a category;
   assert.deepEqual(browsePacks(packs, { ...none, query: "dining STOOLS" }, []).map((p) => p.id), ["acme.chairs"]);
   assert.deepEqual(browsePacks(packs, { ...none, query: "garden furniture" }, [], (c) => (c === "outdoor" ? "Garden furniture" : c)).map((p) => p.id), ["bob.garden"]);
   assert.deepEqual(browsePacks(packs, { ...none, category: "lamp" }, []).map((p) => p.id), ["acme.chairs", "acme.lights"]);
-  assert.deepEqual(browsePacks(packs, { ...none, category: "language" }, []).map((p) => p.id), ["bob.french"]);
+  assert.deepEqual(browsePacks(packs, { ...none, kind: "language" }, []).map((p) => p.id), ["bob.french"]);
+  assert.equal(browsePacks(packs, { ...none, kind: "furniture" }, []).length, 3);
+  // a style pack is found by its kind and by the names of its styles, in any language
+  const looks = listed("cy.looks", { kind: "style", items: 0, styles: 2, categories: {}, previews: [{ id: "sunny", name: { en: "Sunny side", de: "Sonnenseite" }, base: "day" }] });
+  for (const query of ["sunny", "sonnenseite", "styles looks"]) assert.deepEqual(browsePacks([...packs, looks], { ...none, query }, [], (c) => (c === "style" ? "Styles" : c)).map((p) => p.id), ["cy.looks"], query);
   assert.deepEqual(browsePacks(packs, { ...none, publisher: "bob" }, []).map((p) => p.id), ["bob.garden", "bob.french"]);
   // packs with an update come first
   assert.deepEqual(browsePacks(packs, none, [installed("bob.garden", 1)]).map((p) => p.id)[0], "bob.garden");
@@ -57,7 +61,7 @@ test("search finds every word in the name, description, publisher or a category;
 
 test("the category and publisher lists cover the index, the biggest category first", () => {
   const packs = [listed("acme.chairs"), listed("bob.lights", { categories: { lamp: 10 } }), listed("bob.de", { kind: "language", categories: {} })];
-  assert.deepEqual(allCategories(packs), ["lamp", "seating", "language"]);
+  assert.deepEqual(allCategories(packs), ["lamp", "seating"]);
   assert.deepEqual(allPublishers(packs), ["acme", "bob"]);
   assert.deepEqual(categoriesOf(listed("acme.mixed", { categories: { lamp: 1, decor: 5, bed: 1 } })), ["decor", "bed", "lamp"]);
 });

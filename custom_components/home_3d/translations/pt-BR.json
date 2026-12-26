@@ -85,15 +85,23 @@
         "description": "Onde o Home 3D aparece. O link no painel e o cartão do dashboard funcionam de qualquer forma, e você ainda pode ocultar a entrada para você nas configurações da barra lateral do próprio Home Assistant.",
         "data": {
           "show_in_sidebar": "Mostrar na barra lateral",
+          "restore_points": "Pontos de restauração a manter",
+          "restore_point_days": "Excluir pontos de restauração após (dias)",
           "restore_picture_days": "Manter imagens dos pontos de restauração (dias)",
           "agent_access": "Permitir que agentes de IA preparem um plano",
           "agent_devices": "Permitir que agentes de IA leiam os nomes de dispositivos e áreas"
         },
         "data_description": {
+          "restore_points": "Quantos pontos de restauração cada casa mantém, de 5 a 100. O mais recente e os marcados para manter sempre permanecem.",
+          "restore_point_days": "Um ponto de restauração mais antigo que isso é excluído. 0 nunca exclui um ponto por causa da idade. O mais recente e os marcados para manter sempre permanecem.",
           "restore_picture_days": "Uma imagem de fundo ou de tela que só um ponto de restauração mais antigo ainda usa é mantida por esse número de dias após a criação desse ponto, e depois removida na próxima inicialização. Um ponto de restauração cuja imagem sumiu é restaurado sem ela. 0 remove essas imagens imediatamente.",
           "agent_access": "Um agente de IA, como o Claude Code, pode se conectar ao Home 3D com o token de acesso de um usuário que pode editar o plano. Ele pode ler o plano e preparar um rascunho. Não pode salvar o plano, controlar dispositivos nem ler os estados deles: um editor revisa o rascunho e o importa. Quando esta opção está desativada, a conexão não existe.",
           "agent_devices": "O agente pode então sugerir qual lâmpada, sensor de porta ou fechadura pertence a cada item. Ele vê nomes, IDs de entidade e áreas, mas nunca estados, câmeras ou pessoas. Isso exige a opção acima."
         }
+      },
+      "confirm": {
+        "title": "Excluir pontos de restauração?",
+        "description": "Pontos de restauração a excluir agora: {count}. Isso não pode ser desfeito."
       }
     }
   }

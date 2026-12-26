@@ -153,7 +153,7 @@ def test_the_readme_lists_every_pack_with_its_page_and_install_url(tmp_path: Pat
     assert "MIT" in readme
     # no picture of a pack that is not here, and nothing said about packs that come with Home 3D
     assert "![" not in readme
-    assert "with Home 3D. Install only" not in readme
+    assert "come with Home 3D" not in readme and "## Styles" not in readme and "## Languages" not in readme
 
 
 def test_the_readme_sends_people_to_the_site_first(tmp_path: Path) -> None:
@@ -182,12 +182,40 @@ def test_the_readme_says_which_packs_come_with_home_3d(tmp_path: Path) -> None:
     assert len(rows) == len(listed)
     for pack in listed:
         row = next(line for line in rows if f"/packs/{pack['id']})" in line)
-        assert f"| {len(pack['items'])} | {'Yes' if pack['id'] in shipped else 'No'} |" in row
-    # what there is to install stands first
-    answers = [" | No | " in row for row in rows]
-    assert answers == sorted(answers, reverse=True)
-    assert f"{sum(p['id'] in shipped for p in listed)} of these packs come with Home 3D" in readme
-    assert f"{sum(len(p['items']) for p in listed):,} free items in {len(listed)} packs" in readme
+        if "styles" in pack:  # no style pack comes with it
+            assert " | No | " not in row and " | Yes | " not in row
+            assert all(style["name"]["en"] in row for style in pack["styles"])
+        else:
+            assert f" | {'Yes' if pack['id'] in shipped else 'No'} | " in row
+    # one table for each kind; what there is to install stands first
+    for kind, count in (("Furniture", 22), ("Languages", 18)):
+        table = readme.split(f"## {kind}\n")[1].split("\n## ")[0]
+        answers = [" | No | " in line for line in table.splitlines() if line.startswith("| [")]
+        assert len(answers) == count and answers == sorted(answers, reverse=True)
+    assert "9 of the 22 come with Home 3D." in readme
+    assert f"{sum(len(p.get('items', ())) for p in listed):,} free items" in readme
+    assert f"18 languages in {len(listed)} packs" in readme
+
+
+def test_the_readme_has_a_table_for_each_kind(tmp_path: Path) -> None:
+    looks = [{"id": "dusk", "name": {"en": "Dusk"}}, {"id": "dawn", "name": {"de": "Dämmerung"}}]
+    packs = [
+        {"id": "a.chairs", "name": "Chairs", "items": [{}, {}]},
+        {"id": "a.looks", "name": "Looks", "styles": looks},
+        {"id": "a.lang-it", "name": "Italiano", "strings": {"view": "x"}, "language": "it"},
+    ]
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "looks.jpg").write_bytes(b"")
+    readme = publish_packs.readme(packs, set(), tmp_path)
+    assert "2 free items, 2 styles and 1 language in 3 packs for" in readme
+    for row in (
+        "/packs/a.chairs) | 2 | No |",
+        "/packs/a.looks) | Dusk, dawn<br><img ",
+        "/packs/a.lang-it) | Italian | No |",
+    ):
+        assert row in readme
+    assert 'src="images/looks.jpg" width="340" alt="The same house in Dusk, dawn"' in readme
+    assert "<img" not in publish_packs.readme(packs, set())
 
 
 def test_the_pictures_of_the_readme_exist() -> None:
@@ -251,8 +279,12 @@ def test_the_real_packs_publish(tmp_path: Path) -> None:
     publish_packs.publish(tmp_path, BUNDLED)
 
     published = {p.name for p in tmp_path.iterdir() if (p / "pack.json").exists()}
-    # the packs repository supports 1.13.0 and later: only the makers pack (filament reels, 1.16.0) is held back
-    assert published == {pack["id"] for _folder, pack in publish_packs._checked(BUNDLED)} - {"amluto.makers"}
+    # nothing is held back: the packs repository supports 2.0.0 and later, which reads every field of today
+    assert published == {pack["id"] for _folder, pack in publish_packs._checked(BUNDLED)}
+    assert "amluto.makers" in published
+    # all 18 languages, also the four that ship (their folders are not in packs/)
+    assert len([p for p in published if p.startswith("amluto.lang-")]) == 18
+    assert {"amluto.lang-de", "amluto.lang-sv"} <= published
     assert {"amluto.it", "amluto.unifi", "amluto.outdoor-plants", "amluto.outdoor-hardscape"} <= published
     assert "amluto.core" not in published  # retired
     assert {"amluto.decor", "amluto.household", "amluto.living", "amluto.office", "amluto.devices"} <= published
@@ -349,7 +381,7 @@ def test_a_bundled_pack_that_uses_the_front_role_or_a_followed_role_is_held_back
     pack that does is held back."""
     for _folder, pack in publish_packs._checked(BUNDLED):
         held = publish_packs.held_back(pack)
-        for item in pack["items"]:
+        for item in pack.get("items", ()):
             if publish_packs._uses_role(item, "front"):
                 assert "role front" in held, f"{pack['id']}/{item['id']}"
             if any("finish" in part for part in item["parts"]):
@@ -428,11 +460,10 @@ def test_a_pack_with_a_poly_part_is_held_back(minimum_1_0: None) -> None:
 def test_only_a_field_newer_than_the_minimum_version_holds_a_pack(monkeypatch: pytest.MonkeyPatch) -> None:
     """The packs repository supports MIN_HOME3D_VERSION and later: a field that came in that version or before holds
     nothing; a field of a newer version holds the pack until the minimum is raised."""
-    assert publish_packs.MIN_HOME3D_VERSION == "1.13.0"
-    # every field known today came in 1.12.0 or before, but for the filament reels (1.16.0, #658)
+    assert publish_packs.MIN_HOME3D_VERSION == "2.0.0"
     versions = [
         *publish_packs.HELD_FIELDS.values(),
-        *(v for k, v in publish_packs.HELD_PART_FIELDS.items() if k not in ("reel", "rim")),
+        *publish_packs.HELD_PART_FIELDS.values(),
         *publish_packs.HELD_BIND_KINDS.values(),
         *publish_packs.HELD_BIND_FIELDS.values(),
         publish_packs.HELD_ROLE_VERSION,
@@ -443,12 +474,12 @@ def test_only_a_field_newer_than_the_minimum_version_holds_a_pack(monkeypatch: p
     item = {**CHAIR, "parts": [{**part, "sweep": 30}], "role_names": {"fabric": "cushion"}}
     assert publish_packs.held_back({"items": [item]}) == []
 
-    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "1.14.0")
+    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "2.1.0")
     assert publish_packs.held_back({"items": [item]}) == ["sweep"]
-    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "1.13.0")  # at the minimum: not held
+    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "2.0.0")  # at the minimum: not held
     assert publish_packs.held_back({"items": [item]}) == []
-    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "1.14.0")
-    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.14.0")  # minimum raised: released again
+    monkeypatch.setitem(publish_packs.HELD_PART_FIELDS, "sweep", "2.1.0")
+    monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "2.1.0")  # minimum raised: released again
     assert publish_packs.held_back({"items": [item]}) == []
 
 
@@ -462,7 +493,7 @@ def test_a_pack_with_a_field_newer_than_the_minimum_is_not_published(
         json.dumps({**CHAIR, "role_names": {"fabric": "cushion"}}), encoding="utf-8"
     )
     target.mkdir()
-    monkeypatch.setitem(publish_packs.HELD_FIELDS, "role_names", "1.14.0")
+    monkeypatch.setitem(publish_packs.HELD_FIELDS, "role_names", "2.1.0")
 
     assert publish_packs.publish(target, source) == ["test.one"]
     assert not (target / "test.newer").exists()

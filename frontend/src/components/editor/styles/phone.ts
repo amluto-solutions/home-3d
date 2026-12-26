@@ -137,6 +137,13 @@ export const phoneStyles = css`
         transform: none;
       }
       /* the hint: one line, only while nothing is chosen (editor/toolbar.ts renderHint) */
+      /* under the floor chip, clear of the zoom buttons (#834) */
+      .fp3d-phone .fp3d-canvas-wrap .fp3d-hint.fp3d-say {
+        inset: 60px auto auto 16px;
+        width: max-content;
+        max-width: calc(100% - 96px);
+        transform: none;
+      }
       .fp3d-phone .fp3d-hint {
         left: 16px;
         right: 16px;
@@ -148,15 +155,15 @@ export const phoneStyles = css`
       .fp3d-phone .fp3d-hint-text {
         flex: 1;
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        /* whole sentences (#834): a cut one says nothing */
+        white-space: normal;
+        line-height: 1.3;
       }
       .fp3d-phone .fp3d-hint-hide {
         display: grid;
         place-items: center;
-        width: 36px;
-        height: 36px;
+        width: 44px;
+        height: 44px;
         padding: 0;
         border: 0;
       }
@@ -186,7 +193,7 @@ export const phoneStyles = css`
         transition: height 0.2s ease;
       }
       .fp3d-sheeted > .fp3d-sheet[data-sheet="half"] {
-        height: 50%;
+        height: 45%;
       }
       .fp3d-sheeted > .fp3d-sheet[data-sheet="full"] {
         height: calc(100% - var(--fp3d-bar-h) - 8px);
@@ -202,12 +209,13 @@ export const phoneStyles = css`
         flex: none;
         touch-action: none;
       }
-      /* the grab bar sizes the sheet (#420, CONS-9): a button 96 x 24 px round the 40 x 4 px bar */
+      /* the grab bar sizes the sheet (#420, CONS-9): the whole width is the button, 44 px with the row under it (#834) */
       .fp3d-sheet-grab {
+        position: relative;
         display: block;
-        width: 96px;
+        width: 100%;
         height: 24px;
-        margin: 0 auto;
+        margin: 0;
         padding: 0;
         border: 0;
         border-radius: 12px;
@@ -334,7 +342,7 @@ export const phoneStyles = css`
       }
       /* "Back to the floor" is a small link here, so the name and area come first (#262) */
       .fp3d-sheet-body > .fp3d-nav-row {
-        margin-bottom: -10px;
+        margin: -6px 0 -16px;
       }
       .fp3d-sheet-body > .fp3d-back {
         align-self: flex-start;
@@ -369,11 +377,11 @@ export const phoneStyles = css`
       .fp3d-phone .fp3d-split-handle {
         display: none;
       }
+      /* under the floor chip: at the foot stand the star and the search */
       .fp3d-phone .fp3d-3d-fold {
-        top: auto;
+        top: 68px;
         right: auto;
         left: 12px;
-        bottom: 12px;
         min-height: 44px;
         padding: 6px 16px;
         font-weight: 600;

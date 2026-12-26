@@ -269,11 +269,11 @@ export class Fp3dIrrigationPanel extends LitElement {
       }
       .dock {
         position: absolute;
-        right: 12px;
-        bottom: calc(12px + var(--stack, 0) * 46px + var(--fp3d-bottom-inset, 0px));
+        /* over the panel's picture view-places.ts gives it a free corner */
+        inset: var(--dock, auto 12px calc(12px + var(--stack, 0) * 46px + var(--fp3d-bottom-inset, 0px)) auto);
         display: flex;
-        flex-direction: column-reverse;
-        align-items: flex-end;
+        flex-direction: var(--dock-way, column-reverse);
+        align-items: var(--dock-side, flex-end);
         gap: 6px;
         max-width: min(380px, calc(100% - 24px));
       }

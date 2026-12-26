@@ -842,6 +842,21 @@ test("a door in a free wall outside every room follows the contact chosen for it
   assert.equal(openingState(hass, links.get("d1")!, "door").open, 1);
 });
 
+test("where a sensor stands is worked out once per plan: every list of rooms asks for it with every new state (#833)", () => {
+  const box = (x: number): Room["points"] => [[x, 0], [x + 3, 0], [x + 3, 3], [x, 3]];
+  const [a, b] = [0, 4].map((x) => ({ id: `r${x}`, name: `Room ${x}`, points: box(x), floor_material: "wood" }) as Room) as [Room, Room];
+  let asked = 0;
+  const at = (entity_id: string, x: number) => ({ entity_id, z: 1, get x() { return asked++, x; } }) as unknown as Floor["placements"][number];
+  const floor = { ...newFloor("ground", "Ground floor", 0), rooms: [a, b], placements: [at("sensor.one", 1), at("sensor.two", 5)] };
+  const heat = (v: string) => ({ language: "en", config: { unit_system: { temperature: "°C" } }, entities: {}, states: Object.fromEntries(["sensor.one", "sensor.two"].map((id) => [id, { entity_id: id, state: v, attributes: { device_class: "temperature", unit_of_measurement: "°C" } }])) }) as unknown as HomeAssistant;
+  assert.deepEqual([a, b].map((r) => roomClimateSensors(heat("20"), floor, r, "temperature")), [["sensor.one"], ["sensor.two"]]);
+  const first = asked;
+  for (const r of [a, b]) roomClimateSensors(heat("21"), floor, r, "temperature");
+  assert.equal(asked, first, "a new state asks no plan");
+  const moved = { ...floor, placements: [at("sensor.one", 5)] };
+  assert.deepEqual([a, b].map((r) => roomClimateSensors(heat("21"), moved, r, "temperature")), [[], ["sensor.one"]], "a changed plan does");
+});
+
 test("a room without a temperature sensor takes its thermostat's current temperature and humidity (#478)", () => {
   const hass = {
     language: "en",
@@ -1175,6 +1190,37 @@ test("room climate prefers the area's primary sensors and falls back (#617)", as
   loadAreaSensors(hass);
   assert.equal(calls, 1);
   assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.den_chosen"]);
+});
+
+test("a room's temperature never comes from a leak or fridge sensor, and far apart the room's own sensor counts, not the mean (#817)", () => {
+  const st = (entity_id: string, state: string, device_class: string, unit?: string) => ({ entity_id, state, attributes: { device_class, ...(unit ? { unit_of_measurement: unit } : {}) } });
+  const own = (id: string, device_id: string) => ({ entity_id: id, device_id });
+  const hass = {
+    language: "en",
+    areas: { kitchen: { area_id: "kitchen", name: "Kitchen" } },
+    devices: Object.fromEntries(["water", "air", "stray", "cold"].map((id) => [id, { id, area_id: "kitchen" }])),
+    entities: Object.fromEntries([["binary_sensor.sink", "water"], ["sensor.sink_temperature", "water"], ["sensor.a_stray_temperature", "stray"], ["sensor.kitchen_temperature", "air"], ["sensor.kitchen_humidity", "air"], ["sensor.fridge_temperature", "cold"]].map(([id, d]) => [id, own(id, d)])),
+    states: {
+      "binary_sensor.sink": st("binary_sensor.sink", "off", "moisture"),
+      "sensor.sink_temperature": st("sensor.sink_temperature", "14", "temperature", "°C"),
+      "sensor.a_stray_temperature": st("sensor.a_stray_temperature", "16", "temperature", "°C"),
+      "sensor.kitchen_temperature": st("sensor.kitchen_temperature", "21", "temperature", "°C"),
+      "sensor.kitchen_humidity": st("sensor.kitchen_humidity", "50", "humidity", "%"),
+      "sensor.fridge_temperature": st("sensor.fridge_temperature", "5", "temperature", "°C"),
+    },
+  } as unknown as HomeAssistant;
+  const room: Room = { id: "r", name: "Kitchen", area_id: "kitchen", points: [[0, 0], [3, 0], [3, 3], [0, 3]], floor_material: "tiles" };
+  const floor = { ...newFloor("ground", "Ground floor", 0), rooms: [room] };
+  assert.deepEqual(roomClimateSensors(hass, floor, room, "temperature"), ["sensor.kitchen_temperature"]);
+  // near each other both count
+  hass.states["sensor.a_stray_temperature"].state = "20";
+  assert.equal(roomClimateValue(hass, floor, room, "temperature"), 20.5);
+  // the one placed in the room is the room's
+  hass.states["sensor.a_stray_temperature"].state = "16";
+  floor.placements = [{ entity_id: "sensor.a_stray_temperature", x: 1, z: 1, y: null }];
+  assert.equal(roomClimateValue(hass, floor, room, "temperature"), 16);
+  // chosen by hand, a leak sensor still counts
+  assert.equal(roomClimateValue(hass, floor, { ...room, climate: { temperature: "sensor.sink_temperature" } }, "temperature"), 14);
 });
 
 test("loadAreaSensors: a command refused by throwing at once (time travel) is caught", async () => {

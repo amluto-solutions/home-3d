@@ -562,7 +562,7 @@ export interface Placement {
    * and `reach` its field of view (null: 120° and 6 m). Left out or null: not a radar.
    */
   radar?: RadarSettings | null;
-  /** A TV: its remote, camera and power button in the TV view (`tv_remote`, `tv_camera`, `tv_power`; tv-remote.ts, #764). */
+  /** A TV: its remote, camera and power button in the TV view (`tv_remote`, `tv_camera`, `tv_power`, `tv_state`, `tv_plays`; tv-remote.ts, #764). */
   binds?: Record<string, string> | null;
 }
 
@@ -878,6 +878,42 @@ export interface CustomButton {
   target?: string | null;
   /** service: its data; fire_dom_event: the event's detail (e.g. { browser_mod: { service, data } }). */
   data?: Record<string, unknown> | null;
+  /** A second tap starts it ("Ask first", #813). */
+  confirm?: boolean;
+}
+
+/** What a tap on a tile of the first screen can do in place of what its device does by itself (#860). */
+export const TILE_TAPS = ["more_info", "toggle", "navigate", "service", "none"] as const;
+export const TILE_SHOWS = ["text", "value", "both"] as const;
+
+/**
+ * A tile of the first screen with choices of its own (#860). What is missing goes by itself. A tile without any is only a
+ * text in the list: its `ref`.
+ */
+export interface TileSpec {
+  /** "lights", "door", "climate", "night", "covers", "room:<id>", "button:<id>", "chip:<id>" or an entity; none: a tile that only does something. */
+  ref?: string;
+  name?: string;
+  /** Material Design icon name without "mdi:". */
+  icon?: string;
+  show?: (typeof TILE_SHOWS)[number];
+  /** Another entity whose value the tile shows. */
+  value?: string;
+  /** This attribute in place of the state (of `value`, else of the tile's own entity). */
+  attribute?: string;
+  tap?: {
+    action: (typeof TILE_TAPS)[number];
+    /** navigate: the path; service: "domain.service". */
+    target?: string;
+    /** service: the data sent with it. */
+    data?: Record<string, unknown>;
+  };
+  /** A second tap starts it ("Ask first"). */
+  confirm?: true;
+  /** false: no on and off button. */
+  button?: false;
+  /** The tile takes the whole row. */
+  wide?: true;
 }
 
 /**
@@ -1061,6 +1097,8 @@ export interface BuildingSettings {
   media_presets?: MediaPreset[];
   /** Favourites of the house: scenes, scripts, automations, buttons and switches in the central menu of the 3D view (#145). */
   favorites?: string[];
+  /** The first screen's tiles in their order (#813, #860, tile-list.ts); missing: Home 3D chooses them. */
+  home_tiles?: (string | TileSpec)[] | null;
   /** Own buttons in the central menu (D143). */
   buttons?: CustomButton[];
   wall_exterior: number;
@@ -1091,6 +1129,8 @@ export interface BuildingSettings {
    * one that fired again shows. `at`: when it was dismissed (ms, never before the warning began).
    */
   alert_snoozed?: { kind: string; entity: string; at: number }[];
+  /** Smoke, CO, gas and leak sensors chosen by hand (#817): Home Assistant does not say what they are (no device class). */
+  alert_sensors?: AlertSensor[];
   /** Warnings ignored "for good" (#138): this entity never raises this kind of warning; never a safety kind (smoke, CO, gas, water, alarm). */
   alert_ignored?: { kind: string; entity: string }[];
   /** Live room effects (#10): how long motion lights a room, the temperatures radiators and cylinders shade between. */
@@ -1306,6 +1346,19 @@ export function outdoorZones(floor: Floor): Room[] {
 export function zonesOf(floor: Floor): Room[] {
   return [...floor.rooms, ...outdoorZones(floor)];
 }
+
+/**
+ * The parts of a place, `room` among them: a garden drawn as a lawn, a path and a terrace of one name and one area is one
+ * place, with one label, one camera and one light (#806). A room, or an area without a name, is on its own.
+ */
+export function partsOf(floor: Floor, room: Room): Room[] {
+  const name = room.name?.trim().toLowerCase();
+  if (!room.outdoor || !name) return [room];
+  return outdoorZones(floor).filter((r) => r.id === room.id || (r.name?.trim().toLowerCase() === name && (r.area_id ?? null) === (room.area_id ?? null)));
+}
+
+/** The part of a place that speaks for it (its label): the largest. */
+export const mainPart = (floor: Floor, room: Room): Room => partsOf(floor, room).reduce((a, b) => (polygonArea(b.points) > polygonArea(a.points) + 1e-6 ? b : a));
 
 /**
  * Whether a point of the floor belongs to a room or area: inside its outline, and not inside a smaller one lying in
@@ -1793,6 +1846,12 @@ export function knownPlanVersion(version: unknown): version is number {
   return Number.isInteger(version) && (version as number) >= 1 && (version as number) <= PLAN_VERSION;
 }
 
+/** A sensor chosen by hand for a warning (#817). */
+export interface AlertSensor {
+  entity: string;
+  kind: "smoke" | "co" | "gas" | "water";
+}
+
 export interface Building {
   /** The plan format (#165), see PLAN_VERSION. */
   version: number;
@@ -1804,6 +1863,8 @@ export interface Building {
   recipes?: Record<string, PlanRecipe>;
   /** Set once the contact sensors that used to be matched with doors and windows automatically are saved as explicit links (#203). */
   opening_links_saved?: boolean;
+  /** The doors and windows that got a sensor by itself then and wait for a yes (#817): their ids; left out when none waits. */
+  opening_links_new?: string[];
   /** Card templates (#495): a dashboard card names one (option `template`) and takes its options from here (absent: none). */
   card_templates?: CardTemplate[];
 }

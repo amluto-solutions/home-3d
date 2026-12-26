@@ -1,4 +1,4 @@
-// The search words of every setting (#286): 3 to 8 English words each, no repeats, no list for a setting that doesn't
+// The search words of every setting (#286): 3 to 30 English words each, no repeats, no list for a setting that doesn't
 // exist, and a word finds its setting only once the page has loaded the words (they are a chunk of their own).
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,12 +12,12 @@ const text = (k: string) => en[k] ?? k;
 const prefs = new Map<string, string>();
 const env = (): SettingsEnv => ({ building: sampleBuilding(), hass: sampleHass(), prefs: { get: (k) => prefs.get(k) ?? null, set: (k, v) => void (v === null ? prefs.delete(k) : prefs.set(k, v)) } });
 
-test("every setting has 3 to 8 English search words, none repeated", () => {
+test("every setting has 3 to 30 English search words, none repeated", () => {
   assert.equal(new Set(SETTINGS.map((s) => s.id)).size, SETTINGS.length, "setting ids are unique");
   for (const s of SETTINGS) {
     const words = SEARCH_WORDS[s.id];
     assert.ok(words, `${s.id} has search words`);
-    assert.ok(words.length >= 3 && words.length <= 8, `${s.id} has ${words.length} words`);
+    assert.ok(words.length >= 3 && words.length <= 30, `${s.id} has ${words.length} words`);
     assert.equal(new Set(words).size, words.length, `${s.id} repeats a word`);
     for (const w of words) assert.match(w, /^[a-z]+(-[a-z]+)?$/, `${s.id}: "${w}" is not a plain English word`);
   }

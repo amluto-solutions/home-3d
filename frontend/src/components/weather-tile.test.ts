@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 for (const k of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN", "VOICE", "TIMETRAVEL", "CARD_EDITOR"]) (globalThis as Record<string, unknown>)[`__FP3D_${k}_HASH__`] = "test";
 (globalThis as Record<string, unknown>).__FP3D_VERSION__ = "test";
-const { forecastOf, todayEntries, dayOf } = await import("./weather-forecast.ts");
 const { weatherReading } = await import("./weather-tile.ts");
 const { Fp3dView3d } = (await import("./view3d.ts")) as unknown as { Fp3dView3d: { new (): Record<string, any> } };
-const { weatherIcon } = await import("../weather-icon.ts");
+const { nightAt, weatherIcon, weatherMark } = await import("../weather-icon.ts");
 const { viewSetting, viewSections } = await import("../settings/view-settings.ts");
 
 function flat(v: unknown): string {
@@ -36,17 +36,20 @@ test("the tile reads the current temperature and condition of the weather entity
   assert.equal(weatherIcon("something-new"), "🌡️");
 });
 
-test("get_forecasts answers: the entity's list, today's hours still to come, or today's day (#333)", () => {
-  const answer = { response: { "weather.sample_home": { forecast: [{ datetime: "2026-11-03T08:00:00+00:00", temperature: 9 }, { datetime: "2026-11-03T13:00:00+00:00", temperature: 12 }, { datetime: "2026-11-03T14:00:00+00:00", temperature: 13 }, { datetime: "2026-11-04T01:00:00+00:00", temperature: 8 }, { nonsense: true }] } } };
-  const list = forecastOf(answer, "weather.sample_home");
-  assert.equal(list.length, 4, "an entry without a datetime is dropped");
-  assert.deepEqual(forecastOf(answer, "weather.other"), []);
-  assert.deepEqual(forecastOf(null, "weather.sample_home"), []);
-  const now = Date.parse("2026-11-03T13:20:00+00:00");
-  assert.deepEqual(todayEntries(list, "hourly", now, "UTC").map((e) => e.temperature), [12, 13], "past hours and tomorrow stay out, the current hour stays in");
-  assert.deepEqual(todayEntries(list, "daily", now, "UTC").map((e) => e.temperature), [9], "daily: today's entry");
-  // the day is the home's, not the browser's
-  assert.equal(dayOf(Date.parse("2026-11-03T23:30:00+00:00"), "Pacific/Auckland"), "2026-11-04");
+test("at night no sign has a sun in it (#822)", () => {
+  assert.equal(weatherIcon("partlycloudy"), "⛅");
+  for (const c of ["sunny", "clear-night"]) assert.equal(weatherIcon(c, true), "🌙", c);
+  assert.equal(weatherIcon("rainy", true), "🌧️");
+  assert.match(flat(weatherMark("partlycloudy", true)), /🌙.*☁️/);
+  assert.equal(weatherMark("partlycloudy"), "⛅");
+  const sun = (state: string, next_setting: string, next_rising: string) => hass({ states: { "sun.sun": { entity_id: "sun.sun", state, attributes: { next_setting, next_rising } } } }) as never;
+  const at = (h: number) => Date.parse(`2026-12-24T${h}:00:00Z`);
+  const day = sun("above_horizon", "2026-12-24T16:00:00Z", "2026-12-25T08:00:00Z");
+  assert.deepEqual([10, 15, 17, 23].map((h) => nightAt(day, at(h))), [false, false, true, true]);
+  const night = sun("below_horizon", "2026-12-25T16:00:00Z", "2026-12-25T08:00:00Z");
+  assert.deepEqual([18, 23].map((h) => nightAt(night, at(h))), [true, true]);
+  assert.equal(nightAt(night, Date.parse("2026-12-25T12:00:00Z")), false);
+  assert.equal(nightAt(hass() as never, at(23)), false, "no sun in Home Assistant");
 });
 
 test("the clock shows the tile only when the option is on and a weather entity exists, in a row with the clock (#333)", () => {
@@ -86,4 +89,10 @@ test("the weather switch: a View row under the clock, on by default (#347), kept
   assert.equal(s.visible!(env), true);
   store.set("clock", "off");
   assert.equal(s.visible!(env), false);
+});
+
+test("a tap on the tile opens the page, not a small list (#846)", () => {
+  const src = readFileSync(new URL("./weather-tile.ts", import.meta.url), "utf8");
+  assert.match(src, /aria-haspopup="dialog".*@click=\$\{\(\) => openWeather\(this, this\.entity, this\.look\)\}/);
+  assert.doesNotMatch(src, /role="dialog"/);
 });

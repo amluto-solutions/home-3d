@@ -567,6 +567,11 @@ export class PrinterLive {
     return Object.fromEntries(LOOK_ROLES.map((r) => [r, e[r]]));
   }
 
+  /** What a printer's sheet says about the job (#809). */
+  details(hass: HomeAssistant, info: PrinterCardInfo): PrinterDetails {
+    return printerDetails(hass, info.entities, info.phase);
+  }
+
   /** Every entity the view watches for an item: the printer's look and its filament slots (#657). */
   watched(hass: HomeAssistant, linked: string | null, binds: Record<string, string> | null | undefined): (string | null)[] {
     // not the units' temperatures and humidity: the card follows those itself

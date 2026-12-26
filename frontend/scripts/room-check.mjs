@@ -67,8 +67,8 @@ async function sheet(device, look) {
     await page.evaluate((on) => (document.getElementById("app").disabled = !on), app);
     const at = `${device} ${look} inset ${inset}${app ? " in the app" : ""}`;
     for (const low of [false, true]) {
-      // the height a pull on the folded sheet saved before
-      await page.evaluate((l) => { const p = R.panel(); p.sheetSizer.frac = l ? 0.2 : null; p.sheetSizer.apply(); p.compact = false; }, low);
+      // the height a pull on the sheet saved before
+      await page.evaluate((l) => { const p = R.panel(); p.sheetSizer.frac = l ? 0.2 : null; p.sheetSizer.apply(); }, low);
       await sleep(400);
       const s = await page.evaluate(() => R.sheet());
       check(`${at}${low ? ", saved low" : ""}: at least three rows show`, s.rows >= 3, s);
@@ -79,12 +79,6 @@ async function sheet(device, look) {
         if (app || !inset) await shot(page, `${device}-${look}${app ? "-app" : ""}-list-open`);
       }
     }
-    await page.evaluate(() => (R.panel().compact = true));
-    await sleep(400);
-    const s = await page.evaluate(() => R.sheet());
-    const text = await page.evaluate(() => R.panel().shadowRoot.querySelector(".fp3d-rp-fold").textContent);
-    check(`${at}: folded it says "Show devices" and is at most 120 px high`, /Show devices/.test(text) && s.sheet.y1 - s.sheet.y0 <= 120, s.sheet);
-    if (app || !inset) await shot(page, `${device}-${look}${app ? "-app" : ""}-list-folded`);
   }
   await page.close();
 }
@@ -92,7 +86,7 @@ async function sheet(device, look) {
 /** The TV of the open room: its card, its one icon, its row. */
 async function tv(device, look) {
   const phone = device === "phone";
-  const page = await start(device, { ...LOOKS[look], ...(phone ? { room_fold: "1" } : {}) });
+  const page = await start(device, LOOKS[look]);
   const at = `${device} ${look}`;
   const now = () => page.evaluate(() => ({ cards: R.cards(), pins: R.pins().filter((p) => !p.dim), row: [...R.panel().shadowRoot.querySelectorAll(".fp3d-rp-tv")].map((e) => e.textContent.replace(/\s+/g, " ").trim()), panel: R.box(R.panel().shadowRoot.querySelector(".fp3d-rp")), clock: R.box(H.all(".fp3d-clock")[0]), foot: R.box(H.all("fp3d-view-bar")[0]?.shadowRoot.querySelector(".foot")) }));
   await shot(page, `${device}-${look}-house`);
@@ -129,7 +123,7 @@ async function tv(device, look) {
   check(`${at}: the Cards button off: no card, one icon`, n.cards.length === 0 && n.pins.filter((p) => /TV|frame|queue|stick/i.test(p.name)).length === 1, n);
   await page.evaluate(() => R.view().flipCards(true));
   // its row opens the TV view, over the sheet too
-  await page.evaluate(() => { const p = R.panel(); p.compact = false; });
+  await page.evaluate(() => { const p = R.panel(); });
   await sleep(500);
   await page.evaluate(() => R.panel().shadowRoot.querySelector(".fp3d-rp-tv")?.click());
   await sleep(1500);

@@ -8,6 +8,8 @@ export const planStyles = css`
       svg.fp3d-plan {
         /* a pan moves the drawn plan before it is drawn anew (#387): what lay beyond its edge shows meanwhile */
         overflow: visible;
+        clip-path: inset(var(--fp3d-margin, -33.34%));
+        transform-origin: 0 0;
         position: absolute;
         inset: 0;
         width: 100%;
@@ -16,6 +18,43 @@ export const planStyles = css`
         user-select: none;
         -webkit-user-select: none;
         cursor: default;
+      }
+      /* while two fingers, a pan or the wheel move it (#828): a layer of its own, moved without painting */
+      svg.fp3d-plan.fp3d-live {
+        will-change: transform;
+      }
+      /* where fingers are the usual way it is one from the start: making the layer as the first zoom begins held that zoom up */
+      @media (pointer: coarse) {
+        :host(:not([data-away])) svg.fp3d-plan {
+          will-change: transform;
+        }
+      }
+      .fp3d-moving > :is(fp3d-item-bar, fp3d-vacuum-plan, .fp3d-ctx),
+      svg.fp3d-holding ~ fp3d-item-bar,
+      .fp3d-holding :is(.fp3d-marks, .fp3d-dim) {
+        visibility: hidden;
+      }
+      /* what a finger holds (#834): over the plan, in a layer of its own; the plan shows faintly where it stood */
+      svg.fp3d-held {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .fp3d-holding :is(.fp3d-furn-sel, .fp3d-device-sel) {
+        opacity: 0.3;
+      }
+      .fp3d-held-dim {
+        paint-order: stroke;
+        stroke: var(--fp3d-bg);
+        stroke-width: 4;
+      }
+      .fp3d-held-way {
+        stroke: var(--fp3d-accent);
+        stroke-width: 1.5;
+        stroke-dasharray: 5 5;
       }
       /* a name in Hebrew or Arabic keeps its own order (#770) */
       .fp3d-plan text {
@@ -37,10 +76,12 @@ export const planStyles = css`
         cursor: crosshair;
       }
       .fp3d-grid-minor {
+        fill: none;
         stroke: rgba(55, 224, 255, 0.05);
         stroke-width: 1;
       }
       .fp3d-grid-major {
+        fill: none;
         stroke: rgba(91, 124, 255, 0.16);
         stroke-width: 1;
       }
@@ -73,6 +114,13 @@ export const planStyles = css`
         stroke: var(--fp3d-accent);
         stroke-width: 2.5;
       }
+      /* a dark edge round the letters: readable on furniture and badges too (#834) */
+      :is(.fp3d-room-name, .fp3d-room-area) {
+        paint-order: stroke;
+        stroke: var(--fp3d-bg);
+        stroke-width: 5;
+        stroke-linejoin: round;
+      }
       .fp3d-room-name {
         fill: var(--fp3d-text);
         font: 600 13px var(--fp3d-title-font);
@@ -82,11 +130,11 @@ export const planStyles = css`
         cursor: move;
       }
       .fp3d-label-grip circle:not(.fp3d-hit) {
-        fill: var(--fp3d-accent);
-        stroke: none;
+        fill: var(--fp3d-bg);
+        stroke: var(--fp3d-soft);
       }
       .fp3d-label-grip path {
-        stroke: var(--fp3d-accent-text, #001);
+        stroke: var(--fp3d-muted);
         stroke-width: 1.6;
       }
       .fp3d-room-area {
@@ -267,6 +315,39 @@ export const planStyles = css`
         color: var(--fp3d-text);
         pointer-events: none;
       }
+      /* a line with something to press (#834): what is locked, what waits for a tap, a change with its Undo */
+      .fp3d-say {
+        z-index: 4;
+        padding-inline-end: 4px;
+      }
+      .fp3d-say-btn {
+        flex: none;
+        pointer-events: auto;
+        min-height: 32px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 9px;
+        background: color-mix(in srgb, var(--fp3d-accent) 18%, transparent);
+        color: var(--fp3d-text);
+        font: 600 14px var(--fp3d-font);
+        cursor: pointer;
+      }
+      @media (pointer: coarse) {
+        /* at the top: the sheet and the hand are below */
+        .fp3d-canvas-wrap .fp3d-hint.fp3d-say {
+          top: 10px;
+          bottom: auto;
+          left: 50%;
+          right: auto;
+          width: max-content;
+          max-width: calc(100% - 24px);
+          transform: translateX(-50%);
+          padding: 4px 4px 4px 14px;
+        }
+        .fp3d-say-btn {
+          min-height: 44px;
+        }
+      }
       /* a plan an AI agent left (#696): a quiet line at the top, clear of the hint and the zoom buttons */
       fp3d-agent-line {
         position: absolute;
@@ -277,7 +358,37 @@ export const planStyles = css`
         width: max-content;
         max-width: calc(100% - 24px);
       }
+      /* a better match in a pack that is not here, after an import (#732): the same place and look */
+      .fp3d-better {
+        position: absolute;
+        left: 50%;
+        top: 10px;
+        transform: translateX(-50%);
+        z-index: 3;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        width: max-content;
+        max-width: calc(100% - 24px);
+        box-sizing: border-box;
+        padding: 6px 8px 6px 14px;
+        border: 1px solid var(--fp3d-line);
+        border-radius: 12px;
+        background: var(--fp3d-chrome-solid);
+        box-shadow: var(--fp3d-shadow);
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--fp3d-text);
+      }
+      .fp3d-better > span {
+        margin-inline-end: 6px;
+      }
+      .fp3d-phone .fp3d-better > span {
+        flex: 1 0 100%;
+      }
       /* on a phone under the floor chip, beside the zoom buttons */
+      .fp3d-phone .fp3d-better,
       .fp3d-phone fp3d-agent-line {
         left: 16px;
         top: 60px;

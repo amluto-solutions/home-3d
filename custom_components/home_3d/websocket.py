@@ -20,6 +20,8 @@ from . import frontend_build
 from .agent.ws import COMMANDS as AGENT_COMMANDS
 from .backup_restore import StagedPacks, backup_model_files, resolve_backup_items
 from .const import (
+    CONF_RESTORE_POINT_DAYS,
+    CONF_RESTORE_POINTS,
     DATA_ASK,
     DATA_EDITORS,
     DATA_PACK_UPDATES,
@@ -27,11 +29,14 @@ from .const import (
     DATA_VOICE,
     DOMAIN,
     PROTOCOL,
+    RESTORE_POINT_DAYS_RANGE,
+    RESTORE_POINTS_RANGE,
     SIGNAL_BUILDING_UPDATED,
     SIGNAL_HOMES_UPDATED,
     SIGNAL_PETS_UPDATED,
     SIGNAL_SHOW,
     SIGNAL_STYLE,
+    SIGNAL_STYLES_UPDATED,
 )
 from .custom_items import not_reserved
 from .editors import Editors, EditorsError, action_owner, can_edit, performed_actions
@@ -42,7 +47,7 @@ from .pack_add import COMMANDS as PACK_ADD_COMMANDS
 from .pack_add import error_of, summary_of
 from .pack_github import checked_origin
 from .pack_names import item_names, left_out, load_names
-from .pack_updates import SETTINGS_FIELDS, PackUpdates
+from .pack_updates import SETTINGS_FIELDS, PackUpdates, with_updates
 from .packs import (
     ITEM_IDS,
     LANGUAGE_CODE,
@@ -59,6 +64,7 @@ from .packs import (
     with_choice,
 )
 from .racks import RackError
+from .recipes import without_copy
 from .sample import SAMPLE_NAME, load_sample
 from .schema import BUILDING_SCHEMA, IMAGE_DATA
 from .staged_plan import StagedPlanError, async_take_plan, staged_plans
@@ -92,9 +98,14 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_history_list,
         ws_history_snapshot,
         ws_history_restore,
+        ws_history_keep,
+        ws_history_delete,
+        ws_history_limits,
+        ws_history_limits_set,
         ws_packs_list,
         ws_packs_items,
         ws_packs_names,
+        ws_packs_left_told,
         ws_packs_import,
         ws_packs_install_url,
         ws_packs_preview_url,
@@ -209,6 +220,10 @@ async def ws_get_building(hass: HomeAssistant, connection: websocket_api.ActiveC
     integration = await async_get_integration(hass, DOMAIN)
     # what is wrong with the stored plan (#165): one this Home 3D cannot read is shown read-only
     problem = {"problem": home.problem} if home.problem is not None else {}
+    editor = can_edit(hass, connection.user)
+    # the packs that no longer come with Home 3D (#729): told once, to an editor
+    updates = hass.data.get(DATA_PACK_UPDATES)
+    left = updates.packs_left() if editor and updates is not None else None
     connection.send_result(
         msg["id"],
         {
@@ -221,8 +236,11 @@ async def ws_get_building(hass: HomeAssistant, connection: websocket_api.ActiveC
             # which commands it understands (#166, const.PROTOCOL)
             "protocol": PROTOCOL,
             # whether this user is on the editors list (#7); the backend checks every change again
-            "can_edit": can_edit(hass, connection.user) and not home.read_only,
+            "can_edit": editor and not home.read_only,
+            # the styles of the installed style packs (#783), which any page may show
+            "pack_styles": hass.data[DOMAIN].pack_styles,
             **problem,
+            **({"packs_left": left} if left is not None else {}),
             **await _async_build(hass),
         },
     )
@@ -313,8 +331,10 @@ async def ws_save_building(
         return
 
     changed_actions: list[bool] = []
+    boxes: set[str] = set()
 
     def guard(current: dict[str, Any]) -> None:
+        boxes.update(without_copy(current))
         # checked against the plan as it is when the save runs, not as it was when the message came
         added = performed_actions(building) - performed_actions(current)
         changed_actions[:] = [bool(added or performed_actions(current) - performed_actions(building))]
@@ -334,7 +354,7 @@ async def ws_save_building(
         connection.send_error(
             msg["id"],
             "unauthorized",
-            "Only an admin adds or changes a perform action or a service/event button"
+            "Only an admin adds or changes a perform action, a service/event button or the action of a tile"
             + (f": {err.owner}" if err.owner else ""),
         )
         return
@@ -357,9 +377,18 @@ async def ws_save_building(
         # a button or action that runs any Home Assistant action changed (#188): saves are too frequent to log
         # each, but this one says who
         audit(connection, msg, f"changed the actions or buttons of home {home.id}, revision {revision}, in")
-    # the plan's recipe copies as stored (#2): an open editor keeps them with its plan
+    # items placed now that nothing here can draw (#730): their pack went while the page was open. They are kept, as
+    # boxes that name their pack
+    missing = sorted(without_copy(home.building) - boxes)
     connection.send_result(
-        msg["id"], {"revision": revision, "home_id": home.id, "recipes": home.building.get("recipes", {})}
+        msg["id"],
+        {
+            "revision": revision,
+            "home_id": home.id,
+            # the plan's recipe copies as stored (#2): an open editor keeps them with its plan
+            "recipes": home.building.get("recipes", {}),
+            **({"missing": missing} if missing else {}),
+        },
     )
 
 
@@ -368,14 +397,16 @@ async def ws_save_building(
 def ws_subscribe_building(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send the new revision (and the home's id) whenever the building changes. Without a home this follows the
     active home: when another home becomes active, its revision is sent at once. The current revision also comes once
-    right after subscribing (#149), so a view whose websocket reconnects learns whether it is behind."""
+    right after subscribing (#149), so a view whose websocket reconnects learns whether it is behind. When the styles of
+    the installed packs change, they come with the revision (`pack_styles`, #783)."""
     if (home := _home(hass, connection, msg)) is None:
         return
     named = msg.get("home_id")
     followed = [home.id]
 
-    def send(home_id: str, revision: int) -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], {"revision": revision, "home_id": home_id}))
+    def send(home_id: str, revision: int, **more: Any) -> None:
+        event = {"revision": revision, "home_id": home_id, **more}
+        connection.send_message(websocket_api.event_message(msg["id"], event))
 
     @callback
     def forward(home_id: str, revision: int) -> None:
@@ -391,9 +422,16 @@ def ws_subscribe_building(hass: HomeAssistant, connection: websocket_api.ActiveC
             followed[0] = data.active_id
             send(data.active_id, data.active.revision)
 
+    @callback
+    def styles_changed() -> None:
+        data: FloorplanData | None = hass.data.get(DOMAIN)
+        if data is not None and (shown := data.homes.get(followed[0])) is not None:
+            send(shown.id, shown.revision, pack_styles=data.pack_styles)
+
     unsubs = [
         async_dispatcher_connect(hass, SIGNAL_BUILDING_UPDATED, forward),
         async_dispatcher_connect(hass, SIGNAL_HOMES_UPDATED, homes_changed),
+        async_dispatcher_connect(hass, SIGNAL_STYLES_UPDATED, styles_changed),
     ]
 
     @callback
@@ -464,12 +502,12 @@ async def ws_delete_image(hass: HomeAssistant, connection: websocket_api.ActiveC
 
 @websocket_api.websocket_command({vol.Required("type"): "home_3d/history/list", **_HOME})
 @require_editor
-@callback
-def ws_history_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_history_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """List the restore points (newest first)."""
     if (home := _home(hass, connection, msg)) is None:
         return
-    connection.send_result(msg["id"], {"snapshots": home.history()})
+    connection.send_result(msg["id"], {"snapshots": await home.async_history()})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "home_3d/history/snapshot", **_HOME})
@@ -516,6 +554,99 @@ async def ws_history_restore(
         connection.send_error(msg["id"], err.code, err.detail)
         return
     connection.send_result(msg["id"], {"revision": revision, "missing_pictures": len(missing)})
+
+
+async def _change_point(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    change: Callable[[Home], Awaitable[bool]],
+) -> None:
+    """Change one restore point (#845) and answer; an error when it is not there (any more)."""
+    if (home := _home(hass, connection, msg)) is None:
+        return
+    try:
+        found = await change(home)
+    except HomesError as err:
+        connection.send_error(msg["id"], err.code, err.detail)
+        return
+    if found:
+        connection.send_result(msg["id"])
+    else:
+        connection.send_error(msg["id"], "not_found", "Restore point not found")
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_3d/history/keep",
+        **_HOME,
+        vol.Required("snapshot_id"): _IMAGE_ID,
+        vol.Required("keep"): bool,
+    }
+)
+@websocket_api.require_admin
+@require_editor
+@websocket_api.async_response
+async def ws_history_keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Mark a restore point so that it never goes by itself (#845), or take the mark away."""
+    await _change_point(hass, connection, msg, lambda home: home.async_keep_point(msg["snapshot_id"], msg["keep"]))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "home_3d/history/delete", **_HOME, vol.Required("snapshot_id"): _IMAGE_ID}
+)
+@websocket_api.require_admin
+@require_editor
+@websocket_api.async_response
+async def ws_history_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Remove one restore point for good (#845)."""
+    await _change_point(hass, connection, msg, lambda home: home.async_delete_point(msg["snapshot_id"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "home_3d/history/limits"})
+@require_editor
+@callback
+def ws_history_limits(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """How many restore points each home keeps, and for how many days (0: whatever their age) (#845)."""
+    if (data := _data(hass, connection, msg)) is not None:
+        connection.send_result(msg["id"], data.point_limits._asdict())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_3d/history/limits/set",
+        vol.Optional("points"): vol.All(int, vol.Range(*RESTORE_POINTS_RANGE)),
+        vol.Optional("days"): vol.All(int, vol.Range(*RESTORE_POINT_DAYS_RANGE)),
+        # somebody saw how many restore points go and said yes
+        vol.Optional("confirm", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@require_editor
+@websocket_api.async_response
+async def ws_history_limits_set(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Change how many restore points are kept and how long (#845): the integration's options, the same for every home.
+    When some would go now nothing changes without `confirm`: `removes` says how many, in how many `homes`. With it (or
+    when none goes) the options are `saved` and `removes` is how many went."""
+    if (data := _data(hass, connection, msg)) is None:
+        return
+    limits = data.point_limits._replace(**{k: msg[k] for k in ("points", "days") if k in msg})
+    over = data.points_over(limits)
+    if over and not msg["confirm"]:
+        answer = {**data.point_limits._asdict(), "removes": sum(over), "homes": len(over), "saved": False}
+        connection.send_result(msg["id"], answer)
+        return
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    options = {**entry.options, CONF_RESTORE_POINTS: limits.points, CONF_RESTORE_POINT_DAYS: limits.days}
+    # purged here already: the listener of the options finds nothing left to remove, so each home is written once
+    data.point_limits = limits
+    removed = await data.async_purge_points()
+    hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], {**limits._asdict(), "removes": removed, "homes": len(over), "saved": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "home_3d/packs/list"})
@@ -574,6 +705,25 @@ async def ws_packs_names(hass: HomeAssistant, connection: websocket_api.ActiveCo
     partial = {pack["id"] for pack in offered if "total" in pack}
     packs = await hass.async_add_executor_job(load_names, {pack["id"] for pack in offered})
     connection.send_result(msg["id"], {"packs": packs + [left_out(p) for p in data.packs if p["id"] in partial]})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_3d/packs/left_told",
+        # the language the message offered (#791)
+        vol.Optional("language"): vol.All(str, vol.Match(LANGUAGE_CODE)),
+    }
+)
+@require_editor
+@websocket_api.async_response
+async def ws_packs_left_told(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The message about the packs that no longer come with Home 3D (#729) was answered: nobody sees it again."""
+    if (updates := _updates(hass, connection, msg)) is None:
+        return
+    await updates.async_left_told(msg.get("language"))
+    connection.send_result(msg["id"], {})
 
 
 @websocket_api.websocket_command(
@@ -719,17 +869,23 @@ async def ws_packs_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
         vol.Required("language"): vol.All(str, vol.Match(LANGUAGE_CODE)),
         # the hash of the texts the page already has: when they are still the same, they are not sent again
         vol.Optional("hash"): vol.All(str, vol.Length(max=80)),
+        # the texts as they are without this pack: whoever makes one sees what it changes (#787)
+        vol.Optional("without"): vol.All(str, vol.Length(max=64)),
     }
 )
 @callback
 def ws_languages_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The texts of a language from the language packs (#196), for anyone who sees Home 3D (a wall tablet, a card).
-    The page keeps them by their hash; a key no pack has shows in English."""
+    The page keeps them by their hash; a key no pack has shows in English. `offer`: the pack that has this language, for
+    an editor who was not told of it yet (#791)."""
     if (data := _data(hass, connection, msg)) is None:
         return
-    result = data.language(msg["language"])
+    result = data.language(msg["language"], msg.get("without"))
     if msg.get("hash") == result["hash"]:
         result = {key: value for key, value in result.items() if key != "strings"}
+    updates: PackUpdates | None = hass.data.get(DATA_PACK_UPDATES)
+    if updates is not None and can_edit(hass, connection.user) and (offer := updates.language_offer(msg["language"])):
+        result = {**result, "offer": offer}
     connection.send_result(msg["id"], result)
 
 
@@ -803,13 +959,14 @@ async def ws_packs_check(hass: HomeAssistant, connection: websocket_api.ActiveCo
 @websocket_api.async_response
 async def ws_packs_index(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The pack index for the Library's Browse tab (#336): fetched by Home Assistant from GitHub and kept for a few
-    hours (`refresh` fetches it now). Without internet it answers "offline"; the installed packs are not touched."""
+    hours (`refresh` fetches it now). Without internet it answers "offline", and "rate_limited" when GitHub asks to
+    wait (error_of); the installed packs are not touched."""
     if (updates := _updates(hass, connection, msg)) is None:
         return
     try:
         result = await updates.async_index(refresh=msg["refresh"])
     except PackError as err:
-        connection.send_error(msg["id"], err.code, err.detail or err.code)
+        connection.send_error(msg["id"], **error_of(err))
         return
     connection.send_result(msg["id"], result)
 
@@ -1393,6 +1550,8 @@ async def ws_homes_load_sample(
         number += 1
         name = f"{SAMPLE_NAME} {number}"
     building = await hass.async_add_executor_job(lambda: BUILDING_SCHEMA(load_sample()))
+    # its furniture as the installed packs have it: a new home offers no updates (#837)
+    building, _ = with_updates(building, data.offered_packs, None)
     home = await data.async_create_home(name, building, area_import=False, demo=True)
     _send_homes(data, connection, msg, home=home.info())
 

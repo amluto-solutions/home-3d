@@ -140,6 +140,13 @@ function nearOutline(points: readonly Vec2[], x: number, z: number, d: number): 
   return false;
 }
 
+/** The height a lamp hangs from: the ceiling, or the slope above it where that is lower (it hung in the air over the walls, #831). */
+export function hangsFrom(H: number, under: ((x: number, z: number) => number | null) | undefined, x: number, z: number, half = 0.15): number {
+  if (!under) return H;
+  const roof = [[0, 0], [-half, 0], [half, 0], [0, -half], [0, half]].map(([dx, dz]) => under(x + dx!, z + dz!) ?? H);
+  return Math.min(H, Math.max(0.5, Math.min(...roof)));
+}
+
 /**
  * The underside of the roof above a plan point (absolute height): the lowest covered section, or
  * null outside every section (canopies do not count, and neither does a single roof: it sits on

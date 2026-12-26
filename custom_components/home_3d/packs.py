@@ -1,5 +1,5 @@
-"""Furniture packs: data-only JSON, furniture models built from boxes, cylinders, lofts, spheres, lathes, rounded
-boxes and curved shells.
+"""Packs: data-only JSON. Most hold furniture, models built from boxes, cylinders, lofts, spheres, lathes, rounded
+boxes and curved shells; a language pack holds texts (#196), a style pack looks of the 3D view (#783).
 
 A pack (format v2, see docs/packs.md) is a folder: a pack.json naming the pack, its publisher and its licence, and
 one JSON file per item, in subfolders if wanted. The pack id is "publisher.pack", an item's full id
@@ -828,7 +828,7 @@ _LINK = re.compile(r"\b(?:https?|ftp|file|data|javascript|mailto):|\bwww\.", re.
 
 # A language pack is a pack folder whose pack.json says "kind": "language" and names the "language"; next to it, one
 # strings.json holds that language's texts: an object of text key -> text. A key the pack lacks shows in English.
-PACK_KINDS = ["furniture", "language"]
+PACK_KINDS = ["furniture", "language", "style"]
 LANGUAGE_KIND = "language"
 # a base language code; the Traditional script of a language has texts of its own ("zh-hant", #649)
 LANGUAGE_CODE = r"^[a-z]{2,3}(-hant)?$"
@@ -885,14 +885,38 @@ def strings_hash(strings: dict[str, str]) -> str:
     return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
 
+# the texts only Home 3D's own packs may word (#784): the questions before something is unlocked, opened, deleted or
+# installed, the warnings, what a lock, an alarm or a garage door says. They are left out of any other language pack,
+# so the bundled translation or the English shows. A frontend test makes sure that a new text of this kind is listed.
+# Read once, when the integration is loaded
+PROTECTED_TEXTS_FILE = Path(__file__).parent / "protected_texts.json"
+PROTECTED_TEXTS = frozenset(json.loads(PROTECTED_TEXTS_FILE.read_text(encoding="utf-8"))["keys"])
+
+
+def left_out_texts(pack: dict[str, Any], origin: Any) -> list[str]:
+    """The texts of a language pack that are not used (#784): the protected ones, unless the pack ships with Home 3D
+    or comes from its own account (`origin`: where it was installed from, None for files)."""
+    if not is_language_pack(pack) or pack.get("bundled") or is_official(origin):
+        return []
+    return sorted(PROTECTED_TEXTS & pack.get("strings", {}).keys())
+
+
+def used_texts(pack: dict[str, Any], origin: Any) -> dict[str, str]:
+    """The texts of a language pack that Home 3D shows (see left_out_texts)."""
+    strings: dict[str, str] = pack.get("strings", {})
+    unused = set(left_out_texts(pack, origin))
+    return {key: text for key, text in strings.items() if key not in unused} if unused else strings
+
+
 def language_of(packs: list[dict[str, Any]], language: str) -> tuple[dict[str, str], list[str]]:
     """The texts the offered packs have for a language, and the ids of the packs they came from. Several packs for
-    one language add up: a key in a later pack (an installed one comes after the bundled ones) wins."""
+    one language add up: a key in a later pack (an installed one comes after the bundled ones) wins, but a pack of
+    somebody else words no protected text."""
     strings: dict[str, str] = {}
     ids: list[str] = []
     for pack in packs:
         if is_language_pack(pack) and pack.get("language") == language:
-            strings.update(pack.get("strings", {}))
+            strings.update(used_texts(pack, (pack.get("source") or {}).get("origin")))
             ids.append(pack["id"])
     return strings, ids
 
@@ -914,6 +938,186 @@ def placeholder_faults(strings: dict[str, str], bundled: list[dict[str, Any]]) -
     return sorted(faults)
 
 
+# ---------------------------------------------------------------------------- style packs (#783)
+
+# A style pack is a pack folder whose pack.json says "kind": "style"; next to it, one styles.json holds the styles, as
+# {"styles": [...]}. A style is a closed list of values, the ones an own style has (frontend/src/looks.ts,
+# cleanOwnStyle, whose ranges these are; a frontend test compares them): no CSS, no pictures, no fonts.
+STYLE_KIND = "style"
+STYLES_FILE = "styles.json"
+MAX_STYLES = 40
+MAX_STYLE_NAMES = 10
+STYLE_BASES = ["neon", "day", "blueprint", "realistic"]
+# a chosen style is kept as "<pack id>/<style id>@<base>" (the base is what shows when the pack is gone), and a plan
+# keeps at most 64 characters of it, also in the versions before this one
+MAX_STYLE_REF = 54
+# the ids and the words of Home 3D's own styles, those that come with it and those that are packs now (#791), and the
+# other choices of a style menu (looks.ts, a test compares them): "set the style to cozy" must never mean a pack of
+# somebody else. Home 3D's own packs may use them
+STYLE_NAMES = (
+    *("neon", "standard", "blueprint", "high contrast", "contrast", "day", "light", "focus", "night", "dark"),
+    *("synthwave", "synth", "retro", "party", "realistic", "real", "photo", "cozy", "cosy", "homely", "evening"),
+    *("cozy evening", "cosy evening", "homely evening", "winter", "winter evening", "christmas", "model"),
+    *("architectural model", "architect", "white", "pastel", "colourful", "colorful", "kids", "warm", "wood", "paper"),
+    *("wood and paper", "auto", "theme", "house", "reset"),
+)
+# the least contrast of a palette (WCAG's ratio), so that something can be seen: the lines against the dark or the
+# light surfaces, those two against each other, and the lines against both background colours. The lowest of the
+# built-in palettes are 1.9, 1.36 and 1.88
+STYLE_CONTRAST = {"line": 1.5, "faces": 1.2, "background": 1.3}
+
+
+def _amount(low: float, high: float) -> vol.All:
+    """A number (no text, not true or false) from `low` to `high`."""
+    return vol.All(_watts, vol.Range(min=low, max=high))
+
+
+_HEX = vol.All(str, vol.Match(r"^#[0-9a-fA-F]{6}\Z"))
+_STYLE_SCHEMA = vol.Schema(
+    {
+        vol.Required("id"): vol.All(str, vol.Match(r"^[a-z0-9_]{1,30}\Z")),
+        # by language, as an item's; the English one, else the first, stands in for a language that is missing
+        vol.Required("name"): vol.All(
+            {
+                vol.All(str, vol.Match(LANGUAGE_CODE)): vol.All(
+                    str, vol.Length(min=1, max=40), vol.Match(r"^[^\s<>][^<>]*\Z")
+                )
+            },
+            vol.Length(min=1, max=MAX_STYLE_NAMES),
+        ),
+        # the classic look underneath
+        vol.Required("base"): vol.In(STYLE_BASES),
+        vol.Optional("palette"): vol.Schema(
+            {
+                vol.Required("line"): _HEX,
+                vol.Required("dark"): _HEX,
+                vol.Required("light"): _HEX,
+                vol.Optional("hue"): _amount(0, 1),
+                vol.Optional("lift"): _amount(0, 0.6),
+                vol.Optional("contrast"): _amount(0.5, 4),
+            }
+        ),
+        vol.Optional("natural"): bool,
+        vol.Optional("signal"): bool,
+        vol.Optional("shadows"): bool,
+        vol.Optional("cutDark"): bool,
+        vol.Optional("floors"): _amount(0, 1),
+        vol.Optional("sun"): _amount(0, 0.7),
+        vol.Optional("ao"): _amount(0, 0.7),
+        vol.Optional("dim"): _amount(0, 0.9),
+        vol.Optional("bg"): vol.All([_HEX], vol.Length(min=2, max=2)),
+    }
+)
+STYLES_SCHEMA = vol.Schema({vol.Required("styles"): vol.All([_STYLE_SCHEMA], vol.Length(min=1))})
+
+
+def is_style_pack(pack: dict[str, Any]) -> bool:
+    """Whether a checked pack holds styles of the 3D view (#783) rather than furniture."""
+    return pack.get("kind") == STYLE_KIND
+
+
+def holds_items(pack: dict[str, Any]) -> bool:
+    """Whether a checked pack holds furniture: only such a pack can be taken in part (#777)."""
+    return not is_language_pack(pack) and not is_style_pack(pack)
+
+
+def style_contrast(one: str, other: str) -> float:
+    """The contrast of two colours "#rrggbb" as WCAG counts it: 1 (the same) to 21."""
+    light = []
+    for colour in (one, other):
+        parts = [int(colour[at : at + 2], 16) / 255 for at in (1, 3, 5)]
+        r, g, b = (part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts)
+        light.append(0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+    return max(light) / min(light)
+
+
+def _new_style_name(where: str, style: dict[str, Any], pack_id: str) -> None:
+    """A style that comes in now is not named like one of Home 3D's own, or like Home 3D; raises PackError. Not for the
+    packs that may use Home 3D's id prefix (official_only sees to that)."""
+    if pack_id.startswith(RESERVED_PREFIX):
+        return
+    taken = {_skeleton(word) for word in STYLE_NAMES}
+    for name in (style["id"], *style["name"].values()):
+        if _skeleton(name) in taken:
+            raise PackError("style_name_taken", f'{where}: "{name}" is a style of Home 3D')
+        if any(_skeleton(word) in _skeleton(name) for word in RESERVED_WORDS):
+            raise PackError("reserved_id", f'{where}: "{name}" looks like a name of Home 3D')
+
+
+def _style_fits(where: str, style: dict[str, Any], pack_id: str) -> None:
+    """The rules between the values of a style; raises PackError."""
+    if len(f"{pack_id}/{style['id']}") > MAX_STYLE_REF:
+        raise PackError(
+            "invalid_content", f"{where}: the pack id and the style id have more than {MAX_STYLE_REF} characters"
+        )
+    if "palette" not in style:
+        return
+    if style.get("natural"):
+        raise PackError("invalid_content", f"{where}: a natural style draws in real colours, it has no palette")
+    line, dark, light = (style["palette"][key] for key in ("line", "dark", "light"))
+    seen = {
+        "line": max(style_contrast(line, dark), style_contrast(line, light)),
+        "faces": style_contrast(dark, light),
+        "background": min((style_contrast(line, colour) for colour in style.get("bg", [])), default=21),
+    }
+    for key, least in STYLE_CONTRAST.items():
+        if seen[key] < least:
+            raise PackError("style_contrast", f"{where}: {key} has a contrast of {seen[key]:.2f}, at least {least}")
+
+
+def verify_styles(path: str, text: str, pack_id: str, *, stored: bool = False) -> list[dict[str, Any]]:
+    """The checked styles of a style pack's styles.json; raises PackError naming the style and the fault."""
+    data = no_links(path, _parse(path, text))
+    listed = data.get("styles") if isinstance(data, dict) else None
+    if isinstance(listed, list) and len(listed) > MAX_STYLES:
+        raise PackError("too_many_items", f"{path}: {len(listed)} styles, at most {MAX_STYLES}")
+    styles: list[dict[str, Any]] = _check(STYLES_SCHEMA, path, data)["styles"]
+    seen: set[str] = set()
+    for style in styles:
+        if style["id"] in seen:
+            raise PackError("invalid_content", f'{path}: the style id "{style["id"]}" is used twice')
+        seen.add(style["id"])
+        where = f'{path}: "{style["id"]}"'
+        _style_fits(where, style, pack_id)
+        if not stored:
+            _new_style_name(where, style, pack_id)
+    return styles if stored else no_hidden(path, styles)
+
+
+def verify_style(data: Any, pack_id: str) -> dict[str, Any]:
+    """One style of a pack on its own, as the pack list shows it; raises PackError."""
+    path = "the pack list"
+    [style] = _check(STYLES_SCHEMA, path, no_links(path, {"styles": [data]}))["styles"]
+    _style_fits(path, style, pack_id)
+    _new_style_name(path, style, pack_id)
+    checked: dict[str, Any] = no_hidden(path, style)
+    return checked
+
+
+def _verify_style(pack: dict[str, Any], files: dict[str, str], stored: bool) -> dict[str, Any]:
+    """A style pack's payload: pack.json, and styles.json as its only other file."""
+    others = sorted(path for path in files if path not in (PACK_FILE, STYLES_FILE))
+    if others:
+        raise PackError("not_data", f"{others[0]}: a style pack holds only {PACK_FILE} and {STYLES_FILE}")
+    if STYLES_FILE not in files:
+        raise PackError("invalid_content", f"a style pack needs {STYLES_FILE}")
+    styles = verify_styles(STYLES_FILE, files[STYLES_FILE], pack["id"], stored=stored)
+    return {**pack, "features": [], "items": [], "styles": styles}
+
+
+def styles_hash(styles: list[dict[str, Any]]) -> str:
+    """A fingerprint of a pack's styles, in their order."""
+    text = json.dumps(styles, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+def styles_of(packs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The styles of the offered packs, as a page needs them to draw one: by pack, with the pack's id and name."""
+    return [{"id": p["id"], "name": p["name"], "styles": p.get("styles", [])} for p in packs if is_style_pack(p)]
+
+
+# ---------------------------------------------------------------------------- pack.json
+
 # a pack id is "publisher.pack"; an item's full id is "publisher.pack/item_id"
 _PACK_ID = vol.All(str, vol.Match(r"^[a-z0-9][a-z0-9_-]{0,29}\.[a-z0-9][a-z0-9_-]{0,29}$"))
 
@@ -931,7 +1135,7 @@ PACK_SCHEMA_V2 = vol.Schema(
         vol.Optional("description", default=""): vol.All(str, vol.Length(max=400)),
         # one line on what this release changed (#288), shown next to the update; optional
         vol.Optional("release_note"): vol.All(str, vol.Length(max=200), vol.Match(r"^[^\r\n]*$")),
-        # what the pack holds (#196): furniture items (the default, left out) or the texts of one language
+        # what the pack holds: furniture (the default, left out), the texts of one language (#196) or styles (#783)
         vol.Optional("kind"): vol.In(PACK_KINDS),
         # the language a language pack is for: a base language code ("de", "fr", "pt"), lower case, or "zh-hant"
         # (Traditional Chinese, whose texts are not those of "zh"; #649)
@@ -966,9 +1170,11 @@ def item_index(item: dict[str, Any]) -> dict[str, Any]:
 
 def pack_hash(pack: dict[str, Any]) -> str:
     """A fingerprint of a pack's items: it changes whenever any recipe does (a browser keeps recipes by it). A
-    language pack's is that of its texts."""
+    language pack's is that of its texts, a style pack's that of its styles."""
     if is_language_pack(pack):
         return strings_hash(pack.get("strings", {}))
+    if is_style_pack(pack):
+        return styles_hash(pack.get("styles", []))
     digest = hashlib.sha256()
     for item in pack.get("items", []):
         digest.update(f"{item['id']}={recipe_hash(item)}\n".encode())
@@ -977,13 +1183,15 @@ def pack_hash(pack: dict[str, Any]) -> str:
 
 def library_pack(pack: dict[str, Any], *, whole: bool = False) -> dict[str, Any]:
     """A pack as `packs/list` sends it: its fields, its hash and the index of its items (`whole`: the items with
-    their recipes). The files it was imported from stay on the server (a backup carries them); where it came from
-    (#25) is kept."""
+    their recipes); a style pack's styles are few and small, and come whole. The files it was imported from stay on the
+    server (a backup carries them); where it came from (#25) is kept."""
     light = {k: v for k, v in pack.items() if k not in ("items", "source", "strings", CHOSEN)}
     if is_language_pack(pack):
         # the texts come with `languages/get`, for the language a page shows (#196); the list only counts them
         light["texts"] = len(pack.get("strings", {}))
     origin = (pack.get("source") or {}).get("origin")
+    if unused := left_out_texts(pack, origin):
+        light["left_out"] = len(unused)
     if origin is not None:
         light["source"] = {"origin": origin}
     items = pack.get("items", [])
@@ -1138,6 +1346,8 @@ def verify_folder(files: dict[str, str], *, stored: bool = False) -> dict[str, A
         return _verify_language(pack, files, stored)
     if "language" in pack:
         raise PackError("invalid_content", f'{PACK_FILE}: "language" belongs to a language pack ("kind": "language")')
+    if is_style_pack(pack):
+        return _verify_style(pack, files, stored)
     if len(files.get(STRINGS_FILE, "")) > MAX_FILE_SIZE:
         raise PackError("too_large", f"{STRINGS_FILE}: {len(files[STRINGS_FILE])} characters, at most {MAX_FILE_SIZE}")
     items = [_item_file(path, text, stored) for path, text in sorted(files.items()) if path != PACK_FILE]
@@ -1167,7 +1377,8 @@ def read_folder(folder: Path) -> dict[str, str]:
 # disk at setup, so they are there on a fresh install without network access. tools/build_bundled.py makes them from
 # the folders in packs/ (at the top of the repository).
 BUNDLED_DIR = Path(__file__).parent / "bundled_packs"
-# the language packs that ship with Home 3D (#196): one folder per language
+# the language packs that ship with Home 3D (#196): one folder per language. Only four ship (#791); the others are in
+# packs/, like the furniture packs that do not
 BUNDLED_LANGUAGES_DIR = Path(__file__).parent / "bundled_languages"
 
 
@@ -1190,7 +1401,7 @@ def load_languages(root: Path = BUNDLED_LANGUAGES_DIR) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     if not root.is_dir():
         return found
-    for folder in sorted(p for p in root.iterdir() if (p / PACK_FILE).is_file()):
+    for folder in sorted(p for p in root.iterdir() if (p / PACK_FILE).is_file() and (p / STRINGS_FILE).is_file()):
         try:
             found.append({**verify_folder(read_folder(folder)), "bundled": True})
         except PackError as err:
@@ -1199,7 +1410,7 @@ def load_languages(root: Path = BUNDLED_LANGUAGES_DIR) -> list[dict[str, Any]]:
 
 
 def kind_of(pack: dict[str, Any]) -> str:
-    """What a pack holds: "furniture" (the default) or "language" (#196)."""
+    """What a pack holds: "furniture" (the default), "language" (#196) or "style" (#783)."""
     return str(pack.get("kind") or "furniture")
 
 
@@ -1257,7 +1468,7 @@ def checked_choice(entry: dict[str, Any], pack: dict[str, Any]) -> set[str] | No
     """The choice a backup's entry of a (checked) pack names; None, the whole pack, when it names none that can be
     read."""
     chosen = entry.get(CHOSEN)
-    if is_language_pack(pack) or not isinstance(chosen, list) or not 0 < len(chosen) <= MAX_CHOSEN:
+    if not holds_items(pack) or not isinstance(chosen, list) or not 0 < len(chosen) <= MAX_CHOSEN:
         return None
     try:
         return {_ID(item_id) for item_id in chosen}
@@ -1378,6 +1589,16 @@ def looks_like_us(name: str) -> bool:
 
 def _spelt_once(text: str) -> str:
     return _once(_skeleton(text))
+
+
+def content_of(pack: dict[str, Any]) -> dict[str, Any]:
+    """What an answer says of a checked pack that holds no furniture: its kind, a language pack's (#196) language and
+    how many texts it has, how many styles a style pack (#783) has."""
+    if is_language_pack(pack):
+        return {"kind": LANGUAGE_KIND, "language": pack["language"], "texts": len(pack["strings"])}
+    if is_style_pack(pack):
+        return {"kind": STYLE_KIND, "styles": len(pack["styles"])}
+    return {}
 
 
 def is_official(origin: Any) -> bool:

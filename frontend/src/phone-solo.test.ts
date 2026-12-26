@@ -26,8 +26,8 @@ test("the view draws the room jumped into on its own only in the phone view with
 
 test("the device's own choice wins over the card's phone_solo; until it has chosen, the card's counts", () => {
   assert.equal(soloOn(null, true), true);
-  assert.equal(soloOn(null, undefined), false);
-  assert.equal(soloOn(null, "yes"), false, "only true switches it on");
+  assert.equal(soloOn(null, undefined), true, "on where nobody chose (#806)");
+  assert.equal(soloOn(null, false), false);
   assert.equal(soloOn(false, true), false);
   assert.equal(soloOn(true, false), true);
 });
@@ -97,7 +97,7 @@ test("the 3D view cuts its plan to `rooms` (the same object while they stay) and
 test("the card passes rooms and the solo choice to the view and the shell; the panel does too; the card form has one switch", () => {
   const card = src("./card.ts");
   for (const s of [
-    ".rooms=${viewRooms({ phone, solo, roomId: this._roomId, rooms })}",
+    ".rooms=${viewRooms({ phone: phone && flat, solo, roomId: this._roomId, rooms })}",
     ".solo=${solo}",
     "@phone-solo=${(e: CustomEvent<boolean>) => saveSolo((this._solo = e.detail))}",
     "const solo = soloOn(this._solo, c?.phone_solo);",
@@ -106,10 +106,10 @@ test("the card passes rooms and the solo choice to the view and the shell; the p
   ])
     assert.ok(card.includes(s), s);
   const panel = src("./panel.ts");
-  assert.ok(panel.includes(".rooms=${viewRooms({ phone: true, solo: this._solo, roomId: this._roomId })}"));
+  assert.ok(panel.includes(".rooms=${viewRooms({ phone: this._plan2d, solo: this._solo, roomId: this._roomId })}"));
   assert.match(panel, /what === "solo"\) saveSolo\(\(this\._solo = value === "1"\)\)/, "its switch is in More (#754)");
   const editor = src("./card-editor.ts");
-  assert.match(editor, /this\.set\("phone_solo", \(e\.target as HTMLInputElement\)\.checked \|\| undefined\)/);
+  assert.match(editor, /this\.set\("phone_solo", \(e\.target as HTMLInputElement\)\.checked \? undefined : false\)/);
   const config = src("./card-config.ts");
   assert.match(config, /\n {2}rooms\?: string\[\];/);
   assert.match(config, /\n {2}phone_solo\?: boolean;/);

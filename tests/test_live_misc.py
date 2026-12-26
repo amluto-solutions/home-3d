@@ -246,12 +246,12 @@ def test_the_packs_release_was_bumped_with_a_note(pack: str) -> None:
 
 def test_the_packs_are_held_back_only_below_the_minimum_version(monkeypatch) -> None:
     """Office and Makers have live parts, which versions before 1.6.0 cannot read: held back while the packs
-    repository supports such versions, published since its minimum is 1.13.0. Makers also has the filament reels of
-    1.16.0 (#658), which hold it until the minimum is 1.16.0."""
+    repository supports such versions. Its minimum is 2.0.0 (#791), so nothing holds them, the filament reels of
+    Makers (1.16.0, #658) included."""
     publish_packs = _load("publish_packs")
     for pack in ("amluto.office", "amluto.makers"):
         loaded = publish_packs.fp3dpack.check(BUNDLED / pack)
-        assert publish_packs.held_back(loaded) == (["reel", "rim"] if pack == "amluto.makers" else []), pack
+        assert publish_packs.held_back(loaded) == [], pack
     monkeypatch.setattr(publish_packs, "MIN_HOME3D_VERSION", "1.0.0")
     for pack in ("amluto.office", "amluto.makers"):
         loaded = publish_packs.fp3dpack.check(BUNDLED / pack)

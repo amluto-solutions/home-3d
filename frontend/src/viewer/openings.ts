@@ -8,7 +8,7 @@ import { sidelightLayout, isFrontDoor, openingStyle } from "../model.ts";
 import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { ALWAYS, GeoBuffer, shade } from "./geo.ts";
-import { palette } from "./palette.ts";
+import { palette, SIGN_MARK, WALL_TINT } from "./palette.ts";
 import { shapedBlind, shapedGlassWall, shapedWindow, type WindowPen } from "./shaped-window.ts";
 import { LOCK_COLOURS, type LockLook } from "../live-fx.ts";
 
@@ -310,6 +310,7 @@ const LOCK_TINT: Record<LockLook, number> = { locked: 0.22, unlocked: 0, jammed:
  * unlocked.
  */
 function lockBadge(buf: GeoBuffer, tf: Tf, x: number, y: number, thick: number, look: LockLook, cut: number, bucket: number): void {
+  const from = buf.c.length;
   const side = shade(LOCK_COLOURS[look], 0.75);
   const top = shade(LOCK_COLOURS[look], 1);
   const open = look === "unlocked";
@@ -326,6 +327,8 @@ function lockBadge(buf: GeoBuffer, tf: Tf, x: number, y: number, thick: number, 
     splitBox(buf, tf, x + 0.01, x + 0.018, m0, m1, y + 0.04 + (open ? 0.016 : 0), y + 0.064 + lift, side, top, cut, bucket);
     splitBox(buf, tf, x - 0.018, x + 0.018, m0, m1, y + 0.064 + lift, y + 0.072 + lift, side, top, cut, bucket);
   }
+  // a sign: every style shows it in these colours (palette.ts SIGN_MARK)
+  for (let i = from; i < buf.c.length; i++) buf.c[i] += SIGN_MARK * WALL_TINT;
 }
 
 export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number): OpeningParts {

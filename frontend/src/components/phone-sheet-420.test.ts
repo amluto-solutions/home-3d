@@ -49,10 +49,10 @@ test("the grab bar is the sheet's size button; there is no separate Expand / Shr
   el.syncSheet();
   assert.equal(el._sheet, "peek");
   const head = headOf(flat(el.renderSheet(el.floor)));
-  assert.match(head, /<button type="button" class="fp3d-sheet-grab" aria-label=Details aria-expanded=false/);
+  assert.match(head, /<button type="button" class="fp3d-sheet-grab" data-pull aria-label=Details aria-expanded=false/);
   assert.doesNotMatch(head, /fp3d-sheet-size|>Expand panel<|>Shrink panel</);
   const css = readFileSync(new URL("./editor/styles/phone.ts", import.meta.url), "utf8");
-  assert.match(css, /\.fp3d-sheet-grab \{[^}]*width: 96px;[^}]*height: 24px/);
+  assert.match(css, /\.fp3d-sheet-grab \{[^}]*width: 100%;[^}]*height: 24px/);
   assert.match(css, /\.fp3d-sheet-own \.fp3d-icon-btn \{[^}]*min-height: 44px/);
 });
 

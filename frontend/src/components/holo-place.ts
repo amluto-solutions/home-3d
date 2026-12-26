@@ -1,6 +1,11 @@
 // Where the glass cards hang in the 3D view (#758 #762). The viewer says after each of its frames where every card's
 // anchor (the point on its device) is on the stage; this gives each card its place. The rule, for every kind of card:
 //   - A card hangs to the right of its anchor, readable, from whichever side the house is seen. It never changes sides.
+//   - In an open room it hangs beside the room, at the free edge nearest to its device, so that the room is seen whole. It
+//     keeps that side as long as it finds room there.
+//   - The card of a TV or a speaker hangs close to its device (#830): above it, else beside or below it, where it covers no
+//     sticker's device; it keeps its side as long as that is free.
+//   - A line from a device to its card is short or not there.
 //   - It moves only because the house moves, and by no more: pushed in by an edge or a panel it comes back as the house
 //     turns, never in one jump. A value that changes, a card that grows or another card that comes leaves it
 //     where it is: it grows from its upper left corner, where its name and buttons are, and moves in only as far as it
@@ -11,6 +16,8 @@
 // A place taken by another card is left by a step up (or down); a card keeps its step while the house turns. The change of
 // a step is eased. Sizes come from a ResizeObserver, so that no frame reads the page's layout for them.
 // A part of the lazy chunk view-cards.ts.
+
+import { outline, placeRoomPins, type RoomPin, type RoomPlaces } from "../room-pins.ts";
 
 /** A rectangle on the stage, in its pixels. */
 export interface Box {
@@ -25,6 +32,8 @@ export interface PlacedCard {
   key: string;
   /** A tag on a bin, a mailbox, a plant: it stands on its anchor and leaves the stage with it. */
   tag: boolean;
+  /** A TV's or a speaker's: it hangs close to its device, also in an open room. */
+  near?: boolean;
   /** A tag that is a round sign from afar. */
   sign: boolean;
   /** Kept away whatever the viewer says (a device's card below its least power). */
@@ -38,8 +47,18 @@ export interface PlacerHost {
   over(): Iterable<Element>;
   /** The least distance of a card from the top of the stage. */
   top(): number;
+  /** What the panel's parts take from each side of the stage (px): the list of the floors, the bar. */
+  free?(): { top: number; right: number; bottom: number; left: number } | null;
+  /** The open room on the stage: a card hangs beside it, not over it. */
+  room?(): Box | null;
+  /** The corners of the open room on the stage, floor and wall tops. */
+  corners?(): readonly (readonly [number, number])[] | null;
+  /** The least size of a card. */
+  least?(): number;
   /** Asks the viewer for a frame: a new card has no anchor yet. */
   frame(): void;
+  /** The free space is another one now. */
+  moved?(): void;
 }
 
 interface Anchor {
@@ -59,6 +78,10 @@ interface Seat extends Anchor {
   h: number;
   /** The step past other cards (px on the screen, as what it steps past need not grow with it; below 0: up). */
   step: number;
+  /** The side of an open room it hangs on. */
+  side?: "l" | "r";
+  /** The side of its device (NEAR). */
+  way?: number;
   /** How far the house has moved since it last looked for a free place: a camera that settles by a pixel starts no step. */
   gone: number;
   /** Its corner when the house last moved: each size starts from there, so one that moved in to grow goes back. */
@@ -72,8 +95,64 @@ const EDGE = 8;
 const GAP = 5;
 /** How long what lies over the stage counts as measured while the house moves. */
 const FRESH_MS = 1000;
+/** A longer line than this (px) is not drawn: in an open room for no card, for one that hangs close to its device nowhere. */
+const LINE = 130;
 /** Below this a card is not drawn smaller to fit: it would not be readable. */
 const LEAST = 0.45;
+/** Narrower than this on the screen (px) a card is a sign without a ✕: a finger could hit nothing else on it. */
+const TINY = 104;
+
+/**
+ * The left edge of a card `w` wide beside the open room: at the side it has, or else at the one nearer to its device. null:
+ * it is clear of the room anyway, or neither side has the space for it – then the side with more of it, at the very edge.
+ */
+export function besideRoom(own: Box, room: Box, full: Box, had?: "l" | "r", over: readonly Box[] = []): { left: number; side: "l" | "r" } | null {
+  if (own.y1 < room.y0 || own.y0 > room.y1) return null;
+  const w = own.x1 - own.x0;
+  // a panel beside the room ends the space
+  const area = { x0: full.x0, x1: full.x1 };
+  for (const o of over) {
+    if (o.y1 < own.y0 || o.y0 > own.y1) continue;
+    if (o.x0 > (room.x0 + room.x1) / 2) area.x1 = Math.min(area.x1, o.x0 - EDGE);
+    else if (o.x1 < (room.x0 + room.x1) / 2) area.x0 = Math.max(area.x0, o.x1 + EDGE);
+  }
+  const spare = { l: room.x0 - EDGE - w - area.x0, r: area.x1 - w - EDGE - room.x1 };
+  const at = { l: room.x0 - EDGE - w, r: room.x1 + EDGE };
+  if (had && spare[had] >= 0) return { left: at[had], side: had };
+  const far = (s: "l" | "r") => Math.abs(at[s] - own.x0);
+  const fits = (["r", "l"] as const).filter((s) => spare[s] >= 0).sort((a, b) => far(a) - far(b));
+  if (fits[0]) return { left: at[fits[0]], side: fits[0] };
+  const side = had ?? (spare.l > spare.r ? "l" : "r");
+  return { left: side === "l" ? area.x0 : area.x1 - w, side };
+}
+
+/** The sides of a device where its card may hang, the best first: above it, beside it, at a corner, below it. */
+const NEAR: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, 1]];
+const NEAR_GAPS = [16, 40, 76, 120, 170];
+
+/**
+ * The place of a card `w` x `h` close to its device at `a`: whole inside `area`, over nothing of `busy`, and rather not over
+ * another device (`pins`). It keeps the side it has (`had`) unless another is much nearer. null: there is no such place.
+ */
+export function nearDevice(a: { x: number; y: number }, w: number, h: number, area: Box, busy: readonly Box[], pins: readonly { x: number; y: number }[] = [], had?: number): { box: Box; way: number } | null {
+  let best: { box: Box; way: number; cost: number } | null = null;
+  NEAR.forEach(([dx, dy], way) => {
+    for (const gap of NEAR_GAPS) {
+      // below: past the device itself, which stands under its anchor
+      const x = dx ? a.x + (dx > 0 ? gap : -gap - w) : a.x - w / 2;
+      const y = dy ? a.y + (dy > 0 ? gap + 24 : -gap - h) : a.y - h / 2;
+      // along the device it slides in from the edge
+      const px = dx ? x : Math.max(area.x0, Math.min(area.x1 - w, x));
+      const py = dy ? y : Math.max(area.y0, Math.min(area.y1 - h, y));
+      const box = boxAt(px, py, w, h);
+      if (px < area.x0 || px + w > area.x1 || py < area.y0 || py + h > area.y1 || busy.some((b) => hits(box, b))) continue;
+      const covers = pins.filter((p) => p.x > px && p.x < px + w && p.y > py && p.y < py + h && Math.hypot(p.x - a.x, p.y - a.y) > 12).length;
+      const cost = gap + way * 7 + (Math.abs(px - x) + Math.abs(py - y)) * 0.4 + covers * 45 - (way === had ? 60 : 0);
+      if (!best || cost < best.cost) best = { box, way, cost };
+    }
+  });
+  return best;
+}
 
 const hits = (a: Box, b: Box, gap = 0) => a.x0 < b.x1 + gap && a.x1 > b.x0 - gap && a.y0 < b.y1 + gap && a.y1 > b.y0 - gap;
 const boxAt = (x: number, y: number, w: number, h: number): Box => ({ x0: x, y0: y, x1: x + w, y1: y + h });
@@ -129,6 +208,12 @@ export class HoloPlacer {
   private watch: ResizeObserver | null = null;
   private area: Box = boxAt(0, 0, 0, 0);
   private over: Box[] = [];
+  /** The open room in this frame. */
+  private room: Box | null = null;
+  /** The devices of the open room's icons, for the cards that hang among them. */
+  private pins: readonly { x: number; y: number }[] = [];
+  /** What lies over the stage, watched: a sheet that grows, a button that comes. */
+  private lying = new Set<Element>();
   private areaAt = -Infinity;
   private staged: HTMLElement | null = null;
   private looking: ReturnType<typeof setTimeout> | undefined;
@@ -148,7 +233,7 @@ export class HoloPlacer {
         for (const { target } of list) {
           const el = target as HTMLElement;
           if (el === this.window) this.fitWindow(el);
-          else if (el === this.staged) this.look();
+          else if (el === this.staged || this.lying.has(el)) this.look();
           else if (el.offsetWidth) {
             const had = this.sizes.get(el);
             const size = { w: el.offsetWidth, h: el.offsetHeight };
@@ -201,6 +286,7 @@ export class HoloPlacer {
       this.looking = undefined;
       if (!this.measure(true)) return;
       this.run();
+      this.host.moved?.();
       if (this.window) this.fitWindow(this.window);
       this.look(300);
     }, wait);
@@ -217,6 +303,15 @@ export class HoloPlacer {
     const a = this.anchors[i];
     if (seat && a) Object.assign(seat, a, { left: seat.left + a.x - seat.x, upper: seat.upper + a.y - seat.y });
     this.held = key;
+  }
+
+  /** Places the icons of an open room (#802): inside the stage, off what lies on it and off the cards. */
+  icons(pins: readonly RoomPin[], had: Readonly<RoomPlaces>): RoomPlaces {
+    this.pins = pins;
+    this.measure();
+    const over = [...this.over];
+    this.seats.forEach((s) => over.push(s.at));
+    return this.area.x1 > this.area.x0 ? placeRoomPins(pins, this.area, over, had, outline(this.host.corners?.() ?? [])) : new Map();
   }
 
   /** Where the anchor of a card is on the stage. */
@@ -267,9 +362,14 @@ export class HoloPlacer {
     // the page may show the whole panel smaller than it is laid out (the website's embedded view)
     const k = r.width ? stage.offsetWidth / r.width : 1;
     const was = JSON.stringify([this.area, ...this.over]);
-    this.area = { x0: EDGE, y0: Math.max(EDGE, this.host.top()), x1: r.width * k - EDGE, y1: r.height * k - EDGE };
+    const f = this.host.free?.() ?? { top: 0, right: 0, bottom: 0, left: 0 };
+    this.area = { x0: EDGE + f.left, y0: Math.max(EDGE + f.top, this.host.top()), x1: r.width * k - EDGE - f.right, y1: r.height * k - EDGE - f.bottom };
     this.over = [];
-    for (const el of this.host.over()) {
+    const lying = new Set(this.host.over());
+    for (const el of this.lying) if (!lying.has(el)) this.watch?.unobserve(el);
+    for (const el of lying) if (!this.lying.has(el)) this.watch?.observe(el);
+    this.lying = lying;
+    for (const el of lying) {
       const b = el.getBoundingClientRect();
       if (b.width > 1 && b.height > 1) this.over.push({ x0: (b.left - r.left) * k - 4, y0: (b.top - r.top) * k - 4, x1: (b.right - r.left) * k + 4, y1: (b.bottom - r.top) * k + 4 });
     }
@@ -313,8 +413,7 @@ export class HoloPlacer {
       if (!el) continue;
       const on = this.anchors[i].on && !cards[i].off;
       if (el.card.hidden === on) el.card.hidden = !on;
-      const line = on && !cards[i].tag;
-      if (el.link && el.link.hasAttribute("hidden") === line) el.link.toggleAttribute("hidden", !line);
+      if (el.link && (!on || cards[i].tag) && !el.link.hasAttribute("hidden")) el.link.toggleAttribute("hidden", true);
       if (!on) {
         this.seats.delete(cards[i].key);
         continue;
@@ -345,6 +444,8 @@ export class HoloPlacer {
       return !seat ? 3 : cards[i].key === this.held ? 0 : moved(seat, this.anchors[i]) ? 2 : 1;
     };
     const taken: Box[] = [];
+    this.room = (this.area.x1 && this.host.room?.()) || null;
+    if (!this.room) this.pins = [];
     for (const [i, r] of shown.map((i) => [i, rank(i)]).sort((a, b) => a[1] - b[1] || a[0] - b[0])) this.place(cards[i], els[i], this.anchors[i], r < 2, taken);
   }
 
@@ -352,7 +453,7 @@ export class HoloPlacer {
     const size = this.sizes.get(el.card)!;
     const { area, over } = this;
     const had = this.seats.get(card.key);
-    let s = card.tag ? (el.card.classList.contains("fp3d-holo-far") ? 1 : Math.max(0.6, a.scale * 0.8)) : a.scale * 0.8;
+    let s = card.tag ? (el.card.classList.contains("fp3d-holo-far") ? 1 : Math.max(0.6, a.scale * 0.8)) : card.near ? 1 : Math.max(this.host.least?.() ?? 0, a.scale * 0.8);
     if (stays && had) s = had.s;
     const full = s;
     // taller than the free height: smaller, as far as it can still be read
@@ -369,11 +470,14 @@ export class HoloPlacer {
     const free = (b: Box) => !taken.some((t) => hits(b, t, gap));
     let seat: Seat;
     let rests = false;
+    if (card.near) return this.beside(card.key, el, a, s, w, h, stays, taken);
     if (stays && had) seat = { ...had };
     else {
       const h0 = had?.h ?? size.h;
-      const left = card.tag ? a.x - w / 2 : a.x + 34 * s;
+      let left = card.tag ? a.x - w / 2 : a.x + 34 * s;
       const upper = card.tag ? a.y - h : a.y - (46 + h0) * s;
+      const edge = card.tag || !this.room ? null : besideRoom(boxAt(left, upper, w, h), this.room, area, had?.side, over);
+      if (edge) left = edge.left;
       const at = (step: number) => inside(boxAt(left + ox, upper + step + oy, w, h));
       let step = had?.step ?? 0;
       let gone = (had?.gone ?? 9) + by;
@@ -397,7 +501,7 @@ export class HoloPlacer {
         // it keeps the step it has, unless that is taken or a place much nearer is free
         if (!free(at(step)) || least < Math.abs(step) - 24) step = best;
       }
-      seat = { ...a, left, upper: upper + step, s, h: h0, step, gone, rx: left + ox, ry: upper + step + oy, at: had?.at ?? boxAt(0, 0, 0, 0) };
+      seat = { ...a, left, upper: upper + step, s, h: h0, step, gone, side: edge?.side, rx: left + ox, ry: upper + step + oy, at: had?.at ?? boxAt(0, 0, 0, 0) };
     }
     const at = inside(boxAt(seat.left + ox, seat.upper + oy, w, h));
     taken.push(at);
@@ -413,15 +517,46 @@ export class HoloPlacer {
     seat.at = at;
     seat.s = full;
     this.seats.set(card.key, seat);
+    if (!card.tag) {
+      // one pixel on the screen in the card's own ones: its ✕ keeps its size for a finger (#799)
+      const inv = Math.min(2, Math.max(1, 1 / s)).toFixed(1);
+      if (el.card.style.getPropertyValue("--inv") !== inv) el.card.style.setProperty("--inv", inv);
+      el.card.classList.toggle("fp3d-holo-tiny", w < TINY);
+    }
+    this.draw(el, a, at, s, card.tag || (this.room ? LINE : Infinity));
+  }
+
+  /** The card of a TV or a speaker, close to its device. */
+  private beside(key: string, el: { card: HTMLElement; link: SVGElement | null }, a: Anchor, s: number, w: number, h: number, stays: boolean, taken: Box[]): void {
+    const had = this.seats.get(key);
+    const { area } = this;
+    const busy = [...this.over, ...taken];
+    const same = had && boxAt(had.at.x0, had.at.y0, w, h);
+    const fits = same && same.x0 >= area.x0 && same.y0 >= area.y0 && same.x1 <= area.x1 && same.y1 <= area.y1 && !busy.some((b) => hits(same, b));
+    const to = stays && fits ? { box: same, way: had.way } : nearDevice(a, w, h, area, busy, this.pins, had?.way);
+    const at = to?.box ?? (area.x1 ? fitIn(boxAt(a.x - w / 2, a.y - h - 16, w, h), area, this.over) : boxAt(a.x - w / 2, a.y - h - 16, w, h));
+    taken.push(at);
+    // another side of its device: eased; the house's own movement is followed at once
+    if (had && Math.hypot(at.x0 - had.at.x0 - a.x + had.x, at.y0 - had.at.y0 - a.y + had.y) > 12) this.ease(el.card);
+    this.seats.set(key, { ...a, left: at.x0, upper: at.y0, s, h, step: 0, gone: 0, rx: at.x0, ry: at.y0, at, way: to?.way });
+    this.draw(el, a, at, s, LINE);
+  }
+
+  /** Puts the card there, and the line to its device when it is no longer than `reach` (true: a tag has none). */
+  private draw(el: { card: HTMLElement; link: SVGElement | null }, a: Anchor, at: Box, s: number, reach: number | true): void {
     el.card.style.transform = `translate(${at.x0.toFixed(1)}px, ${at.y0.toFixed(1)}px) scale(${s.toFixed(3)})`;
-    if (!el.link || card.tag) return;
+    if (!el.link || reach === true) return;
+    const x2 = Math.max(at.x0, Math.min(at.x1, a.x));
+    const y2 = Math.max(at.y0, Math.min(at.y1, a.y));
+    const off = Math.hypot(x2 - a.x, y2 - a.y) > reach;
+    if (el.link.hasAttribute("hidden") !== off) el.link.toggleAttribute("hidden", off);
     // the line goes from the device to the nearest point of the card
     const line = el.link.firstElementChild;
     const dot = el.link.lastElementChild;
     const put = (e: Element | null, to: Record<string, number>) => {
       for (const k in to) e?.setAttribute(k, to[k].toFixed(1));
     };
-    put(line, { x1: a.x, y1: a.y, x2: Math.max(at.x0, Math.min(at.x1, a.x)), y2: Math.max(at.y0, Math.min(at.y1, a.y)) });
+    put(line, { x1: a.x, y1: a.y, x2, y2 });
     put(dot, { cx: a.x, cy: a.y });
   }
 

@@ -6,20 +6,26 @@ GitHub is mocked (aioclient_mock): no test reaches the network.
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 import itertools
 import json
 from unittest.mock import patch
 
 from build_bundled import PACKS
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.home_3d import pack_github, pack_index
-from custom_components.home_3d.const import DATA_PACK_UPDATES, DOMAIN
+from custom_components.home_3d.const import DATA_PACK_UPDATES, DOMAIN, STORAGE_KEY_PACKS
+from custom_components.home_3d.pack_fetch import FetchedPack
+from custom_components.home_3d.pack_updates import WRITE_AFTER, PackUpdates
 from custom_components.home_3d.packs import files_hash, load_bundled, read_folder
+from tests.all_packs import left_packs
 
 PART = {"shape": "box", "x": 0, "z": 0, "w": 1, "d": 1, "y": 0, "h": 0.55, "color": "fabric"}
 CHAIR = {"id": "cube_chair", "name": {"en": "Cube chair"}, "size": [0.8, 0.8, 0.75], "parts": [PART]}
@@ -40,6 +46,9 @@ def _files(pack_id: str, release: int = 1, **extra: str) -> dict[str, str]:
     }
     if extra.get("kind") == "language":
         return {"pack.json": json.dumps(pack), "strings.json": json.dumps({"view": "Vue"})}
+    if extra.get("kind") == "style":
+        harbour = {"id": "harbour", "name": {"en": "Harbour"}, "base": "neon", "bg": ["#04090c", "#0b1a22"]}
+        return {"pack.json": json.dumps(pack), "styles.json": json.dumps({"styles": [harbour]})}
     return {"pack.json": json.dumps(pack), "cube_chair.json": json.dumps(CHAIR)}
 
 
@@ -109,18 +118,108 @@ async def test_the_previewed_packs_are_added_at_once_and_written_once(
     assert kept["acme.two"]["source"]["origin"]["release"] == 1
 
 
-# the packs that stay when the others move to the packs repository (SLIM.md of the packs site)
-NINE = ("living", "bedroom", "kitchen-bath", "office", "decor", "household", "devices", "it", "outdoor")
+async def _later(client, *urls: str) -> None:
+    for url in urls:
+        answer = await _send(client, type=MANY, packs=[_wanted(url)], later=True)
+        assert _codes(answer["result"]["results"]) == ["ok"]
 
 
-@pytest.mark.parametrize("nine", [False, True], ids=["all-shipped", "nine-shipped"])
-async def test_a_set_of_our_packs_with_all_packs_shipped_and_with_nine(
-    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker, nine: bool
+def _in_file(hass_storage: dict) -> list[str]:
+    return [p["id"] for p in hass_storage.get(STORAGE_KEY_PACKS, {}).get("data", {}).get("packs", [])]
+
+
+async def test_packs_added_one_after_the_other_are_written_once(
+    hass: HomeAssistant, hass_ws_client, hass_storage, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """#796: the file holds every pack (26 MB); "Add these 14" wrote it 14 times, each time with one more."""
+    client = await _client(hass, hass_ws_client)
+    names = ["acme.one", "acme.two", "acme.three"]
+    urls = _github(aioclient_mock, *map(_files, names))
+    data = hass.data[DOMAIN]
+    with patch.object(data._pack_store, "async_save", wraps=data._pack_store.async_save) as save:
+        await _later(client, *urls)
+        assert [p["id"] for p in data.packs] == names, "offered at once"
+        assert save.call_count == 0 and _in_file(hass_storage) == []
+        answer = await _send(client, type="home_3d/packs/write", packs=names)
+        assert answer["result"] == {"missing": []}
+        assert save.call_count == 1 and _in_file(hass_storage) == names
+        # nothing waits any more: neither a second request nor the timer writes again
+        await _send(client, type="home_3d/packs/write", packs=names)
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=WRITE_AFTER + 1))
+        await hass.async_block_till_done()
+        assert save.call_count == 1
+        # a pack that is here already is an update, and written at once
+        await _later(client, urls[0])
+        assert save.call_count == 2
+
+
+async def test_a_page_that_is_closed_leaves_no_pack_unwritten(
+    hass: HomeAssistant, hass_ws_client, hass_storage, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """#796: after WRITE_AFTER seconds, when Home 3D is unloaded and when Home Assistant stops."""
+    client = await _client(hass, hass_ws_client)
+    names = ["acme.one", "acme.two", "acme.three"]
+    urls = _github(aioclient_mock, *map(_files, names))
+    await _later(client, urls[0])
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=WRITE_AFTER + 1))
+    await hass.async_block_till_done()
+    assert _in_file(hass_storage) == names[:1]
+
+    await _later(client, urls[1])
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _in_file(hass_storage) == names[:2] == [p["id"] for p in hass.data[DOMAIN].packs]
+
+    await _later(client, urls[2])
+    await client.close()
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert _in_file(hass_storage) == names
+
+
+async def test_a_request_for_each_pack_and_the_page_is_closed(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The message after the update (#814) asks for its packs all at once, one request each: a page that is closed then
+    stops none of them, and none loses another one."""
+    client = await _client(hass, hass_ws_client)
+    names = ["acme.one", "acme.two", "acme.three", "acme.four"]
+    urls = _github(aioclient_mock, *map(_files, names[:3]))
+    for url in [*urls, urls[0].replace("acme.one", "acme.four")]:
+        await client.send_json_auto_id({"type": MANY, "packs": [_wanted(url)]})
+    # the last one is in no repository: its own fault
+    answers = [await client.receive_json() for _ in names]
+    codes = {answer["result"]["results"][0]["pack_id"]: _codes(answer["result"]["results"])[0] for answer in answers}
+    assert [codes[name] for name in names[:3]] == ["ok"] * 3 and codes["acme.four"] != "ok"
+    assert {p["id"] for p in hass.data[DOMAIN].packs} == set(names[:3])
+
+    for name in names[:3]:
+        assert await hass.data[DATA_PACK_UPDATES].async_remove(name)
+    gate, fetch = asyncio.Event(), PackUpdates.async_fetch
+
+    async def slow(self: PackUpdates, url: str, **more: str) -> FetchedPack:
+        await gate.wait()
+        return await fetch(self, url, **more)
+
+    with patch.object(PackUpdates, "async_fetch", slow):
+        for url in urls:
+            await client.send_json_auto_id({"type": MANY, "packs": [_wanted(url)]})
+        # this answer comes after the requests were taken
+        assert (await _send(client, type="home_3d/version"))["success"]
+        await client.close()
+        gate.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert {p["id"] for p in hass.data[DOMAIN].packs} == set(names[:3])
+
+
+@pytest.mark.parametrize("shipped", [True, False], ids=["as-in-1.x", "not-shipped"])
+async def test_a_set_of_our_packs_whether_they_ship_or_not(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker, shipped: bool
 ) -> None:
     ours, garden = "amluto-solutions/home-3d-packs", ("amluto.outdoor-plants", "amluto.outdoor-hardscape")
-    shipped = [p for p in load_bundled() if not nine or p["id"].removeprefix("amluto.") in NINE]
-    assert len(shipped) == (9 if nine else 20)
-    with patch("custom_components.home_3d.storage.load_bundled", return_value=shipped):
+    bundled = [*load_bundled(), *(left_packs(*garden) if shipped else [])]
+    with patch("custom_components.home_3d.storage.load_bundled", return_value=bundled):
         client = await _client(hass, hass_ws_client)
     aioclient_mock.get(f"https://api.github.com/repos/{ours}/compare/HEAD...{SHA}", json={"status": "behind"})
     for name in garden:
@@ -130,10 +229,10 @@ async def test_a_set_of_our_packs_with_all_packs_shipped_and_with_nine(
 
     for url in urls:
         preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
-        assert preview["official"] is True and preview["warnings"] == ([] if nine else ["replaces_bundled"])
-        assert (preview["installed"] is None) is nine
-        assert (len(preview["changes"]["added"]) == preview["pack"]["items"]) is nine
-    if not nine:
+        assert preview["official"] is True and preview["warnings"] == (["replaces_bundled"] if shipped else [])
+        assert (preview["installed"] is None) is not shipped
+        assert (len(preview["changes"]["added"]) == preview["pack"]["items"]) is not shipped
+    if shipped:
         return  # the same release and items as the shipped ones: the page offers nothing to add
     assert _codes(await _add(client, *map(_wanted, urls))) == ["ok", "ok"]
     assert {p["id"] for p in hass.data[DOMAIN].packs} == set(garden)
@@ -278,15 +377,22 @@ async def test_a_question_that_was_not_shown_stops_its_pack(
     assert _codes(await _add(client, _wanted(urls[0], *warnings))) == ["ok"]
 
 
-async def test_the_same_pack_twice_and_other_peoples_language_packs_are_refused(
+async def test_the_same_pack_twice_is_refused_and_one_link_may_hold_every_kind(
     hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
 ) -> None:
     client = await _client(hass, hass_ws_client)
-    urls = _github(aioclient_mock, _files("acme.one"), _files("acme.lang-ja", kind="language", language="ja"))
+    words = _files("acme.lang-ja", kind="language", language="ja")
+    urls = _github(aioclient_mock, _files("acme.one"), words, _files("acme.looks", kind="style"))
     others = _github(aioclient_mock, _files("acme.one", name="Look-alike"), owner="mallory")
-    results = await _add(client, _wanted(urls[0]), _wanted(others[0]), _wanted(urls[1]))
-    assert _codes(results) == ["ok", "twice", "language_alone"]
-    assert [p["name"] for p in hass.data[DOMAIN].packs] == ["Chairs"]
+    results = await _add(client, _wanted(urls[0]), _wanted(others[0]), _wanted(urls[1]), _wanted(urls[2]))
+    assert _codes(results) == ["ok", "twice", "ok", "ok"]
+    # what each of them is: the page says "2 styles", "1 text"
+    assert [{k: v for k, v in r["pack"].items() if k in ("kind", "texts", "styles")} for r in results if r["ok"]] == [
+        {},
+        {"kind": "language", "texts": 1},
+        {"kind": "style", "styles": 1},
+    ]
+    assert [p["id"] for p in hass.data[DOMAIN].packs] == ["acme.one", "acme.lang-ja", "acme.looks"]
 
 
 async def test_a_commit_that_is_not_the_previewed_one_is_refused(
@@ -334,7 +440,11 @@ async def test_only_editors_preview_and_add(
 ) -> None:
     client = await _client(hass, hass_ws_client, hass_read_only_access_token)
     url = f"https://github.com/acme/packs/tree/{SHA}/acme.one"
-    for msg in ({"type": MANY, "packs": [_wanted(url)]}, {"type": "home_3d/packs/preview_url", "url": url}):
+    for msg in (
+        {"type": MANY, "packs": [_wanted(url)]},
+        {"type": "home_3d/packs/write", "packs": ["acme.one"]},
+        {"type": "home_3d/packs/preview_url", "url": url},
+    ):
         answer = await _send(client, **msg)
         assert not answer["success"] and answer["error"]["code"] == "unauthorized"
     assert aioclient_mock.call_count == 0

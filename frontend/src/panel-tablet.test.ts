@@ -102,7 +102,8 @@ test("a tablet goes back to the whole house after the plan's idle time; a touch 
   shown(p);
   p._floorId = "f1";
   p._roomId = "r2";
-  p._viewOpen = true;
+  const sheets: unknown[] = [];
+  p.viewBar = () => ({ open: (s: unknown) => sheets.push(s) });
   t.mock.timers.tick(20000);
   fire("pointerdown");
   t.mock.timers.tick(20000);
@@ -110,7 +111,7 @@ test("a tablet goes back to the whole house after the plan's idle time; a touch 
   t.mock.timers.tick(10000);
   assert.equal(p._roomId, null);
   assert.equal(p._floorId, null);
-  assert.equal(p._viewOpen, false);
+  assert.deepEqual(sheets, [null], "the menu closes too");
   const heard = listeners.get("pointerdown")?.size ?? 0;
   at("?tablet=0");
   shown(p);

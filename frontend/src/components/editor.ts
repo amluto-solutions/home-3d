@@ -14,7 +14,6 @@ import { formStyles } from "./editor/styles/forms.ts";
 import { ruleStyles } from "./editor/styles/rules.ts";
 import { phoneStyles } from "./editor/styles/phone.ts";
 import { typeCardStyles } from "./editor/styles/type-cards.ts";
-import type { Snapshot } from "../api.ts";
 import { lengthUnit, type LengthUnit } from "../units.ts";
 import type { AlignLines } from "../geometry/snap-guides.ts";
 import { nextPick } from "../geometry/pick.ts";
@@ -38,7 +37,6 @@ import type { EditorUser } from "../editors.ts";
 import { load3d } from "../load3d.ts";
 import { ensureRecipes, packTypesIn } from "../pack-recipes.ts";
 import "./ask-dialog.ts";
-import { isHelpKey } from "../help.ts";
 import { touchOnly, touchWording, type Tool } from "../editor-hint.ts";
 import type { RackElevation } from "../rack-elevation.ts";
 import type { LibraryEntry } from "../library-index.ts";
@@ -56,8 +54,10 @@ import { startsFullWidth } from "../start-checklist.ts";
 import { mixParts } from "./editor/parts.ts";
 import { Pane3dPart } from "./editor/pane3d.ts";
 import { PlanViewPart } from "./editor/plan-view.ts";
+import { LiveMove, LiveViewPart } from "./editor/live-view.ts";
 import { PointerPart } from "./editor/pointer.ts";
-import { KeysPart } from "./editor/keys.ts";
+import { TouchPart } from "./editor/touch.ts";
+import { isHelpKey, KeysPart } from "./editor/keys.ts";
 import { RoomsPart } from "./editor/rooms.ts";
 import { WallsPart } from "./editor/walls.ts";
 import { OutdoorPart } from "./editor/outdoor.ts";
@@ -76,8 +76,6 @@ import { ItemFoldsPart } from "./editor/item-folds.ts";
 import { DevicePanelPart } from "./editor/device-panel.ts";
 import { CamerasPart } from "./editor/cameras.ts";
 import { RadarPart } from "./editor/radar-form.ts";
-import { PersonDotsPart } from "./editor/person-dots-form.ts";
-import { IrrigationPart } from "./editor/irrigation-form.ts";
 import { renderOverlap } from "./editor/overlap.ts";
 import { MirrorPart, type MirrorPair } from "./editor/mirror.ts";
 import { ToolbarPart } from "./editor/toolbar.ts";
@@ -93,7 +91,7 @@ import { OutdoorFindPart } from "./editor/outdoor-find.ts";
 import { FieldsPart } from "./editor/fields.ts";
 import { SettingsPart } from "./editor/settings.ts";
 import { preloadParts } from "./editor/lazy.ts";
-import { BackupPart } from "./editor/backup.ts";
+import type { TopicMethods } from "./editor/topic-parts.ts";
 import { carriesFiles, PlanImportPart } from "./editor/plan-import-part.ts";
 import type { AgentState } from "../agent-api.ts";
 import { PhonePart, type SheetHeight } from "./editor/phone.ts";
@@ -173,7 +171,6 @@ export class Fp3dEditor extends LitElement {
     _expanded: { state: true },
     _notice: { state: true },
     _resize: { state: true },
-    _history: { state: true },
     _spots: { state: true },
     _outdoorId: { state: true },
     _wallId: { state: true },
@@ -357,8 +354,8 @@ export class Fp3dEditor extends LitElement {
   spaceHeld = false;
   /** The window lost the keys (Alt+Tab with Shift down, a hidden tab): no keyup comes, so Shift and Space are let go here. */
   readonly onKeysLost = () => {
-    this.shiftHeld = false;
-    this.spaceHeld = false;
+    this.shiftHeld = this.spaceHeld = false;
+    this.restPlan(!!globalThis.document?.hidden);
   };
   /** Library pictures for the wall view's side bar (type -> image). */
   kitPics = new Map<string, string>();
@@ -397,8 +394,6 @@ export class Fp3dEditor extends LitElement {
   declare _notice: string | null;
   /** What the last outline edit of a room carried or left outside (#64); stale once the document moves on. */
   declare _resize: ResizeNote | null;
-  /** Restore points, loaded when the backup section is opened. */
-  declare _history: Snapshot[] | null;
   /** The opt-in reports: their status (null = not loaded, "error" = backend without them). */
   /** Open "place spots" form of the selected room. */
   declare _outdoorId: string | null;
@@ -535,8 +530,6 @@ export class Fp3dEditor extends LitElement {
   fixedPan = false;
   /** Frame the 3D half again after the next render (the roof tool shows the whole house). */
   reframe3d = false;
-  pressTimer = 0;
-  pressStart: [number, number] | null = null;
   /** The "add floor" menu with the floors of Home Assistant is open. */
   declare _floorMenu: boolean;
   /** Kind of opening the opening tool places (the last one chosen). */
@@ -595,7 +588,7 @@ export class Fp3dEditor extends LitElement {
   /** What the sheet showed at the last render (editor/phone.ts syncSheet), and whether the floor's settings asked for it. */
   sheetFor: string | null = null;
   floorSheet = false;
-  sheetSwipe: number | null = null;
+  sheetPull: import("../sheet-pull.ts").SheetPull | null = null;
   /** Android's back gesture closes the sheet, then a menu (back-stack.ts). */
   readonly backLayers = new BackLayers();
 
@@ -652,7 +645,6 @@ export class Fp3dEditor extends LitElement {
     this._notice = null;
     this._openingNote = null;
     this._openingHover = null;
-    this._history = null;
     this._spots = null;
     this._outdoorId = null;
     this._wallId = null;
@@ -707,7 +699,8 @@ export class Fp3dEditor extends LitElement {
     }
     this._bgOpen = false;
     this._shiftZ = 0;
-    this._floorMenu = false;
+    // both are put away at every press: without a value here the first press drew the whole plan for nothing (#834)
+    [this._ctx, this._fixedHint, this._floorMenu] = [null, false, false];
     this._openingPreset = "door";
     this._phone = false;
     this._sheeted = false;
@@ -858,16 +851,17 @@ export class Fp3dEditor extends LitElement {
   protected shouldUpdate(changed: PropertyValues): boolean {
     // the panel hands back the plan this editor just made (building-changed): nothing new to draw (#391)
     if (changed.size === 1 && changed.has("building") && echoedPlan(this.building, this._doc)) return false;
-    if (changed.size === 1 && changed.has("hass") && !this.hassWatch.matters(changed.get("hass") as HomeAssistant | undefined, this.rawHass)) {
+    if (changed.size === 1 && changed.has("hass") && !this.newsToDraw(this.hassWatch.matters(changed.get("hass") as HomeAssistant | undefined, this.rawHass))) {
       for (const view of this.views3d) view.hass = this.rawHass;
       return false;
     }
-    return true;
+    // while a finger holds something only that is drawn (#834, held-view.ts); a new state shows when it is let go
+    return !this.live.next || !changed.size || [...changed.keys()].some((k) => k !== "_guides" && k !== "hass");
   }
 
   /** A render notes which states it reads (see shouldUpdate). */
   protected update(changed: PropertyValues): void {
-    this.hassWatch.begin();
+    this.hassWatch.begin(this.movesOnly(changed));
     try {
       super.update(changed);
     } finally {
@@ -875,9 +869,9 @@ export class Fp3dEditor extends LitElement {
     }
   }
 
-  /** A pan of the plan not yet in the view (px), and when it goes in (panLive, #387). */
+  /** A move of the plan not yet in the view (px), and the rest of that move (live-view.ts, #387, #828). */
   panShift: [number, number] | null = null;
-  panTimer: ReturnType<typeof setTimeout> | undefined;
+  live = new LiveMove();
 
   /**
    * The 3D views a skipped render hands the new hass to (the 3D beside the plan, the wall view's): their templates note
@@ -994,9 +988,8 @@ export class Fp3dEditor extends LitElement {
     const stage = this.renderRoot.querySelector(".fp3d-canvas-wrap") as HTMLElement | null;
     if (!stage) return;
     this.resizeObserver = new ResizeObserver(() => {
-      this._size = { w: stage.clientWidth, h: stage.clientHeight };
-      // a moved side panel settles back inside the editor (#421)
-      settleSideDrag(this);
+      if (!this.sizePlan({ w: stage.clientWidth, h: stage.clientHeight }) && this.fitted) return;
+      settleSideDrag(this); // a moved side panel settles back inside the editor (#421)
       // a plan nobody has moved since it was fitted stays fitted (the 3D half opening beside the roof tool)
       if ((!this.fitted || this._view === this.fittedView) && this._size.w > 0) {
         this.fitted = true;
@@ -1028,6 +1021,7 @@ export class Fp3dEditor extends LitElement {
   protected updated(changed: PropertyValues): void {
     if (this._mirror) this.syncMirror();
     this.afterPhoneRender(changed);
+    this.heldDrawn();
     if (changed.has("_toolMenu") || changed.has("_floorMenu") || changed.has("_size")) this.fitMenu();
     // the side panel's drag follows the aside drawn now, at this device's place (#421)
     syncSideDrag(this);
@@ -1057,7 +1051,7 @@ export class Fp3dEditor extends LitElement {
     }
     // ?selected only sets an option's selectedness until the user picks one in that select; after that a
     // reused <select> (another room, another item) would keep showing the old pick: follow the attribute
-    for (const option of this.renderRoot.querySelectorAll<HTMLOptionElement>("select option[selected]")) {
+    if (!this.live.viewOnly) for (const option of this.renderRoot.querySelectorAll<HTMLOptionElement>("select option[selected]")) {
       if (!option.selected) option.selected = true;
     }
     if (this.reframe3d) {
@@ -1329,7 +1323,7 @@ export class Fp3dEditor extends LitElement {
           ${this.renderFloorMenu()} ${this.renderToolBar(floor, walls?.warnings.length ? renderOverlap(this, floor, walls.warnings) : nothing)}
         </div>
         <div class="fp3d-main">
-          <div class="fp3d-stage-pair ${this._split ? "fp3d-split" : ""}" style=${this._split && !this.narrow ? `--fp3d-split:${Math.round(this._splitRatio * 100)}%` : ""}>
+          <div class="fp3d-stage-pair ${this._split ? "fp3d-split" : ""} ${this._sheeted && this._sheet === "peek" ? `fp3d-over-peek ${this._deviceId ? "fp3d-peek-tall" : ""}` : ""}" style=${this._split && !this.narrow ? `--fp3d-split:${Math.round(this._splitRatio * 100)}%` : ""}>
           <div class="fp3d-canvas-wrap">
             ${this.houseTool ? html`<div class="fp3d-tool-note">${this.t(this._tool === "energy" ? "energy_only_note" : "roof_only_note")}</div>` : nothing}
             <svg
@@ -1354,7 +1348,7 @@ export class Fp3dEditor extends LitElement {
               ${floor && walls ? this.renderOpenings(floor, walls.walls) : nothing} ${floor ? this.renderMeter(floor) : nothing}
               ${floor && this._tool === "select" ? this.renderRadarPlan(floor) : nothing}
               ${floor && this._tool === "select" ? this.renderDevices(floor) : nothing}
-              ${floor && this._tool === "select" ? this.renderPets(floor) : nothing}
+              ${floor && this._tool === "select" ? this.renderPets(floor) : nothing} ${floor ? this.renderRoomNames(floor) : nothing}
               ${this.room && this.isEditor && this._tool === "select" && !this._openingId && !this._furnitureId && !this.isFixedItem("room", this.room.id) ? this.renderHandles(this.room) : nothing}
               ${floor ? this.renderOutdoorHandles(floor) : nothing}
               ${this.room && this._tool === "select" ? this.renderSplitMarks(this.room) : nothing}
@@ -1363,7 +1357,7 @@ export class Fp3dEditor extends LitElement {
               ${floor ? this.renderKerb(floor) : nothing}
               ${floor ? this.renderMapTemplate(floor) : nothing}
             </svg>
-            ${vacuumTag(this, floor, true)} ${this.renderContext()}
+            <svg class="fp3d-held" aria-hidden="true"></svg>${vacuumTag(this, floor, true)} ${this.renderContext()}
             ${this.renderMapStart(floor)} ${this.renderAgentLine()}
             ${this.renderNav()}
             ${this.renderHint()} ${floor ? this.renderMapCredit(floor) : nothing}
@@ -1446,8 +1440,8 @@ export class Fp3dEditor extends LitElement {
   editorsMsg: string | null = null;
 
   libIndex: { key: string; entries: LibraryEntry[] } | null = null;
-  /** The pack "Add pack" opened from a search of the library (#726), and that search; `added`: it was installed. */
-  libWanted: { pack: string; query: string; items?: string[]; added?: boolean } | null = null;
+  /** The pack "Add pack" opened from a search of the library (#726), and that search; `packs`: several in one preview (#729); `added`: it was installed. */
+  libWanted: { pack: string; query: string; items?: string[]; packs?: string[]; kind?: import("../pack-kinds.ts").PackKind; added?: boolean } | null = null;
 
   /** A card's picture: drawn by the 3D bundle like the hover preview, smaller. */
   libraryThumb = async (entry: LibraryEntry): Promise<string | null> => {
@@ -1490,10 +1484,10 @@ export class Fp3dEditor extends LitElement {
 }
 
 /** The area modules' methods (#202): one class per editor area under editor/, all on this element. */
-export interface Fp3dEditor extends Pane3dPart, MirrorPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, PersonDotsPart, IrrigationPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
-mixParts(Fp3dEditor, [Pane3dPart, MirrorPart, PlanViewPart, PointerPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, PersonDotsPart, IrrigationPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, BackupPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
+export interface Fp3dEditor extends Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, TopicMethods, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
+mixParts(Fp3dEditor, [Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
 
 defineElement("fp3d-editor", Fp3dEditor);
 
-// the extensions page is a chunk of this bundle (#245): the panel loads it with this, once the bundle is there
-export { loadExtensions } from "./editor/lazy.ts";
+// the Extensions page (#245) and "More packs" (#818) are chunks of this bundle: the panel loads them with these, once the bundle is there
+export { loadExtensions, loadPacksPage } from "./editor/lazy.ts";

@@ -10,6 +10,9 @@ export const PHONE_MAX_PX = 600;
 /** The same rule as a media query, for `@media ${unsafeCSS(PHONE_MEDIA)}`. */
 export const PHONE_MEDIA = `(max-width: ${PHONE_MAX_PX}px)`;
 
+/** The window is a phone's now. */
+export const onPhone = (): boolean => typeof matchMedia === "function" && matchMedia(PHONE_MEDIA).matches;
+
 export function isPhoneWidth(width: number): boolean {
   return width <= PHONE_MAX_PX;
 }

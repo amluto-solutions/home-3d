@@ -16,6 +16,9 @@ const ALLOWED: Record<string, string> = {
   "github.com": "pack downloads and updates, and the project's own links",
   "api.github.com": "pack downloads and updates (pack_github.py)",
   "raw.githubusercontent.com": "the pack index and pack files",
+  // The owner said yes on 23 Dec 2026: a link at the end of Browse packs, opened by a press in a new tab without a
+  // referrer. Home 3D itself never contacts the site and loads nothing from it.
+  "packs.home3d.amluto.com": "the packs site, a link the user opens (never fetched)",
   "www.w3.org": "the SVG namespace name (an identifier, never fetched)",
   "www.home-assistant.io": "help links the user opens",
   "companion.home-assistant.io": "help links the user opens",
@@ -80,6 +83,19 @@ test("only the map's bundle names the Overpass servers, and nothing loads that b
   }
   const loader = readFileSync(new URL("load-osm.ts", SRC), "utf8");
   assert.match(loader, /lazyBundle<typeof OsmBundle>\("home-3d-osm"/);
+});
+
+test("the packs site is only ever a link: one address, in one module, on an <a> that sends no referrer", () => {
+  assert.deepEqual([...new Set(addresses().filter((a) => a.host === "packs.home3d.amluto.com").map((a) => a.file))], ["frontend/src/pack-kinds.ts"]);
+  const browser = readFileSync(new URL("components/pack-browser.ts", SRC), "utf8");
+  assert.match(browser, /<a href=\$\{packsSite\(this\._kind\)\} target="_blank" rel="noopener noreferrer">/);
+  const uses = files(SRC, (n) => n.endsWith(".ts") && !/\.(test|fixture)\.ts$/.test(n)).filter((url) => /packsSite|PACKS_(SITE|HOME|ADD)/.test(readFileSync(url, "utf8")));
+  // the dialogs for people who make packs link to it too (#787, #792); make-pack/pack-files.ts writes it into a README
+  assert.deepEqual(uses.map((u) => u.pathname.split("/src/")[1]).sort(), ["components/pack-browser.ts", "make-pack/language-dialog.ts", "make-pack/make-dialog.ts", "make-pack/pack-files.ts", "pack-kinds.ts"]);
+  const dialog = (name: string): string => readFileSync(new URL(`make-pack/${name}.ts`, SRC), "utf8");
+  assert.match(dialog("language-dialog"), /<a href=\$\{packsSite\("language"\)\} target="_blank" rel="noopener noreferrer">/);
+  assert.match(dialog("make-dialog"), /<a href=\$\{PACKS_ADD\} target="_blank" rel="noopener noreferrer">/);
+  assert.equal(browser.split("packsSite(").length, 2, "nothing but the link uses it");
 });
 
 test("the build makes the map's bundle on its own, with a budget", () => {

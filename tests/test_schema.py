@@ -506,10 +506,13 @@ def test_outdoor_area_keeps_its_name_and_area() -> None:
     assert plain["name"] is None and plain["area_id"] is None
 
 
-def test_live_director_is_off_unless_switched_on() -> None:
-    """The live director (Kamera-Cockpit): no settings, nothing on; every event is its own switch."""
+def test_live_director_keeps_unset_apart_from_off() -> None:
+    """The live director: a home that never set it stays None (#839: the view takes its defaults); a choice stays."""
     base = {"wall_exterior": 0.3, "wall_interior": 0.12, "grid": 0.05}
     assert SETTINGS_SCHEMA(base)["director"] is None
+    assert SETTINGS_SCHEMA({**base, "director": None})["director"] is None
+    off = SETTINGS_SCHEMA({**base, "director": {"doorbell": False, "alerts": False}})["director"]
+    assert off["doorbell"] is False and off["alerts"] is False
     d = SETTINGS_SCHEMA({**base, "director": {"doorbell": True}})["director"]
     assert d["doorbell"] is True
     assert d["motion"] == "off"
@@ -1047,6 +1050,23 @@ def test_the_opening_links_mark_is_an_optional_flag_apart_from_the_version() -> 
     assert BUILDING_SCHEMA({**plan, "version": 1, "opening_links_saved": True})["opening_links_saved"] is True
     with pytest.raises(vol.Invalid):
         BUILDING_SCHEMA({**plan, "opening_links_saved": "yes"})
+    # the links it made and nobody has seen yet (#817): only while there are some
+    assert "opening_links_new" not in BUILDING_SCHEMA(plan)
+    assert BUILDING_SCHEMA({**plan, "opening_links_new": ["w1"]})["opening_links_new"] == ["w1"]
+    with pytest.raises(vol.Invalid):
+        BUILDING_SCHEMA({**plan, "opening_links_new": "w1"})
+
+
+def test_sensors_chosen_by_hand_for_a_warning_are_optional() -> None:
+    # #817: a plan without them keeps none, so a go-back to an older Home 3D meets nothing new
+    settings = empty_building()["settings"]
+    assert "alert_sensors" not in SETTINGS_SCHEMA(settings)
+    sensors = [{"entity": "binary_sensor.sample_smoke_detected", "kind": "smoke"}, {"entity": "", "kind": "co"}]
+    assert SETTINGS_SCHEMA({**settings, "alert_sensors": sensors})["alert_sensors"] == sensors
+    with pytest.raises(vol.Invalid):
+        SETTINGS_SCHEMA({**settings, "alert_sensors": [{"entity": "binary_sensor.sample", "kind": ""}]})
+    with pytest.raises(vol.Invalid):
+        SETTINGS_SCHEMA({**settings, "alert_sensors": [{"kind": "smoke"}]})
 
 
 def test_card_templates_are_an_optional_list_in_the_plan() -> None:
@@ -1243,3 +1263,53 @@ def test_hologram_mirror_is_accepted_and_not_added() -> None:
     assert "mirror" not in HOLOGRAM_SCHEMA({})
     for kept in (True, False):
         assert HOLOGRAM_SCHEMA({"mirror": kept})["mirror"] is kept
+
+
+def _with_tiles(tiles: object) -> object:
+    building = copy.deepcopy(BUILDING)
+    building["settings"]["home_tiles"] = tiles
+    return BUILDING_SCHEMA(building)["settings"]["home_tiles"]
+
+
+@pytest.mark.parametrize(
+    "tiles",
+    [
+        None,
+        ["auto", "night", "auto", "auto"],
+        ["light.sample"],
+        [{"ref": "sensor.sample", "name": "Garden", "icon": "tree", "show": "value", "wide": True}, "room:r1"],
+        [{"ref": "light.sample", "value": "sensor.other", "attribute": "level", "button": False, "confirm": True}],
+        [{"tap": {"action": "service", "target": "script.film", "data": {"entity_id": "light.sample"}}}],
+        [{"tap": {"action": "navigate", "target": "/lovelace/garden"}}, {"tap": {"action": "none"}}],
+        ["lights"] * 24,
+    ],
+)
+def test_the_tiles_of_the_first_screen(tiles: object) -> None:
+    """A list of its own, of texts (as the first lists were) and of tiles with choices (#860); null is automatic."""
+    assert _with_tiles(tiles) == tiles
+
+
+@pytest.mark.parametrize(
+    "tiles",
+    [
+        [],
+        ["lights"] * 25,
+        [""],
+        [5],
+        [{"ref": "x" * 256}],
+        [{"ref": "lights", "name": "x" * 81}],
+        [{"ref": "lights", "icon": "<b>"}],
+        [{"ref": "lights", "show": "all"}],
+        [{"ref": "lights", "wide": "yes"}],
+        [{"tap": {"action": "fire_dom_event"}}],
+        [{"tap": {"target": "/x"}}],
+        [{"tap": {"action": "navigate", "target": "https://example.org"}}],
+        [{"tap": {"action": "navigate", "target": "//example.org"}}],
+        [{"tap": {"action": "navigate", "target": "/\\example.org"}}],
+        [{"tap": {"action": "service", "target": "Script Film"}}],
+        [{"tap": {"action": "service", "target": "script.film", "data": {"a": "x" * 9000}}}],
+    ],
+)
+def test_tiles_that_are_refused(tiles: object) -> None:
+    with pytest.raises(vol.Invalid):
+        _with_tiles(tiles)

@@ -4,3 +4,4 @@ import "../rack-sheet.ts";
 import "../multi-select.ts";
 import "../time-field.ts";
 import "../extensions.ts";
+export { helpView } from "./help-view.ts";

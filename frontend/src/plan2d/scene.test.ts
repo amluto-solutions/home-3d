@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { emptyBuilding, newFloor, type Building, type Furniture, type Opening, type Room } from "../model.ts";
 import { PACKS_URL } from "../pack-source.ts";
 import type { DeviceMarker, FlowPiece } from "../viewer/viewer3d.ts";
-import { anchorSpots, rackDraw, fitInside, fitView, floorPictures, flowLines, planItems, planMarkers, planOpenings, shownFloor, zoomView } from "./scene.ts";
+import { anchorSpots, rackDraw, fitInside, fitView, floorPictures, flowLines, planBounds, planItems, planMarkers, planOpenings, shownFloor, zoomView } from "./scene.ts";
 
 const rect = (id: string, x0: number, z0: number, x1: number, z1: number): Room => ({ id, name: id, area_id: null, points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] }) as Room;
 const item = (id: string, type: string, extra: Partial<Furniture> = {}): Furniture => ({ id, type, x: 1, z: 1, rotation: 0, w: 1, d: 0.5, h: 1, variant: null, ...extra }) as Furniture;
@@ -211,4 +211,11 @@ test("a roller garage door is drawn with its box as a rectangle, outside or insi
   // the north wall is at z 0: the room lies at +z, so the outside box is on the negative side and the inside one on the positive
   assert.ok(Math.min(...zs(out)) < -0.2 && Math.max(...zs(out)) < 0.2);
   assert.ok(Math.max(...zs(inside)) > 0.2 && Math.min(...zs(inside)) > -0.2);
+});
+
+test("a phone's plan fits the rooms, not the garden (#810)", () => {
+  const floor = { rooms: [{ id: "a", name: "A", points: [[0, 0], [4, 0], [4, 3], [0, 3]] }, { id: "g", name: "Garden", outdoor: true, points: [[-20, 0], [0, 0], [0, 20]] }], outdoor: [], furniture: [{ x: 30, z: 1 }], placements: [] } as unknown as Parameters<typeof planBounds>[0];
+  assert.deepEqual(planBounds(floor, true), { x0: 0, z0: 0, x1: 4, z1: 3 });
+  assert.equal(planBounds(floor)!.x1, 30);
+  assert.deepEqual(planBounds({ ...floor, rooms: [] }, true)!.x0, 30);
 });

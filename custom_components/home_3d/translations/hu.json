@@ -85,15 +85,23 @@
         "description": "Hol jelenik meg a Home 3D. A panel-hivatkozás és az irányítópult-kártya mindkét esetben működik, a bejegyzést pedig a Home Assistant saját oldalsáv-beállításaiban továbbra is elrejtheted magadnak.",
         "data": {
           "show_in_sidebar": "Megjelenítés az oldalsávon",
+          "restore_points": "Megtartandó visszaállítási pontok",
+          "restore_point_days": "Visszaállítási pontok törlése ennyi nap után",
           "restore_picture_days": "Visszaállítási pontok képeinek megtartása (nap)",
           "agent_access": "Engedélyezi, hogy az MI-ügynökök tervet készítsenek",
           "agent_devices": "Engedélyezi, hogy az MI-ügynökök olvassák az eszközök és területek neveit"
         },
         "data_description": {
+          "restore_points": "Hány visszaállítási pontot tart meg minden otthon, 5 és 100 között. A legújabb és a megtartásra jelöltek mindig megmaradnak.",
+          "restore_point_days": "Az ennél régebbi visszaállítási pont törlődik. A 0 soha nem töröl pontot a kora miatt. A legújabb és a megtartásra jelöltek mindig megmaradnak.",
           "restore_picture_days": "Az a háttér- vagy képernyőkép, amelyet csak egy régebbi visszaállítási pont használ, a pont létrehozása után ennyi napig megmarad, majd a következő indításkor törlődik. Az olyan visszaállítási pont, amelynek képe már nincs meg, kép nélkül áll vissza. A 0 azonnal törli az ilyen képeket.",
           "agent_access": "Egy MI-ügynök, például a Claude Code, csatlakozhat a Home 3D-hez egy olyan felhasználó hozzáférési tokenjével, aki szerkesztheti a tervet. Olvashatja a tervet, és elkészítheti a vázlatot. Nem mentheti el a tervet, nem kapcsolgathat eszközöket, és nem olvashatja az állapotukat: egy szerkesztő ellenőrzi a vázlatot, és importálja. Ha ez ki van kapcsolva, a kapcsolat nem létezik.",
           "agent_devices": "Az ügynök ezután javasolhatja, melyik lámpa, ajtónyitás-érzékelő vagy zár melyik elemhez tartozik. Látja a neveket, az entitás-azonosítókat és a területeket, de soha az állapotokat, kamerákat vagy személyeket. Ehhez a fenti beállítás szükséges."
         }
+      },
+      "confirm": {
+        "title": "Törli a visszaállítási pontokat?",
+        "description": "Most törlendő visszaállítási pontok: {count}. Ez nem vonható vissza."
       }
     }
   }

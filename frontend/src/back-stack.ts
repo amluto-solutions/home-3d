@@ -42,10 +42,14 @@ interface Nav {
   skip: number;
   /** What came while one of our own steps back was on its way, in order: the history stands on another entry after it. */
   waiting: (() => void)[];
+  /** The step back on its way was an Escape: it shows what stands there, as Back does. */
+  escape?: boolean;
   listening: boolean;
   host: Host | null;
   /** How to open each pane again when Back or Forward comes to an entry it was open on, and to close it then. */
   openers: Map<string, { open: () => void; close: () => void }>;
+  /** What MENU_EVENT said last. */
+  menu?: boolean;
 }
 
 const KEY = "__fp3dBackStack";
@@ -54,6 +58,26 @@ const STATE = "fp3dNav";
 function nav(): Nav {
   const g = globalThis as Record<string, unknown>;
   return (g[KEY] ??= { panes: [], next: 1, skip: 0, waiting: [], listening: false, host: null, openers: new Map() }) as Nav;
+}
+
+/** On `window`, detail boolean: the first menu, sheet or dialog opened over the view, or the last one closed. */
+export const MENU_EVENT = "home3d-menu";
+/** Panes that are a place or a way to look, not something that lies over the picture. */
+const PLACES = new Set(["panel:floor", "panel:room", "panel:time", "panel:clean", "view3d:walk", "view3d:asked"]);
+
+/** Whether a menu, a sheet, a dialog or a list to choose from is open (the clock and the weather make way for it). */
+export function menuOpen(): boolean {
+  return nav().panes.some((p) => !PLACES.has(p.key));
+}
+
+/** Tells it when that changed; once for several panes that change in one go (a menu that makes way for a sheet). */
+function tellMenu(n: Nav): void {
+  queueMicrotask(() => {
+    const open = menuOpen();
+    if (open === !!n.menu || typeof window === "undefined") return;
+    n.menu = open;
+    window.dispatchEvent?.(new CustomEvent(MENU_EVENT, { detail: open }));
+  });
 }
 
 /** Whether this page can keep a history (not in tests or a page without history). */
@@ -103,6 +127,7 @@ function settle(n: Nav, to: NavEntry, showPage: boolean): void {
     n.panes.splice(i, 1);
     pane.close();
   }
+  tellMenu(n);
   if (!host) return;
   for (const key of to.panes) {
     const pane = n.openers.get(key);
@@ -132,6 +157,7 @@ function listen(n: Nav): void {
       n.skip--;
       // one that steps back itself makes the ones after it wait again
       while (n.skip === 0 && n.waiting.length) n.waiting.shift()!();
+      if (n.skip === 0) landed(n, navEntryOf(history.state));
       return;
     }
     const entry = navEntryOf(e.state);
@@ -141,10 +167,25 @@ function listen(n: Nav): void {
   });
 }
 
+/**
+ * One of our own steps back came to an entry whose window made way for a place (navStep). Escape is Back: the window
+ * shows again. After a Close button it stays closed, and its entry goes too: a Back that changes nothing is none.
+ */
+function landed(n: Nav, entry: NavEntry | null): void {
+  const escape = n.escape;
+  n.escape = false;
+  if (!entry || !n.host || entry.page !== n.host.page || location.pathname !== n.host.path) return;
+  if (entry.panes.every((k) => n.panes.some((p) => p.key === k))) return;
+  if (escape) return settle(n, entry, false);
+  n.skip++;
+  history.back();
+}
+
 function release(n: Nav, key: string): void {
   const i = n.panes.findIndex((p) => p.key === key);
   if (i < 0) return;
   n.panes.splice(i, 1);
+  tellMenu(n);
   giveBack(n, key);
 }
 
@@ -191,6 +232,7 @@ export function openBackLayer(close: () => void, key?: string): () => void {
   if (had) had.close = close;
   else {
     n.panes.push({ key: k, close });
+    tellMenu(n);
     write(n, true);
   }
   let done = false;
@@ -199,6 +241,31 @@ export function openBackLayer(close: () => void, key?: string): () => void {
     done = true;
     release(n, k);
   };
+}
+
+/** Escape: closes what opened last, as Back would. False: nothing is open. */
+export function closeNewest(): boolean {
+  const n = nav();
+  const pane = n.panes.pop();
+  if (!pane) return false;
+  pane.close();
+  tellMenu(n);
+  giveBack(n, pane.key);
+  n.escape = n.skip > 0;
+  return true;
+}
+
+/**
+ * The user went from a window to another place (the wall of cameras, then a room): `gone` closed with it, `fresh` opened.
+ * One new entry; the one before keeps the window, so Back brings it back. `fresh` are taken over when their owners open them.
+ */
+function navStep(gone: string[], fresh: string[]): void {
+  const n = nav();
+  listen(n);
+  n.panes = n.panes.filter((p) => !gone.includes(p.key));
+  for (const key of fresh) n.panes.push({ key, close: () => undefined });
+  tellMenu(n);
+  write(n, true);
 }
 
 /**
@@ -213,6 +280,7 @@ export function navHost(page: string, pageOf: (hash: string) => string | null, s
   n.host = host;
   // what an element that left had open is gone with it
   n.panes = [];
+  tellMenu(n);
   write(n, false);
   // parts that do not carry this module (the question dialog in the items and Settings bundles) open panes through it
   const g = globalThis as { __fp3dNavOpen?: (close: () => void, key: string) => () => void };
@@ -233,6 +301,7 @@ export function navPage(page: string, push = true): void {
   if (!n.host || !usable()) return;
   if (page === n.host.page && push) return;
   n.panes = [];
+  tellMenu(n);
   n.host.page = page;
   write(n, push);
 }
@@ -240,6 +309,11 @@ export function navPage(page: string, push = true): void {
 /** An address change made inside the panel by Home Assistant or a link (hashchange, location-changed): its page shows. */
 export function navFollowAddress(): void {
   if (usable() && !navEntryOf(history.state)) follow(nav());
+}
+
+/** How a pane opens again whose owner left with its page: Back from the settings shows the menu page one came from (#824). */
+export function lateOpener(key: string, open: () => void, close: () => void): void {
+  nav().openers.set(key, { open, close });
 }
 
 /** Whether entries are kept here: the panel is the host. A dashboard card never adds one. */
@@ -296,6 +370,17 @@ export class BackLayers {
   syncAll(rows: [name: string, isOpen: boolean, close: () => void, reopen?: () => void][]): void {
     for (const r of rows) if (!r[1]) this.sync(...r);
     for (const r of rows) if (r[1]) this.sync(...r);
+  }
+
+  /** As `syncAll`, when one of the rows is a window left for another place: Back brings it back, with `also` (other owners' keys) on it. */
+  stepAll(rows: Parameters<BackLayers["syncAll"]>[0], also: string[] = []): void {
+    const key = (name: string) => (this.scope ? `${this.scope}:${name}` : name);
+    if (usable() && this.on())
+      navStep(
+        [...rows.filter((r) => !r[1] && this.open.has(r[0])).map((r) => key(r[0])), ...also],
+        rows.filter((r) => r[1] && !this.open.has(r[0])).map((r) => key(r[0])),
+      );
+    this.syncAll(rows);
   }
 
   closeAll(): void {

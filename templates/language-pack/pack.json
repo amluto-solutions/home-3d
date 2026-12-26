@@ -1,0 +1,12 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "language",
+  "language": "eo",
+  "id": "yourname.lang-eo",
+  "name": "Esperanto",
+  "publisher": "Your name",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Esperanto texts for Home 3D."
+}

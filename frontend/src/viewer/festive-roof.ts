@@ -125,12 +125,14 @@ export class FestiveRoof {
     if (Math.abs(lightsTarget - this.lightsO) < 0.004) this.lightsO = lightsTarget;
     if (this.snowO === 0 && this.snowTarget === 0 && this.snowObjs.length) this.dropSnow();
     if (this.lightsO === 0 && lightsTarget === 0 && this.lightObjs.length) this.dropLights();
-    const r = Math.max(0, Math.min(1, roof));
+    // white snow over a roof that is half gone hangs as sheets over the rooms: it goes first, and the lights with it
+    const r = Math.max(0, Math.min(1, (roof - 0.7) / 0.3));
     if (this.snowMat) this.snowMat.opacity = 0.85 * this.snowO * r;
     // faint by day, bright after sunset
     if (this.coreMat) this.coreMat.opacity = this.lightsO * r * (0.35 + 0.65 * night);
     if (this.haloMat) this.haloMat.opacity = this.lightsO * r * (0.04 + 0.18 * night);
-    for (const o of this.lightObjs) if ((o as Points).material === this.haloMat) o.visible = !low;
+    for (const o of this.snowObjs) o.visible = r > 0;
+    for (const o of this.lightObjs) o.visible = r > 0 && !(low && (o as Points).material === this.haloMat);
     const moving = before[0] !== this.snowO || before[1] !== this.lightsO;
     const shown = this.lightObjs.length > 0 && r > 0.02;
     const twinkling = twinkle && shown;

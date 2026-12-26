@@ -54,7 +54,8 @@ test("a new home or floor is announced, the first load is not", () => {
 test("picking a look says it, and that the follow switch it turned off is off (F81)", () => {
   const en: Record<string, string> = englishTable();
   const t = (k: string, vars: Record<string, string> = {}) => Object.entries(vars).reduce((s, [a, b]) => s.replace(`{${a}}`, b), en[k] ?? k);
-  assert.equal(lookAnnouncement("neon", "day", t), "Appearance: Day");
-  assert.equal(lookAnnouncement("theme", "day", t), "Appearance: Day. Follow Home Assistant is off");
-  assert.equal(lookAnnouncement("auto", "realistic", t), "Appearance: Realistic. Follow the sun is off");
+  const named = (id: string) => en[`style_${id}`] ?? id;
+  assert.equal(lookAnnouncement("neon", "day", t, named), "Appearance: Day");
+  assert.equal(lookAnnouncement("theme", "day", t, named), "Appearance: Day. Follow Home Assistant is off");
+  assert.equal(lookAnnouncement("auto", "realistic", t, named), "Appearance: Realistic. Follow the sun is off");
 });

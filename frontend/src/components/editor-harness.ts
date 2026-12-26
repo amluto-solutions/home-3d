@@ -38,6 +38,8 @@ export type TestEditor = Record<string, any> & {
 /** One floor "f" with the given rooms and items; the view is 100 px per metre with the origin at the top left. */
 export async function makeEditor(rooms: Room[], furniture: Furniture[] = []): Promise<TestEditor> {
   const { Fp3dEditor } = await import("./editor.ts");
+  // the parts only the Settings page shows come with a chunk of their own
+  (await import("./editor/topic-parts.ts")).mixTopics(Fp3dEditor);
   const building: Building = emptyBuilding();
   building.floors = [{ ...newFloor("f", "F", 0), rooms, furniture }];
   const el = new Fp3dEditor() as unknown as TestEditor;

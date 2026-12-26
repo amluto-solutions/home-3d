@@ -248,11 +248,11 @@ export class Fp3dMeshPanel extends LitElement {
       :host {
         position: absolute;
         z-index: 6;
-        right: 12px;
-        bottom: calc(12px + var(--fp3d-bottom-inset, 0px));
+        /* over the panel's picture view-places.ts gives it a free corner */
+        inset: var(--dock, auto 12px calc(12px + var(--fp3d-bottom-inset, 0px)) auto);
         display: flex;
-        flex-direction: column-reverse;
-        align-items: flex-end;
+        flex-direction: var(--dock-way, column-reverse);
+        align-items: var(--dock-side, flex-end);
         gap: 6px;
         max-width: min(360px, calc(100% - 24px));
         font: 500 13px var(--fp3d-font);
@@ -260,7 +260,7 @@ export class Fp3dMeshPanel extends LitElement {
         pointer-events: none;
       }
       :host([above]) {
-        bottom: calc(58px + var(--fp3d-bottom-inset, 0px));
+        inset: var(--dock, auto 12px calc(58px + var(--fp3d-bottom-inset, 0px)) auto);
       }
       .chip,
       .list {

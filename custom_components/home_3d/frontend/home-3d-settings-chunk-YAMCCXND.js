@@ -1,1 +1,0 @@
-var r="__fp3dImportFailed";function a(t){return t.catch(e=>{throw globalThis[r]?.(e),e})}var n=globalThis.__fp3dLanguages??={extra:new Map,pending:new Map},{extra:l,pending:u}=n;function c(){return n.late?n.late():Promise.resolve()}var d="home3d.language";export{a,c as b,d as c};

@@ -2,7 +2,9 @@
 // Mastershort): the rooms of a floor as tiles, the blinds of the house, and More. The list "What's going on?" and the
 // house check are now-list.ts's; the bar only opens them. The element shows and asks: going into a room and switching
 // belong to the host (events nav-*).
-import { LitElement, css, html, nothing } from "lit";
+import { backPane } from "../back-pane.ts";
+import { LitElement, css, html, nothing, unsafeCSS } from "lit";
+import { PULL_BAR, SheetPull } from "../sheet-pull.ts";
 import { defineElement } from "../define.ts";
 import type { NavDevice, NavFloor, NavSlot } from "../phone-bar.ts";
 import { coversCss, coversList, type CoverFloor } from "./covers-list.ts";
@@ -21,6 +23,8 @@ export interface NavLabels {
   on: string;
   off: string;
   close: string;
+  /** What a blind does: up, stop, down in words. */
+  coverWords: { open: string; stop: string; close: string };
 }
 
 export interface NavMoreItem {
@@ -128,7 +132,7 @@ export class Fp3dPhoneNav extends LitElement {
   }
 
   private renderCovers() {
-    return coversList(this.covers, this.labels, (entities, service) => this.fire("nav-cover", { entities, service }));
+    return coversList(this.covers, { ...this.labels, ...this.labels.coverWords }, (entities, service) => this.fire("nav-cover", { entities, service }), (id) => this.fire("nav-device", id));
   }
 
   private renderGroup() {
@@ -165,11 +169,19 @@ export class Fp3dPhoneNav extends LitElement {
     </div>`;
   }
 
+  /** The sheet is pulled down to shut it. */
+  private readonly puller = new SheetPull({ close: () => this.fire("nav-close"), veil: () => this.renderRoot.querySelector<HTMLElement>(".veil") });
+
+  protected updated(): void {
+    this.puller.attach(this.renderRoot.querySelector<HTMLElement>(".sheet"));
+  }
+
   render() {
     const title = this.sheet === "covers" ? this.labels.covers : this.sheet === "more" ? this.labels.more : this.sheet === "group" ? (this.group?.title ?? "") : "";
     return html`${this.sheet
         ? html`<div class="veil" @click=${() => this.fire("nav-close")}></div>
-            <div class="sheet" role="dialog" aria-label=${title || this.labels.rooms}>
+            <div class="sheet" role="dialog" aria-label=${title || this.labels.rooms} ${backPane("phone-nav", () => this.fire("nav-close"))}>
+              <div class="pull" data-pull aria-hidden="true"><i></i></div>
               ${title ? html`<h3>${title}</h3>` : nothing} ${this.sheet === "rooms" ? this.renderRooms() : this.sheet === "covers" ? this.renderCovers() : this.sheet === "group" ? this.renderGroup() : this.renderMore()}
             </div>`
         : nothing}
@@ -316,6 +328,16 @@ export class Fp3dPhoneNav extends LitElement {
       border-radius: 18px;
       background: var(--fp3d-chrome-solid, #0e1626);
       border: 1px solid var(--fp3d-line, rgba(120, 160, 255, 0.25));
+    }
+    .pull {
+      display: grid;
+      place-items: center;
+      height: 22px;
+      margin: -12px 0 2px;
+      touch-action: none;
+    }
+    .pull i {
+      ${unsafeCSS(PULL_BAR)}
     }
     h3 {
       margin: 0 0 10px 4px;

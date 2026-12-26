@@ -1,6 +1,6 @@
 // One name per thing (#246, the menus redesign #219). The redesign found one preference under three names and
 // "Settings" meaning four different places. These rules hold the English texts to the agreed words: Settings is only
-// the Settings tab, the device look is Appearance, the device pins are Device icons, and the 3D view's menu is View.
+// the Settings tab, the device look is Appearance, the device pins are Device icons, and the 3D view's menu is What shows.
 // A new text that brings an old name back fails here.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -14,7 +14,7 @@ const NAMES: Record<string, string[]> = {
   Settings: ["settings", "st_title"],
   Appearance: ["theme", "st_sec_look", "st_card_look", "st_card_look"],
   "Device icons": ["markers", "st_card_markers"],
-  View: ["view_btn", "view_menu"],
+  "What shows": ["view_btn", "view_menu", "st_card_show"],
   "Screen and controls": ["st_sec_screen"],
 };
 

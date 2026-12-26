@@ -105,13 +105,14 @@ test("a narrow window shows the topics as a choice with the same groups; choosin
   for (const g of TOPIC_GROUPS) assert.ok(pick.includes(`<optgroup label=${t(g.title)}>`), g.id);
   assert.match(pick, /<option value=voice \?selected=>/);
   assert.match(code, /<option value=\$\{s\.id\} \?selected=\$\{s\.id === this\._section\}>/);
-  assert.equal((pick.match(/<option /g) ?? []).length, liveSections(env()).filter((s) => !s.hidden).length);
+  // and a last line for the Extensions tab, which a wide window has in its list of topics (#861)
+  assert.equal((pick.match(/<option /g) ?? []).length, liveSections(env()).filter((s) => !s.hidden).length + 1);
   const change = handlers(p.render(), /@change=$/).at(0)!;
   change({ target: { value: "backup" } });
   assert.equal(p._section, "backup");
   assert.deepEqual(p.events.at(-1), { type: "settings-nav", detail: { section: "backup", id: null } });
   // under the phone width the list goes, the search box stays and the choice shows
-  assert.match(code, /@media \(max-width: \$\{NARROW_PX\}px\) \{[\s\S]*?\.st-pick \{\s*display: block/);
+  assert.match(code, /@media \(max-width: \$\{NARROW_PX\}px\) \{[\s\S]*?\.st-pickbar \{\s*display: block/);
 });
 
 test("the dialog keeps its size from topic to topic; only the card templates get a wider and higher one", () => {
@@ -147,7 +148,7 @@ test("card templates: the topics fold away; 'All settings' brings them back, ano
   p._query = "sun";
   assert.doesNotMatch(flat(p.render()), /class="st st-wide/);
   // too narrow for both: the topics are the choice on top and the fold button goes
-  assert.match(code, /@media \(max-width: \$\{WIDE_PX\}px\) \{[\s\S]*?\.st-wide \.st-pick \{\s*display: block;[\s\S]*?\.st-fold \{\s*display: none/);
+  assert.match(code, /@media \(max-width: \$\{WIDE_PX\}px\) \{[\s\S]*?\.st-wide \.st-pickbar \{\s*display: block;[\s\S]*?\.st-fold \{\s*display: none/);
 });
 
 test("keys: Escape closes the dialog for where it was opened from; a box inside keeps its Escape; no key reaches the plan", () => {

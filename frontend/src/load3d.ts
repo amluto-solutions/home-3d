@@ -7,9 +7,11 @@ export type ViewerModule = typeof Viewer;
 
 /** Content hash of the 3D bundle, set by the build (see build.mjs). */
 declare const __FP3D_VIEWER_HASH__: string;
+// a test in plain Node has no build
+const hash = typeof __FP3D_VIEWER_HASH__ === "string" ? __FP3D_VIEWER_HASH__ : "";
 
 const base = new URL(import.meta.url);
-const url = new URL(`./home-3d-3d.js?v=${__FP3D_VIEWER_HASH__}`, base).href;
+const url = new URL(`./home-3d-3d.js?v=${hash}`, base).href;
 
 let loading: Promise<ViewerModule> | undefined;
 

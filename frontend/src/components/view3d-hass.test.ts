@@ -71,7 +71,7 @@ test("a registry, theme or language change always updates; so does anything duri
 });
 
 test("an item shown only while its entity is there (#15) updates the view when that entity comes back (#177)", () => {
-  const b = { floors: [{ id: "g", furniture: [{ id: "tree", type: "plant", x: 0, z: 0, show_when: { entity: "switch.xmas" } }] }] };
+  const b = { floors: [{ id: "g", furniture: [{ id: "tree", type: "plant", x: 0, z: 0, show_when: { entity: "switch.xmas", unavailable: "hide" } }] }] };
   const v = view(hassWith({ "light.lamp": "on", "sensor.unrelated": "1", "switch.xmas": "unavailable" }));
   v.building = b;
   v.shownPlan = { from: b, hidden: "tree", plan: b };
@@ -82,7 +82,7 @@ test("an item shown only while its entity is there (#15) updates the view when t
 test("a skipped update hands the new hass to the quick menu it drew (#177)", () => {
   const v = view(home());
   const menu = { hass: v.hass };
-  v.renderRoot = { querySelectorAll: (sel: string) => (sel.includes("fp3d-quick-menu") ? [menu] : []) };
+  v.renderRoot = { querySelectorAll: (sel: string) => (sel.includes("fp3d-device-sheet") ? [menu] : []) };
   const next = changed(v.hass, "sensor.unrelated", "2");
   assert.equal(updatesFor(v, next), false);
   assert.equal(menu.hass, next);

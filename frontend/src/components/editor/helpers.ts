@@ -4,6 +4,7 @@
 import type { AlignLines, Span } from "../../geometry/snap-guides.ts";
 import { onWall, pipePath, type P3 } from "../../geometry/runs.ts";
 import type { WallRun } from "../../pool-runs.ts";
+import type { WallPull } from "../../geometry/move-wall.ts";
 import type { WallFrame } from "../../geometry/wall-frame.ts";
 import type { PoolPipe } from "../../model.ts";
 import type { ResizeNote as ResizeNoteOf } from "../../geometry/room-resize.ts";
@@ -38,6 +39,8 @@ export type Drag =
   | { kind: "marquee"; start: Vec2; end: Vec2; add: boolean }
   | { kind: "rotate"; id: string; base: Building; moved: boolean }
   | { kind: "resize"; id: string; corner: [1 | -1, 1 | -1]; base: Building; moved: boolean }
+  // a wall of the chosen room pulled in parallel (#834, geometry/move-wall.ts)
+  | { kind: "edge"; roomId: string; pull: WallPull; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean; stopped?: boolean }
   | { kind: "room"; roomId: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
   | { kind: "rect"; start: Vec2; end: Vec2; outdoor?: boolean; hole?: boolean; roof?: boolean }
   | { kind: "roofmove"; id: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
@@ -76,7 +79,7 @@ type EditDragKind = Extract<Drag, { base: Building; moved: boolean }>["kind"];
  * Drags that change the document live (restored when cancelled, recorded in the history when done). Typed as a
  * record of every such kind (#184): a new one left out of it no longer type-checks.
  */
-const EDIT_DRAG_KINDS: Record<EditDragKind, true> = { vertex: true, room: true, device: true, pet: true, opening: true, furniture: true, furnset: true, rotate: true, resize: true, outdoor: true, roofmove: true, roofcorner: true, roofvertex: true, outvertex: true, outbox: true, pipept: true, poolport: true, pooldev: true, pooljoint: true, solarmove: true, solarturn: true, cablept: true, holopt: true, roomlabel: true, bgmove: true, bgscale: true, bgrotate: true, wallmove: true };
+const EDIT_DRAG_KINDS: Record<EditDragKind, true> = { vertex: true, edge: true, room: true, device: true, pet: true, opening: true, furniture: true, furnset: true, rotate: true, resize: true, outdoor: true, roofmove: true, roofcorner: true, roofvertex: true, outvertex: true, outbox: true, pipept: true, poolport: true, pooldev: true, pooljoint: true, solarmove: true, solarturn: true, cablept: true, holopt: true, roomlabel: true, bgmove: true, bgscale: true, bgrotate: true, wallmove: true };
 export const EDIT_DRAGS: ReadonlySet<string> = new Set(Object.keys(EDIT_DRAG_KINDS));
 
 /** The other doors and windows on the wall `o` sits on (#143): centre offsets and widths, for equal spacing. */
@@ -98,7 +101,7 @@ export const turnBy = (a: number, d: number): number => {
 
 /** Topics of the ⚙ settings menu (everything that belongs to the whole plan). */
 /** The parts of the editor the Settings page shows on their own (#139; the same names as its registry's EmbedTopic). */
-export type EditorTopic = "favorites" | "own_buttons" | "media_presets" | "director_triggers" | "editors" | "tablet_users" | "backup" | "backdrop_picture" | "energy_balance" | "hologram" | "household_card" | "presence" | "person_dots" | "irrigation" | `module:${string}`;
+export type EditorTopic = "favorites" | "own_buttons" | "media_presets" | "director_triggers" | "editors" | "tablet_users" | "backup" | "backdrop_picture" | "energy_balance" | "hologram" | "household_card" | "presence" | "person_dots" | "irrigation" | "plan_faults" | "alert_sensors" | `module:${string}`;
 
 /** Wall view side bar: what stands or hangs at a wall, by kind. */
 export const WALL_CATS: Record<string, string[]> = {

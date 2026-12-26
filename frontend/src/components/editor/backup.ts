@@ -1,53 +1,21 @@
-// Backups and restore points: the history list, restoring, exporting and importing a backup or a plan.
+// Backups: exporting and importing a backup or a plan. The restore points are settings/restore-points.ts.
 
-import { formatDateTime, timeStyleOf } from "../../time-text.ts";
 import { html, nothing } from "lit";
-import { fetchImage, listHistory, restoreSnapshot, storeImage, takeSnapshot, type Snapshot } from "../../api.ts";
+import { fetchImage, storeImage, takeSnapshot } from "../../api.ts";
+import { bytesText } from "../../bytes-text.ts";
+import { repairLetters, repairText } from "../../letters.ts";
 import { download, exportFile, parseExport } from "../../transfer.ts";
 import { storedImageIds } from "../../transfer.ts";
 import { normalizeBuilding } from "../../model.ts";
 import type { Building } from "../../model.ts";
-import { errorText, isImagesFull } from "../../failure.ts";
+import { isImagesFull } from "../../failure.ts";
 import { fetchBackup, type BackupFile, type BackupHome } from "../../api.ts";
 import { migratePlanTypes } from "../../packs.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { isConnectionLost } from "../../ws-size.ts";
-import type { I18nKey } from "../../i18n.ts";
-import { loadExport } from "../../load-export.ts";
 
-/** A size for people (#240): 900 B, 42 KB, 1.3 MB (1 KB = 1,024 bytes). */
-export function bytesText(bytes: number, lang?: string): string {
-  const unit = bytes < 1024 ? [bytes, "B"] : bytes < 1024 * 1024 ? [bytes / 1024, "KB"] : [bytes / 1024 / 1024, "MB"];
-  const n = unit[0] as number;
-  return `${new Intl.NumberFormat(lang, { maximumFractionDigits: n < 10 && unit[1] !== "B" ? 1 : 0 }).format(n)} ${unit[1]}`;
-}
-
-/** BackupPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
+/** BackupPart: methods of `Fp3dEditor`, put on its prototype when the chunk loads (topic-parts.ts). */
 export class BackupPart {
-  async loadHistory(this: Fp3dEditor): Promise<void> {
-    if (!this.hass) return;
-    try {
-      this._history = await listHistory(this.hass, this.home);
-    } catch {
-      this._history = [];
-    }
-  }
-
-  async restoreFromHistory(this: Fp3dEditor, snap: Snapshot): Promise<void> {
-    // a picture it names may be gone (kept only so many days, #154): it restores without it, and says so
-    const lacks = snap.missing_pictures ? ` ${this.t("backup_restore_missing", { n: snap.missing_pictures })}` : "";
-    if (!this.hass || !(await this.ask(this.t("backup_restore_confirm", { time: this.snapshotTime(snap) }) + lacks, this.t("backup_restore")))) return;
-    let res: Awaited<ReturnType<typeof restoreSnapshot>>;
-    try {
-      res = await restoreSnapshot(this.hass, snap.id, this.home);
-    } catch (err) {
-      await this.tell(this.t("restore_failed", { error: errorText(err) }));
-      return;
-    }
-    this._notice = res.missing_pictures ? this.t("backup_restored_missing", { n: res.missing_pictures }) : this.t("backup_restored");
-    await this.loadHistory();
-  }
-
   /** The stored pictures a plan uses, fetched one by one (a missing one is left out). */
   async storedImages(this: Fp3dEditor, building: Building, home?: string): Promise<Record<string, string>> {
     const images: Record<string, string> = {};
@@ -104,6 +72,12 @@ export class BackupPart {
       return;
     }
     if (!(await this.ask(this.t("backup_full_confirm"), this.t("backup_restore")))) return;
+    // letters broken on the way of the file (#817); the packs come back as they are
+    repairLetters(data.building);
+    for (const home of data.homes ?? []) {
+      home.name = repairText(home.name);
+      repairLetters(home.building);
+    }
     this._backupBusy = true;
     try {
       // a lazy chunk of its own (#375): the parts and sizes of a large backup
@@ -224,68 +198,9 @@ export class BackupPart {
     this._notice = this.t("backup_imported");
   }
 
-  /**
-   * The Export dialog (#634): plan drawings (PDF, SVG), a picture of the 3D view (PNG), the house as a model (GLB, STL).
-   * A bundle of its own (load-export.ts): it loads when it is asked for, from the floor menu or Settings › Backup. The
-   * picture and the model come from the 3D view beside the plan, so they work in the editor (Settings has none).
-   */
-  async openExport(this: Fp3dEditor, from: Element): Promise<void> {
-    let openExportDialog: typeof import("../../export/entry.ts").openExportDialog;
-    try {
-      ({ openExportDialog } = await loadExport());
-    } catch (err) {
-      await this.tell(this.t("export_failed", { error: errorText(err) }));
-      return;
-    }
-    type Viewer = ReturnType<Parameters<typeof openExportDialog>[0]["viewer"]>;
-    openExportDialog({
-      building: this.docWithDraft(),
-      home: this.homeName || this.t("export_home"),
-      floorId: this._floorId,
-      unit: this.unit,
-      lang: this.hass?.language,
-      t: (key, vars) => this.t(key as I18nKey, vars),
-      // the 3D pane's viewer (its own field), once it is open and drawn with WebGL
-      viewer: () => {
-        const view = this.renderRoot.querySelector(".fp3d-editor-3d fp3d-view3d") as (Element & { viewer?: unknown }) | null;
-        const v = view?.viewer as (Viewer & { renderer?: unknown }) | null | undefined;
-        return v && v.renderer && Array.isArray(v.floors) ? v : null;
-      },
-      // in Settings (the Backup topic) there is no 3D view beside the plan: the dialog points to the editor's floor menu
-      showViewer: this.topic
-        ? null
-        : () => {
-            if (!this._split) this.toggleSplit();
-          },
-      from,
-    });
-  }
-
-  snapshotTime(this: Fp3dEditor, snap: Snapshot): string {
-    return formatDateTime(snap.saved_at * 1000, timeStyleOf(this.hass));
-  }
-
   renderBackup(this: Fp3dEditor) {
-    return html`<details
-      class="fp3d-section"
-      @toggle=${(e: Event) => {
-        if ((e.target as HTMLDetailsElement).open) void this.loadHistory();
-      }}
-    >
+    return html`<details class="fp3d-section">
       <summary>${this.t("backup")}</summary>
-      <h4 class="fp3d-lib-head">${this.t("backup_history")}</h4>
-      ${this._history === null
-        ? html`<p class="fp3d-sub">${this.t("loading")}</p>`
-        : this._history.length
-          ? html`<div class="fp3d-room-list">
-              ${this._history.map(
-                (h) => html`<div class="fp3d-row fp3d-dev-row">
-                  <span>${this.snapshotTime(h)} <span class="fp3d-muted">· ${this.t("backup_summary", { rooms: h.rooms, furniture: h.furniture })}${h.size ? ` · ${bytesText(h.size, this.hass?.language)}` : ""}</span></span>
-                  <button class="fp3d-link" ?disabled=${!this.isHaAdmin} title=${this.isHaAdmin ? "" : this.t("backup_admin_only")} @click=${() => this.restoreFromHistory(h)}>${this.t("backup_restore")}</button>
-                </div>`,
-              )}
-            </div>`
-          : html`<p class="fp3d-sub">${this.t("backup_none")}</p>`}
       <h4 class="fp3d-lib-head">${this.t("backup_file")}</h4>
       <div class="fp3d-actions">
         <button class="fp3d-btn" @click=${() => this.exportPlan(false)}>${this.t("backup_export")}</button>

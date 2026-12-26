@@ -66,7 +66,7 @@ All functions are safe to call at any time after the default export starts. `onâ
 | `live` | The `mountLive` handle of the hero viewer (see "The live view" below). |
 | `tracks` | `[{ index, name, label, tab, panel }]`: the eight tracks in ring order. `name` is `draw`, `furnish`, `control`, `sense`, `energy`, `cameras`, `ask`, `time`. `tab` is the `[role=tab]` button, `panel` its `.panel`. |
 | `els` | `{ root, main, event, liveHost, tabList, rings, hitLayer, readout, steps }`: the main elements. |
-| `sections` | `[{ name, el }]` for every `[data-section]`, in page order: `hero`, `chain`, `packs`, `install`, `footer`. |
+| `sections` | `[{ name, el }]` for every `[data-section]`, in page order: `hero`, `new`, `packs`, `install`, `footer`. |
 | `slot(name)` | The decorative container `[data-theme-slot=name]`: `"hero"`, `"main-end"` or `"page"`. |
 | `selected()` | Index of the selected track. |
 | `select(i, { focus })` | Select a track by index or name, as a click would: the panel shows, the live view runs that track, `onTrack` fires (with `source: "script"`). `focus: true` moves focus to its tab. |
@@ -107,7 +107,7 @@ Themes may rely on these. They will not change without a new api `version`.
 - `#tracks` (`.tracks[role=tablist]`) with eight `button[role=tab][data-track=<name>]` (`#t-<name>`), each with `.blip`, `.nm` (name) and `.ro` (live reading, `data-ro=<name>`). `aria-selected="true"` marks the selected one; in ring mode each tab has `--x`, `--y`, `--tx`, `--ty`.
 - `.readout` with eight `.panel[role=tabpanel]` (`#p-<name>`, `hidden` unless selected). Inside: `.facts`, `.needs`, `.view-note`, `.flow` (energy, with `[data-flow]` rows and `.flow-dots`), `[data-all-lamps]` (Control).
 - `.event-line` (the mono event header line), with `[data-lamps-short]` and `[data-house]` readouts.
-- Bands: `section.band` with `data-section` = `chain`, `packs`, `install` (ids `#chain`, `#packs`, `#install`), each with a first child `i.layer` (the sweep line) and `.wrap`. `.band::before` and `::after` are the base's rule and ring quadrant.
+- Bands: `section.band` with `data-section` = `new`, `packs`, `install` (ids `#new`, `#packs`, `#install`), each with a first child `i.layer` (the sweep line) and `.wrap`. `.band::before` and `::after` are the base's rule and ring quadrant.
 - The install stepper: `ol.steps.is-stepper` with `li` (`.is-current`, `.is-done`), `.step-btn` (`aria-expanded`), `.step-body`, `.step-next`, and `--progress` (0..1) on the list.
 - `[data-fullscreen]`: any button with it opens the live view full screen (the hero's "Open the demo full screen", Draw's "Draw in the full-screen demo", the install section's link button). `.link-button` is a button styled as a link.
 - `main > [data-theme-slot="main-end"]`: an empty, `aria-hidden` container at the end of `<main>` (static, takes no space while empty).
@@ -169,5 +169,5 @@ node tools/check-dist.mjs http://127.0.0.1:<port>/
 ## Changes (22 Dec 2026)
 
 - A light mode and a day and night switch in the top bar (see Day and night).
-- The top bar gives way in steps so it fits every language: under 1200 px the Amluto mark and the word Support go, under 920 px the section links, under 640 px GitHub (the footer has it), under 480 px Install's icon. Where the name still does not fit beside the buttons, the icon stands for it.
+- The top bar is the same one as on packs.home3d.amluto.com and gives way in steps so it fits every language: up to 1180 px the word Support goes and the menu button comes, up to 919 px the section links go, up to 720 px the word Install, up to 639 px GitHub and the languages, up to 559 px the switch for day and night (the menu has them all). Where the name still does not fit beside the buttons, the icon stands for it.
 - `tools/check-dist.mjs`: the look checks (`--look` runs them alone); the ring that answers a hit no longer counts as text that overflows.

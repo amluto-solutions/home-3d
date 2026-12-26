@@ -62,6 +62,8 @@ export interface StartOptions {
   at?: number | string | null;
   /** Texts in the user's language (the bundle has no texts of its own). */
   t: (key: string, vars?: Record<string, string | number>) => string;
+  /** What people call a device (names.ts); missing: its name in Home Assistant. */
+  name?: (entity: string) => string;
   /** The replayed states or the session changed: the host renders again. */
   onChange: () => void;
   /** The user went back to live. */

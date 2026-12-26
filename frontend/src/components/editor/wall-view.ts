@@ -14,6 +14,7 @@ import { load3d } from "../../load3d.ts";
 import { ensureRecipes } from "../../pack-recipes.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { mountBase } from "../../packs.ts";
+import { pageLook } from "./pane3d.ts";
 import { MAX_MOUNT_Y, round, RUN_GAP, type RunCtx } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { onVeil } from "../../veil.ts";
@@ -777,6 +778,8 @@ export class WallViewPart {
               .markerMode=${"none"}
               .heatMode=${"none"}
               .theme=${"neon"}
+              .chromeLook=${pageLook(this)}
+              .ghostOn=${false}
               .packs=${this.packs}
               .showEnergy=${false}
               .holograms=${false}

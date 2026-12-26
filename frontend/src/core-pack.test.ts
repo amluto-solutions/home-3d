@@ -7,7 +7,7 @@ import { join, relative, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildIndex, cardsOf, filterEntries, KINDS } from "./library-index.ts";
-import { PACKS_DIR } from "./pack-source.ts";
+import { furnitureFolders, PACKS_DIR } from "./pack-source.ts";
 import { packName, type FurniturePack, type PackItem } from "./packs.ts";
 
 const BUNDLED = PACKS_DIR;
@@ -34,7 +34,7 @@ function readPack(folder: string): { pack: Omit<FurniturePack, "items"> & { item
   return { pack: { ...meta, bundled: true, items }, folders };
 }
 
-const packs = readdirSync(BUNDLED)
+const packs = furnitureFolders()
   .map((name) => join(BUNDLED, name))
   .filter((dir) => statSync(dir).isDirectory())
   .map(readPack);

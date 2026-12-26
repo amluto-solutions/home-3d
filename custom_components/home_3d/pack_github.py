@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 import json
+import logging
 import re
 import time
 from typing import Any
@@ -39,6 +40,8 @@ from .packs import (
     looks_like_us,
     verify_pack_file,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 # the only hosts a pack is fetched from (a redirect elsewhere is refused)
 ALLOWED_HOSTS = frozenset({"github.com", "api.github.com", "raw.githubusercontent.com"})
@@ -189,7 +192,9 @@ async def _get(session: aiohttp.ClientSession, url: str, limit: int, what: str) 
                     raise PackError("fetch_failed", f"{what}: GitHub answered {response.status}")
                 return await _read(response, limit, what)
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise PackError("fetch_failed", f"{what}: {err or type(err).__name__}") from err
+            # the page says what to do about it; the technical part is for the log (#837)
+            _LOGGER.debug("%s: %s", what, err or type(err).__name__)
+            raise PackError("fetch_failed", f"{what}: no connection") from err
     raise PackError("fetch_failed", f"{what}: too many redirects")
 
 

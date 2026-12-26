@@ -8,12 +8,12 @@ import type { Building, BuildingSettings, StartView } from "../model.ts";
 import { DEFAULT_WEATHER_EFFECTS, householdCalendars, labelScale, WEATHER_EFFECTS } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
 import { entityName, fromCelsius, tempUnit, toCelsius } from "../devices.ts";
-import { doorbellCamera, doorbellEntities, HOLD_DEFAULT, HOLD_MAX, HOLD_MIN } from "../director.ts";
+import { DIRECTOR_DEFAULT, directorOf, doorbellCamera, doorbellEntities, HOLD_DEFAULT, HOLD_MAX, HOLD_MIN } from "../director.ts";
 import { isRainSource, weatherEntity } from "../weather.ts";
 import { backdropImage } from "../backdrop.ts";
 import { TABLET_IDLE_DEFAULT } from "../kiosk.ts";
 import { CARD_HOLD_DEFAULT, CARD_HOLD_KEY, CARD_TIME_MAX, ZOOM_CLOSE_KEY } from "../card-times.ts";
-import { fetchPackUpdates, getVoiceSettings, setPackUpdateSettings, setVoiceSentences, type SentenceMode } from "../api.ts";
+import { fetchPackUpdates, getPointLimits, getVoiceSettings, setPackUpdateSettings, setVoiceSentences, type PointLimits, type SentenceMode } from "../api.ts";
 import type { PackUpdateSettings, PackUpdateStatus } from "../pack-updates.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { released } from "../features.ts";
@@ -21,9 +21,10 @@ import { SEASON_EFFECT_MODES, SEASON_IDS, type SeasonEffectMode } from "../seaso
 import { EFFECT_DEFAULTS } from "../room-effects.ts";
 import { formatImperial, lengthUnit, parseLength, unitLabel, type LengthUnit } from "../units.ts";
 // this device's look and screen rows live with the View panel's list (#247), which the panel loads without this file
-import { deviceSwitch, LOOK, SCREEN } from "./view-settings.ts";
+import { REST } from "./rest-settings.ts";
+import { deviceSwitch, LOOK, SCREEN, styleOptions } from "./view-settings.ts";
 import { LANGUAGE } from "./language.ts";
-import { styleById, styleChoices } from "../looks.ts";
+import { menuStyleId, styleChoices } from "../looks.ts";
 
 export { deviceChoice, deviceSwitch } from "./view-settings.ts";
 
@@ -93,6 +94,10 @@ export interface SettingsEnv {
   lastView?: StartView | null;
   /** Answers of settings kept outside the plan (pack updates, voice sentences …), by loader id; filled by the page. */
   remote?: Record<string, unknown>;
+  /** The packs that are here: a language pack adds its language to the choice (#791). */
+  packs?: readonly { language?: string }[];
+  /** The page's texts, for a setting that asks before it writes. */
+  t?: (key: string, vars?: Record<string, string | number>) => string;
   /** The versions running (the About card, #248): this page's code and Home Assistant's side. */
   version?: { frontend: string; backend: string | null };
 }
@@ -104,8 +109,10 @@ export interface Option {
   raw?: boolean;
   /** A drop-down's group heading (a text key): options with the same group are listed together (#247). */
   group?: TextKey;
-  /** The look a "follow" choice shows now (a text key): the choice reads "Follow the sun (now Day)" (#247). */
-  now?: TextKey;
+  /** The heading is the text itself (a pack's name). */
+  rawGroup?: boolean;
+  /** The look a "follow" choice shows now, as it is called: the choice reads "Follow the sun (now Day)" (#247). */
+  now?: string;
 }
 
 export type Control =
@@ -125,7 +132,8 @@ export type Control =
       length?: boolean;
     }
   | { kind: "segment"; options: Option[] | ((env: SettingsEnv) => Option[]) }
-  | { kind: "select"; options: (env: SettingsEnv) => Option[] }
+  /** `more`: its last line leads an editor to the packs of this kind (#791). */
+  | { kind: "select"; options: (env: SettingsEnv) => Option[]; more?: "style" | "language" }
   | {
       kind: "entity";
       filter: (id: string, env: SettingsEnv) => boolean;
@@ -149,6 +157,8 @@ export type Control =
   | { kind: "surroundings" }
   /** The card templates (#495): the templates by kind, the card form in tabs and a preview; a lazy chunk draws it. */
   | { kind: "card_templates" }
+  /** The restore points of the home (#845): how many, how much room, and each with what to do with it; a lazy chunk draws it. */
+  | { kind: "restore_points" }
   /** Connect a SpaceMouse (#766); a lazy chunk draws it. */
   | { kind: "spacemouse" }
   /** A block the editor bundle draws (lists with their own logic: favourites, own buttons, backup …). */
@@ -173,7 +183,9 @@ export type EmbedTopic =
   | "household_card"
   | "presence"
   | "person_dots"
-  | "irrigation";
+  | "irrigation"
+  | "plan_faults"
+  | "alert_sensors";
 
 /** What a write did: a new plan to save, a promise (a setting kept elsewhere), or nothing more (a device pref). */
 export type WriteResult = Building | Promise<unknown> | void;
@@ -244,6 +256,7 @@ export const SECTIONS: Section[] = [
     cards: [
       { id: "plan", title: "st_card_plan" },
       { id: "opening", title: "st_card_opening" },
+      { id: "check", title: "st_card_faults" },
     ],
   },
   {
@@ -343,7 +356,7 @@ export const SECTIONS: Section[] = [
   /* dashboard cards set up once, picked by a tablet or a phone (#495) */
   { id: "cards", group: "system", icon: "tablet", title: "st_sec_cards", hint: "st_sec_cards_hint", cards: [{ id: "cards", title: "st_card_cards" }] },
   { id: "packs", group: "system", icon: "package", title: "st_sec_packs", hint: "st_sec_packs_hint", cards: [{ id: "updates", title: "st_card_updates" }] },
-  { id: "backup", group: "system", icon: "history", title: "st_sec_backup", hint: "st_sec_backup_hint", cards: [{ id: "backup", title: "st_card_backup" }] },
+  { id: "backup", group: "system", icon: "history", title: "st_sec_backup", hint: "st_sec_backup_hint", cards: [{ id: "points", title: "backup_history" }, { id: "backup", title: "st_card_backup" }] },
   {
     id: "advanced",
     group: "system",
@@ -388,6 +401,7 @@ export const SECTIONS: Section[] = [
     hint: "st_sec_screen_hint",
     cards: [
       { id: "screen", title: "st_card_screen" },
+      { id: "rest", title: "st_card_rest" },
       { id: "controls", title: "st_card_controls" },
       { id: "device_reset", title: "st_card_device_reset" },
     ],
@@ -411,7 +425,8 @@ export function withSettings(b: Building, patch: Partial<BuildingSettings>): Bui
 /** A copy of the plan with one part of the settings (director, household …) merged. */
 function withPart<K extends "director" | "household" | "halloween" | "terrain" | "backdrop" | "winter">(b: Building, key: K, patch: Partial<NonNullable<BuildingSettings[K]>>): Building {
   const next = structuredClone(b);
-  next.settings[key] = { ...((next.settings[key] ?? {}) as object), ...patch } as BuildingSettings[K];
+  // the first change of the director keeps what was on by default (#839): the server fills missing events with "off"
+  next.settings[key] = { ...((next.settings[key] ?? (key === "director" ? DIRECTOR_DEFAULT : {})) as object), ...patch } as BuildingSettings[K];
   return next;
 }
 
@@ -616,6 +631,8 @@ const GENERAL: Setting[] = [
     // the action takes the last 3D view; null (the page's "Default" button) goes back to the fitted view
     write: (env, v) => withSettings(env.building!, { start_view: (v as StartView | null) ?? null }),
   } as Setting<StartView | null>,
+  // named views, their order and which one the house opens with are kept on the page of the views (#620, #862)
+  { id: "views", section: "general", card: "opening", scope: "device", permission: "everyone", label: "views_bar", keywords: ["view", "camera", "position", "angle", "start"], control: { kind: "action", button: "st_open", action: "sheet:views" }, default: null, read: () => null },
   {
     id: "open_floor",
     section: "general",
@@ -689,7 +706,7 @@ function linkRow(id: string, section: SectionId, card: string, target: string, l
 }
 
 /** The live director's events (house) and its switch on this device; Camera Cockpit. */
-const directorPart = (env: SettingsEnv) => env.building?.settings.director ?? {};
+const directorPart = (env: SettingsEnv) => directorOf(env.building);
 const directorSwitch = (id: "doorbell" | "appliances" | "alerts" | "live", label: TextKey, hint?: TextKey, keywords?: string[]): Setting<boolean> => ({
   id: `director.${id}`,
   section: "cameras",
@@ -700,7 +717,7 @@ const directorSwitch = (id: "doorbell" | "appliances" | "alerts" | "live", label
   hint,
   keywords,
   control: { kind: "switch" },
-  default: false,
+  default: !!DIRECTOR_DEFAULT[id],
   read: (env) => !!directorPart(env)[id],
   write: (env, v) => withPart(env.building!, "director", { [id]: v }),
 });
@@ -981,17 +998,11 @@ const backdropColour = (id: string, key: "color" | "color2", label: TextKey, fal
   write: (env, v) => withPart(env.building!, "backdrop", { [key]: v }),
 });
 
-/** The styles of the house's plan (#440): the built-in and own ones by group; evening and night may repeat the one before. */
-function planStyleOptions(same: boolean): Option[] {
-  const out: Option[] = same ? [{ value: "", label: "st_style_same" }] : [];
-  for (const { group, values } of styleChoices()) {
-    for (const value of values) {
-      const own = styleById(value);
-      out.push(own?.group === "custom" ? { value, label: own.name ?? value, raw: true, group: "style_group_custom" } : { value, label: `style_${value}`, group: `style_group_${group}` });
-    }
-  }
-  return out;
-}
+/** The styles of the house's plan (#440) by group; evening and night may repeat the one before. */
+const planStyleOptions = (same: boolean, used: string | null | undefined, hass: SettingsEnv["hass"]): Option[] => [
+  ...(same ? [{ value: "", label: "st_style_same" }] : []),
+  ...styleOptions(styleChoices({ used }), hass),
+];
 
 type PlanStyleKey = "style_day" | "style_evening" | "style_night";
 const planStyle = (key: PlanStyleKey, label: TextKey, same: boolean, keywords: string[]): Setting<string> => ({
@@ -1003,9 +1014,9 @@ const planStyle = (key: PlanStyleKey, label: TextKey, same: boolean, keywords: s
   label,
   hint: key === "style_day" ? "st_style_plan_hint" : undefined,
   keywords: ["style", "house", "plan", "look", ...keywords],
-  control: { kind: "select", options: () => planStyleOptions(same) },
+  control: { kind: "select", options: (env) => planStyleOptions(same, settingsOf(env)[key], env.hass), more: "style" },
   default: same ? "" : "neon",
-  read: (env) => settingsOf(env)[key] || (same ? "" : "neon"),
+  read: (env) => menuStyleId(settingsOf(env)[key] || (same ? "" : "neon")),
   write: (env, v) => withSettings(env.building!, { [key]: v || null }),
 });
 
@@ -1289,7 +1300,19 @@ const HOUSEHOLD_RULE: Setting[] = [
   embedded("irrigation", "household", "garden", "irrigation", "irr_form_title", "irr_form_title_hint", ["irrigation", "sprinkler", "valve", "lawn", "bed", "watering", "moisture", "rachio", "hydrawise", "opensprinkler"], "ha_admin", (env) => env.building?.settings.irrigation ?? null),
 ];
 
+// what is wrong in the plan, each with its repair (#817), drawn by the editor
+const PLAN_CHECK: Setting[] = [
+  embedded("plan_faults", "general", "check", "plan_faults", "faults_title", "faults_hint", ["check", "repair", "missing", "dead", "link", "entity", "renamed", "letters", "unknown"], "editor", (env) => env.building?.opening_links_new ?? null),
+];
+
+// smoke, CO, gas and leak sensors Home Assistant gives no device class (#817)
+const HAND_SENSORS: Setting[] = [
+  embedded("alert_sensors", "warnings", "warnings", "alert_sensors", "alert_hand", "alert_hand_hint", ["smoke", "carbon monoxide", "co", "gas", "leak", "water", "device class", "sensor"], "editor", (env) => env.building?.settings.alert_sensors ?? []),
+];
+
 const FAVOURITES: Setting[] = [
+  // a long press on a tile and the menu lead to the same page; here so that Settings and its search find it (#859)
+  { id: "home_tiles", section: "favourites", card: "favourites", scope: "house", permission: "editor", label: "home_first_screen", keywords: ["tile", "phone", "first screen", "good night", "lights", "door"], control: { kind: "action", button: "st_open", action: "sheet:tile" }, default: null, read: () => null },
   embedded("favorites", "favourites", "favourites", "favorites", "favorites", undefined, ["star", "scene", "script", "central menu"], "editor", (env) => env.building?.settings.favorites ?? []),
   embedded("buttons", "favourites", "buttons", "own_buttons", "own_buttons", "own_buttons_hint", ["button", "navigate", "dashboard", "popup", "browser_mod"], "editor", (env) => env.building?.settings.buttons ?? []),
   embedded("media_presets", "favourites", "presets", "media_presets", "presets", "presets_hint", ["radio", "spotify", "playlist", "speaker", "station"], "editor", (env) => env.building?.settings.media_presets ?? []),
@@ -1381,6 +1404,7 @@ export const LOADERS: Record<string, (hass: HomeAssistant) => Promise<unknown>> 
   voice_sentences: (hass) => getVoiceSettings(hass),
   voice_pipelines: (hass) => hass.callWS<Pipelines>({ type: "assist_pipeline/pipeline/list" }),
   pack_updates: (hass) => fetchPackUpdates(hass),
+  point_limits: (hass) => getPointLimits(hass),
 };
 
 /** The pack update schedule (#26) as the backend last sent it (its defaults until then). */
@@ -1486,7 +1510,45 @@ const HOMES: Setting[] = [
   },
 ];
 
-const BACKUP: Setting[] = [embedded("backup", "backup", "backup", "backup", "backup", undefined, ["restore", "export", "import", "file", "history"])];
+/** How many restore points are kept and how long (#845): options of the integration. A server from before them has neither row. */
+const POINTS = [5, 10, 20, 50, 100];
+const AGES = [0, 7, 30, 90, 365];
+const limitsOf = (env: SettingsEnv): PointLimits => ({ points: 20, days: 0, ...(env.remote?.point_limits as Partial<PointLimits> | undefined) });
+const pointSetting = (key: keyof PointLimits, choices: number[], name: (n: number, env: SettingsEnv) => Option, extra: Pick<Setting<string>, "label" | "hint" | "keywords" | "default">): Setting<string> => ({
+  id: `restore_points.${key}`,
+  section: "backup",
+  card: "points",
+  scope: "install",
+  permission: "ha_admin",
+  loader: "point_limits",
+  // another number set under Configure is in the list too
+  control: { kind: "select", options: (env) => [...new Set([...choices, limitsOf(env)[key]])].sort((a, b) => a - b).map((n) => name(n, env)) },
+  visible: (env) => !(env.remote?.point_limits as { error?: string } | undefined)?.error,
+  read: (env) => String(limitsOf(env)[key]),
+  // it asks first when restore points would go
+  write: (env, v) => (env.hass && env.t ? import("./restore-points.ts").then((m) => m.changeLimits(env.hass!, { [key]: Number(v) }, env.t!)) : undefined),
+  ...extra,
+});
+
+const BACKUP: Setting[] = [
+  // each change of a setting can be taken back (#835); the page is with the 3D view (#862)
+  { id: "recent_changes", section: "backup", card: "points", scope: "device", permission: "everyone", label: "chg_title", keywords: ["undo", "history", "back", "changed"], control: { kind: "action", button: "st_open", action: "sheet:recent" }, default: null, read: () => null },
+  pointSetting("points", POINTS, (n) => ({ value: String(n), label: String(n), raw: true }), { label: "points_max", hint: "points_max_hint", keywords: ["restore point", "history", "number", "limit"], default: "20" }) as Setting,
+  pointSetting("days", AGES, (n, env) => (n === 0 ? { value: "0", label: "points_age_never" } : n === 365 ? { value: "365", label: "points_age_year" } : { value: String(n), label: env.t?.("points_age_days", { n }) ?? String(n), raw: true }), { label: "points_age", keywords: ["restore point", "history", "age", "days", "purge", "clean up"], default: "0" }) as Setting,
+  {
+    id: "restore_points",
+    section: "backup",
+    card: "points",
+    scope: "house",
+    permission: "editor",
+    label: "backup_history",
+    keywords: ["restore", "history", "earlier", "undo", "keep", "delete"],
+    control: { kind: "restore_points" },
+    default: null,
+    read: () => null,
+  },
+  embedded("backup", "backup", "backup", "backup", "backup", undefined, ["restore", "export", "import", "file"]),
+];
 
 const ADVANCED: Setting[] = [
   linkRow("reset_device_link", "advanced", "advanced", "screen:reset_device", "st_reset_device_moved", "st_go_screen", ["reset", "defaults", "preferences", "browser", "this device"]),
@@ -1503,7 +1565,7 @@ const ADVANCED: Setting[] = [
     default: null,
     read: () => null,
   },
-  houseSwitch("demo", "advanced", "advanced", "demo", false, "demo_states", "st_demo_hint", ["sample", "screenshot", "fake"]),
+  houseSwitch("demo", "advanced", "advanced", "demo", false, "demo_states", "st_demo_hint", ["sample", "example", "fake"]),
   {
     id: "modules",
     section: "advanced",
@@ -1665,7 +1727,7 @@ const SPACEMOUSE: Setting = {
   visible: () => "hid" in navigator || (!isSecureContext && /Chrome(?!.*Mobile)/.test(navigator.userAgent)),
 };
 
-export const SETTINGS: Setting[] = [...GENERAL, ...SCENE, ...ENERGY, ...FUN, ...WARNINGS, ...EFFECTS, ...CAMERAS, ...HOUSEHOLD, ...HOUSEHOLD_RULE, ...FAVOURITES, ...LOOK, ...LANGUAGE, ...CARDS, ...SCREEN, SPACEMOUSE, ...CARD_TIMES, ...VOICE, ...HOMES, ...ACCESS, ...PACKS, ...BACKUP, ...ADVANCED] as Setting[];
+export const SETTINGS: Setting[] = [...GENERAL, ...PLAN_CHECK, ...SCENE, ...ENERGY, ...FUN, ...WARNINGS, ...HAND_SENSORS, ...EFFECTS, ...CAMERAS, ...HOUSEHOLD, ...HOUSEHOLD_RULE, ...FAVOURITES, ...LOOK, ...LANGUAGE, ...CARDS, ...SCREEN, ...REST, SPACEMOUSE, ...CARD_TIMES, ...VOICE, ...HOMES, ...ACCESS, ...PACKS, ...BACKUP, ...ADVANCED] as Setting[];
 
 // ---------------------------------------------------------------------------------------------------- lengths
 
@@ -1696,7 +1758,7 @@ export function lengthLabel(env: SettingsEnv, label: string): string {
  * row (the eye's clean view). "Reset this device's preferences" removes them.
  */
 export function deviceKeys(): string[] {
-  return [...new Set([...SETTINGS.flatMap((s) => s.prefKeys ?? []), "clean"])];
+  return [...new Set([...SETTINGS.flatMap((s) => s.prefKeys ?? []), "clean", "clean_told"])];
 }
 
 export function settingById(id: string): Setting | undefined {

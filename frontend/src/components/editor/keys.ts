@@ -10,6 +10,11 @@ import { chosenPoint } from "./points.ts";
 import { polygonBox } from "../../roof-sections.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
+/** The key that opens the help: '?' (Shift+/ on most layouts), never with Ctrl, Cmd or Alt. */
+export function isHelpKey(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">): boolean {
+  return e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey;
+}
+
 /** KeysPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class KeysPart {
   /** Whether one of the side panel's entity pickers shows its list (#132). */

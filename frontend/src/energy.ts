@@ -9,7 +9,7 @@
 import { generateWalls } from "./geometry/walls.ts";
 import type { Building, CableRoute, EnergySettings, Floor, Furniture, Room, SolarField, Vec2 } from "./model.ts";
 import { fieldCenter, fieldFace, fieldSize, roofFaces, topFloor, wallFaces } from "./solar.ts";
-import { powerSensorOf } from "./devices.ts";
+import { isChargerClamp, powerSensorOf } from "./devices.ts";
 import { pointInPolygon, signedArea } from "./model.ts";
 import { energyRole, type EnergyRole } from "./packs.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
@@ -322,7 +322,7 @@ export function findConsumers(hass: HomeAssistant, building: Building, devices: 
   for (const floor of building.floors) {
     for (const pl of floor.placements) {
       const sensor = powerSensorFor(hass, pl.entity_id);
-      if (!sensor || sources.has(sensor) || seen.has(sensor)) continue;
+      if (!sensor || sources.has(sensor) || seen.has(sensor) || isChargerClamp(hass, sensor)) continue;
       seen.add(sensor);
       const circuit = ref(pl.circuit);
       out.push({ id: pl.entity_id, powerEntity: sensor, floorId: floor.id, x: pl.x, z: pl.z, power: Math.max(0, readPower(hass.states[sensor]) ?? 0), ...(circuit ? { circuit } : {}), ...(pl.energy ? { energy: pl.energy } : {}) });

@@ -36,7 +36,7 @@ export interface CardConfig {
   keep_view?: boolean;
   /** 3D lock: the angle stays fixed, a drag moves the view (a wall tablet with children around). */
   angle_lock?: boolean;
-  /** Pull floors apart in the house view (default true). */
+  /** Pull floors apart in the house view (default false). */
   explode?: boolean;
   /** A "Cameras" button that opens the camera wall, every camera's live picture (Pro: camera cockpit). */
   camera_wall?: boolean;

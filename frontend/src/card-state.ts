@@ -28,7 +28,7 @@ export class CardSizes {
 
   of(kind: string, key: string): CardSize {
     const size = this.all[key];
-    return size === 0 || size === 1 || (size === 2 && kind === "main") ? size : usual(kind);
+    return size === 0 || size === 1 ? size : usual(kind);
   }
 
   set(kind: string, key: string, size: CardSize): void {
@@ -42,5 +42,5 @@ export class CardSizes {
   }
 }
 
-/** The size after this one, with a click: the solar card goes round its three, another card between its two. */
-export const nextSize = (kind: string, size: CardSize): CardSize => (((size + 1) % (kind === "main" ? 3 : 2)) as CardSize);
+/** Small, or as usual. */
+export const nextSize = (size: CardSize): CardSize => (size ? 0 : 1);

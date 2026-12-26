@@ -41,7 +41,7 @@ const { definePhoneBar, BUILD_TOOLS } = await import("./components/editor/phone-
 const { uiIcon } = await import("./ui-icons.ts");
 const { defineElement } = await import("./define.ts");
 const { openBackLayer, BackLayers } = await import("./back-stack.ts");
-const { settingById, SETTINGS } = await import("./settings/registry.ts");
+const { settingById } = await import("./settings/registry.ts");
 const { englishTable } = await import("./i18n.ts");
 const { touchWording } = await import("./editor-hint.ts");
 
@@ -228,16 +228,16 @@ test("choosing something pulls the sheet up to its title row; Details goes to ha
   assert.match(head, /fp3d-sheet-row fp3d-sheet-own"><header\s+class="fp3d-item-head fp3d-panel-head[^]*<h2>Kitchen<\/h2>[^]*fp3d-sheet-close" aria-label=Close/);
   assert.equal(head.match(/>Kitchen</g)?.length, 1, "the name shows once");
   // the grab bar sizes the sheet: a button named for what it does
-  assert.match(head, /<button type="button" class="fp3d-sheet-grab" aria-label=Details aria-expanded=false/);
+  assert.match(head, /<button type="button" class="fp3d-sheet-grab" data-pull aria-label=Details aria-expanded=false/);
   assert.doesNotMatch(head, /fp3d-sheet-size/);
   // the sheet holds the very side panel the desktop shows: every field and button of it is reachable
   const side = flat(el.renderSide(el.floor));
   assert.ok(head.includes(side.slice(side.indexOf("</header>") + "</header>".length)));
   el.renderSheet(el.floor);
   el._sheet = "half";
-  assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-grab" aria-label=Expand panel/);
+  assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-grab" data-pull aria-label=Expand panel/);
   el._sheet = "full";
-  assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-grab" aria-label=Shrink panel/);
+  assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-grab" data-pull aria-label=Shrink panel/);
   // another selection keeps the height
   el.selectItem("furniture", "lamp");
   el.syncSheet();
@@ -262,16 +262,16 @@ test("the sheet shows every kind of selection and every tool's panel (devices, g
   assert.match(flat(el.renderSheet(el.floor)), /<h2>Lawn<\/h2>\s*<span class="fp3d-sub">Outdoor area/, "the outdoor panel's own header");
   el.closeSheet();
   el.syncSheet();
-  // the furniture tool: its library at peek, so the plan it tells you to tap stays in view (#262)
+  // the furniture tool: its library, with its search and pictures (#834)
   el.phoneTool("furniture");
   el.syncSheet();
-  assert.equal(el._sheet, "peek");
+  assert.equal(el._sheet, "half");
   assert.match(flat(el.renderSheet(el.floor)), /<b>Furniture<\/b>/, "titled Furniture, not by what lies under the last tap (#262)");
   el.closeSheet();
   el.syncSheet();
   assert.equal(el._sheet, "closed", "shut by hand, it stays shut while the tool stays");
   el.phoneTool("furniture");
-  assert.equal(el._sheet, "peek", "the bar's Furniture brings it back");
+  assert.equal(el._sheet, "half", "the bar's Furniture brings it back");
   // a drawing tool: its name and hint in the title row
   el.closeSheet();
   el.phoneTool("wall");
@@ -377,27 +377,17 @@ test("the phone editor's sheet, menus and help follow Back; the View panel too (
   assert.equal(el._roomId, null);
   el.afterPhoneRender(new Map());
   assert.equal(entries.length, start);
-  // the panel keeps the View panel's layer in step with it
-  assert.match(src("./panel.ts"), /row\("_viewOpen", "view", this\._viewOpen && this\._mode === "view", \(\) => this\.setViewOpen\(false, true\), \(\) => this\.setViewOpen\(true\)\)/);
   assert.match(src("./panel.ts"), /this\.backLayers\.closeAll\(\)/);
 });
 
 // ---- the floor pictures switch, stored keys, texts, bundle
 
-test("Settings › Screen and controls has 'Show the floor pictures panel', off by default, kept on this device", () => {
-  const row = settingById("floor_pictures")!;
-  assert.equal(row.section, "screen");
-  assert.equal(row.card, "controls");
-  assert.equal(row.scope, "device");
-  assert.equal(row.default, false);
-  assert.deepEqual(row.prefKeys, ["floor_pictures"]);
-  assert.equal(en[row.label as string], "Show the floor pictures panel");
-  // the panel reads it and hands it to the 3D view; the pictures' fold keeps its own key
-  assert.match(src("./panel.ts"), /this\._floorPics = prefs\.get\("floor_pictures"\) === "1"/);
+test("the list of floors has no switch: it is there wherever no other list of floors is, and no side to choose (#821)", () => {
+  for (const id of ["floor_pictures", "controls"]) assert.equal(settingById(id), undefined);
+  assert.match(src("./panel.ts"), /\.floorThumbs=\$\{this\._floorList\}/);
   assert.match(src("./components/view3d.ts"), /localStorage\.getItem\("home3d\.thumbs_compact"\)/);
   // the rest of Screen and controls kept its keys
-  for (const [id, key] of [["controls", "controls"], ["keep_view", "keep_view"], ["angle_lock", "angle_lock"], ["stats", "stats"]] as const) assert.deepEqual(settingById(id)!.prefKeys, [key]);
-  assert.ok(SETTINGS.some((s) => s.id === "floor_pictures"));
+  for (const [id, key] of [["keep_view", "keep_view"], ["angle_lock", "angle_lock"], ["stats", "stats"]] as const) assert.deepEqual(settingById(id)!.prefKeys, [key]);
 });
 
 test("the phone bar is a lazy chunk of its own that borrows Lit from the editor; the new texts are in English and German", async () => {
@@ -408,7 +398,7 @@ test("the phone bar is a lazy chunk of its own that borrows Lit from the editor;
   assert.match(src("../build.mjs"), /"home-3d-editor-phone-bar\.js": 12 \* 1024/);
   const { bundledLanguages } = await import("./bundled-languages.fixture.ts");
   const de = bundledLanguages().find((p) => p.language === "de")!.strings as Record<string, string>;
-  for (const k of ["sheet_taller", "sheet_smaller", "sheet_opening", "sheet_outdoor", "outside_sub", "wall_view_sub", "hint_hide", "st_floor_pictures", "st_floor_pictures_hint"]) {
+  for (const k of ["sheet_taller", "sheet_smaller", "sheet_opening", "sheet_outdoor", "outside_sub", "wall_view_sub", "hint_hide"]) {
     assert.ok(en[k], `en: ${k}`);
     assert.ok(de[k], `de: ${k}`);
   }

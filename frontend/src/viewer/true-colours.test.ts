@@ -14,7 +14,8 @@ import { kitchenKit } from "../kits/kitchen/index.ts";
 import { wardrobeKit } from "../kits/wardrobe/index.ts";
 import type { RoleColours } from "../colour-roles.ts";
 import { pushFurniture, setLightLook } from "./furniture.ts";
-import { setNaturalPalette, setTrueColours, WALL_TINT } from "./palette.ts";
+import { setNaturalPalette, setTrueColours, trueColouring, WALL_TINT } from "./palette.ts";
+import { buildModel } from "./preview.ts";
 import { GeoBuffer, LineBuffer } from "./geo.ts";
 
 const ctx: KitContext = { floorToFloor: 2.65, ceiling: 2.4 };
@@ -168,4 +169,17 @@ test("realistic: light past full is scaled down as a whole, so a sunlit pale blu
   assert.deepEqual(keep([1.4, 1.4, 1.4]), [1, 1, 1]);
   assert.deepEqual(keep([0.3, 0.5, 0.7]), [0.3, 0.5, 0.7], "below full: unchanged");
   assert.match(KEEP_HUE, /outgoingLight \/= max\(1\.0, max\(outgoingLight\.r, max\(outgoingLight\.g, outgoingLight\.b\)\)\);/);
+});
+
+test("a picture of an item has no marks in its colours, also beside a house in Realistic (#818)", () => {
+  const b = kitchenKit.generate(kitchenKit.defaults(ctx), ctx);
+  const piece = b.pieces![0]!;
+  const item = kitItem(kitchenKit, { ...kitchenKit.defaults(ctx), piece: piece.key }, piece, { id: "k", name: "K" });
+  inLook("realistic", () => {
+    setPacks([customPack([item])]);
+    const { buf } = buildModel({ type: packType(CUSTOM_PACK_ID, "k"), w: item.size[0], d: item.size[1], h: item.size[2] });
+    assert.ok(buf.c.length > 100);
+    assert.ok(Math.max(...buf.c) <= WALL_TINT - 0.5, String(Math.max(...buf.c)));
+    assert.equal(trueColouring(), true, "the house goes on as before");
+  });
 });

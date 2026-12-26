@@ -1,4 +1,4 @@
-// A roof window's blind that asks first asks on every way to move it (#648): the 3D tap and swipe, the quick menu, the
+// A roof window's blind that asks first asks on every way to move it (#648): the 3D tap and swipe, its sheet, the
 // room panel; and the field survives a move to another roof face.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -14,7 +14,7 @@ g.window ??= {};
 Object.assign(g.window as object, { addEventListener: () => undefined, removeEventListener: () => undefined });
 g.location = { search: "", hash: "", pathname: "/home_3d", host: "ha.example" };
 g.history = { state: null, replaceState: () => undefined };
-const { Fp3dQuickMenu } = (await import("./quick-menu.ts")) as unknown as { Fp3dQuickMenu: new () => Record<string, any> };
+const { Fp3dDeviceSheet } = (await import("./device-sheet.ts")) as unknown as { Fp3dDeviceSheet: new () => Record<string, any> };
 const { Fp3dRoomPanel } = (await import("./room-panel.ts")) as unknown as { Fp3dRoomPanel: new () => Record<string, any> };
 const { Fp3dView3d } = (await import("./view3d.ts")) as unknown as { Fp3dView3d: new () => Record<string, any> };
 
@@ -37,7 +37,6 @@ function asking(answer: boolean) {
   return asked;
 }
 const slider = (value: string) => ({ target: { value } }) as unknown as Event;
-const settle = () => new Promise((r) => setTimeout(r, 0));
 
 test("a roof window's blind asks first only when its window says so (#648)", () => {
   const h = hass() as never;
@@ -63,49 +62,25 @@ test("moving a roof window to another face keeps what it has, 'ask first' too (#
   for (const k of ["w", "h", "cover", "contact", "tilt", "window", "name", "float", "confirm", "locked"] as const) assert.equal(w[k], before[k], k);
 });
 
-test("the quick menu asks before a blind's slider moves it, and puts the slider back on a no (#648)", async () => {
+test("the sheet asks before a blind's bar or its buttons move it, with what it will do as the question (#648 #809)", async () => {
   const calls: string[] = [];
-  const el = new Fp3dQuickMenu();
+  const el = new Fp3dDeviceSheet();
   el.hass = hass(calls);
-  el.entity = BLIND;
-  el.confirmSwitch = true;
-  const send = (v: number) => void calls.push(`pos ${v}`);
+  el.args = { entity: BLIND, building: emptyBuilding(), at: null, ask: true };
   const no = asking(false);
-  const input = { value: "20" };
-  el.moveSlider({ target: input } as unknown as Event, 80, send);
-  await settle();
+  await el.guard("Close", () => el.call("close_cover"));
   assert.equal(no.length, 1);
-  assert.match(no[0].text, /Roof blind/);
-  assert.equal(calls.length, 0);
-  assert.equal(input.value, "80");
-  const yes = asking(true);
-  el.moveSlider(slider("20"), 80, send);
-  await settle();
-  assert.equal(yes.length, 1);
-  assert.deepEqual(calls, ["pos 20"]);
-  // a blind that does not ask moves at once
-  el.confirmSwitch = false;
-  const none = asking(true);
-  el.moveSlider(slider("30"), 80, send);
-  await settle();
-  assert.equal(none.length, 0);
-  assert.deepEqual(calls, ["pos 20", "pos 30"]);
-});
-
-test("the quick menu's open, close and preset buttons ask too (#648)", async () => {
-  const calls: string[] = [];
-  const el = new Fp3dQuickMenu();
-  el.hass = hass(calls);
-  el.entity = BLIND;
-  el.confirmSwitch = true;
-  el.call = (domain: string, service: string) => void calls.push(`${domain}.${service}`);
-  const no = asking(false);
-  await el.guarded(() => el.call("cover", "open_cover"));
-  assert.equal(no.length, 1);
+  assert.match(no[0].text, /^Close Roof blind\?$/);
   assert.equal(calls.length, 0);
   asking(true);
-  await el.guarded(() => el.call("cover", "close_cover"));
-  assert.deepEqual(calls, ["cover.close_cover"]);
+  await el.guard("Close", () => el.call("close_cover"));
+  assert.deepEqual(calls, [`cover.close_cover {"entity_id":"${BLIND}"}`]);
+  // a blind that does not ask moves at once
+  el.args = { ...el.args, ask: false };
+  const none = asking(false);
+  await el.guard("Open", () => el.call("set_cover_position", { position: 30 }));
+  assert.equal(none.length, 0);
+  assert.equal(calls.length, 2);
 });
 
 test("the room panel asks before a blind's slider, buttons and the all-open button move it (#648)", async () => {
@@ -147,7 +122,7 @@ test("a swipe on a pin never moves a blind that asks first, and the 3D tap asks 
   clearTimeout(el.swipeTimer);
   el.confirmSet = new Set([BLIND]);
   const no = asking(false);
-  assert.equal(await el.confirmFor(BLIND), false);
+  assert.equal(await el.confirmFor(BLIND, "off"), false);
   assert.equal(no.length, 1);
 });
 

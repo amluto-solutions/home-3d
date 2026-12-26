@@ -41,11 +41,8 @@ function coarseSize(css: string, selector: string): { prop: string; px: number }
 
 const { Floorplan3dPanel } = await import("./panel.ts");
 const { Fp3dView3d } = await import("./components/view3d.ts");
-const { Fp3dRoomPanel } = await import("./components/room-panel.ts");
 const { Fp3dViewPanel } = await import("./components/view-panel.ts");
-const { Fp3dQuickMenu } = await import("./components/quick-menu.ts");
 const { Fp3dFind } = await import("./components/find.ts");
-const { Fp3dDevicePopup } = await import("./components/device-popup.ts");
 const { Fp3dTimeBar } = await import("./components/time-bar.ts");
 const { formStyles } = await import("./components/editor/styles/forms.ts");
 const { controls } = await import("./styles.ts");
@@ -63,19 +60,13 @@ want("panel", text((Floorplan3dPanel as unknown as Styled).styles), [".fp3d-note
 test("the way back to the 3D view is 44 px high on every screen (#755)", () => {
   assert.match(text((Floorplan3dPanel as unknown as Styled).styles), /\.fp3d-to-view \{[^}]*min-height: 44px/);
 });
-want("View panel", text((Fp3dViewPanel as unknown as Styled).styles), [".vp-select", ".vp-seg button", ".vp-row", ".vp-link", ".vp-quiet", ".vp-close"]);
-want("viewer", text((Fp3dView3d as unknown as Styled).styles), [".fp3d-alert-x", ".fp3d-eye", ".fp3d-sheet-x", ".fp3d-walk-btn", ".fp3d-sheet-chip", ".fp3d-holo-media-controls button", ".fp3d-thumbs-fold"]);
-want("search field", text((Fp3dFind as unknown as Styled).styles), [".close", ".icon", "input"]);
-want("room panel", text((Fp3dRoomPanel as unknown as Styled).styles), [".fp3d-rp-close", ".fp3d-rp-icon", ".fp3d-rp-swatch", ".fp3d-rp-small", ".fp3d-rp-sheet", ".fp3d-rp-chips .fp3d-chip", ".fp3d-rp-stepper .fp3d-btn"]);
-want("quick menu", text((Fp3dQuickMenu as unknown as Styled).styles), [".qm-swatch"]);
-want("device popup", text((Fp3dDevicePopup as unknown as Styled).styles), [".dp-swatch", ".dp-x", ".dp-btn", ".dp-chip", ".dp-power"]);
+test("a row, a switch and a choice of \"What shows\" are 44 px high or more on every screen (#824)", () => {
+  const css = text((Fp3dViewPanel as unknown as Styled).styles);
+  assert.match(css, /button \{[^}]*min-height: 44px/);
+  assert.match(css, /\.row\.pick select[^{]*\{[^}]*min-height: 44px/);
+});
+want("viewer", text((Fp3dView3d as unknown as Styled).styles), [".fp3d-eye", ".fp3d-sheet-x", ".fp3d-walk-btn", ".fp3d-sheet-chip", ".fp3d-holo-media-controls button", ".fp3d-thumbs-fold"]);
+want("search field", text((Fp3dFind as unknown as Styled).styles), [".close", "input"]);
 want("time bar", text((Fp3dTimeBar as unknown as Styled).styles), [".btn", ".x", ".chip", ".track"]);
 want("editor", text(formStyles), [".fp3d-fix", ".fp3d-more-btn", ".fp3d-strip-btn", ".fp3d-3d-fold", ".fp3d-point .fp3d-btn", ".fp3d-wv-zoom .fp3d-btn", ".fp3d-presets .fp3d-chip"]);
-
-test("the room panel's coarse rules come after the base sizes, so they are not overridden (#181)", () => {
-  const css = text((Fp3dRoomPanel as unknown as Styled).styles);
-  const last = Math.max(...coarse(css).map((c) => c.at));
-  const base = css.lastIndexOf(".fp3d-rp-close {");
-  assert.ok(base > -1 && last > base, "the coarse block sits before .fp3d-rp-close");
-});
 

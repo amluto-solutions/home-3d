@@ -10,6 +10,7 @@ field model.ts has) and that the contract plan has no field this schema does not
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from typing import Any
@@ -855,7 +856,8 @@ PLACEMENT_SCHEMA = vol.Schema(
         vol.Optional("marker", default=None): vol.Any(None, vol.In(["always", "no_power", "never"])),
         # when its icon and its card show (#535; None or left out = as before); "self" is entity_id
         vol.Optional("show_rules"): vol.Any(None, SHOW_RULES_SCHEMA),
-        # a TV: its remote, camera and power button (tv_remote, tv_camera, tv_power; #764)
+        # a TV: its remote, camera and power button, and who knows more of it
+        # (tv_remote, tv_camera, tv_power, tv_state, tv_plays; #764, #850)
         vol.Optional("binds"): _BINDS,
         # an own symbol for the marker: a Material Design icon name without "mdi:"
         vol.Optional("icon", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
@@ -1381,6 +1383,64 @@ IRRIGATION_SCHEMA = vol.Schema(
     }
 )
 
+# the tiles of a phone's first screen (#860): so many at most, and so much data an action may be sent with (as JSON)
+MAX_HOME_TILES = 24
+MAX_TILE_DATA_CHARS = 8000
+
+
+def _tile_data(data: dict[str, Any]) -> dict[str, Any]:
+    if len(json.dumps(data)) > MAX_TILE_DATA_CHARS:
+        raise vol.Invalid(f"longer than {MAX_TILE_DATA_CHARS} characters")
+    return data
+
+
+def _tile_tap(tap: dict[str, Any]) -> dict[str, Any]:
+    """A page of Home Assistant starts with one slash; an action is "domain.service"."""
+    target = tap.get("target")
+    if target and tap["action"] == "navigate" and not re.match(r"/(?![/\\])", target):
+        raise vol.Invalid("a page starts with /", path=["target"])
+    if target and tap["action"] == "service" and not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", target):
+        raise vol.Invalid("an action is domain.service", path=["target"])
+    return tap
+
+
+# what a tile is about: "lights", "door", "climate", "night", "covers", "room:<id>", "button:<id>", "chip:<id>" or an
+# entity
+_TILE_REF = vol.All(str, vol.Length(min=1, max=255))
+# the whole list is new to an older Home 3D, which keeps it unread: so no new PLAN_VERSION. One more word in
+# these two needs it
+_TILE_SHOW = vol.Match(r"^(text|value|both)$")
+_TILE_ACTION = vol.Match(r"^(more_info|toggle|navigate|service|none)$")
+# a tile: only what it is about ("auto" left a place to Home 3D in the first lists), or that with choices of its own
+HOME_TILE = vol.Any(
+    _TILE_REF,
+    vol.Schema(
+        {
+            vol.Optional("ref"): _TILE_REF,
+            vol.Optional("name"): vol.All(str, vol.Length(max=80)),
+            vol.Optional("icon"): vol.All(str, vol.Length(max=64), vol.Match(r"^[a-z0-9-]+$")),
+            vol.Optional("show"): _TILE_SHOW,
+            vol.Optional("value"): _TILE_REF,
+            vol.Optional("attribute"): vol.All(str, vol.Length(min=1, max=100)),
+            vol.Optional("tap"): vol.All(
+                vol.Schema(
+                    {
+                        vol.Required("action"): _TILE_ACTION,
+                        vol.Optional("target"): vol.All(str, vol.Length(max=255)),
+                        vol.Optional("data"): vol.All(dict, _tile_data),
+                    },
+                    extra=vol.ALLOW_EXTRA,
+                ),
+                _tile_tap,
+            ),
+            vol.Optional("confirm"): bool,
+            vol.Optional("button"): bool,
+            vol.Optional("wide"): bool,
+        },
+        extra=vol.ALLOW_EXTRA,
+    ),
+)
+
 SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required("wall_exterior"): vol.All(vol.Coerce(float), vol.Range(min=0.02, max=1)),
@@ -1442,6 +1502,7 @@ SETTINGS_SCHEMA = vol.Schema(
                         vol.Required("action"): vol.In(["navigate", "more_info", "service", "fire_dom_event"]),
                         vol.Optional("target", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
                         vol.Optional("data", default=None): vol.Any(None, dict),
+                        vol.Optional("confirm"): bool,
                     },
                     extra=vol.ALLOW_EXTRA,
                 )
@@ -1450,6 +1511,8 @@ SETTINGS_SCHEMA = vol.Schema(
         ),
         # favourites of the house in the central menu of the 3D view (scenes, scripts, switches …)
         vol.Optional("favorites", default=list): vol.All([vol.All(str, vol.Length(max=255))], vol.Length(max=40)),
+        # the tiles of a phone's first screen in their order (#813, #860); missing: all of them by themselves
+        vol.Optional("home_tiles"): vol.Any(None, vol.All([HOME_TILE], vol.Length(min=1, max=MAX_HOME_TILES))),
         # the camera the house view opens with (None = fitted from the front left)
         vol.Optional("start_view", default=None): vol.Any(None, START_VIEW_SCHEMA),
         # named views kept with the home (#620): camera, floor, room, style and layers; shown as buttons, as the
@@ -1489,6 +1552,21 @@ SETTINGS_SCHEMA = vol.Schema(
             ],
             vol.Length(max=200),
             _drop_safety_alerts,
+        ),
+        # smoke, CO, gas and leak sensors chosen by hand (#817): Home Assistant gives them no device class. Optional
+        # and without a default, so a plan without them stays as it is. The kind is an open word on purpose (smoke, co,
+        # gas or water; the frontend passes over any other), so no closed set of choices and no PLAN_VERSION bump
+        vol.Optional("alert_sensors"): vol.All(
+            [
+                vol.Schema(
+                    {
+                        vol.Required("entity"): vol.All(str, vol.Length(max=255)),  # empty while it is being picked
+                        vol.Required("kind"): vol.All(str, vol.Length(min=1, max=20)),
+                    },
+                    extra=vol.ALLOW_EXTRA,
+                )
+            ],
+            vol.Length(max=50),
         ),
         # live room effects (#10): seconds motion lights a room, the temperatures radiators and cylinders shade between
         vol.Optional("effects", default=None): vol.Any(
@@ -1605,7 +1683,7 @@ SETTINGS_SCHEMA = vol.Schema(
                 extra=vol.ALLOW_EXTRA,
             ),
         ),
-        # Kamera-Cockpit: the live director - events a wall screen shows by itself (all off unless switched on)
+        # the live director: events a wall screen shows by itself. None: never set, so the view takes its defaults
         vol.Optional("director", default=None): vol.Any(
             None,
             vol.Schema(
@@ -1939,6 +2017,8 @@ BUILDING_FIELDS = vol.Schema(
         # one-off the frontend does (it needs Home Assistant's states), apart from the plan's version; no default, so
         # a plan without it is one still to do
         vol.Optional("opening_links_saved"): bool,
+        # the doors and windows that got a sensor by it and wait for a yes (#817)
+        vol.Optional("opening_links_new"): vol.All([_ID], vol.Length(max=2000)),
         vol.Optional("card_templates"): vol.All([CARD_TEMPLATE_SCHEMA], vol.Length(max=MAX_CARD_TEMPLATES)),
     },
     extra=vol.ALLOW_EXTRA,

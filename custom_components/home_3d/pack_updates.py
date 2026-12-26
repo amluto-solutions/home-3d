@@ -39,8 +39,9 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -59,23 +60,30 @@ from .packs import (
     ITEM_SCHEMA,
     PackError,
     chosen_ids,
+    holds_items,
     is_bundled,
     is_language_pack,
     is_official,
     is_reserved,
     kind_of,
+    language_of,
     pack_hash,
     placeholder_faults,
-    recipe_hash,
+    used_texts,
     with_bundled,
     with_choice,
 )
+from .packs_left import PACKS_LEFT, STYLE_PACKS_LEFT, anything_placed, load_languages_left, packs_used
 from .recipes import PACK_TYPE_PREFIX, installed_copies, placed_types, recipe_copy
 
 if TYPE_CHECKING:
     from .storage import FloorplanData, Home
 
 _LOGGER = logging.getLogger(__name__)
+
+# packs that are added one after the other are written together (#796): all of them at the end, and on a slow line what
+# is here after this many seconds. The file holds every pack, some 26 MB: too much for an SD card to write for each
+WRITE_AFTER = 10
 
 # how often installed packs are checked for a new release ("off": only when asked)
 FREQUENCIES = ["off", "daily", "weekly", "monthly"]
@@ -105,12 +113,13 @@ def placed_counts(building: dict[str, Any]) -> dict[str, int]:
     return dict(Counter(placed_types(building)))
 
 
-def _current_hash(copy_: dict[str, Any]) -> str | None:
-    """The hash of a plan's copy read with today's item rules (#288). A copy kept before an item field with a default
-    was added has no such field, so its stored hash differs from the installed item's although nothing changed: that
-    showed as an update from a release to the same release."""
+def _current_recipe(copy_: dict[str, Any]) -> dict[str, Any] | None:
+    """A plan's copy read with today's item rules (#288). A copy kept before an item field with a default was added has
+    no such field, so its stored hash differs from the installed item's although nothing changed: that showed as an
+    update from a release to the same release."""
     try:
-        return recipe_hash(ITEM_SCHEMA(copy_["recipe"]))
+        recipe: dict[str, Any] = ITEM_SCHEMA(copy_["recipe"])
+        return recipe
     except (vol.Invalid, KeyError, TypeError):
         return None
 
@@ -130,7 +139,9 @@ def pending_items(building: dict[str, Any], packs: list[dict[str, Any]]) -> list
         # the stored hash first: the copy is read with today's item rules (ITEM_SCHEMA) only when it differs (#374)
         if new["hash"] == copy_.get("hash") or new["release"] < copy_.get("release", 1):
             continue
-        if new["hash"] == _current_hash(copy_):
+        # compared as values, not as hashes: a browser writes a pack's -0.0 as 0, which made an "update" at every start
+        # and with it a new revision of the plan (#817)
+        if item == _current_recipe(copy_):
             continue
         found.append(
             {
@@ -241,9 +252,17 @@ class PackUpdates:
         # pack id -> the result of its last check: {"checked_at", "latest_release"} or {"checked_at", "error"}
         self.checks: dict[str, dict[str, Any]] = {}
         self.last_check: float | None = None
+        # whether an editor is still to be told that packs left Home 3D (#729, packs_left.py)
+        self.left_open = False
+        # the languages an editor was told about (#791), and the texts for it, by language
+        self.languages_told: set[str] = set()
+        self.languages_left: dict[str, dict[str, Any]] = {}
         self._unsub: Callable[[], None] | None = None
         self._unsub_started: Callable[[], None] | None = None
         self._lock = asyncio.Lock()
+        # added packs wait to be written: what stops the waiting (#796), and why the last write failed
+        self._unsub_write: Callable[[], None] | None = None
+        self.write_error: PackError | None = None
         # one check round at a time; it holds `_lock` only to apply its results (#377)
         self._round = asyncio.Lock()
         # no check asks GitHub before this time (a rate limit, #377); None: no wait
@@ -265,7 +284,13 @@ class PackUpdates:
         self.last_check = stored.get("last_check")
         backoff = stored.get("backoff_until")
         self.backoff_until = float(backoff) if isinstance(backoff, (int, float)) else None
-        if self._follow_moves() | self._drop_lost_rollbacks():
+        self.languages_told = {str(code) for code in stored.get("languages_told") or []}
+        self.languages_left = await self.hass.async_add_executor_job(load_languages_left)
+        # the first start with a Home 3D that has fewer packs, whichever version was there before; not on a new install
+        first = not isinstance(stored.get("left_open"), bool)
+        plans = [home.building for home in self.data.homes.values()]
+        self.left_open = (bool(self.pinned) or anything_placed(plans)) if first else stored["left_open"]
+        if self._follow_moves() | self._drop_lost_rollbacks() | first:
             await self._async_save()
 
     def _drop_lost_rollbacks(self) -> bool:
@@ -314,8 +339,43 @@ class PackUpdates:
                 "checks": dict(self.checks),
                 "last_check": self.last_check,
                 "backoff_until": self.backoff_until,
+                "left_open": self.left_open,
+                "languages_told": sorted(self.languages_told),
             }
         )
+
+    # ------------------------------------------------------------------------ packs that left Home 3D (#729)
+
+    def packs_left(self) -> dict[str, Any] | None:
+        """What an editor is told once: the packs that no longer come with Home 3D and are not installed, by id and
+        name, and which of them the homes use (`used`, the most used first); None when it was told. The page adds the
+        packs of its favourites and the style of its device, which only the browser knows."""
+        if not self.left_open:
+            return None
+        installed = {p["id"] for p in with_bundled(self.data.bundled, self.data.packs)}
+        names = {pack: name for pack, name in (PACKS_LEFT | STYLE_PACKS_LEFT).items() if pack not in installed}
+        plans = [home.building for home in self.data.homes.values()]
+        return {
+            "names": names,
+            "used": [pack for pack in packs_used(plans, self.pinned) if pack in names],
+            "ships": sum(holds_items(pack) for pack in self.data.bundled),
+        }
+
+    def language_offer(self, code: str) -> dict[str, Any] | None:
+        """The pack of a language that no installed pack has (#791): {"id", "name", "texts"}, the texts of the message
+        in that language. None when there is no such pack, or when an editor answered it."""
+        if code in self.languages_told or any(p.get("language") == code for p in self.data.offered_packs):
+            return None
+        return self.languages_left.get(code)
+
+    async def async_left_told(self, language: str | None = None) -> None:
+        """An editor answered the message, which may have offered a language too: it does not come back."""
+        if not self.left_open and (language is None or language in self.languages_told):
+            return
+        self.left_open = False
+        if language is not None:
+            self.languages_told.add(language)
+        await self._async_save()
 
     # ------------------------------------------------------------------------ status and settings
 
@@ -479,11 +539,12 @@ class PackUpdates:
             _LOGGER.exception("Updating the placed items after an install failed")
 
     async def async_install_many(
-        self, wanted: list[tuple[FetchedPack, set[str], list[str] | None]]
+        self, wanted: list[tuple[FetchedPack, set[str], list[str] | None]], *, later: bool = False
     ) -> list[dict[str, Any] | PackError]:
         """Install several fetched packs at once (#724), each with the questions its preview showed and an editor
         confirmed, and the items wanted of it (#777; None: all): the pack as it was installed, or why it was not. One
-        that is refused does not stop the others, and the packs are written once."""
+        that is refused does not stop the others, and the packs are written once. `later` (#796): more are coming, so
+        packs that are new here are offered at once and written with those (async_write, or after WRITE_AFTER)."""
         answers: list[dict[str, Any] | PackError] = []
         ready: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
         async with self._lock:
@@ -492,9 +553,6 @@ class PackUpdates:
                 try:
                     if payload["id"] in ready:
                         raise PackError("twice", payload["id"])
-                    if is_language_pack(payload) and not is_official(pack.origin):
-                        # it could word the buttons of this very dialog (#720): alone, with its own preview
-                        raise PackError("language_alone", payload["id"])
                     self._refuse_other_kind(payload)
                     questions = self._questions(payload, pack.origin, pack.warnings)
                     if asked := [(code, detail) for code, detail in questions if code not in confirmed]:
@@ -510,18 +568,74 @@ class PackUpdates:
                     continue
                 ready[payload["id"]] = (payload, pack.install_source)
                 answers.append(payload)
+            later = later and all(self._installed(pack_id) is None for pack_id in ready)
             if ready:
-                await self._async_add(list(ready.values()))
-        if ready:
+                try:
+                    await self._async_add(list(ready.values()), later=later)
+                except PackError as err:
+                    # not one of them is on the disk (#796)
+                    answers = [answer if isinstance(answer, PackError) else err for answer in answers]
+                    ready = {}
+        if ready and later:
+            self._write_soon()
+        elif ready:
             await self._async_after_install()
         return answers
+
+    def _write_soon(self) -> None:
+        """Write the packs that wait in WRITE_AFTER seconds at the latest, or when Home Assistant stops before."""
+        if self._unsub_write is not None:
+            return
+
+        async def due(_now: datetime) -> None:
+            await self.async_written()
+
+        async def ends(_event: Event) -> None:
+            await self.async_unload()
+
+        stops = (
+            async_call_later(self.hass, WRITE_AFTER, due),
+            self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, ends),
+        )
+
+        def stop() -> None:
+            for one in stops:
+                one()
+
+        self._unsub_write = stop
+
+    async def async_write(self, *, last: bool = False) -> None:
+        """Write the packs that wait for it now. Raises PackError when they are not on the disk: the library does not
+        offer them any more then, so it is as after a restart. `last`: Home 3D stops, the next start does the rest."""
+        async with self._lock:
+            if self._unsub_write is not None:
+                self._unsub_write()
+                self._unsub_write = None
+            try:
+                written = await self.data.async_write_packs()
+            except PackError as err:
+                self.write_error = err
+                raise
+        if written and not last:
+            await self._async_after_install()
+
+    async def async_unload(self) -> None:
+        """Home 3D or Home Assistant stops: write what still waits."""
+        await self.async_written(last=True)
+
+    async def async_written(self, *, last: bool = False) -> None:
+        """async_write for those who do not take an error; it stays in `write_error`."""
+        try:
+            await self.async_write(last=last)
+        except PackError as err:
+            _LOGGER.warning("The packs added last could not be written and are not here: %s", err)
 
     def _with_items(self, payload: dict[str, Any], items: list[str] | None) -> dict[str, Any]:
         """A checked pack with the items an install leaves in the library (#777): `items` join those that were taken
         before, so none is an update of these; all of a pack, or None, is the whole pack. A pack that is here whole, or
         comes with Home 3D, stays whole. Raises PackError("unknown_items" / "nothing_left")."""
         current = self._installed(payload["id"])
-        if items is None or is_language_pack(payload) or is_bundled(self.data.bundled, payload["id"]):
+        if items is None or not holds_items(payload) or is_bundled(self.data.bundled, payload["id"]):
             return payload
         known = {item["id"] for item in payload["items"]}
         if unknown := sorted(set(items) - known):
@@ -583,7 +697,9 @@ class PackUpdates:
         what = f'"{current.get("name")}" ({current["id"]} release {installed} by {current.get("publisher")})'
         elsewhere = not _same_place(_origin(current), origin)
         if after is payload and current.get("bundled"):
-            asked.append(("replaces_bundled", f"it replaces {what}, which comes with Home 3D"))
+            # our own newer release of it is an update like any other (#857)
+            if new <= installed or not is_official(origin):
+                asked.append(("replaces_bundled", f"it replaces {what}, which comes with Home 3D"))
         elif after is payload and is_reserved(current) and elsewhere:
             asked.append(("replaces_official", f"it replaces {what}, installed from {_origin_url(current) or 'files'}"))
         elif after is payload and (others := self._other_author(current, payload, origin)):
@@ -599,10 +715,23 @@ class PackUpdates:
         theirs, ours = _author(payload, origin), _author(current, (current.get("source") or {}).get("origin"))
         return None if theirs[0] == ours[0] else (ours[1], theirs[1])
 
-    def placeholders(self, payload: dict[str, Any]) -> list[str]:
+    def placeholders(self, payload: dict[str, Any], origin: dict[str, Any] | None = None) -> list[str]:
         """The keys of a language pack's texts with a placeholder missing or one too many (#720): it is installed all
-        the same, with a warning."""
-        return placeholder_faults(payload["strings"], self.data.bundled) if is_language_pack(payload) else []
+        the same, with a warning. The protected texts of a pack from elsewhere (`origin`) are not used (#784)."""
+        return placeholder_faults(used_texts(payload, origin), self.data.bundled) if is_language_pack(payload) else []
+
+    def _texts(self, payload: dict[str, Any], origin: dict[str, Any]) -> dict[str, int] | None:
+        """What a language pack does to the texts on the screens (#784): how many it words other than they are without
+        it, and how many of its texts are protected and not used. None for another pack."""
+        if not is_language_pack(payload):
+            return None
+        others = [pack for pack in self.data.offered_packs if pack["id"] != payload["id"]]
+        now, _ids = language_of(others, payload["language"])
+        new = used_texts(payload, origin)
+        return {
+            "replaces": sum(now.get(key) != text for key, text in new.items()),
+            "left_out": len(payload["strings"]) - len(new),
+        }
 
     def _asks_first(
         self, payload: dict[str, Any], origin: dict[str, Any] | None = None, warnings: tuple[str, ...] = ()
@@ -627,7 +756,7 @@ class PackUpdates:
         if current is not None and current.get("bundled") and current.get("publisher") != payload["publisher"]:
             # the id of a pack that ships with Home 3D, from another publisher
             warnings.append("bundled_publisher")
-        if faults := self.placeholders(payload):
+        if faults := self.placeholders(payload, origin):
             warnings.append("placeholders")
         preview = pack_preview(
             payload,
@@ -636,14 +765,23 @@ class PackUpdates:
             pinned=payload["id"] in self.pinned,
             warnings=warnings,
             placeholders=faults,
+            texts=self._texts(payload, origin),
         )
         return {**preview, "official": is_official(origin), "listed": fetched.listed}
 
-    async def _async_add(self, packs: list[tuple[dict[str, Any], dict[str, Any]]]) -> None:
-        """Install packs with their sources, keeping the releases the library offered so far for a roll back."""
-        if any([self._keep_previous(payload, source) for payload, source in packs]):
+    async def _async_add(self, packs: list[tuple[dict[str, Any], dict[str, Any]]], *, later: bool = False) -> None:
+        """Install packs with their sources, keeping the releases the library offered so far for a roll back. Raises
+        PackError when they are not on the disk (#796): then everything is as before."""
+        before = dict(self.previous)
+        if kept := any([self._keep_previous(payload, source) for payload, source in packs]):
             await self._async_save()
-        await self.data.async_add_packs(packs)
+        try:
+            await self.data.async_add_packs(packs, later=later)
+        except PackError:
+            if kept:
+                self.previous = before
+                await self._async_save()
+            raise
         answered = False
         for payload, _source in packs:
             # an install of the release a check found (or a later one) answers its "update available"
@@ -854,6 +992,12 @@ class PackUpdates:
                         try:
                             await self._async_add([(self._with_items(new[0], []), new[1])])
                             installed.append(pack["id"])
+                        except PackError as err:
+                            # a full disk (#796): the next check tries it again
+                            _LOGGER.warning(
+                                "Release %s of pack %s not installed: %s", new[0]["release"], pack["id"], err
+                            )
+                            result["error"] = f"{err.code}: {err.detail}"
                         except Exception as err:
                             _LOGGER.exception("Installing release %s of pack %s failed", new[0]["release"], pack["id"])
                             result["error"] = f"unexpected: {type(err).__name__}"
@@ -962,7 +1106,7 @@ class PackUpdates:
             pack = next((p for p in self.data.packs if p["id"] == pack_id), None)
             if is_bundled(self.data.bundled, pack_id):
                 raise PackError("bundled", f"{pack_id} comes with Home 3D and stays whole")
-            if pack is None or is_language_pack(pack):
+            if pack is None or not holds_items(pack):
                 raise PackError("not_found", f"{pack_id} is not an installed furniture pack")
             known = {item["id"] for item in pack["items"]}
             if unknown := sorted({*add, *remove} - known):

@@ -33,6 +33,12 @@ export function nextTask(): Promise<void> {
   return new Promise((done) => setTimeout(done, 0));
 }
 
+/** A clock whose next slice waits until the page has nothing else to do, or for `urgent` to say that somebody waits for it. */
+export const idleClock = (urgent: () => boolean): SliceClock => ({
+  now: () => performance.now(),
+  pause: () => (urgent() || typeof requestIdleCallback !== "function" ? nextTask() : new Promise((done) => requestIdleCallback(() => done(), { timeout: 500 }))),
+});
+
 export const pageClock: SliceClock = { now: () => performance.now(), pause: nextTask };
 
 /** Thrown into a job's promise when it was cancelled. */

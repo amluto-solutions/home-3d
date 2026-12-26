@@ -1,4 +1,8 @@
-# Furniture packs
+# Packs
+
+A pack adds furniture, styles or a language to Home 3D. This page is about furniture packs first; most of it (the
+folder, `pack.json`, installing, updates, links) is the same for all three. [Style packs](#style-packs) have a section
+below, languages [a page of their own](languages.md).
 
 A furniture pack adds items to the Home 3D library. Items are built from a few simple shapes (boxes, cylinders,
 lofts, spheres, lathes and rounded boxes), like the built-in furniture, so they run just as smoothly on slow wall
@@ -7,8 +11,6 @@ tablets.
 Packs are **data only**: JSON that Home Assistant checks against a schema before it keeps anything. A pack carries no
 code, no pictures and no links. The schema and the limits live in `custom_components/home_3d/packs.py`; the same code
 checks a pack on import and in `tools/fp3dpack.py`.
-
-A pack can also hold the texts of a language instead of furniture: see [Languages](languages.md).
 
 To find packs, or to share yours, go to the packs site: [packs.home3d.amluto.com](https://packs.home3d.amluto.com). Its
 page [Make a pack](https://packs.home3d.amluto.com/help/authors) is the short way to a first pack. This page has every
@@ -70,7 +72,7 @@ in the importer and every folder with a `pack.json` in it is imported as its own
 | `release` | no | Release number of the pack (1 to 100000, default 1). A newer release of the same pack id replaces the installed one. |
 | `description` | no | Up to 400 characters. |
 | `release_note` | no | One line (up to 200 characters) on what this release changed. It is shown next to the update on the Extensions page, for the pack and for placed items that can take it. |
-| `kind` | no | `"furniture"` (the default) or `"language"` for a [language pack](languages.md). |
+| `kind` | no | `"furniture"` (the default), `"style"` for a [style pack](#style-packs) or `"language"` for a [language pack](languages.md). A folder holds one kind. |
 | `language` | language packs only | The language a language pack is for, e.g. `"fr"`. |
 
 No other fields are allowed. The fields of older signed packs (`signature`, `licensee`, `instance`) are not
@@ -757,7 +759,7 @@ It reads each item from a list, not by guessing, and a second run changes nothin
 #### Older Home 3D versions
 
 A part of kind `travel` (and its `run`, `path` and `fold`) came in 1.11.0: older versions ask for an update. The packs
-repository supports 1.13.0 and later only, so a pack that uses it is published.
+repository supports 2.0.0 and later only, so a pack that uses it is published.
 
 `bind`, `spin` and `slots` came in Home 3D 1.6.0. Older versions refuse an item that uses them (an unknown field), so
 `tools/publish_packs.py` knows the version of each such field (`MIN_HOME3D_VERSION` decides whether a pack is held
@@ -871,7 +873,7 @@ watts of a rack's gear, shelves' loose gear included; when electric gear has no 
 The bundled `amluto.it` pack has six starters: `rack_switch_24_1u`, `rack_patch_panel_24_1u`, `rack_blank_1u`,
 `rack_switch_8_half_1u` (half width), `rack_pdu_vertical_0u` (0U, 980 mm: for floor cabinets) and `rack_shelf_2u`.
 
-The rest of the bundled gear (about 50 more: switches 5-48 ports standard and PoE, the UniFi switch range, UDM Pro / SE / Pro Max, UNVRs, firewalls, patch panels, blanks, brush and cable panels, shelves, UPS, PDUs, servers and rack NAS) is written by `python tools/rack_gear.py`; its sizes, power figures and sources are in [rack-gear.md](rack-gear.md).
+The rest of our gear (about 50 more, the UniFi ones in the `amluto.unifi` pack: switches 5-48 ports standard and PoE, the UniFi switch range, UDM Pro / SE / Pro Max, UNVRs, firewalls, patch panels, blanks, brush and cable panels, shelves, UPS, PDUs, servers and rack NAS) is written by `python tools/rack_gear.py`; its sizes, power figures and sources are in [rack-gear.md](rack-gear.md).
 
 The gear is saved on the placed rack (`rack.slots`). Each slot has:
 
@@ -936,6 +938,8 @@ A pack is refused, with a message that names the file and the fault, when:
 | The whole pack is too large | 3,000,000 characters, and 3,800,000 bytes as a folder import sends them (UTF-8 JSON) | `too_large` |
 | A file is not JSON, breaks the schema, or an item id does not match its file name or is used twice | 60 parts and 40 symbol shapes per item | `invalid_content` |
 | A value this version does not know yet (a newer shape, for example), or a field of a part or a slot it does not know | | `needs_update` |
+| A style has the name of one of Home 3D's own styles (and the pack is not ours) | | `style_name_taken` |
+| The colours of a style are too close to tell things apart | see [Enough contrast](styles.md#enough-contrast) | `style_contrast` |
 
 The size limits keep a pack within one websocket message (Home Assistant takes at most 4 MiB): the page measures a
 folder before sending it and says `too_large` instead of losing the connection, and a pack installed from GitHub is
@@ -949,7 +953,9 @@ refused before anything is sent. A large plan goes ahead in parts as well (`home
 1. Write the pack folder.
 2. Check it: `python tools/fp3dpack.py validate path/to/amluto.living` (needs the Python package `voluptuous`).
    It runs the same checks as Home Assistant and prints the pack's id, item count, release and licence.
-3. Import it in Home Assistant: **Extensions** → **Import a pack folder …**, then pick the pack folder (or a
+   It knows all three kinds of packs. For a style or a language it lists every fault with what to change, and
+   `python tools/fp3dpack.py new style|language …` starts a folder.
+3. Import it in Home Assistant: **Extensions** → **From a file or a link** → **Import a pack folder …**, then pick the pack folder (or a
    repository folder that holds several packs).
 
 The plan keeps working when a pack is removed: its placed items keep their look from the plan's copies of their
@@ -958,7 +964,7 @@ existed, whose pack was already gone then, show as plain boxes.
 
 ## Installing from GitHub
 
-An editor can also paste a GitHub URL into **Extensions** → **Install from GitHub**:
+An editor can also paste a GitHub URL into **Extensions** → **From a file or a link** → **Install from GitHub**:
 
 - a repository with the pack at its root: `https://github.com/<owner>/<repo>` (the default branch);
 - a pack folder inside a repository: `https://github.com/<owner>/<repo>/tree/<branch or tag>/<folder>`, for example
@@ -991,6 +997,7 @@ account (`named_like_ours`, asked as `looks_like_ours`).
 | GitHub cannot be reached or redirects elsewhere | `fetch_failed` |
 | GitHub refuses for now (rate limit); the message is the time to ask again, in seconds since 1970 | `rate_limited` |
 | The files are not the ones the pack list names for this commit | `not_as_listed` |
+| The disk of Home Assistant has no room for the pack with 50 MB to spare, or could not be written; nothing is installed | `no_space` |
 
 Before anything is installed, the page shows what it would change: the repository, the ref and the commit, the
 release now installed, and the items added, changed and removed (`home_3d/packs/preview_url`, nothing is written).
@@ -1028,7 +1035,7 @@ copy (see below).
 
 ## Updates
 
-Packs installed from GitHub are checked for new releases on a schedule set under **Extensions** → **Pack updates**:
+Packs installed from GitHub are checked for new releases on a schedule set on the **Extensions** page, in the row about updates, under **Check for new releases**:
 daily, weekly (on a chosen day) or monthly (on the 1st), at a chosen time, or never (default: daily at 04:00). An
 editor can also press **Check now**.
 
@@ -1047,8 +1054,8 @@ auto-update.
 - A higher release is only recorded as "available" (with its commit) unless **Update placed items automatically** is
   on: an editor presses **See what changes**, reads the added, changed and removed items and installs the update (or
   cancels). With auto-update on, the check installs it itself. Either way the release goes into the library, and
-  placed items keep their recipe copies: the **Pack updates**
-  section lists every placed item whose installed item differs from its copy, with the release it has and the one
+  placed items keep their recipe copies: the row about updates
+  on **Extensions** lists every placed item whose installed item differs from its copy, with the release it has and the one
   it would get, and **Update** replaces its copy (**Update all** does every listed item).
 - With **Update placed items automatically** on (off by default), new releases are applied to placed items without
   asking: after a check, an import or an install, when the setting is switched on, and when a Home 3D update brings
@@ -1059,12 +1066,12 @@ auto-update.
   replaces is kept for **Roll back**.
 - Auto-update leaves a new release to an editor when it changes the pack's kind or publisher, or removes items that
   are placed in a home: the check records it as available with the reason (`held`), and the Extensions page says why.
-- **Pin release** keeps a pack where it is: checks skip it, auto-update leaves its placed items alone (they can still
+- **Keep this release**, in the pack's row, keeps a pack where it is: checks skip it, auto-update leaves its placed items alone (they can still
   be updated one by one), and importing another release of it, or the same release with other content or from
   another place, asks first (`pinned`).
 - **Roll back to v…** puts back the release the pack had before its last update, together with the placed items that
-  had taken that update, and pins the pack so the next check does not bring the update back. Unpin it to take
-  updates again. One step back is kept per pack.
+  had taken that update, and keeps the pack at that release so the next check does not bring the update back. Switch **Keep this release**
+  off to take updates again. One step back is kept per pack.
 - The household's own items (`household.custom`) are never listed: placed copies follow every edit at once. Bundled
   packs update with Home 3D itself; their placed items follow the auto-update setting like any other pack's.
 
@@ -1094,10 +1101,43 @@ update that breaks a rule is refused and the installed release stays.
 Half a character (one of the two escapes of an emoji, such as `\ud83d`, without the other) is refused everywhere, also in a backup:
 Home Assistant could not save such a pack.
 
+## Style packs
+
+A style pack holds looks of the 3D view: `pack.json` with `"kind": "style"` and one `styles.json`. **[The guide for
+styles](styles.md)** has everything for people who make one: how to get a pack from Home 3D without writing a file, every
+field with its range and what it does, the contrast a palette needs, error messages and updates.
+[`templates/style-pack`](../templates/style-pack) is a pack to start from.
+
+Warnings, leaks, alarms and locks keep Home 3D's own colours in every style, whatever the pack says.
+
+An installed style is in every style menu under the name of its pack. A plan and a screen store the choice as
+`<pack id>/<style id>@<base>`, for example `acme.looks/harbour@neon`; an automation may leave out `@neon`. When the pack is
+gone, they show the base look and find the style again when the pack comes back.
+
+Our own style packs are `amluto.style-southern` (Terracotta, Aegean, Olive grove), `amluto.style-dusk` (Golden hour, Aurora,
+Ember) and the three below. They are in `packs/` and make good examples.
+
+Four styles ship: Neon, Day, Realistic and High contrast. The other eight of Home 3D 1.x are three packs:
+`amluto.style-cozy` (Cozy, Cozy evening, Winter evening), `amluto.style-studio` (Architectural model, Pastel, Wood and
+paper) and `amluto.style-night` (Focus, Synthwave). They keep their old ids (`cozy`, `evening`, ...), so a home, a card or an
+automation that uses one looks the same without the pack. The pack adds them to the menus.
+
 ## Packs that ship with Home 3D
 
-The source of our own library is `packs/` at the top of this repository, one folder per pack
-(`amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`, `amluto.decor`, `amluto.outdoor`, `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.household`, `amluto.devices`, `amluto.makers`, `amluto.workshop`, `amluto.games`, `amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween`, `amluto.unifi` and `amluto.ikea-uk`; the former `amluto.core` was split into the themed ones and retired, #111).
+The source of our own library is `packs/` at the top of this repository, one folder per pack. Nine of them ship with
+Home 3D since 2.0.0: `amluto.living`, `amluto.bedroom`, `amluto.kitchen-bath`, `amluto.office`, `amluto.it`,
+`amluto.decor`, `amluto.outdoor`, `amluto.household` and `amluto.devices`. The others are added from the library or the
+packs site: `amluto.outdoor-plants`, `amluto.outdoor-hardscape`, `amluto.makers`, `amluto.workshop`, `amluto.games`,
+`amluto.hobby`, `amluto.festive`, `amluto.celebrations`, `amluto.halloween`, `amluto.unifi` and `amluto.ikea-uk`, which
+came with Home 3D 1.x, and `amluto.easter` and `amluto.valentine`. (The former `amluto.core` was split into the themed
+ones and retired, #111.)
+
+**A home from 1.x keeps every item.** A plan has its own copy of each item it shows, so it needs no pack. What people
+lose is the choice of new items from those packs, until they add the pack. On the first start with 2.0.0, Home 3D works
+out which of them the homes use (`packs_left.py`) and tells an editor once; `home_3d/building/get` sends this as
+`packs_left` (`names`, `used`, `ships`) and `home_3d/packs/left_told` ends it. When a save places an item that nothing
+can draw, because its pack went while the page was open, the answer names its type in `missing`. The item is saved and
+shows as a box that names its pack.
 
 The integration holds one built file per pack instead, `custom_components/home_3d/bundled_packs/<pack id>.json`.
 `python tools/build_bundled.py` makes them from `packs/`: run it after every change there and commit the result (a test
@@ -1109,14 +1149,16 @@ the items again; a file that cannot be read is logged and left out. Tools and te
 
 The same tool writes `custom_components/home_3d/pack_names.json`: the names, groups and tags of the items in our packs
 that do not ship. When somebody searches the library, Home 3D asks for this list, so the search also finds items of
-packs that are not installed and offers "Add pack", which opens the preview of that pack. The list needs no internet
-and is empty when every pack ships. A pack in `packs/` that is not in the public pack list yet stands in `UNPUBLISHED`
+packs that are not installed and offers "Add pack", which opens the preview of that pack. The list needs no internet. A pack in `packs/` that is not in the public pack list yet stands in `UNPUBLISHED`
 in that file, so the search does not offer what cannot be added.
+
+It also writes `camera_shapes.json`, the camera models of the UniFi pack. A placed UniFi Protect camera is drawn as its
+own model by itself, and that works without the pack.
 
 `packs/` is in this repository but not in GitHub's archive of a release (`.gitattributes`, `export-ignore`), which is
 what HACS downloads: a home needs only the built files. To work on the packs, clone the repository.
 
-- A bundled pack shows under **Extensions** with "Comes with Home 3D" and cannot be removed. It is not part of a
+- A bundled pack shows under **Extensions** in the row **Comes with Home 3D** and cannot be removed. It is not part of a
   backup: the next version of Home 3D brings it again.
 - An installed pack with the same id and at least the same `release` takes the bundled one's place (for example a
   newer `amluto.living` from `https://github.com/amluto-solutions/home-3d-packs/tree/main/amluto.living`). That
@@ -1136,6 +1178,8 @@ what HACS downloads: a home needs only the built files. To work on the packs, cl
   GitHub account, files instead of GitHub (or the other way round), or files that name another publisher.
 - No pack replaces a pack of another kind under the same id (a furniture pack can't take a language pack's place):
   `other_kind`, whatever is confirmed.
+- Only Home 3D's own packs may give a style the name of one of its styles in any language ("Neon", "Cozy", "Wohnlich"):
+  `style_name_taken`. Only they may change the [protected texts](languages.md#texts-a-pack-cannot-change).
 - The Library's Browse tab marks a pack official only when the default index lists it with a URL on
   `github.com/amluto-solutions`; an index at another URL lists every pack as community. Installing an index entry sends
   the entry's id (`pack_id`), and a URL that holds another pack is refused with `id_mismatch`.
@@ -1192,7 +1236,7 @@ new type (the item id may change too):
 - `tests/test_moved_items.py` checks that every entry leads to an item in `packs/`, and that no pack there still
   offers an old id.
 
-### The themed bundled packs
+### The themed packs
 
 The former core pack (847 items) was split by part of the home (#111) so every pack stays under the 1000-item limit
 and people can tell the collections apart. Items kept their ids; `moved_items.json` holds one entry per item. The packs
@@ -1253,14 +1297,15 @@ with one folder per pack. The folders in `packs/` in this repository stay the so
 use, and the packs repository is a generated copy so other installs can add or update a pack by URL.
 
 1. Check out the packs repository next to this one (`git clone https://github.com/amluto-solutions/home-3d-packs`).
-2. Run `python tools/publish_packs.py path/to/home-3d-packs`. It checks every pack in `packs/` with the same schema and
+2. Run `python tools/publish_packs.py path/to/home-3d-packs`. It checks every pack in `packs/`, and the four
+   language packs that ship (`custom_components/home_3d/bundled_languages`), with the same schema and
    limits as `tools/fp3dpack.py` and refuses to publish anything if one fails, or if a pack changed since its copy
-   in the checkout without a higher `release`. The packs repository supports Home 3D 1.13.0 and later only
+   in the checkout without a higher `release`. The packs repository supports Home 3D 2.0.0 and later only
    (`MIN_HOME3D_VERSION`). Every field older versions refuse (`HELD_FIELDS`, `HELD_PART_FIELDS`, `HELD_BIND_KINDS`,
    `HELD_BIND_FIELDS`, `HELD_ROLE`) has the Home 3D version that first reads it, and a pack is held back only when
    its items use a field newer than the minimum: it is left out of the checkout and named in the output until
-   `MIN_HOME3D_VERSION` is raised. Today only the makers pack is held: its filament reels (`reel`, `rim`) came in 1.16.0. When you add a
-   field, give it its version (for example `"1.14.0"`); the packs that use it are then held until the constant moves
+   `MIN_HOME3D_VERSION` is raised. Today nothing is held. When you add a
+   field, give it its version (for example `"2.1.0"`); the packs that use it are then held until the constant moves
    up. Otherwise it copies each pack folder
    over its copy in the checkout (files removed from a pack are removed there too) and writes `README.md` (how to
    install and share, and a table of the packs with their pages on the packs site and their install URLs), `NOTICE` (with the IKEA trademark note while the IKEA UK pack is in) and
@@ -1321,16 +1366,21 @@ Then run `python tools/pack_vectors.py judge FILE --merge` for each `.jsonl` fil
 
 ## Browse packs (the pack index)
 
+At the end of the list is a link to the packs site, to its styles or languages when the list shows those. Home 3D itself
+never contacts the site.
+
 The editor's Library has two tabs: **Items** (what can be placed) and **Browse packs** (editors only). Browse packs
 lists the packs in `index.json` of [`amluto-solutions/home-3d-packs`](https://github.com/amluto-solutions/home-3d-packs).
 Those are our packs today. The list can hold community packs too (`community.json`), but it takes no new ones by pull
 request: people share a pack on the [packs site](https://packs.home3d.amluto.com/help/authors). CI there checks every
 listed pack with the rules of this repository's `packs.py`, plus MIT licence and unique ids.
 
-- **Search and filters.** The search matches a pack's name, description, publisher, id and categories; the
-  categories are the item groups of the packs (a language pack is under Languages), the publishers those listed.
+- **Search and filters.** Four buttons show all packs, or only furniture, styles or languages. The search matches a
+  pack's name, description, publisher, id, categories and the names of its styles; the categories are the item groups
+  of the packs, the publishers those listed.
 - **A pack's page** shows its details, its categories with item counts and pictures of up to six of its items. The
-  index carries those items whole, so the pictures are drawn before anything is installed.
+  index carries those items whole, so the pictures are drawn before anything is installed. A style pack shows its
+  styles as colour swatches, a language pack how many texts it has.
 - **Install / Update / Remove** use the paths described above: Install and Update fetch the pack by its GitHub URL
   (Installing from GitHub), show what changes and install exactly the commit shown; Remove is the Extensions page's.
   A listed pack with a higher `release` than the installed one shows "Update to vN". Pin and roll back stay on the
@@ -1338,7 +1388,7 @@ listed pack with the rules of this repository's `packs.py`, plus MIT licence and
 - **Home Assistant fetches the index**, never the browser (websocket `home_3d/packs/index`, editors only), and keeps
   it in memory for six hours; the tab's refresh button asks again. Without internet the tab says the list could not
   be loaded; nothing else changes, and the bundled and installed packs keep working. A failed refresh keeps showing
-  the list it had.
+  the list it had. When GitHub asks to wait, the error code is `rate_limited` with the time, as for a pack.
 - **Another index.** "Pack list (index URL)" at the bottom of the tab sets where the list comes from (kept with the
   update settings as `index_url`; empty means the default,
   `https://raw.githubusercontent.com/amluto-solutions/home-3d-packs/main/index.json`). It must be a file on
@@ -1348,7 +1398,7 @@ listed pack with the rules of this repository's `packs.py`, plus MIT licence and
 The index is built by `tools/build_index.py` in the packs repository; `tools/publish_packs.py` here runs it after
 publishing, so `index.json` follows our packs. Each entry holds `id`, `name`, `description`, `publisher`,
 `licence`, `release` (and `release_note`), `url` (the GitHub folder URL), `source` (`official` or `community`),
-`kind` (`furniture` or `language`, with `language` and `texts`), `items`, `categories` (item group -> count),
+`kind` (`furniture`, `style` with `styles`: the whole styles, or `language` with `language` and `texts`), `items`, `categories` (item group -> count),
 `thumbnail` (an item id) and `previews` (whole items). An entry Home 3D cannot read is left out, not the whole list.
 
 **List v2** (`list/v2/index.json`, `"format": "home3d-pack-list"`, `"version": 2`) is asked for first; when it is not
@@ -1376,7 +1426,8 @@ A **set** at the top of Browse packs opens one preview with a tick box per pack;
 add. The sets are defined by the list (`tools/pack_sets.json` here), not by the code. The button says how many packs it
 adds, and each pack has its own result: one that fails does not stop the others and can be tried again. A pack with a
 question (an older release, another author, a foreign commit) is not ticked; the question stands next to it and ticking
-it is the answer. Somebody else's language pack is installed alone, with its own preview.
+it is the answer. A set, a link and one preview may hold packs of all kinds. A language pack says there how many of
+Home 3D's texts it replaces, and how many it may not change.
 
 GitHub answers 60 API requests an hour. A pack of ours at the commit in the pack list costs none of them. Any other pack
 costs two for each repository at a commit: whether the commit is on the main branch, and the file list. So twenty listed
@@ -1386,6 +1437,12 @@ packs of five such places at a time, and the listed ones at once; **Show more** 
 The websocket command is `home_3d/packs/install_many` (editors only): `packs` is a list of 1 to 20 packs, each with
 `url`, `commit` and `pack_id` as previewed and `confirmed`, the codes of the questions shown. Its `results` are in the
 same order: `pack_id`, `ok`, and `pack` or `error` (`code`, `message`). All packs are written to the storage at once.
+
+The storage is one file with every installed pack (some 26 MB with all of ours), too much to write for each pack on an
+SD card. A page that sends one request per pack sets `later: true` and sends `home_3d/packs/write` after the last one,
+with the ids of the packs that were `ok`. New packs are then offered at once and written together: with that command,
+after 10 seconds, or when Home Assistant stops. The answer names the packs that are not here because the file could not
+be written (`missing`, with `error`). An update of an installed pack never waits.
 
 ## Some items of a pack
 
@@ -1403,12 +1460,12 @@ offers the whole pack.
   (lists of ids) or `all: true`. Placed items are taken out only with `confirm: true` (`removes_placed` otherwise). At
   least one item stays; to take out the last one, remove the pack.
 - An update, a rollback, a backup and its restore keep the choice. An update never adds an item.
-- Packs that come with Home 3D and language packs are always whole.
+- Packs that come with Home 3D, style packs and language packs are always whole.
 
 ## Install links
 
 `/home_3d?add=<owner>/<repository>/<commit>/<folder>` opens that preview on the Extensions page. `add` can be there up
-to 20 times, once per pack:
+to 20 times, once per pack, and the packs may be of different kinds:
 
 ```text
 /home_3d?add=amluto-solutions/home-3d-packs/<40 characters>/amluto.games&add=acme/packs/<40 characters>/chairs
@@ -1442,7 +1499,7 @@ A link can ask for some items of a pack with `only=<pack id>:<item id>,<item id>
 
 ## Your own items
 
-Editors can build items in Home 3D itself: **Extensions** → **Your own items** → **Open the item editor**. The editor
+Editors can build items in Home 3D itself: **Extensions** → **Your own items** opens the item editor. It
 adds parts from the shapes above on a live 3D picture, sets their colour roles and fixed measures, and gives the item
 a name, a library section (`group`), rooms, search words (`tags`) and an optional IKEA name.
 
@@ -1528,7 +1585,7 @@ upload one.
 
 Packs made for earlier versions are one JSON file: `{"payload": {…}}` or the payload itself, with
 `"format": "fp3dpack"`, `"version": 1`, an `id` without a publisher prefix and all items in an `items` list. They
-still import through **Extensions** → **Import pack files …**, and `tools/fp3dpack.py validate old-pack.json` checks
+still import through **Extensions** → **From a file or a link** → **Import pack files …**, and `tools/fp3dpack.py validate old-pack.json` checks
 them. Their items use the same fields as above. They declare no licence. Fields of older signed packs
 (`signature`, `licensee`, `instance`) are dropped on import. An old pack may list `features`; they unlock nothing,
 since every feature whose code is in this repository is always on.

@@ -2,6 +2,146 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.0.0 (26 December 2026)
+
+The plan format is still 10.
+
+### Your house
+
+- **One tap opens a room, a second one its menu (#803):** in 3D and on the flat plan, also with the whole house in view. A tap beside the room closes it and brings back the view before. The room's name stands at the bottom with an ✕ that closes the room. Escape and Back close the menu first, then the room. A double tap opens the menu at once.
+- **A calmer house and floor (#807):** from afar only what needs you has an icon: an open door or window, an unlocked lock, a warning, a machine that has finished. A lamp that is on simply glows. Open a room to see the rest.
+- **One sheet for every device (#809):** a tap on a lamp switches it, a tap on any other device opens its sheet. Each has one large control, one main button at the same place, the last 24 hours and a way to all settings. It replaces the quick menu, the device card and the old TV view. The device keeps a ring in the 3D view while its sheet is open.
+- **Undo (#809):** after a switch, "Table lamp off · Undo" stands at the bottom for 6 seconds. Undo brings back the brightness and the colour as well.
+- **The weather on a full page (#846):** a tap on the weather shows now, the next 48 hours as one curve with rain and wind, and the days ahead. A tap on a day opens its hours. On a phone the weather stands beside the search on the first screen.
+- **Share in the style you like (#849):** **Style and floor** on the Share page has every style of your home, the whole house or one floor, day or evening, and the roof on or off. Your screen keeps its own style.
+- **Share makes better pictures (#829):** the first one is what was on your screen: the same side, floor or room, look and light. Then come your home from outside, by day and at night, the open floor and the rooms with most to show. The home fills the picture in every format, also in the video, and the drive no longer fades on a phone.
+- **Search answers (#811):** a result says how the thing is and has its switch or button. A room brings its actions with it, and words such as "all off" or "open" find something, in every language Home 3D has.
+- **Warnings in one place (#811):** a warning is one red line that says what and where, for example "Water leak in the utility room". A tap opens **What's going on?**
+- **"What's going on?" says it once (#855):** when all is well, one line says so and tells who is home or out. The state at the top is short enough for a phone.
+- **A calm room (#802):** an open room shows icons only for what is on, open or running, five at most. A warning always shows. A chip such as **+14** shows the rest, and the next tap hides them again. When more than three lamps of the room are on, they share one icon with their number, for example **13**. A tap on it opens the lights of the room: the dimmer for all, then each lamp. No icon covers another one or leaves the screen, and no icon of another room shows.
+- **Choose what shows (#802):** open a room, tap the chip and then the button beside it. Set each device to **Auto**, **Always** or **Never**. The choice is part of the plan, so it is the same for everybody. Icon settings you made before still count. A TV keeps its row there, and **Never** counts for the whole TV (#858).
+- **A tidier room menu (#805):** one slider for all the lights of the room, short rows, and devices that do not answer come last.
+- **Scenes take one row (#801):** up to three scenes stand beside the room's name. With more, **Scenes** opens them in a panel.
+- **The rooms at the left on a computer (#808):** by floor, the ground floor first, with the lights on and the temperature. The line at the bottom opens **What's going on?** and has one button for all lights, with **Undo**. The buttons stay in their place when a panel opens (#804).
+- **Everything behind More is one menu (#824):** **What shows** and the floating cards are pages of it, with the same rows and switches, Back and ✕, and they stay in one place. What you seldom need comes last.
+- **Saved views you can see (#823):** each saved view has a small picture, its name and its floor. A tap goes there and says so. **Save this view** stands among them, and **Edit** has the names, the order, delete and the view Home 3D opens with.
+- **Floating cards when you want them (#842):** **More → Views → Floating cards** has **Auto**, **Always** or **Never** for each card, kept on this device. **Always** shows it from afar, while the device is off and on a phone too. The solar card no longer goes away on a foldable.
+- **Floating cards (#799):** every card has its ✕ at the top right, large enough for a finger. A tap anywhere else on the card opens it large, the solar card too, and the ⤢ button is gone. A card shows when the house is near enough to read it, with words at least 12 pixels high. Under High contrast they are black with a white line, and their buttons are larger. Only what plays, prints, runs, charges or warns has a card. A phone shows none until you choose **Always**: the icon and the menu of the room are enough there. In an open room the cards hang beside the room, not over it.
+- **The roof stays on longer (#841):** it opens when you are nearer the house, as before. **Settings → 3D view** has **Early**, **Normal**, **Late** and **Never**.
+- **Good night (#813):** one page says what it switches off and which doors are open. You start it with one button. Home 3D never locks or closes a door by itself.
+- **A button can ask first (#813):** tick **Ask first** on one of your own buttons, and it waits for a second tap.
+- **An open room ends at its walls (#831):** the light follows the walls, the walls in front go away whole, and nothing of the rooms beside it is left. Every sticker stands at its device or in the room.
+- **One list of floors (#821):** the list at the side with **Whole house** is back on foldables, tablets and wall tablets, solid and large enough for a finger. Its arrow shows the pictures. The second switch at the other side is gone, and so is its setting.
+- **The list of floors has no grey box behind it (#840):** each floor is a button of its own.
+- **The colour of the floors explains itself (#822):** the scale at the top says **Temperature** and has **Off** beside it. It is there only while floors have that colour.
+- **New from the start (#839):** the floors show the temperature of each room, in a home where two rooms or more know theirs. **More → Views → What shows** has **Nothing**. **Live director on this screen** now works as soon as you switch it on: it shows the doorbell and warnings. A choice you made before stays.
+- **Time travel shows only the past (#820):** warnings of now stay away, and what happened stands under the time with the names you know.
+- **A moon at night (#822):** the weather and its forecast no longer show a sun after sunset.
+- **Hide controls, and back with one press (#825):** the eye is larger, and one press brings everything back. The first time, a short message says so. Back does the same.
+- **A tap beside something open only closes it (#836):** a list first, then the menu, then the room. Nothing below is pressed.
+- **A tap beside a card or a device's sheet closes only that (#836):** the room behind it stays open and no other device hears the tap.
+- **One place at a time (#809):** the floating card of a device steps aside while its sheet is open. A picture that does not load leaves no broken-image sign on cards, sheets and lists.
+- **A floor opens without a pause (#833):** what an opened floor and room need is made ready while the page has nothing to do, a few seconds after the first picture. The lists of rooms take less time with every new state.
+
+### Phone and tablet
+
+- **Tiles you arrange yourself (#860):** hold a tile to open a page with all of them. Drag them into your order, delete them or add more: from one button to 24 tiles. A tile can be any device, sensor, person, scene or script. Choose its name, its icon, the value it shows and what a tap does. **Automatic** gives the choice back to Home 3D.
+- **The tiles on every screen (#863):** a computer, a tablet and an opened foldable have the same tiles in one row above the bar. Swipe the row or press an arrow for the others. **Show tiles on: Phones only** takes them away there, and each device keeps its own choice.
+- **A new first screen on a phone (#813):** the top says in words how the house is. Four tiles have the lights that are on with **Off**, the front door, the heating and **Good night**, and the tabs are **House**, **Rooms**, **Cameras** and **More**. The floors are behind one small button (#851). Your favourites are one swipe away and say what is on.
+- **An opened foldable or small tablet (#819):** the line at the bottom uses the whole width, and the row of rooms shows whole names only. An arrow is there only when there are more rooms.
+- **A rest screen for wall tablets (#815):** after five quiet minutes a tablet shows the house, a large clock, the date, the temperature outside and at most two sentences that matter. It is dimmer at night. The first touch only wakes it, and a warning or the doorbell wakes it at once. Turn it off under **Settings → Screen and controls**. A computer or phone rests only when you switch it on there.
+- **Home Assistant's menu is one tap away (#848):** its button stands in the bar where Home Assistant hides its own. You can switch it off in the settings; it is then under **More**.
+- **Pull the panels down on a phone (#782):** a room, the search, **More** and the panels of the editor follow your finger. A pull or a flick down closes them, a short pull lets them spring back. The ✕ is still there.
+- **Lists that fit a finger (#827):** every choice opens a list of our own with large rows, a mark at the present one and a search when it is long. On a phone it comes up from the bottom.
+- **Everything in its own place (#820):** the clock, the weather, the colour scale, warnings, the row of an open room and the buttons of the maps no longer stand on each other or under the phone's own buttons, also when a foldable opens or closes. The clock and the weather rest while a menu is open. "… off · Undo" stands above all of it.
+- **Room on its own (#839)** is also under **Settings → Screen and controls**, and the search finds it.
+- **Back closes what you opened last (#812):** every window, panel and dialog, one per press, and Escape does the same.
+- **No stray taps:** a tap that opens a panel no longer presses the button that comes up under your finger.
+
+### Devices
+
+- **See what is on TV (#843):** the TV's sheet has a large picture: the artwork of what plays, or a screenshot when Home Assistant has one (Android Debug Bridge). An app that hides its film is shown by name, and a TV with nothing on says **Home screen**. While the TV is off, the same remote is there at rest, with **Turn on** below.
+- **What really plays on the TV (#850):** a video that was paused in another app hours ago no longer takes the card. Plex, Jellyfin and Emby give the title and the poster, and a socket or a sensor of your choice can say whether the TV is on.
+- **A tap on a TV or a speaker shows its card first (#833):** also when it is off, idle or paused, and it switches nothing. The card says how it is and has one button: turn on, play or pause. A tap on the card opens the full controls, which grow out of it and go back into it.
+- **A TV says what it is doing (#833):** the card, the full controls and the room's menu show the same film and the same button. After **Turn off** they say "Turning off …" until the TV has done it, also when one of its integrations is slow. The list of sources keeps its order and shows names only, and the picture of a film takes its place when it has loaded.
+- **The TV's own name (#800):** the card and the icon show the name of the TV and what plays, or the app by its real name, never an id such as `com.example.app`. A TV that says only "on" or "idle" while an app runs has its card too. A tap on a TV brings back its card when you had closed it.
+- **One card for a left and a right speaker (#830):** when both play the same they share one card and one set of rings, and the controls are for both. The card hangs close to its device. A player that is paused, idle or off has no card by itself. The rings are quieter and end at the walls.
+- **Cameras (#810):** **Cameras** opens one page. The front door is first and large, then the cameras outside, then the rooms. Each camera has one tile, named by its place. A tap on a picture opens Home Assistant's own view of the camera (#844), and the small house on it shows where the camera is.
+- **A doorbell shows its whole picture (#844):** a tall picture is no longer cut, on the page of all cameras, in the camera's sheet, its popup and the room's menu. The free sides have the same picture, soft. The tile of the front door shows the part where faces are.
+- **A camera's picture is easy to close (#798):** it has an ✕, and a tap beside the picture closes it. The slider fits a small phone.
+- **Cameras without symbols, if you like (#853):** one switch, **Detection symbols at cameras**, takes away the signs for a person, a car or an animal. The camera still turns red.
+- **What uses power now (#811):** the energy page lists the five largest users under the total, in everyday words such as Solar, Car charger and From the grid. A plug that is only a number has the name your Energy dashboard gives it (#854).
+- **Blinds say how they are (#826):** Open, Closed or "40 % open", with the room. A tap on a blind opens its slider, and up, stop and down are easy to tell apart. A blind that only turns its slats has the same three for its slats.
+- **Every speed of a fan (#847):** a fan with 6 speeds shows "1 of 6" and can be set to the first one.
+- **Bins that remind you the evening before (#816):** a waste bin glows in the colour of its lid from the evening before its collection until the morning after, and today's card says "Garden waste: Tomorrow". This works for the bins, cars, washing machines, dryers, dishwashers, fridges and mailboxes of a pack too. A plan that has them already needs no change.
+- **Plugs that must stay on (#809):** a plug marked **Ask before switching**, or one whose name says it, such as the network or the freezer, switches only in its sheet, after a question that says what will happen.
+- **Every lamp counts once (#808):** a light group and its bulbs are one, and a lamp that does not answer does not count.
+- **A thermostat counts where it stands (#839):** one that is placed in a room on the plan, or linked to a radiator there, gives the room its temperature, without an area too.
+- **The right room temperature (#817):** a leak sensor or a fridge no longer counts. When the sensors of a room lie more than 3 °C apart, the room's own sensor counts, not the mean.
+- **Smoke and CO sensors by hand (#817):** if Home Assistant does not know what a sensor is, add it under **Settings → Warnings**, and it warns like the others.
+- **The alarm card fits a phone (#864):** its top no longer leaves the screen. A motion sensor or a camera that is switched off no longer counts as "Stops arming".
+
+### Packs, styles and languages
+
+- **Nine packs come with Home 3D, not 20 (#728):** Living, Bedroom & kids, Kitchen & bath, Office & tech, Decor & plants, Household & building, Garden & outdoor, Smart-home devices, and IT & network: 1,898 items, ready without internet. The other packs stay free. Add them in the editor under **Furniture → Browse packs**, or from [packs.home3d.amluto.com](https://packs.home3d.amluto.com). The download is smaller and the library opens faster.
+- **Your home does not change (#728):** every item you placed stays, with its colours, lights, cars and racks, also without internet and also when you skipped versions. Protect cameras keep their own shapes.
+- **Four styles come with Home 3D (#791):** Neon, Day, Realistic and High contrast. The other eight are three packs: Cozy looks, Studio looks and Night looks. Two packs are new, with three styles each: Southern light and Dusk to dawn. A screen, a card, a plan for the day or an automation that uses one of them looks as before, without the pack.
+- **Styles as packs (#783):** a pack can now hold looks of the 3D view. They are in every style menu under the name of their pack, and **Copy to my styles** makes an own style from one. Warnings, leaks and locks keep their colours in every style.
+- **Five languages come with Home 3D (#791):** English, German, French, Spanish and Dutch. The other 14 are packs. If Home Assistant runs in one of them, an editor sees one line in that language, once, with a button to add it. The page changes language at once.
+- **Make your own style (#838):** **More → Style of the house → Make your own** starts from the style that is on. You choose a name, dark or light, and three colours while the house stays in sight. **Save** puts it on and first under **Your styles**.
+- **A style as a file (#838):** **Save as a file** keeps one style, also from the Home Assistant app, and **Open a style file** adds it again. **Share** asks only for a name and yours, and says the three steps that follow.
+- **One tap on a style puts it on (#838):** the page marks the one in use, and a change, a new style and a deleted one have **Undo**.
+- **Use it at once (#837):** a style or a language you added has **Use it** beside it, and **Undo** brings back the one before. It is there after a link from the packs site, under **Get more packs** and in your packs.
+- **Find styles and languages (#785):** **Get more packs** has tabs for furniture, styles and languages, and one link or set can add packs of all three. The end of the list links to the packs site.
+- **Extensions is one short page (#818):** a waiting update and a large **Get more packs** button come first, then your packs, what comes with Home 3D, make your own, and the extras. Details open in their row. **Pin release** is now **Keep this release**.
+- **Every furniture pack has a picture (#857)** in the lists of packs, and languages have their names in your language. A new release of a pack that comes with Home 3D asks nothing.
+- **One message, once (#729):** if your home uses packs that no longer come with Home 3D, an editor sees which ones, with **Add these**, **See all packs** and **Not now**. **Add these** adds them at once and says when they are here (#814). If one does not come, its name stands there with **Try again**. You need them only to place more of their items. Wall tablets and people who only view do not see it.
+- **A box says which pack it needs (#730):** an item whose pack is not installed shows as a box. Select it in the editor to read "From the pack …" and press **Add pack**. If an item cannot be drawn after a save, Home 3D now tells you.
+- **Better matches after an AI plan (#732):** when a pack you do not have holds a better item, such as a punch bag or a pool table, the editor says so after the import. **Add pack**, then **Use the better match**: the items keep their places.
+- **Share your styles (#792):** **Share my styles as a pack**, in the Styles dialog and under **Extensions**, turns your own styles into a pack that is ready for GitHub and the packs site. You type a name, and Home 3D writes the files and says under each field what needs a change.
+- **Translate Home 3D (#787):** **Start a language pack** under **Extensions** gives you every text with a note where it shows, and a page to translate them on, without internet. It works for any language, also to correct one that is there.
+- **Check my pack (#787, #792):** choose the ZIP file, the folder or the strings.json of a style or language pack. Home 3D names the line and the fix, says how much is translated, and lets you try the pack in your home before you share it.
+- **Guides for makers (#787, #792):** [Styles](https://github.com/amluto-solutions/home-3d/blob/main/docs/styles.md) and [Languages](https://github.com/amluto-solutions/home-3d/blob/main/docs/languages.md) start with "Make one in 10 minutes" and then list every field and error message. New are also two folders to start from (`templates/`), schemas that make an editor such as VS Code help you (`schemas/`), and `tools/fp3dpack.py new`.
+- **Languages made by others (#784):** a language pack of somebody else can no longer word locks, alarms, warnings and the questions before something is installed or deleted. The preview says how many texts it replaces.
+- **Get more packs says what is wrong (#832):** no internet, a wait that GitHub asks for, or a list that has no styles or languages yet, each with what to do next.
+- **Realistic has its own small picture (#856):** sky, grass and warm wood, so it no longer looks like Day in the lists of styles.
+- **One switch less in own styles (#792):** *Soft shadows* is gone, because it changed nothing. Your styles look the same.
+- **The Sample Home (#731):** uses only items that come with Home 3D.
+
+### Plan editor
+
+- **The plan editor changes nothing by accident (#834):** one finger moves the plan, two fingers zoom, a tap chooses, and only the chosen thing can be moved. Hold a thing to lift it and move it at once. Tap again for the thing below. **Moved · Undo** stands on the plan after a change, a locked thing says so and has **Unlock** beside it, and a door goes in once.
+- **The plan editor moves with your fingers (#828):** two fingers, a pan and the mouse wheel move the plan at once, also in a large house on a phone or a foldable. A zoom that starts on an item no longer chooses it and opens its sheet. Open or close a foldable and the same place of the plan stays in view.
+- **What you hold follows your finger (#834):** it moves over the plan at once, a small thing a little above the finger so that you see it, with a dashed line to where it stood.
+- **Pull a wall (#834):** choose a room and pull one of its walls: the room gets wider, the room beside it narrower, and doors and windows go along.
+- **A plan you can read (#834):** room names stand on top of everything, an item has a name only where it fits, badges that would lie on each other are one with a number, and the accent colour means "chosen". A thing from the library lies in view at once, a search looks in all rooms, devices are found by the room's name on the plan, and **Deleted · Undo** follows every delete. In the light look the badges show their symbols again.
+- **"3D beside" while you edit (#834):** its buttons have the look of the page, the row with the sizes stands above the sheet, and no holiday greeting lies over the work.
+
+### Settings
+
+- **A search in Settings that finds it (#862):** it takes everyday words such as "screen saver" or "bin day", puts the best hit first and forgives typing mistakes. It also finds what is in the editor, in the menu of the 3D view and on the Extensions page, and leads there. Saved views and Recent changes have a row in Settings.
+- **Undo for settings (#835):** after you change a setting, "Weather outside: off · Undo" stands at the bottom for 10 seconds, whatever page you changed it on. **More → Recent changes** keeps the last ones with the old and the new value. Each has its **Undo**, also after a reload. If somebody changed the setting again since, Home 3D asks first.
+- **Up to 100 restore points (#845):** **Settings → Backup** says how many there are and how much room they take. Choose how many stay and whether old ones go. **Keep** holds one for good, and you can delete one by hand.
+- **Check the plan (#817):** **Settings → Plan and units → Check the plan** lists links to things Home Assistant no longer has, letters broken by an import, buttons that lead nowhere and what Home 3D linked by itself. Each has its repair beside it. The device health list says how many links are gone.
+- **Settings leads there too (#859, #861):** to the styles, to the tiles of the first screen and to when each card shows. On a phone, the list of topics has **Extensions** as well.
+
+### Fixes
+
+- **No blank page after a restart of Home Assistant (#796):** a page that was open during a restart behind a proxy such as Cloudflare could stay blank for hours, because the browser kept the "not found" of the starting Home Assistant. Home 3D now asks past such copies and replaces them.
+- **No save by itself (#817):** a restart no longer makes a new version of the plan, so a page that is open keeps its edits.
+- **Unavailable means "not known" (#817):** an item with "show while …" stays on show when its entity is unavailable. Choose **While the entity is available** to hide it then.
+- **No endless "Loading …" (#779):** when a page is slow or cannot load, such as Extensions or Settings, Home 3D says so and offers **Try again**.
+- **Clear in the light look (#780):** the play buttons of a TV card, and switches that are off, now stand out from the card.
+- **A full disk (#796):** when Home Assistant has no space left for a pack, Home 3D says so and adds nothing. Before, the pack was gone after the next restart.
+- **Fewer writes to the disk (#796):** **Add these** writes the file of the packs once, not once for each pack.
+- **GitHub's hourly limit (#796):** **Add these** says until when GitHub asks to wait, not "No connection".
+- **The sample home is up to date (#837):** it no longer asks for furniture updates right after you load it.
+- **The lawn no longer flickers from afar (#852).**
+- **A doorbell from the library is on the page of cameras:** a camera that is linked to an item shows there too, not only one that you placed as a device.
+- **A walk uses the whole window:** on a computer the place of the list of rooms no longer stays black.
+- **Dates in the order of your country:** with English as the language and a home in the United Kingdom, Home 3D writes "Thu 24 Dec", not "Thu, Dec 24".
+- **No power counted twice:** the power of a processor, which a server measures itself, no longer stands beside the plug that feeds the server.
+
 ## Home 3D 1.25.0 (23 December 2026)
 
 - **A calmer 3D view (#754):** one line at the bottom says how the house is and shows the power now. Above it are the floors, always in the same place, and the rooms of the floor you chose. A tap on the line opens **More**, which has a search and everything the old buttons did. The header and the loose buttons round the house are gone.
@@ -25,7 +165,7 @@ All notable changes to Home 3D.
 - **One TV, one icon (#775):** the players that Home Assistant has for one TV share one icon with the best state, also those of Music Assistant and Cast. Icons in an opened room no longer cover each other.
 - **A tidier editor (#755):** Undo, Build, Outside, Furniture and 3D beside stay in the bar. Select several, Wall view, Energy and Help are under **More**. Extensions and Settings are shorter: **Help** shows the explanations.
 - **Share is a full page (#757):** the picture fills the screen, with a strip of ready-made looks below it and one **Share** button. A video plays before you share it. One line says what is left out, in all 19 languages.
-- **The clock** in the Home 3D page is now on from the start, also with a room open and on a walk. If you had switched it off, it stays off. The switch is under **More → View → Clock**.
+- **The clock** in the Home 3D page is now on from the start, also with a room open and on a walk. If you had switched it off, it stays off. The switch is under **More → Views → What shows → Clock**.
 - **More room on a phone (#776):** the list of a room's devices shows at least three rows. In the Home Assistant app the empty strip below the buttons is gone, and the folded list is lower, so you see more of the house.
 - **Keyboard:** `/` opens the search, one Tab stop per row, arrow keys inside a row, and Escape goes one step back.
 - **To hide a room** from the row of rooms, use the room's form in the editor. The order of the rooms is in the room's ⋯ menu there.

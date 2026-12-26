@@ -166,6 +166,12 @@ test("blocking sensors: open doors and windows and unavailable sensors that coun
   assert.ok(alarmReport(hass, "alarm_control_panel.house", spots, null).blocking.home!.includes("binary_sensor.shed_window"));
 });
 
+test("a motion sensor or camera that is switched off stops nothing; a door without a state may (#864)", () => {
+  const hass = hassOf([st("alarm_control_panel.house", "disarmed", { supported_features: ALL }), st("binary_sensor.printer_cam", "unavailable", { device_class: "motion" }), st("binary_sensor.hall_door", "unavailable", { device_class: "door" })]);
+  const r = alarmReport(hass, "alarm_control_panel.house", [spot("binary_sensor.printer_cam", "lounge"), spot("binary_sensor.hall_door", "hall")], null);
+  assert.deepEqual(r.blocking.away, ["binary_sensor.hall_door"]);
+});
+
 test("Alarmo: open_sensors block (even off the plan), bypassed sensors never do", () => {
   const panel = st("alarm_control_panel.alarmo", "disarmed", { supported_features: 3, open_sensors: { "binary_sensor.back_door": "on", "binary_sensor.garage": "on" }, bypassed_sensors: ["binary_sensor.front"] });
   const hass = hassOf([panel, door("front", true), door("back_door", true), st("binary_sensor.garage", "on", { device_class: "garage_door" })]);

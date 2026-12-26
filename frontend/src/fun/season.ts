@@ -19,6 +19,8 @@ export interface SeasonContext {
   effect?: () => SeasonEffectMode | null | undefined;
   /** Controls the greeting must not cover (the energy values, the Walk button): it moves below them when they meet. */
   avoid?: () => HTMLElement[];
+  /** How much (px) of the top is taken: a phone's own row, the first row of the page. */
+  from?: () => number;
   /** Width (px) at the right that an open room panel takes. */
   beside?: () => number;
 }
@@ -44,9 +46,14 @@ export function pillTop(pill: { left: number; right: number; height: number }, o
   return top;
 }
 
+/** How high the sleigh flies: near the top, but its swing never touches the greeting above it. */
+export const sleighTop = (h: number, pillEnd: number): number => Math.max(h * 0.12, pillEnd + 36);
+
 export interface SeasonController {
   /** Looks at the date again now (the settings changed). */
   refresh(): void;
+  /** What stands at the top changed (`from`): the greeting goes below it. */
+  place(): void;
   dispose(): void;
 }
 
@@ -187,8 +194,11 @@ export function startSeason(ctx: SeasonContext): SeasonController {
     g?.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   size();
+  /** Where the greeting ends. */
+  let pillEnd = 0;
   /** The greeting keeps clear of the controls at the top (the energy chips wrap on a narrow stage). */
   const place = () => {
+    pillEnd = pill.offsetTop + pill.offsetHeight;
     if (!ctx.avoid) return;
     const at = host.getBoundingClientRect();
     const boxes = (ctx.avoid?.() ?? []).filter((e) => e.isConnected && !e.hidden).map((e) => {
@@ -200,7 +210,8 @@ export function startSeason(ctx: SeasonContext): SeasonController {
     // beside an open room panel: the middle of what is left of it
     const mid = (at.width - (ctx.beside?.() ?? 0)) / 2;
     pill.style.left = `${mid}px`;
-    pill.style.top = `${pillTop({ left: mid - pw / 2, right: mid + pw / 2, height: pill.offsetHeight }, boxes)}px`;
+    pill.style.top = `${pillTop({ left: mid - pw / 2, right: mid + pw / 2, height: pill.offsetHeight }, boxes, Math.max(12, (ctx.from?.() ?? 0) + 8))}px`;
+    pillEnd = pill.offsetTop + pill.offsetHeight;
   };
   const resizeObs = typeof ResizeObserver === "function" ? new ResizeObserver(() => (size(), place())) : null;
   const obstacleObs = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
@@ -334,7 +345,7 @@ export function startSeason(ctx: SeasonContext): SeasonController {
       if (!sleigh && now >= nextSleigh) sleigh = { x: -40, at: now };
       if (sleigh) {
         sleigh.x += 90 * dt;
-        const y = h * 0.12 + Math.sin((now - sleigh.at) / 700) * 8;
+        const y = sleighTop(h, pillEnd) + Math.sin((now - sleigh.at) / 700) * 8;
         g.font = "32px sans-serif";
         g.textBaseline = "middle";
         g.fillText("🦌🛷🎅", sleigh.x, y);
@@ -380,6 +391,7 @@ export function startSeason(ctx: SeasonContext): SeasonController {
 
   return {
     refresh: check,
+    place,
     dispose() {
       disposed = true;
       clearInterval(poll);

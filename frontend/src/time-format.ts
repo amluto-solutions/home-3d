@@ -21,6 +21,21 @@ export function setTimeFormat(v: string | null | undefined): void {
   shared.pref = v === "12" || v === "24" ? v : "auto";
 }
 
+/**
+ * The language for dates: one without a region takes the home's country ("en" in GB: "Thursday 24 December", not
+ * "Thursday, December 24"). `language`: that of the texts around it, when it is not the profile's.
+ */
+export function dateLanguage(hass: { language?: string; config?: { country?: string | null } } | null | undefined, language = hass?.language): string | undefined {
+  const lang = language?.replace("_", "-");
+  const country = hass?.config?.country;
+  if (!lang || !country) return lang || undefined;
+  try {
+    return new Intl.Locale(lang).region ? lang : new Intl.Locale(lang, { region: country }).toString();
+  } catch {
+    return lang;
+  }
+}
+
 /** This device's choice, read from its pref once. */
 export function timeFormatPref(): TimeFormatPref {
   if (shared.pref === undefined) {

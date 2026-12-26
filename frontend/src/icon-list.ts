@@ -1,6 +1,6 @@
 // The icon names the fallback icon picker offers (#327). Home Assistant's frontend serves the full Material Design list
 // (name + keywords) at /static/mdi/iconList.json; when that cannot be read (an older or newer frontend, offline) a
-// short list of common names stands in, and a typed name always works. Pure functions: no DOM.
+// short list of common names stands in, and a typed name always works. No DOM.
 
 export interface IconEntry {
   name: string;
@@ -57,4 +57,18 @@ export function filterIcons(list: IconEntry[], query: string, limit = 120): Icon
   }
   hits.sort((a, b) => a.rank - b.rank);
   return hits.slice(0, limit).map((h) => h.e);
+}
+
+let fullList: Promise<IconEntry[]> | null = null;
+const common = (): IconEntry[] => COMMON_ICONS.map((name) => ({ name, keywords: [] }));
+/** The full list from Home Assistant's frontend once; the common icons when it cannot be read. */
+export function loadIcons(): Promise<IconEntry[]> {
+  fullList ??= fetch("/static/mdi/iconList.json")
+    .then((r) => (r.ok ? r.json() : []))
+    .then((d) => {
+      const list = parseIconList(d);
+      return list.length ? list : common();
+    })
+    .catch(common);
+  return fullList;
 }

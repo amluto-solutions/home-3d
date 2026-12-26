@@ -1,4 +1,4 @@
-// Seasonal and conditional items (#15): an item shows while an entity is available and/or inside one of its intervals.
+// Seasonal and conditional items (#15): an item shows by an entity's state and/or inside one of its intervals.
 
 import type { Building, Furniture, ShowInterval, ShowWhen, ShowWhenState } from "./model.ts";
 import type { HassEntity } from "./types.ts";
@@ -61,7 +61,7 @@ function inside(iv: ShowInterval, now: Date): boolean {
 const ON_STATES = ["on", "true", "home", "open", "opening"];
 const OFF_STATES = ["off", "false", "not_home", "away", "closed", "closing"];
 
-/** Whether the rule follows an entity's on/off/typed state (#338); without it the entity only has to be available. */
+/** Whether the rule follows an entity's on/off/typed state (#338); without it only an "unavailable: hide" rule looks at the entity. */
 export function followsState(rule: ShowWhen | null | undefined): boolean {
   const e = rule?.entity;
   return !!rule?.when && !!e && e !== "none";
@@ -111,12 +111,16 @@ export function itemShown(f: Furniture, states: Record<string, HassEntity>, now:
   return !stateHidden(f, states) && !planHidden(f, states, now);
 }
 
-/** Hidden by the calendar, the clock or a plain "only while available" entity: the 3D view leaves it out of the plan. */
+/**
+ * Hidden by the calendar, the clock or an "only while available" entity: the 3D view leaves it out of the plan. An entity
+ * that is away says nothing about the item, so it hides only where the rule says so (`unavailable: "hide"`, #817): a
+ * plug pulled out of its socket no longer takes the Christmas tree with it.
+ */
 function planHidden(f: Furniture, states: Record<string, HassEntity>, now: Date): boolean {
   const rule = f.show_when;
   if (!rule) return false;
   const e = rule.entity;
-  if (!followsState(rule) && e && e !== "none" && (states[e]?.state ?? "unavailable") === "unavailable") return true;
+  if (!followsState(rule) && rule.unavailable === "hide" && e && e !== "none" && (states[e]?.state ?? "unavailable") === "unavailable") return true;
   const intervals = rule.intervals ?? [];
   return !!intervals.length && !intervals.some((iv) => inside(iv, now));
 }

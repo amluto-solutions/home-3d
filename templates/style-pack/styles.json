@@ -1,0 +1,36 @@
+{
+  "styles": [
+    {
+      "id": "harbour",
+      "name": {
+        "en": "Harbour",
+        "de": "Hafen"
+      },
+      "base": "neon",
+      "palette": {
+        "line": "#6fd3e8",
+        "dark": "#10222c",
+        "light": "#8fb3c4",
+        "hue": 0.2,
+        "lift": 0.1,
+        "contrast": 2.5
+      },
+      "ao": 0.3,
+      "bg": ["#04090c", "#0b1a22"]
+    },
+    {
+      "id": "lamplight",
+      "name": {
+        "en": "Lamplight",
+        "de": "Lampenlicht"
+      },
+      "base": "day",
+      "natural": true,
+      "floors": 0.8,
+      "cutDark": true,
+      "ao": 0.2,
+      "dim": 0.5,
+      "bg": ["#1c140e", "#33241a"]
+    }
+  ]
+}

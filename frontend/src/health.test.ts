@@ -157,8 +157,8 @@ test("the limits are device settings with defaults, offered in the View panel", 
   assert.equal(store.get("health_battery"), "30");
   assert.equal(battery.read(env), 30);
   assert.equal(viewSetting("health")!.read(env), false, "off by default");
-  const show = viewSections({ floors: 1, floorOpen: false, roof: false, plan2d: false, kiosk: false }).find((s) => s.id === "show")!;
-  assert.ok(show.rows.some((r) => r.id === "health"));
+  const extra = viewSections({ floors: 1, floorOpen: false, roof: false, plan2d: false, kiosk: false }).find((s) => s.id === "extra")!;
+  assert.ok(extra.rows.some((r) => r.id === "health"));
 });
 
 test("\"What's going on?\" gets one quiet line for the devices that need a look", () => {

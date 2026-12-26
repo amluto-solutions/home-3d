@@ -1,13 +1,18 @@
 // Lit wrapper around the lazily loaded 3D viewer.
 
+import { pictureGone, pictureHere } from "../broken-picture.ts";
 import type { ModelSource } from "../viewer/own-models.ts";
 import { defineElement } from "../define.ts";
-import { isWay, losers, tvGroups, tvRest, type MediaCandidate, type TvGroup } from "../media-groups.ts";
+import { shownOn, titleOf, tvInUse } from "../app-name.ts";
+import type { MediaNow } from "./media-card.ts";
+import type { GrowFrom } from "../sheet-frame.ts";
+import type { Speaker, SpeakerPair } from "../speaker-pairs.ts";
+import { GROUP_RADIUS, isWay, losers, tvGroups, tvRest, tvShows, type MediaCandidate, type TvGroup } from "../media-groups.ts";
 import { css, html, LitElement, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { withDeviceActions, type DeviceActions } from "../device-actions.ts";
 import { actionIndex, gestureAction, runItemAction, TapSequencer, type ActionOwner, type ItemAction } from "../item-actions.ts";
-import { loadAreaSensors, carState, type CarState, heatSensorOn, roomClimateValue,
+import { loadAreaSensors, carState, hasCarCard, type CarState, heatSensorOn, roomClimateValue,
   appColor,
   mediaScreenLit,
   areaEntities,
@@ -22,9 +27,6 @@ import { loadAreaSensors, carState, type CarState, heatSensorOn, roomClimateValu
   openingEntities,
   openingOpen,
   openingState,
-  slatsInverted,
-  tapAction,
-  domainOf,
   type FurnitureLinks,
   type OpeningEntities, awningStates, confirmEntities, fridgeDoors, hasScreen, isMediaFurniture, pictureRuleMatches,
   fromCelsius,
@@ -71,16 +73,17 @@ type IrrigationLayer = InstanceType<typeof import("./irrigation-panel.ts").Irrig
 type EnvFx = InstanceType<typeof import("../env-fx.ts").EnvFx>;
 /** The alarm map's layer (#626), from its chunk: the report, the drawing and the card to arm and disarm. */
 type AlarmLayer = InstanceType<typeof import("./alarm-panel.ts").AlarmLayer>;
-import { roomTiles } from "../room-tiles.ts";
+import { lightsOnce, litRooms } from "../lights-once.ts";
 import { leadsOutside } from "../geometry/outside.ts";
-import { alertEntities, alertKey, alertSources, alertText, alertTint, clearedSnoozes, dismissAlert, findAlerts, HOUSE_ALERTS, isOutage, mayIgnoreAlert, shownAlerts, snoozeKey, type Alert, type AlertSources } from "../alerts.ts";
+import { alertLine, type SaidAlert } from "../alert-line.ts";
+import { lostSince } from "../connection.ts";
+import { alertDetail, alertEntities, alertKey, alertSources, alertText, alertTint, clearedSnoozes, dismissAlert, findAlerts, handAlarm, HOUSE_ALERTS, isOutage, SAFETY_ALERTS, shownAlerts, snoozeKey, type Alert, type AlertSources } from "../alerts.ts";
 import { iconSvg, mdiIcon } from "../icons.ts";
 import { chipViews, energyChipsHidden, TOP_CONTROLS_SELECTOR } from "../energy-chips.ts";
 import { neonSignPicture, signFont, signLight, signLines, signText, signValue } from "../neon-sign.ts";
 import { uiIcon } from "../ui-icons.ts";
 import type { BarInfo } from "./view-bar.ts";
-import { ICON, icon, valueIcon } from "./view-icons.ts";
-import { applianceIdle, binColors, calendarItems, type DayEvent, fetchDayEvents, householdCalendars, binDue, binNext, binOut, binOutToggleable, binPlace, binTagsShown, doorsOf, fetchPickups, FinishedMemory, fridgeOpenTooLong, groupTags, hassCountry, isFinishedState, mailboxPost, nextFridgeCheck, plantThirsty, remainingMinutes, remainingText, servicesDue, sameHousehold, setHouseholdCountry, wasteCalendars, isPackPlant, type HouseholdItem, type HouseholdTag, type Pickup } from "../household.ts";
+import { applianceIdle, binShine, calendarItems, untoldEvents, type DayEvent, fetchDayEvents, householdCalendars, binDue, binNext, binOut, binOutToggleable, binPlace, binTagsShown, doorsOf, fetchPickups, FinishedMemory, fridgeOpenTooLong, groupTags, hassCountry, isFinishedState, mailboxPost, nextFridgeCheck, plantThirsty, remainingMinutes, remainingText, servicesDue, sameHousehold, setHouseholdCountry, wasteCalendars, isPackPlant, type HouseholdItem, type HouseholdTag, type Pickup } from "../household.ts";
 import { BAR_RGB, CHARGE_BAR_COUNT, chargeBars, DARK_BAR_RGB } from "../charge-bars.ts";
 import { batteryCharge, deviceSensors, energySummary, mainSolarSensor, pvWithStrings, stringsPower, fetchSolarRows, fetchTodayChange, type EnergyPrefs, fieldLevels, fieldPowers, findConsumers, flowDots, isLoad, flowSegments, mixColor, sourceMix, gridPoint, powerSensorFor, readPower, solarCurvePath, solarDayFromStats, type Consumer, type EnergySummary, type SolarDay, type FlowKind, type StatRow } from "../energy.ts";
 import { fieldFace, fieldSize, roofFaces, roofWindowRoom } from "../solar.ts";
@@ -184,6 +187,8 @@ interface MediaPass {
   rules: Map<string, string>;
   /** The icon that stands for a TV; it steps aside for the TV's card. */
   pins: Map<string, { card: boolean; rule?: string }>;
+  /** A left and a right speaker that play the same, under each of their players (speaker-pairs.ts). */
+  pairs: ReadonlyMap<string, SpeakerPair>;
 }
 
 /** A card in the list of closed ones (#670): a TV or player by its entity and a printer by its item, as before 1.18. */
@@ -194,6 +199,8 @@ interface HoloCard {
   /** The item whose card rule decides when it shows (#537): "f:<furniture id>", "p:<placed entity>" or "main". */
   rule?: string;
   kind: "main" | "plant" | "device" | "media" | "car" | "module" | "bin" | "rack" | "printer";
+  /** Chosen to show whatever the device does (#842). */
+  always?: boolean;
   /** 3D printers (#426): what the printer's card shows. */
   printer?: PrinterCardInfo;
   /** Racks (#120): the rack's chosen live values and its gear's names (slot id -> name). */
@@ -211,7 +218,7 @@ interface HoloCard {
   /** Cars: the car in its parking spot (charge, range, charging, lock, climate). */
   car?: { spot: string; soc: number | null; range: number | null; rangeUnit: string; chargingW: number | null; charging: boolean; locked: boolean | null; climateOn: boolean | null; lock: string | null; climate: string | null; charge: string | null };
   /** Klang & Kino: what the player plays right now. */
-  media?: { id: string; title: string; artist: string; picture: string | null; volume: number; playing: boolean; /** A TV's card (#281): always shown, can be hidden. */ tv?: boolean; /** The TV is off: the card shows a power button only. */ off?: boolean; /** One key for the TV, whichever of its players has the card (#775). */ key?: string };
+  media?: MediaNow;
   /** The plant's power now (W); null on the main card (it shows the house). */
   w: number | null;
   /** Sensors whose statistics give today's curve. */
@@ -228,8 +235,8 @@ const RACK_SPARK_MS = 6 * 3600000;
 
 /** How long a detection pin stays after its sensor dropped back. */
 const DETECT_LINGER_MS = 120000;
-/** How long a paused player keeps its now-playing card. */
-const PAUSED_CARD_MS = 10 * 60 * 1000;
+/** A cloud speaker says "idle" for a moment between two songs: so long its card waits for the next one. */
+const GRACE_MS = 15000;
 
 /** Pins of what a camera detects (Frigate and the like): a person, a vehicle, an animal, motion. */
 const DETECT_ICONS: Record<string, string> = {
@@ -245,12 +252,17 @@ const GRID_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 const GRID_OFF_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/></svg>';
 import { STAGE, type Look, type Theme } from "../themes.ts";
 import { shownLook, shownStyle, type CardStyle } from "../ha-theme.ts";
-import { allStyles, setCustomStyles, styleById, type StyleDef, type StylePlan } from "../looks.ts";
+import { onPackStyles, setCustomStyles, styleById, type StyleDef, type StylePlan } from "../looks.ts";
+import { styleName, styleNames } from "../style-names.ts";
 import { keepOverride, liveOverride, overrideFor, readOverride, styleIsForScreen, type ScreenStyle, type StyleOverride } from "../style-override.ts";
 import { contrastChrome, lightChrome } from "../scheme.ts";
 import { HEAT_SCALES, floorSamples, heatColor, heatGradient, roomValues, type HeatMode } from "../heatmap.ts";
 import type { HeatField, HeatGrid } from "../heat-field.ts";
 import { furnitureName } from "../furniture-names.ts";
+import { PREFS_EVENT } from "../change-note.ts";
+import { getPref, setPref } from "../device-prefs.ts";
+import { cleanName, cleanNames, planName } from "../names.ts";
+import { cardRests, cardWhen, readCardChoice, type CardWhen } from "../card-rests.ts";
 import type { RackDraw, RackElevation } from "../rack-elevation.ts";
 import type { RoomTv } from "./room-panel.ts";
 
@@ -262,18 +274,26 @@ import { PictureCache } from "../picture-cache.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { boardAspect, BOARD_MAX, boardSource, isBoardItem, type BoardSource } from "../board.ts";
 import type { BoardFeed, BoardStyle, BoardTexts } from "../board-draw.ts";
-import { timeStyleOf } from "../time-text.ts";
+import { dateLanguage } from "../time-format.ts";
+import { formatTime, timeStyleOf } from "../time-text.ts";
+import { formatPower } from "../format-power.ts";
 import { holdTarget } from "../hold.ts";
 import { popupKind, popupPosition } from "../device-popup-model.ts";
+import { tapSwitches } from "../tap-switches.ts";
+import { switchUndo } from "../undo-bar.ts";
+import { maySwitch, type MaySwitch } from "../may-switch.ts";
+import type { SheetArgs } from "./device-sheet.ts";
 import { floorPictureKey } from "../floor-sig.ts";
 import { buildWhere, elsewhere, tapInRoomOn, type Where, type WhereIndex, type WhereInput } from "../tap-room.ts";
 import type { CardRow } from "./cards-menu.ts";
-import { loadCardsMenu, loadDevicePopup, loadFind, loadFloorTabs, loadQuickMenu, loadViewNav, loadWeatherTile } from "../load-parts.ts";
+import type { RoofOpens } from "../roof-opens.ts";
+import { loadCardsMenu, loadDevicePopup, loadDeviceSheet, loadEnergySheet, loadFind, loadFloorTabs, loadHeatScale, loadRoomChoose, loadRoomStrip, loadTrouble, loadViewNav, loadWeatherTile } from "../load-parts.ts";
 import { need } from "../lazy-part.ts";
 import { liveValues } from "../live-values.ts";
 import { packSpinAxis, type GlowTint } from "../live-parts.ts";
 import { assistStage, envKind, eventAt, eventColour, EVENT_RECENT, fanTurn, leakWet, lockWarns, type FxSpec } from "../live-fx.ts";
 import { energyRole, getPacks, getPlanRecipes, heatGlow, isPackCooktop, isPackHeater, isPackType, isPictureFrame, isPlainTowelRail, isRobotMower, isRobotVacuum, mountBase, packAmbilight, packInfo, packItem, packRobotCentre, packItemName, packMotion, packsVersion } from "../packs.ts";
+import { carBody, isLinkedCar, isLinkedMailbox, itemKind, linkedRef, runsProgramme } from "../item-kind.ts";
 import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
@@ -294,6 +314,12 @@ import { load3d } from "../load3d.ts";
 import { load2d } from "../load2d.ts";
 import { QUIET_FROM, rests } from "../viewer/quiet-from.ts";
 import { pinIn2d } from "../plan2d/pins.ts";
+import { alarmArmed, calmMark } from "../calm-marks.ts";
+import { lampsTogether, matters, roomLineup, roomTemps, type RoomThing } from "../room-show.ts";
+import { lampsPin, lampsRoom } from "../lamps-pin.ts";
+import type { ChooseRow } from "./room-choose.ts";
+import type { Fp3dRoomStrip } from "./room-strip.ts";
+import type { MarkerShow } from "../model.ts";
 import type { ViewerSurface } from "../viewer-surface.ts";
 import { zoomLateOf } from "../zoom-pref.ts";
 import { loadFun } from "../load-fun.ts";
@@ -302,17 +328,19 @@ import { detectionKind, scaleGlow, buildMarkers, cameraMotionSensors, cameraRedU
 import { RACK_STATUS_COLOURS, rackLedStates, slotEntities, slotStatus } from "../rack-links.ts";
 import { fetchRackSpark, RACK_HOTTEST, RACK_ONLINE, rackCardValues, rackSpark, type RackCardValue } from "../rack-card.ts";
 import { activeSections, roofUnderAt, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
-import { centroid, inZone, furnitureFootprint, labelScale, gangEntities, gangsOf, GANG_TYPES, TECH_TYPES, isLamp, setTerrain, poolFloorY, LAMP_MODEL, LIFT_SPOTS, outdoorGround, pointInPolygon, poolWaterY, roomHolding, spotDepth, surfaceHeight, zonesOf, type Building, type Floor, type Furniture, type Pet, type StartView, type Vec2 } from "../model.ts";
+import { centroid, furnitureFootprint, labelScale, gangEntities, gangsOf, GANG_TYPES, TECH_TYPES, isLamp, setTerrain, poolFloorY, LAMP_MODEL, LIFT_SPOTS, outdoorGround, pointInPolygon, poolWaterY, roomHolding, spotDepth, surfaceHeight, zonesOf, type Building, type Floor, type Furniture, type Pet, type StartView, type Vec2 } from "../model.ts";
 
 import { pathLength, pipePath, pointAlong, type P3 } from "../geometry/runs.ts";
 import { pipePieces, poolAreas, poolNodeAt, poolWallNormal, underBasin, PIPE_IDLE, type PipePiece } from "../pool-runs.ts";
 import type { PipeTube } from "../viewer/viewer3d.ts";
 import type { PoolPiece } from "../viewer/pool-water.ts";
-import { EDITOR_SENSOR_SYNC_MS, pacedSyncDelay, sensorSyncDelay } from "../viewer/pace.ts";
+import { EDITOR_SENSOR_SYNC_MS, pacedSyncDelay, REST_SENSOR_MS, sensorSyncDelay } from "../viewer/pace.ts";
+import type { RestKit } from "../viewer/rest-pace.ts";
 import { nextTask } from "../viewer/slices.ts";
 import { flowWidth } from "../viewer/flow-style.ts";
 import { flyInAllowed } from "../viewer/fly-in-gate.ts";
 import { roomSentence, sceneSummary, type FloorSummary } from "../room-summary.ts";
+import { isKnown, realPersons } from "../persons.ts";
 import { floorCounts, floorInfoText, locatedPersons, personLook, personsInRooms, personsShown } from "../presence.ts";
 import { followSpaceMouse } from "../spacemouse-on.ts";
 import { controls, tokens } from "../styles.ts";
@@ -321,7 +349,6 @@ import { callServiceSafe } from "../failure.ts";
 import { forwardHass, HASS_CHILDREN, HassWatch } from "../hass-watch.ts";
 import type { BinCue, DeviceMarker, FloorplanViewer, FloorStack, RobotInfo, Quality, ScreenState, SoundSource, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 import { lawnFor, mowerMode } from "../viewer/robot.ts";
-import type { wallView } from "./camera-wall-view.ts";
 import type { WallWindow } from "../float-window.ts";
 import { watchedEntities } from "../watched.ts";
 import { isPrinter, isPrinterLike, type PrinterCardInfo } from "../printer.ts";
@@ -342,12 +369,14 @@ import { answerAsk, subscribeAsk, type Ask } from "../api.ts";
 import { pipePlanner } from "../pipe-planner.ts";
 import type { ClockPos } from "../card-config.ts";
 import { CLOCK_LOOK, renderClock, type ClockLook } from "../clock.ts";
-import { Director, HOLD_DEFAULT, directorAny, doorbellCamera, doorbellEntities, doorbellRang, triggerFired, type DirectorSettings, type Shot } from "../director.ts";
+import type { RestFacts } from "../rest-state.ts";
+import { Director, HOLD_DEFAULT, directorAny, directorOf, doorbellCamera, doorbellEntities, doorbellRang, triggerFired, type DirectorSettings, type Shot } from "../director.ts";
 import type { HistorySpec, ReplayInfo } from "../timetravel/types.ts";
 import { sunPath, type SunHeight, type SunPath } from "../sun-path.ts";
 import { cheapRate, ratesFromSensors } from "../cheap-rate.ts";
 import { askConfirm, askWith } from "../ask.ts";
 import { findView, layerHeat, showTarget, viewButtons, viewPlace, viewsOf, type SavedView, type ScreenShow, type ViewLayers } from "../saved-views.ts";
+import { OutsideTaps } from "../tap-outside.ts";
 import { BackLayers, navHosted } from "../back-stack.ts";
 import { fetchTodayKwh, wireEnds, type WireEnd } from "../wire-ends.ts";
 import { forecastCurvePath, forecastSplit, solarMoreRows, solarPrefsInfo, type SolarForecast, type SolarPrefsInfo } from "../solar-more.ts";
@@ -403,22 +432,16 @@ function writeFlag(key: string, on: boolean): void {
 }
 
 /** The floating cards this browser closed (#281, all kinds since #670), by hideKey; storage may be blocked: none. */
-function readTvHidden(): Set<string> {
+function readCardKeys(pref: "tv_hidden" | "cards_always"): Set<string> {
   try {
-    const raw = JSON.parse(localStorage.getItem("home3d.tv_hidden") ?? "[]") as unknown;
+    const raw = JSON.parse(localStorage.getItem(`home3d.${pref}`) ?? "[]") as unknown;
     return new Set(Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : []);
   } catch {
     return new Set();
   }
 }
 
-function writeTvHidden(ids: ReadonlySet<string>): void {
-  try {
-    localStorage.setItem("home3d.tv_hidden", JSON.stringify([...ids]));
-  } catch {
-    /* hidden only until the page reloads */
-  }
-}
+const writeCardKeys = (pref: "tv_hidden" | "cards_always", ids: ReadonlySet<string>): void => setPref(pref, JSON.stringify([...ids]));
 
 /** A roof window's sash and blind as the 3D view shows them: its contact and tilt sensors, or its window motor. */
 function roofWindowState(hass: HomeAssistant, w: RoofWindow): { open: number; tilt: number; cover: number } {
@@ -434,6 +457,13 @@ function roofWindowState(hass: HomeAssistant, w: RoofWindow): { open: number; ti
   return { open, tilt: s.tilt, cover: s.cover ?? 0 };
 }
 
+/** Height the open room's line of buttons takes above the bar (px). */
+const STRIP_SPACE = 48;
+/** What covers more than this of a side (px) is a panel: what stands at the foot or the top goes beside it. */
+const BESIDE = 240;
+/** What a floating card takes beside an open room (px). */
+const CARD_SPACE = 216;
+
 export class Fp3dView3d extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -445,7 +475,7 @@ export class Fp3dView3d extends LitElement {
     roomId: { attribute: false },
     wallMode: { attribute: false },
     explode: { type: Boolean },
-    keepRoof: { attribute: false },
+    roofOpens: { attribute: false },
     markerMode: { attribute: false },
     pinSize: { attribute: false },
     markerNames: { attribute: false },
@@ -460,6 +490,7 @@ export class Fp3dView3d extends LitElement {
     clock: { attribute: false },
     clockLook: { attribute: false },
     clockWeather: { attribute: false },
+    free: { attribute: false },
     _clockTick: { state: true },
     accent: { attribute: false },
     packs: { attribute: false },
@@ -467,6 +498,7 @@ export class Fp3dView3d extends LitElement {
     flows: { attribute: false },
     holograms: { attribute: false },
     doorPins: { attribute: false },
+    motionPins: { attribute: false },
     health: { attribute: false },
     healthBattery: { attribute: false },
     healthMinutes: { attribute: false },
@@ -477,6 +509,7 @@ export class Fp3dView3d extends LitElement {
     furnishTypes: { attribute: false },
     trail: { type: Boolean },
     cameraWall: { attribute: false },
+    wallUnder: { attribute: false },
     weather: { type: Boolean },
     weatherEntityId: { attribute: false },
     _flash: { state: true },
@@ -505,7 +538,6 @@ export class Fp3dView3d extends LitElement {
     _zoom: { state: true },
     _solarMore: { state: true },
     _flows: { state: true },
-    _legendMin: { state: true },
     _healthReport: { state: true },
     _healthOpen: { state: true },
     _meshTick: { state: true },
@@ -518,15 +550,14 @@ export class Fp3dView3d extends LitElement {
     _energyFold: { state: true },
     _swipe: { state: true },
     _menu: { state: true },
-    _menuFresh: { state: true },
     _popup: { state: true },
     _through: { state: true },
     _blend: { state: true },
-    _wallBig: { state: true },
     _find: { state: true },
     _walk: { state: true },
     walkable: { attribute: false },
     pivotMark: { attribute: false },
+    chromeLook: { attribute: false },
     petsOn: { attribute: false },
     ghostOn: { attribute: false },
     vacuumMaps: { attribute: false },
@@ -543,10 +574,12 @@ export class Fp3dView3d extends LitElement {
     deviceActions: { attribute: false },
     _thumbs: { state: true },
     _cardsQuiet: { state: true },
+    _asked: { state: true },
     phoneView: { attribute: false },
     floorThumbs: { attribute: false },
     floorTabs: { attribute: false },
     bar: { attribute: false },
+    alertsInBar: { attribute: false },
     _energyEnd: { state: true },
     clean: { attribute: false },
     cleanButton: { attribute: false },
@@ -562,6 +595,8 @@ export class Fp3dView3d extends LitElement {
     panelOpen: { attribute: false },
     controlsRight: { attribute: false },
     keepView: { attribute: false },
+    /** "Room on its own": an open room without the rest of the house (#500). */
+    solo: { attribute: false },
     angleLock: { attribute: false },
     windowSpill: { attribute: false },
     sunHeight: { attribute: false },
@@ -575,6 +610,7 @@ export class Fp3dView3d extends LitElement {
     _voice: { state: true },
     scenes: { attribute: false },
     dimmed: { attribute: false },
+    rest: { attribute: false },
     autoOrbit: { attribute: false },
     startView: { attribute: false },
     _low: { state: true },
@@ -582,7 +618,6 @@ export class Fp3dView3d extends LitElement {
     _narrowStage: { state: true },
     _phoneStage: { state: true },
     _alerts: { state: true },
-    _dismissing: { state: true },
     _household: { state: true },
     _hhFolded: { state: true },
     _hhRuled: { state: true },
@@ -592,11 +627,17 @@ export class Fp3dView3d extends LitElement {
     rackCards: { attribute: false },
     _rackRows: { state: true },
     _sceneFired: { state: true },
+    roomMenu: { attribute: false },
+    _scenesOpen: { state: true },
+    _choose: { state: true },
+    _roomRest: { state: true },
+    _roomAll: { state: true },
     viewButtons: { attribute: false },
     viewTools: { attribute: false },
     startSaved: { attribute: false },
     _layers: { state: true },
     _viewsEdit: { state: true },
+    _energySheet: { state: true },
     replay: { attribute: false },
     _info: { state: true },
     _styleOverride: { state: true },
@@ -647,7 +688,7 @@ export class Fp3dView3d extends LitElement {
   declare wallMode: WallMode;
   declare explode: boolean;
   /** The roof stays while zooming in (no lift, no fade). */
-  declare keepRoof: boolean;
+  declare roofOpens: RoofOpens;
   declare markerMode: MarkerMode;
   /** How large the device symbols are (D596). */
   declare pinSize: "small" | "normal" | "large";
@@ -682,6 +723,8 @@ export class Fp3dView3d extends LitElement {
   declare clockLook: ClockLook | null;
   /** A weather tile by the clock (#333; a device preference, on by default since #347). */
   declare clockWeather: boolean;
+  /** What the host's controls cover of the picture (CSS px at each edge, #813); null: nothing does. The house goes into the rest. */
+  declare free: { top: number; right: number; bottom: number; left: number; wide?: number } | null;
   private declare _clockTick: number;
   private clockTimer: ReturnType<typeof setInterval> | undefined;
   private clockEvery = 0;
@@ -700,6 +743,8 @@ export class Fp3dView3d extends LitElement {
   declare holograms: boolean | null;
   /** View option "Door sensor pins" (#349): off, the contact sensors linked to a door or window show on the opening only. */
   declare doorPins: boolean;
+  /** The marks at cameras that see movement (#853). */
+  declare motionPins: boolean;
   /** View option "Device health" (#619): low batteries, unavailable devices and updates get a badge and a list. */
   declare health: boolean;
   /** Its battery threshold (%) and the minutes a device must be unavailable before it counts. */
@@ -755,6 +800,8 @@ export class Fp3dView3d extends LitElement {
   declare trail: boolean;
   /** The camera wall: every placed camera's live picture at once (Pro). */
   declare cameraWall: boolean;
+  /** A page of the panel lies over the wall of cameras: it waits, hidden (#810). */
+  declare wallUnder: boolean;
   /** Weather outside: rain, snow, fog and clouds from a weather entity, sun and moon from sun.sun. */
   declare weather: boolean;
   /** The weather entity to use (null: the first one). */
@@ -783,7 +830,7 @@ export class Fp3dView3d extends LitElement {
   declare quality: Quality;
   declare showStats: boolean;
   private declare _stats: ViewerStats | null;
-  private declare _error: string | null;
+  private declare _error: { hint: string | null; text: string } | null;
   private declare _energy: EnergySummary | null;
   /** The energy tile shown enlarged after a tap (touch has no hover), null = none (#90). */
   /** Energy: today's solar statistics for the hologram (kWh, peak and the day curve). */
@@ -796,8 +843,6 @@ export class Fp3dView3d extends LitElement {
   /** The inverters with their own sensors (name and W), for the hologram when there are several plants. */
   private declare _plants: { name: string; w: number }[];
   private holoTimer: ReturnType<typeof setInterval> | undefined;
-  /** The heat legend is folded to a slim bar (#310), remembered on this device. */
-  private declare _legendMin: boolean;
   /** The card open near full screen (#541, card-zoom.ts), by zoomKey, or "tv|<player>" for the TV view (#764); null: none. */
   private declare _zoom: string | null;
   /** The TV view's chunk (tv-view.ts, #764), loaded with the first click on a TV; the players that are TVs open it. */
@@ -817,25 +862,24 @@ export class Fp3dView3d extends LitElement {
   /** Module cards that show their minor values also on a narrow card or the tablet level (this device, #452). */
   private moduleFull = new Set<string>(readModuleFull());
   /** Cards hidden on this device (#281), by hideKey; the Cards list brings them back, a click on a speaker or a printer too. */
-  private tvHidden = readTvHidden();
-  /** The TV each of its players belongs to (#775). */
-  private tvOf = new Map<string, TvGroup>();
+  private tvHidden = readCardKeys("tv_hidden");
+  /** The cards that show whatever their device does (#842). */
+  private cardsAlways = readCardKeys("cards_always");
+  /** The TV each of its players belongs to (#775), and the pair each speaker is one of (#830). */
+  tvOf = new Map<string, TvGroup>();
+  pairOf: ReadonlyMap<string, SpeakerPair> = new Map();
+  /** One speaker known by two players (Cast and Music Assistant): the one that gave way -> the one that has the card. */
+  twinOf: ReadonlyMap<string, string> = new Map();
+  /** The players whose icon stands for their TV. */
+  private tvPins: ReadonlyMap<string, unknown> = new Map();
   /** A module card just opened from its marker (it lights up for a moment). */
   private cardPing: string | null = null;
   private cardPingTimer: ReturnType<typeof setTimeout> | undefined;
   /** Klang & Kino: the last card of each player and until when it may stand in for a short dropout. */
-  private mediaGrace = new Map<string, { until: number; card: HoloCard; source: SoundSource; anchor: Parameters<FloorplanViewer["setAnchors"]>[0][number] }>();
+  private mediaGrace = new Map<string, { until: number; card: HoloCard; anchor: Parameters<FloorplanViewer["setAnchors"]>[0][number] }>();
   private mediaGraceTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The volume being dragged (shown at once; the player answers later, a cloud speaker slowly). */
-  private mediaVolume = new Map<string, { v: number; at: number }>();
-  /**
-   * Play or pause as last pressed, until the player reports it (an Echo answers late, #400): otherwise a second
-   * tap while it still says "playing" would send pause again instead of play.
-   */
-  private mediaIntent = new Map<string, { playing: boolean; at: number }>();
   /** What the loaded modules add to the stage right now (water, pipe flows, device glows), computed once per sync. */
   private scene: ScenePiece[] = [];
-  private volumeSent = 0;
   private holoIds = "";
   /** When the day curves were last fetched, and a fetch for when the page shows again. */
   private holoFetched = 0;
@@ -846,25 +890,20 @@ export class Fp3dView3d extends LitElement {
   private declare _swipe: { entity: string; kind: "light" | "cover"; start: number; value: number; x: number; y: number } | null;
   /** Quick menu at a device (long press). */
   /** The quick menu has just opened and takes no touch yet. */
-  private declare _menuFresh: boolean;
-  private menuFreshTimer: ReturnType<typeof setTimeout> | undefined;
   /** The kinds of the cards drawn last (see updated). */
-  private declare _menu: { entity: string; x: number; y: number; car?: CarState; doorLock?: boolean } | null;
+  /** The device whose sheet is open (#809, device-sheet.ts): a car by its parking spot, a printer by its item, a garage door driven by a pulse. */
+  private declare _menu: { entity: string; car?: string; printer?: string; pulse?: boolean } | null;
   /** The device popup (#272 #271 #284): a light's, a robot vacuum's or a camera's card; `hover`: a camera's floating live preview. */
   private declare _popup: { entity: string; x: number; y: number; hover?: boolean } | null;
   private popupTimer: ReturnType<typeof setTimeout> | undefined;
   /** Looking through a camera: its live picture lies over the 3D view; `back` is the view to return to. */
   /** Looking through a camera: which one, the view to go back to, and whether the flight there has arrived. */
   private declare _through: { entity: string; back: ReturnType<FloorplanViewer["getView"]>; ready?: boolean } | null;
-  /** Camera wall: the camera shown big (null: all tiles). */
-  private declare _wallBig: string | null;
   /** The edge of the view the camera wall is docked to (#266), kept per device. */
   /** The camera wall as a free window (#314): its own chunk, loaded when the wall first opens. */
   private wallWin: WallWindow | null = null;
   private wallWinLoading = false;
-  /** The look-through was started from the camera wall: going back reopens the wall. */
-  private throughWall = false;
-  /** Camera wall, big picture: Home Assistant's own stream player (a picture-entity card in live view), one at a time. */
+  /** Looking through a camera: Home Assistant's own stream player (a picture-entity card in live view), one at a time. */
   private live: { id: string; el: (HTMLElement & { hass?: unknown }) | null } | null = null;
   /** How strongly the camera picture covers the 3D view (0 = only 3D, 1 = only the picture). */
   private declare _blend: number;
@@ -878,6 +917,8 @@ export class Fp3dView3d extends LitElement {
   /** Where the energy values end on the stage (px; 0: none), see watchEnergy. */
   /** The panel's view bar (#754, view-bar.ts) has the controls: the corners show none of their own, it asks for them. */
   declare bar: boolean;
+  /** The host\'s state row says what is wrong (nowInput, alert-line.ts): the view does not say it a second time (#811). */
+  declare alertsInBar: boolean;
   private declare _energyEnd: number;
   /** The read-only 2D plan (#41) instead of the 3D view: the same building, devices and actions, drawn flat. */
   declare plan2d: boolean;
@@ -906,6 +947,10 @@ export class Fp3dView3d extends LitElement {
   private declare _thumbs: { floorId: string; url: string }[];
   /** The phone view's house check runs (#493): no glass card may lie over the window it shows. */
   private declare _cardsQuiet: boolean;
+  /** The TV or speaker whose card a tap brought (#833), in whatever state it is. */
+  declare _asked: string | null;
+  /** Where on the screen the card was that its controls grow out of (sheet-frame.ts). */
+  growFrom: GrowFrom | null = null;
   /** The host shows the phone view (#493): on a phone the floor pictures and the floors' counts make way. */
   declare phoneView: boolean;
   /** The viewer runs at the tablet level: heavy CSS effects are left out as well. */
@@ -916,6 +961,7 @@ export class Fp3dView3d extends LitElement {
   declare controlsRight: boolean;
   /** Floor switches keep the camera (#191). */
   declare keepView: boolean;
+  declare solo: boolean;
   /** 3D lock: the angle stays fixed (a wall tablet nobody should turn the house on). */
   declare angleLock: boolean;
   /** The light out of lit windows at night (#274); off unless the device's setting is on. */
@@ -950,7 +996,6 @@ export class Fp3dView3d extends LitElement {
   private voiceTimer: ReturnType<typeof setTimeout> | undefined;
   private declare _alerts: Alert[];
   /** The banner warning whose dismiss choices are open (its key), #138. */
-  private declare _dismissing: string | null;
   /** Household: what is due in the household now (the glass card "Today in the household"). */
   private declare _household: HouseholdItem[];
   private declare _hhFolded: boolean;
@@ -976,10 +1021,16 @@ export class Fp3dView3d extends LitElement {
   private redTimer: ReturnType<typeof setTimeout> | undefined;
   private seenAlerts = new Set<string>();
   /** A room briefly lit up after a double tap switched its lights. */
-  private roomFlash: { roomId: string; until: number } | null = null;
   /** Scene and script chips of the selected room. */
   declare scenes: boolean;
   private declare _sceneFired: string | null;
+  /** The host has a menu for the open room (a card may do without). */
+  declare roomMenu: boolean;
+  declare _scenesOpen: boolean;
+  declare _choose: boolean;
+  /** Quiet devices of the open room, behind the chip in its line; all of them show (until the room closes). */
+  private declare _roomRest: number;
+  private declare _roomAll: boolean;
   /** The saved views shown as buttons (#620): all (true), the ones named, or none (false). */
   declare viewButtons: boolean | string[];
   /** An editor may save the view as it stands, and rename, delete or pick the start one, from the button bar (#620). */
@@ -990,6 +1041,8 @@ export class Fp3dView3d extends LitElement {
   private declare _layers: ViewLayers | null;
   /** The bar's edit mode: rename, delete, pick the start view. */
   private declare _viewsEdit: boolean;
+  /** The sheet about the house's power is open (#810). */
+  private declare _energySheet: boolean;
   /** Where a screen goes back to after `home_3d.show` with minutes (#620), and what the show set. */
   private showBack: { floorId: string | null; roomId: string | null; view: ReturnType<FloorplanViewer["getView"]>; style: StyleOverride | null; layers: ViewLayers | null; styleSet?: StyleOverride | null } | null = null;
   private showBackTimer?: ReturnType<typeof setTimeout>;
@@ -999,6 +1052,8 @@ export class Fp3dView3d extends LitElement {
   declare dimmed: boolean;
   /** Screensaver: the view turns slowly by itself. */
   declare autoOrbit: boolean;
+  /** The wall at rest (#815, rest-state.ts): only the picture shows, and it draws rarely; null while the screen is used. */
+  declare rest: { drift: boolean; kit: RestKit } | null;
   /** A start view of the card's own (YAML `start_view`); else the one remembered in the editor. */
   declare startView: StartView | null;
   /** Search index (rooms and devices), built when the search opens and reused while it is open. */
@@ -1047,6 +1102,8 @@ export class Fp3dView3d extends LitElement {
   declare walkable: boolean;
   /** The editor's 3D pane: a small cross marks the point the view turns about (it is always the middle, #733). */
   declare pivotMark: boolean;
+  /** A view inside the editor shows the house as it is built, its buttons in the look of the page around it (#834). */
+  declare chromeLook: string | undefined;
   /** The card can leave the pets out (card option "pets: false"); the panel always shows them. */
   declare petsOn: boolean;
   /** The card can leave the Halloween ghost out (card option "ghost: false"). */
@@ -1068,7 +1125,7 @@ export class Fp3dView3d extends LitElement {
   private ghost: { update(b: Building): void; dispose(): void } | null = null;
   private ghostLoading = false;
   /** Seasonal themes (#239): the holiday's glow, greeting and effect over the view (the fun bundle). */
-  private season: { refresh(): void; dispose(): void } | null = null;
+  private season: { refresh(): void; place(): void; dispose(): void } | null = null;
   private seasonLoading = false;
   private seasonTimer: ReturnType<typeof setTimeout> | undefined;
   private ghostTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1106,6 +1163,8 @@ export class Fp3dView3d extends LitElement {
   private finishedTimer: ReturnType<typeof setTimeout> | undefined;
   /** Household: small holograms – bins that go out today or tomorrow, post, a thirsty plant (set by the furniture pass). */
   private binHolos: HouseholdTag[] = [];
+  /** The collections that have their line in this pass. */
+  private binTold = new Set<string>();
   /** Household (#142): bins marked out stand at their kerb spot (id -> spot); due bins point at theirs. */
   private binSpots = new Map<string, Vec2>();
   private binCues: BinCue[] = [];
@@ -1186,7 +1245,7 @@ export class Fp3dView3d extends LitElement {
     this.roomId = null;
     this.wallMode = "auto";
     this.explode = true;
-    this.keepRoof = false;
+    this.roofOpens = "normal";
     this.markerMode = "important";
     this.pinSize = "normal";
     this.heatMode = "none";
@@ -1201,6 +1260,7 @@ export class Fp3dView3d extends LitElement {
     this.clock = null;
     this.clockLook = null;
     this.clockWeather = true;
+    this.free = null;
     this._clockTick = 0;
     this.accent = null;
     this.furnish = false;
@@ -1221,7 +1281,6 @@ export class Fp3dView3d extends LitElement {
     this._error = null;
     this._energy = null;
     this._holos = [];
-    this._menuFresh = false;
     this._rows = null;
     this._holoOpen = true;
     this._wallboxW = null;
@@ -1232,8 +1291,7 @@ export class Fp3dView3d extends LitElement {
     this._menu = null;
     this._popup = null;
     this._through = null;
-    this._wallBig = null;
-    this._blend = 0.6;
+    this._blend = 1;
     this._find = null;
     this._central = false;
     this._cardList = [];
@@ -1260,10 +1318,12 @@ export class Fp3dView3d extends LitElement {
     this.deviceActions = null;
     this._thumbs = [];
     this._cardsQuiet = false;
+    this._asked = null;
     this.phoneView = false;
     this.floorThumbs = true;
     this.floorTabs = false;
     this.bar = false;
+    this.alertsInBar = false;
     this._energyEnd = 0;
     this.plan2d = false;
     this.clean = false;
@@ -1274,6 +1334,7 @@ export class Fp3dView3d extends LitElement {
     this.roomCard = false;
     this.surroundings = true;
     this.rooms = null;
+    this.solo = false;
     this.hiddenTypes = NO_TYPES;
     this.furnitureOn = true;
     this.pulse = true;
@@ -1296,7 +1357,6 @@ export class Fp3dView3d extends LitElement {
     this._voice = null;
     this._micProbe = micProbeAsked();
     this._alerts = [];
-    this._dismissing = null;
     this._household = [];
     this._hhFolded = readFlag("home3d.hhFolded");
     this._hhRuled = false;
@@ -1307,7 +1367,11 @@ export class Fp3dView3d extends LitElement {
     this._rackRows = null;
     this.scenes = true;
     this._sceneFired = null;
+    this.roomMenu = true;
+    this._scenesOpen = this._roomAll = this._choose = false;
+    this._roomRest = 0;
     this.dimmed = false;
+    this.rest = null;
     this.autoOrbit = false;
     this.startView = null;
     this.viewButtons = false;
@@ -1315,9 +1379,12 @@ export class Fp3dView3d extends LitElement {
     this.startSaved = null;
     this._layers = null;
     this._viewsEdit = false;
+    this._energySheet = false;
     this.cameraWall = false;
+    this.wallUnder = false;
     this.holograms = null;
     this.doorPins = false;
+    this.motionPins = true;
     this.health = false;
     this.healthBattery = HEALTH_BATTERY_DEFAULT;
     this.healthMinutes = HEALTH_MINUTES_DEFAULT;
@@ -1333,13 +1400,11 @@ export class Fp3dView3d extends LitElement {
     this._irrOpen = false;
     try {
       this._flows = localStorage.getItem("home3d.flows") === "1";
-      this._legendMin = localStorage.getItem("home3d.legendMin") === "1";
       this._holoShow = localStorage.getItem("home3d.holos") !== "0";
       this._energyFold = localStorage.getItem("home3d.energy_fold") === "1";
     } catch {
       this._energyFold = false;
       this._flows = false;
-      this._legendMin = false;
       this._holoShow = true;
     }
   }
@@ -1347,9 +1412,20 @@ export class Fp3dView3d extends LitElement {
   /** Ends following a SpaceMouse (#766). */
   private unfollow?: () => void;
 
+  /** Undo put a choice of this device back (#835). */
+  private readonly onPrefs = (): void => {
+    this._flows = getPref("flows") === "1";
+    this._holoShow = getPref("holos") !== "0";
+    this.tvHidden = readCardKeys("tv_hidden");
+    this.cardsAlways = readCardKeys("cards_always");
+    if (this.hass) this.syncDevices(true);
+  };
+
   connectedCallback(): void {
     super.connectedCallback();
+    globalThis.window?.addEventListener?.(PREFS_EVENT, this.onPrefs);
     this.unfollow = followSpaceMouse(this, () => this.viewer);
+    this.unhearStyles = onPackStyles(this.stylesChanged);
     this.listenReplay();
     // the opt-in reports sample the frame rate the viewer measures for its stats anyway
     if (this.hasUpdated) {
@@ -1377,16 +1453,9 @@ export class Fp3dView3d extends LitElement {
     });
   }
 
-  /** Names per style id for matching a word to a style: the localised ones and an own style's name. */
-  private styleNames(): Record<string, string[]> {
-    const names: Record<string, string[]> = {};
-    for (const s of allStyles()) names[s.id] = [s.name ?? translate(this.hass, `style_${s.id}` as I18nKey)];
-    return names;
-  }
-
   /** Keeps a style set from outside for this device ("" or "reset": back to the setting); a word naming no style changes nothing. */
   private setStyleOverride(style: string, minutes: number | null): string | null {
-    const next = overrideFor(style, minutes, Date.now(), this.styleNames());
+    const next = overrideFor(style, minutes, Date.now(), styleNames(this.hass));
     if (next === undefined) return null;
     this._styleOverride = next;
     keepOverride(next);
@@ -1526,6 +1595,7 @@ export class Fp3dView3d extends LitElement {
     const host = {
       hass: this.hass,
       building: this.building,
+      from: this,
       now: () => {
         const camera = this.viewer?.currentView();
         if (!camera) return null;
@@ -1545,7 +1615,7 @@ export class Fp3dView3d extends LitElement {
   /** The saved views as buttons (#620); with the tools, an editor saves the view and manages the list. */
   private renderViews(up: boolean) {
     const b = this.building;
-    if (!b || !this.hass || this.plan2d || this.replay || this.furnish || (this.bar && !(this._viewsEdit && viewsOf(b).length))) return nothing;
+    if (!b || !this.hass || this.plan2d || this.replay || this.furnish || this.bar) return nothing;
     const all = viewsOf(b);
     const tools = this.viewTools && this.mayEdit && !this.viewOnly;
     const edit = tools && this._viewsEdit && all.length > 0;
@@ -1591,7 +1661,9 @@ export class Fp3dView3d extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    globalThis.window?.removeEventListener?.(PREFS_EVENT, this.onPrefs);
     this.unfollow?.();
+    this.unhearStyles?.();
     this.printers?.stop();
     this.boards?.stop();
     this.boards = undefined;
@@ -1599,6 +1671,7 @@ export class Fp3dView3d extends LitElement {
     clearTimeout(this.flyTimer);
     this.showBack = null;
     this.backLayers.closeAll();
+    this.outside.closeAll();
     clearTimeout(this.holdTimer);
     clearInterval(this.wireTimer);
     clearInterval(this.meterTimer);
@@ -1734,13 +1807,14 @@ export class Fp3dView3d extends LitElement {
       // switched between 2D and 3D while loading: the other one starts instead
       if (!this.isConnected || flat !== this.plan2d) return;
       const host = this.renderRoot.querySelector(".fp3d-stage") as HTMLElement;
+      if (!this.cards) {
+        hands.keepTapClick(host);
+        hands.addHoloLook(this.renderRoot as ShadowRoot);
+      }
       this.cards ??= new hands.ViewCards(this as unknown as CardsView);
-      // a tap into the 3D view closes the star menu, like any menu (#220)
-      host.addEventListener("pointerdown", (e) => {
-        if (this._central && !(e.target as Element | null)?.closest?.(".fp3d-central, .fp3d-central-btn")) this._central = false;
+      // a tap into the 3D view closes the name of a device
+      host.addEventListener("pointerdown", () => {
         if (this._info) this._info = null;
-        if (this._binInfo && !(e.target as Element | null)?.closest?.(".fp3d-bin-info")) this._binInfo = null;
-        if (this._cardsMenu && !(e.target as Element | null)?.closest?.("fp3d-cards-menu, .fp3d-cards-btn")) this._cardsMenu = false;
       });
       // a new viewer gets the heatmap's fields again (#623)
       this.heatSig = "";
@@ -1749,7 +1823,8 @@ export class Fp3dView3d extends LitElement {
       this.viewer = mod.createViewer(host, {
         quality: this.quality,
         explode: this.explode,
-        onRoomTap: (floorId, roomId) => this.fire("room-tap", { floorId, roomId }),
+        // a tap beside an open sheet only closes it
+        onRoomTap: (floorId, roomId) => (this._menu ? (this._menu = null) : this._zoom ? this.zoomTo(null) : this.fire("room-tap", { floorId, roomId, tap: true })),
         onFloorTap: (floorId) => this.fire("floor-tap", { floorId }),
         floorInfo: (floor) =>
           floor.rooms.length === 1 ? translate(this.hass, "floor_rooms_one") : translate(this.hass, "floor_rooms", { n: floor.rooms.length }),
@@ -1759,7 +1834,7 @@ export class Fp3dView3d extends LitElement {
         onDeviceHold: (id, x, y) => this.onDeviceHold(id, x, y),
         onDeviceHover: (id, x, y) => this.onModelHover(id, x, y),
         onDeviceDoubleTap: (id) => !this.ro && this.taps.doubleTap(id),
-        onRoomDoubleTap: (floorId, roomId) => this.onRoomDoubleTap(floorId, roomId),
+        onRoomDoubleTap: (floorId, roomId) => this.fire("room-tap", { floorId, roomId, tap: true, double: true }),
         onZoom: (m) => {
           // straight onto the element: a render of the whole view per frame would make the zoom stutter
           this.zoomM = m;
@@ -1778,6 +1853,7 @@ export class Fp3dView3d extends LitElement {
       });
       this.viewer.setWallMode(this.wallMode);
       this.viewer.setKeepView(this.keepView);
+      this.viewer.setSolo(this.solo);
       this.viewer.setAngleLock(this.angleLock);
       this.viewer.setWindowSpill(this.windowSpill);
       this.viewer.setSunHeight(this.sunHeight);
@@ -1788,11 +1864,12 @@ export class Fp3dView3d extends LitElement {
       this.viewer.setFurnishMode(this.furnish);
       this.viewer.setSurfaceGrab(this.surfaceGrab ?? null);
       this.viewer.setFurnishTypes(this.furnishTypes ?? null);
+      this.viewer.roomPlacer = (pins, had) => this.cards?.placer.icons(pins.map((p) => (lampsRoom(p.key) ? { ...p, whole: true } : this._phoneStage && !this._roomAll ? { ...p, w: p.h } : p)), had) ?? new Map();
       this.viewer.setAnchorCallback((i, x, y, on, scale) => (i < this.holoCount ? this.cards?.placer.anchor(i, this.holoCount, x, y, on, scale) : this.placeWire(i - this.holoCount, x, y, on)));
       this.viewer.setFloorStack(this.floorStack);
       this.viewer.setStats(this.showStats);
       this.viewer.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
-      this.viewer.setKeepRoof(this.keepRoof);
+      this.viewer.setRoofOpens(this.roofOpens);
       this.viewer.setHideRoof(this.roofHidden());
       this._low = this.viewer.low;
       this.viewer.setPacks([...getPacks()], getPlanRecipes());
@@ -1800,6 +1877,7 @@ export class Fp3dView3d extends LitElement {
       this.shownPacks = packsVersion();
       // the open floor is the one built first (run 6 speed)
       this.viewer.setFloor(this.floorId, false);
+      if (this.rest) this.viewer.setRest(this.rest);
       if (this.building) {
         this.shownStartView = JSON.stringify(this.startViewOf());
         this.viewer.setStartView(this.startViewOf());
@@ -1821,7 +1899,8 @@ export class Fp3dView3d extends LitElement {
     } catch (err) {
       // the browser hands out no WebGL context (after a graphics driver crash, or with hardware acceleration off):
       // nothing in the plan is wrong, so say what helps instead of three.js's bare message (#576)
-      this._error = /WebGL context/i.test(String(err)) ? translate(this.hass, "error_webgl") : String(err);
+      console.error("Home 3D: the house could not be drawn", err);
+      this._error = { hint: /WebGL context/i.test(String(err)) ? translate(this.hass, "error_webgl") : null, text: String(err) };
     } finally {
       this.starting = false;
       if (this.isConnected && !this.viewer && flat !== this.plan2d) void this.start();
@@ -1841,6 +1920,28 @@ export class Fp3dView3d extends LitElement {
       this.deviceSyncQueued = false;
       if (this.viewer && this.isConnected) this.syncDevices(true);
     });
+  }
+
+  /** The rooms with a card that shows now: an open room leaves the card a strip beside it (#803). */
+  private readonly cardRooms = new Set<string>();
+
+  private roomFree: { free: Fp3dView3d["free"] } | null = null;
+
+  /** A device's or a TV's sheet is open: on a phone it lies over the room's line. */
+  private get sheetOver(): boolean {
+    return !!this._menu || !!this._zoom?.startsWith("tv|");
+  }
+
+  /** An open room fills the picture up to its edges (#806): it stands below the clock and what hangs under it and above its own line of buttons, or its walls lie behind them. */
+  private belowCorner(): Fp3dView3d["free"] {
+    if (!this.free || !this.roomId) return this.free;
+    const strip = this.furnish || this._walk || (this.clean && !this.phoneView) || (this.panelOpen && this._narrowStage) || (this._phoneStage && this.sheetOver) ? 0 : STRIP_SPACE;
+    const free = { ...this.free, bottom: this.free.bottom + strip };
+    if (this._phoneStage) return free;
+    const top = this.getBoundingClientRect().top;
+    const ends = [...this.renderRoot.querySelectorAll(".fp3d-corner > *, .fp3d-clock, .fp3d-clockrow")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top - top < 120);
+    // a long column of chips may lie over the room's corner: it would leave it no height
+    return { ...free, top: Math.max(free.top, ...ends.map((r) => Math.min(130, Math.round(r.bottom - top + 4)))), right: free.right + (this.cardRooms.has(this.roomId) && this.clientWidth - free.left - free.right > CARD_SPACE * 3 ? CARD_SPACE : 0) };
   }
 
   /** Between the 2D plan and the 3D view (#41): the one shown goes, the other starts with everything it shows. */
@@ -1865,6 +1966,7 @@ export class Fp3dView3d extends LitElement {
     this.shownPacks = -1;
     this._thumbs = [];
     this._cardsQuiet = false;
+    this._asked = null;
     this.thumbsAt = 0;
     this._error = null;
     void this.start();
@@ -1951,6 +2053,12 @@ export class Fp3dView3d extends LitElement {
 
   protected willUpdate(changed: PropertyValues): void {
     this.cards?.willUpdate(changed);
+    // the wall of cameras lies under every window that opens: one page in front, never two (#810)
+    const under = !!this.cameraWall && !!this.cards?.windows.any;
+    if (under !== this.wallHid) {
+      this.wallHid = under;
+      this.dispatchEvent(new CustomEvent("camera-wall-under", { detail: under }));
+    }
     // the states read from here to the end of `updated` decide whether the next hass needs an update (#177); an update
     // without a new hass runs only part of that work, so it adds to what the last one read
     this.hassWatch.begin(!changed.has("hass"));
@@ -1973,21 +2081,37 @@ export class Fp3dView3d extends LitElement {
   private readonly backLayers = new BackLayers("view3d", navHosted);
 
   private syncBack(changed: PropertyValues): void {
-    const { _menu: menu, _sheet: sheet, _rackView: rack, _gangMenu: gang } = this;
+    const { _menu: menu, _sheet: sheet, _rackView: rack, _gangMenu: gang, _binInfo: bin } = this;
     const rows: Parameters<BackLayers["syncAll"]>[0] = [];
     const row = (prop: string, ...r: (typeof rows)[number]) => changed.has(prop) && rows.push(r);
+    const asked = this._asked;
+    // (first: its controls lie over it, Back closes them before the card)
+    row("_asked", "asked", !!asked, () => (this._asked = null), asked ? () => (this._asked = asked) : undefined);
     row("_menu", "menu", !!menu, () => (this._menu = null), menu ? () => (this._menu = menu) : undefined);
     row("_sheet", "sheet", !!sheet, () => (this._sheet = null), sheet ? () => (this._sheet = sheet) : undefined);
     row("_rackView", "rack", !!rack, () => (this._rackView = null), rack ? () => (this._rackView = rack) : undefined);
     row("_gangMenu", "gang", !!gang, () => (this._gangMenu = null), gang ? () => (this._gangMenu = gang) : undefined);
+    row("_binInfo", "bin", !!bin, () => (this._binInfo = null), bin ? () => (this._binInfo = bin) : undefined);
+    row("_viewsEdit", "views-edit", !!this._viewsEdit, () => (this._viewsEdit = false));
+    row("_energySheet", "energy", this._energySheet, () => (this._energySheet = false), () => (this._energySheet = true));
     row("_central", "central", this._central, () => (this._central = false), () => (this._central = true));
     row("_cardsMenu", "cards", this._cardsMenu, () => (this._cardsMenu = false), () => (this._cardsMenu = true));
+    row("_choose", "choose", this._choose, () => (this._choose = false), () => this.chooseIcons());
+    row("_scenesOpen", "scenes", this._scenesOpen, () => (this._scenesOpen = false), () => (this._scenesOpen = true));
     // Back ends a walk (#351)
     row("_walk", "walk", !!this._walk, () => this.stopWalk());
+    // Back closes a camera's picture over the house, and on the wall goes from one camera to all of them (#798)
+    row("_through", "through", !!this._through, () => this.endThrough());
     // Back closes the zoomed card (#541)
     row("_zoom", "zoom", !!this._zoom, () => this.zoomTo(null));
     this.backLayers.syncAll(rows);
+    // a tap beside a small window closes it and opens no room below (#836); the sheets do it themselves (sheet-frame.ts)
+    const beside = (prop: string, open: boolean, sel: string, close: () => void) => changed.has(prop) && this.outside.sync(prop, open, this.renderRoot, sel, close);
+    beside("_binInfo", !!bin, ".fp3d-bin-info", () => (this._binInfo = null));
+    beside("_central", this._central, ".fp3d-central, .fp3d-central-btn", () => (this._central = false));
+    beside("_cardsMenu", this._cardsMenu, "fp3d-cards-menu, .fp3d-cards-btn", () => (this._cardsMenu = false));
   }
+  private readonly outside = new OutsideTaps();
 
   private energyObs: ResizeObserver | null = null;
   private energyEl: HTMLElement | null = null;
@@ -2012,6 +2136,10 @@ export class Fp3dView3d extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    // a panel of the open room has closed: the keyboard goes on from the button that opened it
+    const back = changed.get("_choose") && !this._choose ? ".choose" : changed.get("panelOpen") && !this.panelOpen ? ".name" : null;
+    const strip = back && this.roomId ? this.renderRoot.querySelector<Fp3dRoomStrip>("fp3d-room-strip") : null;
+    if (strip && back) void Promise.resolve(strip.updateComplete).then(() => strip.focusBack?.(back));
     // the panel gives a walk the bar's place (#754)
     if (changed.has("_walk") && !!this._walk !== this.hasAttribute("walking")) {
       this.toggleAttribute("walking", !!this._walk);
@@ -2023,14 +2151,7 @@ export class Fp3dView3d extends LitElement {
     this.hassKids = this.renderRoot?.querySelectorAll ? [...this.renderRoot.querySelectorAll(HASS_CHILDREN["components/view3d.ts"].join(","))] : null;
     this.syncBack(changed);
     // the panel's Cards button shows how many are closed (#671)
-    if (["_cardList", "_cardsMenu", "holograms", "_layers"].some((k) => changed.has(k))) this.fire("cards-info", { total: this._cardList.length, hidden: this.holoVisible() ? this._cardList.filter((c) => !c.on).length : this._cardList.length, open: this._cardsMenu && this._cardList.length > 0 });
-    if (changed.has("_menu") && this._menu && !changed.get("_menu")) {
-      // the menu opens under the finger that tapped: on Android the tap's own click arrives a moment later and would
-      // land on the menu (on "up" or its position slider) and the blind ran (#1208). It takes no touch at first
-      this._menuFresh = true;
-      clearTimeout(this.menuFreshTimer);
-      this.menuFreshTimer = setTimeout(() => (this._menuFresh = false), 400);
-    }
+    if (["_cardList", "_cardsMenu", "holograms", "_layers"].some((k) => changed.has(k))) this.fire("cards-info", { total: this._cardList.length, hidden: this.holoVisible() ? this._cardList.filter((c) => !c.on).length : this._cardList.length });
     this.watchEnergy();
     this.cards?.updated();
     // the device health layer (#619) and the mesh map (#625): their chunks load before the viewer is there too (a
@@ -2039,9 +2160,9 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("mesh") || changed.has("plan2d")) this.watchMesh();
     if (changed.has("alarm") || changed.has("plan2d")) this.watchAlarm();
     // the camera wall as a free window (#314): its place and size are put on the element after each render
-    this.wallWin?.attach(this.renderRoot.querySelector<HTMLElement>(".fp3d-wall"));
+    this.wallWin?.attach(this.renderRoot.querySelector<HTMLElement>("fp3d-camera-wall"));
     // the chrome goes light with the Day look (#85): the shared tokens read the attribute, nested parts inherit it
-    if (changed.has("hass") || changed.has("theme") || changed.has("themeEvening") || changed.has("themeNight") || changed.has("styleEntity") || changed.has("_styleOverride")) {
+    if (changed.has("hass") || changed.has("theme") || changed.has("themeEvening") || changed.has("themeNight") || changed.has("styleEntity") || changed.has("_styleOverride") || changed.has("chromeLook")) {
       this.syncChrome();
     }
     if (changed.has("plan2d") && changed.get("plan2d") !== undefined) this.switchViewer();
@@ -2049,9 +2170,12 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("screen") && this.unsubAsk && (this.screen ?? "").trim() !== this.askScreen) this.unwatchAsk();
     if (changed.has("hass") || changed.has("screen")) this.watchAsk();
     // the star menu closes when a room or another floor is chosen (#220)
+    if (changed.has("roomId")) this._roomAll = this._scenesOpen = this._choose = false;
     if (this._central && ((changed.has("roomId") && changed.get("roomId") !== undefined) || (changed.has("floorId") && changed.get("floorId") !== undefined))) this._central = false;
     const v = this.viewer;
     if (!v) return;
+    // the room was left: the ring on what was looked for in it goes too (#811)
+    if (changed.get("roomId") && !this.roomId) v.mark(null);
     // a room or floor chosen elsewhere ends the look through a camera (the view is theirs now)
     if (this._through && (changed.has("roomId") || changed.has("floorId"))) {
       if (this.floorId === this.throughFloor) this.throughFloor = null;
@@ -2109,7 +2233,7 @@ export class Fp3dView3d extends LitElement {
       }
       if (changed.has("building") || changed.has("theme") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
       // with symbols only in rooms, opening or closing a room changes which ones show
-      const forced = ["building", "hiddenTypes", "furnitureOn", "markerMode", "heatMode", "flows", "_layers", "alerts", "dimmed", "doorPins", "health", "healthBattery", "healthMinutes"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
+      const forced = ["building", "hiddenTypes", "furnitureOn", "markerMode", "heatMode", "flows", "_layers", "alerts", "dimmed", "doorPins", "motionPins", "health", "healthBattery", "healthMinutes", "_phoneStage", "_asked"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));
       // time travel: a tick moves the clock even when no replayed state changed – the trail and a camera's
       // detections follow it (one sync per tick at most, and only when they are shown)
       const ticked = this.replayTicked && !!this.replay;
@@ -2122,6 +2246,10 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("hass") || changed.has("director")) this.direct();
     if (changed.has("autoOrbit")) v.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
     v.setFitMargin(this._phoneStage ? PHONE_FIT_MARGIN : NO_FIT_MARGIN);
+    // what lies over the picture (#813); nothing does while one walks or looks through a camera
+    if (!this.roomFree || ["free", "roomId", "clock", "clockWeather", "panelOpen", "furnish", "clean"].some((k) => changed.has(k))) this.roomFree = { free: this.belowCorner() };
+    if (changed.has("free")) this.season?.place();
+    v.setFree(this.free && (this._walk || this._through) ? { top: 0, right: 0, bottom: 0, left: 0 } : this.roomFree.free);
     // the phone view on a phone (#493): no floor pictures are drawn, so the floors' labels keep the whole width
     if (["phoneView", "_narrowStage", "_phoneStage", "floorTabs"].some((k) => changed.has(k) && changed.get(k) !== undefined)) this.scheduleThumbs();
     if (changed.has("_thumbs") || changed.has("_narrowStage")) v.setLabelInset(this._thumbs.length ? (this.narrowThumbs ? 136 : 184) : 0);
@@ -2136,13 +2264,18 @@ export class Fp3dView3d extends LitElement {
     if ((changed.has("roomId") && (this.roomId || changed.get("roomId"))) || (roomsNew && this.roomId)) v.selectRoom(this.roomId);
     // the house of other rooms, with none open: framed anew
     else if (roomsNew && !changed.has("floorId")) v.resetView();
+    if (changed.has("roomId")) this.countQuiet();
+    v.setRoomAll?.(this._roomAll);
     if (changed.has("wallMode")) v.setWallMode(this.wallMode);
     if (changed.has("keepView")) v.setKeepView(this.keepView);
+    if (changed.has("solo")) v.setSolo(this.solo);
     if (changed.has("angleLock")) v.setAngleLock(this.angleLock);
     if (changed.has("windowSpill")) v.setWindowSpill(this.windowSpill);
     if (changed.has("sunHeight")) v.setSunHeight(this.sunHeight);
     if (changed.has("explode")) v.setExplode(this.explode);
-    if (changed.has("keepRoof")) v.setKeepRoof(this.keepRoof);
+    if (changed.has("rest")) this.fadeChrome();
+    if (changed.has("rest")) v.setRest(this.rest);
+    if (changed.has("roofOpens")) v.setRoofOpens(this.roofOpens);
     if (changed.has("hideRoof") || roomsNew) v.setHideRoof(this.roofHidden());
     if (changed.has("floorStack")) v.setFloorStack(this.floorStack);
     // a look that follows HA's theme or the sun changes with hass alone (#85: a theme switch moves no watched entity,
@@ -2174,6 +2307,7 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("selectedFurniture")) v.selectFurniture(this.selectedFurniture);
     if (changed.has("selectedSet")) v.selectFurnitureSet(this.selectedSet ?? []);
     if (changed.has("selectedDevice")) v.setSelectedDevice(this.selectedDevice);
+    if (changed.has("_menu") || changed.has("_zoom")) v.setAsked(this._menu?.entity ?? (this._zoom?.startsWith("tv|") ? this._zoom.slice(3) : null));
     if (changed.has("trail") || changed.has("replay")) this.watchTrail();
     if (changed.has("replay")) {
       this.listenReplay();
@@ -2285,7 +2419,9 @@ export class Fp3dView3d extends LitElement {
       .hass=${this.hass}
       .report=${this._healthReport}
       .now=${this.now()}
+      .plan=${this.mayEdit && !this.replay ? this.building : null}
       ?open=${this._healthOpen}
+      @health-repair=${() => this.openTab("open-settings", "/home_3d#settings/general/plan_faults", "general")}
       @health-open=${(e: CustomEvent<boolean>) => {
         this._healthOpen = e.detail;
         if (e.detail) this._meshOpen = false;
@@ -2485,7 +2621,8 @@ export class Fp3dView3d extends LitElement {
     // tick several times a second and each sync redoes markers, light, cables and cards, #131); a switch, door or
     // alarm shows at once
     if (sensorsOnly && !this.replay) {
-      const wait = sensorSyncDelay(performance.now() - this.lastSync, this._low);
+      const since = performance.now() - this.lastSync;
+      const wait = this.rest ? REST_SENSOR_MS - since : sensorSyncDelay(since, this._low);
       if (wait > 0) {
         this.sensorTimer ??= setTimeout(() => {
           this.sensorTimer = undefined;
@@ -2520,18 +2657,33 @@ export class Fp3dView3d extends LitElement {
     // a placed power sensor shows its value as state text already, so only devices get a watt badge
     const byDevice = new Map(consumers.filter((c) => c.id !== c.powerEntity).map((c) => [c.id, c.power]));
     const trail = this.trail ? this.trailNow(hass, b) : [];
-    const detections = !this.dimmed ? this.detectionPins(hass, deviceMarkers) : [];
+    const detections = !this.dimmed && this.motionPins ? this.detectionPins(hass, deviceMarkers) : [];
     this.detecting = detections.length > 0;
-    // Cars: spots whose car stands there get a card, so their pin steps aside
+    // Cars: spots whose car charges there get a card, so their pin steps aside
     const carSpots = new Set(
-      b.floors.flatMap((fl) => fl.furniture.filter((f) => f.type === "parking" && f.car && parkedVehicle(hass, f)).map((f) => f.id)),
+      b.floors.flatMap((fl) =>
+        fl.furniture
+          .filter((f) => {
+            if (!isLinkedCar(f) || !parkedVehicle(hass, f)) return false;
+            const car = carState(hass, f);
+            return !cardRests({ car, always: this.cardsAlways.has(`card:car|f:${f.id}`) }) && (f.type === "parking" || hasCarCard(car));
+          })
+          .map((f) => f.id),
+      ),
     );
     // the kinds the View hides (#268, #269): the items collapse in place, their pins and lamps are left out
     const hiddenItems = this.hiddenItemSet(b);
     v.setHiddenItems(hiddenItems);
     const linkedContacts = this.doorPins || this.furnish ? undefined : linkedContactIds(this.openingLinks?.values() ?? []);
     const media = this.mediaPass(hass, b);
+    // a TV is told by all its players and its remote, in the plan or not (#833)
+    for (const id of media.tvs.flatMap((g) => this.cards?.asks?.(hass, g) ?? []))
+      if (!this.shownStates.has(id)) {
+        this.watched = [...this.watched, id];
+        this.shownStates.set(id, hass.states[id]);
+      }
     const placed = this.oneTvPin(hass, media, [...deviceMarkers, ...furniture.markers, ...this.lockMarkers(hass, b)]);
+    this.tvPins = media.pins;
     // the device health layer (#619): a badge on the pins of devices that need a look; those pins show in any case
     const badges = this.healthNow(hass, placed.map((m) => m.id), now);
     // the mesh map (#625): its links between the placed devices of the networks
@@ -2559,18 +2711,23 @@ export class Fp3dView3d extends LitElement {
     this.cardRuled = cardRuled;
     const hhRuled = !this.cardShown("household");
     if (hhRuled !== this._hhRuled) this._hhRuled = hhRuled;
-    if ("namesOn" in v) v.namesOn = this.roomLabels;
+    if ("namesOn" in v) v.namesOn = this.roomLabels || this.heat() !== "none";
     // a floor with many devices tells its icons apart (#756); the 2D plan has a zoom of its own for that
     const crowded = new Set<string>();
     const all = this.markerMode === "all"; // "All devices" too: from afar they lie on one another; its numbers count the lamps as well
-    if ((all || this.markerMode === "auto") && !this.plan2d && !this.furnish)
+    // the house and a floor show only trouble and what is truly going on (#807)
+    const calm = this.markerMode === "auto" && !this.plan2d && !this.furnish;
+    const armed = calm && alarmArmed(hass.states, this.alertSrc?.alarms ?? []);
+    if (all && !this.plan2d && !this.furnish)
       for (const f of b.floors) if (deviceMarkers.filter((m) => m.floorId === f.id && m.show !== "never").length >= QUIET_FROM) crowded.add(f.id);
     if (crowded.size && "quiet" in v && !v.quiet)
       void import("../viewer/quiet-pins.ts").then((m) => {
         v.quiet ??= new m.QuietLayer((room, n) => translate(this.hass, "pins_more", { room, n }));
         this.syncDevices(true);
       }, () => undefined);
-    v.setDevices([
+    // what the open room shows of them (#802): worked out for every room, so one that opens has it at once
+    const things: RoomThing[] = [];
+    const devicePins: DeviceMarker[] = [
       ...placed.filter((m) => !this.markerHidden(m, hiddenItems, linkedContacts)).map((m) => {
         // "without watts" drops the power badge (a plug shows only on / off)
         // below an item's own "running from" watts the standby draw is no badge either (#645)
@@ -2582,8 +2739,10 @@ export class Fp3dView3d extends LitElement {
         // Klang & Kino: while a card floats over the speaker, its pin steps aside (it comes back when the music stops)
         // (only while the cards show at all: else the pin stays, it vanished with no card in its place, #484)
         // so does a printer's (#426) while its card shows (its card says what the pin said)
-        const printerCard = !!m.furnitureId && !!this.printers?.cards.has(m.furnitureId) && !this.tvHidden.has(`printer:${m.furnitureId}`);
-        const carded = this.cardsOn() && ((this.mediaCardUp(hass, m.id) && !this.tvHidden.has(m.id)) || (!!m.furnitureId && (carSpots.has(m.furnitureId) || printerCard))) && this.cardShown(m.furnitureId ? `f:${m.furnitureId}` : `p:${m.id}`);
+        const print = m.furnitureId ? this.printers?.cards.get(m.furnitureId) : undefined;
+        const printerCard = !!print && !cardRests({ printer: print, always: this.cardsAlways.has(`printer:${m.furnitureId}`) }) && !this.tvHidden.has(`printer:${m.furnitureId}`);
+        const asked = this.askedFor(m.id);
+        const carded = this.cardsOn() && (((this.keptCard(null, m.id) || this.mediaCardUp(hass, m.id)) && !this.tvHidden.has(this.pairOf.get(m.id)?.ids[0] ?? m.id)) || (!!m.furnitureId && (carSpots.has(m.furnitureId) || printerCard))) && this.cardShown(m.furnitureId ? `f:${m.furnitureId}` : `p:${m.id}`);
         const tvPin = media.pins.get(m.id);
         // a lock at its door asks for its text itself (full): the symbol mode does not take that away
         const rule = this.iconRuleShows(m, judged);
@@ -2595,7 +2754,11 @@ export class Fp3dView3d extends LitElement {
         // a motion, occupancy or presence sensor sends out waves while it is active, no lamp glow (#648)
         const sense = sensesPresence(hass.states[m.id]);
         const busy = quiet ? { busy: health ? 4 : (listed || all) && rests(m) ? 0 : urgency(m.id) } : undefined;
-        return { ...marker, ...busy, pin: !!health || ((this.plan2d ? pinIn2d(marker, this.markerMode, in3d, rule !== null) : in3d) && !(tvPin ? this.cardsOn() && tvPin.card && this.cardShown(tvPin.rule) : carded)), full: m.show === "always" || m.full === true, caption, sense, ...health };
+        // a phone shows no cards (#799): there the icon stands for the device
+        const up = asked || ((!this._phoneStage || this.keptCard(m.furnitureId, m.id)) && (tvPin ? this.cardsOn() && tvPin.card && this.cardShown(tvPin.rule) : carded));
+        const pin = !!health || (calm ? !up && calmMark({ st: hass.states[m.id], show: m.show, rule }, armed) > 0 : (this.plan2d ? pinIn2d(marker, this.markerMode, in3d, rule !== null) : in3d) && !up);
+        things.push({ st: hass.states[m.id], room: this.zoneOf(m), show: m.show, rule, watts: marker.power, seen: !!m.motion, carded: up || this.markerMode === "none", badge: !!health });
+        return { ...marker, ...busy, pin, full: m.show === "always" || m.full === true, caption, sense, ...health };
       }),
       // Energy: the street end of the grid cable carries a pin with what comes in or goes out
       ...(this.flowsShown() && !this.dimmed && summary.grid !== null ? [this.gridPin(hass, b, summary.grid)] : []).filter((m): m is NonNullable<typeof m> => !!m),
@@ -2619,7 +2782,24 @@ export class Fp3dView3d extends LitElement {
       })),
       // a module's symbol on its furniture (a technical device it shows); a tap opens the module's card
       ...this.moduleMarkers(b),
-    ]);
+    ];
+    // many lamps on in one room share one icon, which opens the room's lights (#802); without a menu there is no such place
+    const together = this.markerMode === "all" || !this.roomMenu ? new Map<string, number[]>() : lampsTogether(things, (ids) => lightsOnce(hass, ids));
+    const lineup = roomLineup(things, this.markerMode === "all", together);
+    devicePins.forEach((m, i) => {
+      // the trail of a replay shows through every room
+      if (m.id.startsWith("trail:")) return;
+      m.zone = things[i]?.room ?? this.zoneOf(m);
+      m.matter = i < things.length ? lineup[i] : m.pin === false ? undefined : 2;
+      // a module's symbol waits in its room while nothing goes on there
+      if (calm && m.id.startsWith("module:") && !m.active) m.pin = false;
+    });
+    const lit = together.size ? new Map(litRooms(hass, b).map((r) => [r.roomId, r.on.length])) : null;
+    for (const [room, list] of together) devicePins.push(lampsPin(room, list.map((i) => devicePins[i]!), Math.max(list.length, lit?.get(room) ?? 0), translate(hass, "panel_lights"), iconSvg("light")));
+    this.devicePins = devicePins;
+    this.temps = new Map([...roomTemps(things)].map(([room, i]) => [room, devicePins[i]!.id]));
+    v.setDevices(devicePins);
+    this.countQuiet();
     // a tap on the item itself does what a tap on its module marker does
     for (const m of this.scene) if (m.kind === "marker" && m.card && m.furnitureId && !furniture.targets.has(m.furnitureId)) furniture.targets.set(m.furnitureId, `module:${m.id}`);
     v.setTrail(trail, this.replay ? this.robotPaths(hass, b) : []);
@@ -2699,7 +2879,7 @@ export class Fp3dView3d extends LitElement {
       const floorId = face.wall?.floorId ?? (face.unbounded ? (b.floors.find((f) => f.elevation === Math.min(...b.floors.map((x) => x.elevation)))?.id ?? b.floors[0].id) : [...b.floors].sort((p, q) => q.elevation - p.elevation)[0].id);
       return { p: [c[0] + face.n[0] * 0.05, c[1] + face.n[1] * 0.05, c[2] + face.n[2] * 0.05] as [number, number, number], floorId, size, roof: true, views: plantViews };
     };
-    const anchors: { p: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number }[] = [];
+    const anchors: { p: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; calm?: boolean }[] = [];
     const cards: HoloCard[] = [];
     const anyEnergy = summary.grid !== null || summary.battery !== null || summary.solar !== null;
     const free = holo.place === "free" && Number.isFinite(holo.x) && Number.isFinite(holo.z);
@@ -2828,10 +3008,12 @@ export class Fp3dView3d extends LitElement {
         if (!st || kindOf(id) !== "media") return;
         if (media.yields.has(id)) return;
         if (seenMedia.has(id)) {
-          // a second speaker linked to the same player (a Sonos group or stereo pair known as one entity): it
-          // plays along – its own rings, a line to the first, the one card stays with the first (#475)
+          // a second speaker linked to the same player (a Sonos group or stereo pair known as one entity): it plays
+          // along – in the same room the rings stand between them, else it has its own and a line to the first (#475)
           const first = sound.find((x) => x.id === id);
-          if (first) sound.push({ ...first, id: `${id}#${sound.filter((x) => x.id.startsWith(`${id}#`)).length + 2}`, floorId: floor.id, x, z, members: [id] });
+          const at = roomAt(floor, x, z);
+          if (first?.floorId === floor.id && at && at === roomAt(floor, first.x, first.z)) [first.x, first.z] = [(first.x + x) / 2, (first.z + z) / 2];
+          else if (first) sound.push({ ...first, id: `${id}#${sound.filter((x) => x.id.startsWith(`${id}#`)).length + 2}`, floorId: floor.id, x, z, members: [id] });
           return;
         }
         seenMedia.add(id);
@@ -2840,58 +3022,68 @@ export class Fp3dView3d extends LitElement {
         // (not while travelling in time: the last live card does not belong into the past)
         const graced = this.ro ? undefined : this.mediaGrace.get(id);
         // what it plays: the title, else the app or the source (a receiver on "TV", a speaker on Bluetooth)
-        const label = [st.attributes.media_title, st.attributes.app_name, st.attributes.source].find((v): v is string => typeof v === "string" && !!v.trim()) ?? "";
-        // a TV (#281) keeps its card all the time, off or on; the owner can hide it on this device
         const group = media.of.get(id);
+        const told = group ? this.told(hass, group) : null;
+        const label = told ? (told.on ? told.title || told.app : "") : group ? tvShows(hass, group.ids, id) : shownOn(st);
         const tv = tvItem || !!group;
         const key = group && this.tvKey(group);
         // it hangs over the TV item, whichever player has it
         if (group?.item) [x, z, top] = [group.item.x, group.item.z, mountBase(floor, group.item) + group.item.h];
         const room = group ? media.rooms.get(group) : roomAt(floor, x, z);
+        // a left and a right speaker that play the same are one: their card and their rings stand between them (#830)
+        const pair = media.pairs.get(id);
+        if (pair) {
+          pair.ids.forEach((k) => seenMedia.add(k));
+          ({ top } = pair);
+          const r = floor.rooms.find((q) => q.id === room);
+          if (!r || pointInPolygon([pair.x, pair.z], r.points)) ({ x, z } = pair);
+        }
         // its card rule (#537) belongs to the item it hangs over: the furniture, else the placed player
         const rule = hostId ? `f:${hostId}` : `p:${id}`;
-        const showing = !isUnavailable(st) && (st.state === "playing" || (st.state === "paused" && !!label && this.pausedRecently(st)) || (st.state === "on" && !!st.attributes.source));
-        if (!showing && tv && !isUnavailable(st)) {
-          this.mediaGrace.delete(id);
-          sound.push({ id, floorId: floor.id, x, z, level: 0, playing: false, members: [] });
-          anchors.push({ p: [x, floor.elevation + top + 0.12, z] as [number, number, number], floorId: floor.id, size: holoSize * 0.7, roof: false, views: "all" as const, room });
-          const off = group ? tvRest(hass, id) <= 1 : st.state === "off" || st.state === "standby";
-          cards.push({ rule, kind: "media", name: group?.item?.name || name, w: null, dayIds: [], battery: null, media: { id, title: off || !group ? translate(hass, "state_off") : stateText(hass, st), artist: "", picture: null, volume: 0, playing: false, tv: true, off, key } });
-          return;
-        }
-        if (!showing) {
-          if (graced && graced.until > Date.now()) {
-            sound.push({ ...graced.source, playing: false, level: 0 });
-            anchors.push(graced.anchor);
-            cards.push({ ...graced.card, media: { ...graced.card.media!, playing: false } });
-            clearTimeout(this.mediaGraceTimer);
-            this.mediaGraceTimer = setTimeout(() => this.syncDevices(true), Math.max(500, graced.until - Date.now() + 100));
-          } else if (!isUnavailable(st)) {
-            this.mediaGrace.delete(id);
-            sound.push({ id, floorId: floor.id, x, z, level: 0, playing: false, members: [] });
-          }
-          return;
-        }
+        // only what plays has a card by itself; a tap on a TV or a speaker shows its card in any state (#830, #833)
+        // (one that was touched, to pause it, stays for this device's hold time, #543)
+        const always = this.cardsAlways.size > 0 && this.cardsAlways.has((group && key) || (pair?.ids[0] ?? id));
+        const showing = this.mediaLive(hass, id) || (this.cardHeld === rule && !this.furnish && !isUnavailable(st) && !this.mediaQuiet.has(id));
+        const ids = group?.ids ?? pair?.ids ?? [id];
+        const asked = this.askedFor(id);
         const playing = st.state === "playing";
         const a = st.attributes;
         const vol = typeof a.volume_level === "number" ? Math.min(1, Math.max(0, a.volume_level)) : 0.5;
-        const members = Array.isArray(a.group_members) ? (a.group_members as string[]).filter((m) => m !== id) : [];
-        sound.push({ id, floorId: floor.id, x, z, level: playing ? 0.3 + 0.7 * vol : 0, playing, members });
-        const title = label || translate(hass, "holo_media_playing");
-        const anchor = { p: [x, floor.elevation + top + 0.12, z] as [number, number, number], floorId: floor.id, size: holoSize * 0.7, roof: false, views: "all" as const, room };
+        const members = Array.isArray(a.group_members) ? (a.group_members as string[]).filter((m) => !ids.includes(m)) : [];
+        const source: SoundSource = { id, floorId: floor.id, x, z, level: playing ? 0.3 + 0.7 * vol : 0, playing, members };
+        sound.push(source);
+        if (!showing && !asked && graced && this.mediaGraced(id, told?.state ?? st.state)) {
+          anchors.push(graced.anchor);
+          cards.push(graced.card);
+          clearTimeout(this.mediaGraceTimer);
+          this.mediaGraceTimer = setTimeout(() => this.syncDevices(true), Math.max(500, graced.until - Date.now() + 100));
+          return;
+        }
+        if (!showing) this.mediaGrace.delete(id);
+        // a TV that rests stays in the list of the cards, where it can be put away
+        if (!showing && !asked && !always && (!tv || (told ? told.away : isUnavailable(st)))) return;
+        const anchor = { p: [x, floor.elevation + top + 0.12, z] as [number, number, number], floorId: floor.id, size: holoSize * 0.7, roof: false, views: "all" as const, room, ...(asked ? { near: Infinity } : {}) };
         const card: HoloCard = {
           rule,
           kind: "media",
-          name: group?.item?.name || name,
+          name: group ? this.tvName(hass, group) : (pair?.name ?? name),
           w: null,
           dayIds: [],
           battery: null,
-          media: { id, title, artist: typeof a.media_artist === "string" ? a.media_artist : typeof a.media_album_name === "string" ? a.media_album_name : "", picture: typeof a.entity_picture === "string" ? a.entity_picture : null, volume: Math.round(vol * 100), playing, ...(tv ? { tv: true, key } : {}) },
+          media: {
+            id,
+            ids: pair?.ids ?? [id],
+            title: !told && group && tvRest(hass, id) <= 1 ? "" : label,
+            state: told ? told.state : group && tvRest(hass, id) === 0.5 ? "off" : isUnavailable(st) ? "unavailable" : st.state,
+            picture: told ? (told.on ? told.picture : null) : showing && typeof a.entity_picture === "string" ? a.entity_picture : null,
+            ...(tv ? { tv: true, key } : {}),
+            ...(asked ? { asked } : showing ? {} : { rests: true }),
+          },
         };
         anchors.push(anchor);
         cards.push(card);
         // (a card of the past does not stand in for a live one afterwards)
-        if (!this.ro) this.mediaGrace.set(id, { until: Date.now() + 45000, card, source: sound[sound.length - 1], anchor });
+        if (showing && !this.ro) this.mediaGrace.set(id, { until: Date.now() + GRACE_MS, card, anchor });
       };
       this.mediaSpots(hass, b, add);
     }
@@ -2900,12 +3092,12 @@ export class Fp3dView3d extends LitElement {
       const holoSize = (b.settings.roof.hologram ?? DEFAULT_HOLOGRAM).size;
       for (const floor of b.floors) {
         for (const f of floor.furniture) {
-          if (f.type !== "parking" || !f.car) continue;
+          if (!isLinkedCar(f)) continue;
           const vehicle = parkedVehicle(hass, f);
           if (!vehicle) continue;
           const car = carState(hass, f);
-          if (car.soc === null && car.range === null && car.locked === null && car.climateOn === null) continue;
-          const veh = vehicleFurniture(f, vehicle);
+          if (!hasCarCard(car)) continue;
+          const veh = f.type === "parking" ? vehicleFurniture(f, vehicle) : f;
           const top = mountBase(floor, f) + (veh?.h ?? 1.6);
           anchors.push({ p: [f.x, floor.elevation + top + 0.25, f.z], floorId: floor.id, size: holoSize * 0.7, roof: false, views: "all", room: zoneAt(floor, f.x, f.z) });
           const e = car.entities;
@@ -3004,10 +3196,15 @@ export class Fp3dView3d extends LitElement {
     // walking: only the glass cards of the room one stands in (the others would float through the walls)
     const room = this._walk ? (this.walker?.roomPts ?? null) : null;
     // the list of the Cards button (#671): every card there is now, the closed ones too; the tags are no cards
-    const list = cards.filter((c) => c.kind !== "bin" && this.cardShown(c.rule)).map((c) => ({ key: hideKey(c), name: c.name, icon: c.media?.tv ? "▭" : (c.module?.icon ?? CARD_ICONS[c.kind]), on: !this.tvHidden.has(hideKey(c)) }));
+    const list = cards.filter((c) => c.kind !== "bin" && this.cardShown(c.rule)).map((c) => ({ key: hideKey(c), name: c.name, icon: c.media?.tv ? "▭" : (c.module?.icon ?? CARD_ICONS[c.kind]), when: cardWhen(hideKey(c), this.tvHidden, this.cardsAlways), on: !this.tvHidden.has(hideKey(c)) }));
     if (JSON.stringify(list) !== JSON.stringify(this._cardList)) this._cardList = list;
     // a card its rule hides (#537) or that was closed (#670) goes with its anchor line
-    const keep = anchors.map((a, i) => (cards[i].kind === "bin" || !this.tvHidden.has(hideKey(cards[i]))) && (!this._walk || (!!room && pointInPolygon([a.p[0], a.p[2]], room))) && this.cardShown(cards[i].rule));
+    const keep = anchors.map((a, i) => (!this._walk || (!!room && pointInPolygon([a.p[0], a.p[2]], room))) && (!!cards[i].media?.asked || ((cards[i].kind === "bin" || !this.tvHidden.has(hideKey(cards[i]))) && this.cardShown(cards[i].rule))));
+    cards.forEach((c, i) => {
+      if (this.cardsAlways.has(hideKey(c))) c.always = true;
+      // a device's watts are a smudge on the house from afar (#807); a card that plays, prints or was asked for is not
+      else if (/^(device|plant|rack|module)$/.test(c.kind)) anchors[i]!.calm = true;
+    });
     const shownCards = cards.filter((_, i) => keep[i]);
     // the energy cables' ends at the consumers (#29): hovered or tapped they tell today's kWh; their anchors follow the cards'
     const cables = this.flowsShown() && !this.dimmed;
@@ -3019,6 +3216,8 @@ export class Fp3dView3d extends LitElement {
     // where each card's device stands, for its "show where it is" button (#665): in the order of the cards
     this.holoSpots = shownAnchors.map((a) => (a.roof ? null : { floorId: a.floorId, x: a.p[0], z: a.p[2], y: a.p[1] - b.floors.find((f) => f.id === a.floorId)!.elevation }));
     v.setAnchors([...shownAnchors, ...wireAnchors]);
+    this.cardRooms.clear();
+    shownAnchors.forEach((a, i) => a.room && !shownCards[i]!.media && !cardRests(shownCards[i]!) && this.cardRooms.add(a.room));
     if (JSON.stringify(shownCards) !== JSON.stringify(this._holos)) this._holos = shownCards;
     // the zoomed card went (a speaker stopped, the cards were switched off): its zoom view closes; its rule never takes it
     // (cardKept), and a held card's time starts again as when the view is closed by hand (#543)
@@ -3079,7 +3278,7 @@ export class Fp3dView3d extends LitElement {
     v.setSun(elevation !== null && typeof sun?.azimuth === "number" ? { elevation, azimuth: sun.azimuth } : null);
     // the compass ring's letters: the first letter of each direction in the user's language
     const letter = (k: I18nKey) => translate(hass, k).charAt(0).toUpperCase();
-    v.setSunPath(this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], timeStyleOf(hass));
+    v.setSunPath(this.rest ? null : this.sunPathToday(hass), [letter("compass_n"), letter("compass_e"), letter("compass_s"), letter("compass_w")], timeStyleOf(hass));
     // the automatic look follows the sun, the theme look this device's HA theme (setTheme ignores a look it already shows)
     if (this.followsClock()) v.setStyle(this.effectiveStyle());
     // the weather outside: clouds darken the sky, rain, snow and fog fall over the plot
@@ -3138,7 +3337,7 @@ export class Fp3dView3d extends LitElement {
       if (this.replay !== r) return;
       if (r.focusSeq !== this.seenFocus) {
         this.seenFocus = r.focusSeq;
-        if (r.focus) this.showEntity(r.focus);
+        if (r.focus) this.showEntity(r.focus, true);
       }
       if (r.t === this.seenT && r.seek === this.seenSeek) return;
       // a fast replay skipped a light that went on and off between two ticks: it flashes
@@ -3156,13 +3355,13 @@ export class Fp3dView3d extends LitElement {
    * Time travel: shows where an entity is (an event was tapped, or the camera follows the events) – its
    * device, else the room of its window or its area – flying there on its floor.
    */
-  private showEntity(entity: string): void {
+  private showEntity(entity: string, follow = false): void {
     const hass = this.hass;
     const b = this.building;
     if (!hass || !b) return;
     const item = (this.findIndex ??= searchIndex(hass, b)).find((it) => it.entity === entity);
     if (item) {
-      this.goTo(item);
+      this.goTo(item, follow);
       return;
     }
     const area = hass.entities?.[entity]?.area_id ?? hass.devices?.[hass.entities?.[entity]?.device_id ?? ""]?.area_id ?? null;
@@ -3174,7 +3373,7 @@ export class Fp3dView3d extends LitElement {
       const room = floor.rooms.find((r) => r.points.length >= 3 && (opening ? r.id === opening.room_id : !!area && r.area_id === area));
       if (!room) continue;
       const [x, z] = centroid(room.points);
-      this.goTo({ kind: "device", name: room.name, where: "", floorId: floor.id, roomId: room.id, entity, icon: null, x, z, y: 1 });
+      this.goTo({ kind: "device", name: room.name, where: "", floorId: floor.id, roomId: room.id, entity, icon: null, x, z, y: 1 }, follow);
       return;
     }
   }
@@ -3194,26 +3393,28 @@ export class Fp3dView3d extends LitElement {
     if (!hass || !b || !this.openingLinks) return null;
     const located = new Map(this.lastPersons.map((p) => [p.id, p] as const));
     const rooms = new Map(b.floors.flatMap((f) => zonesOf(f).map((r) => [r.id, r.name] as const)));
-    const persons = Object.values(hass.states).filter((st) => st.entity_id.startsWith("person."));
+    const persons = realPersons(hass);
     const people = persons.map((st) => {
       const at = located.get(st.entity_id);
-      return { name: entityName(hass, st.entity_id), home: st.state === "home", room: at ? (rooms.get(at.roomId) ?? null) : null, floorId: at?.floorId ?? null, roomId: at?.roomId ?? null };
+      return { name: entityName(hass, st.entity_id), home: st.state === "home", known: isKnown(st), room: at ? (rooms.get(at.roomId) ?? null) : null, floorId: at?.floorId ?? null, roomId: at?.roomId ?? null };
     });
     const userId = hass.user?.id;
     const me = userId ? persons.find((st) => st.attributes.user_id === userId) : undefined;
     return {
-      alerts: this._alerts.map((a) => ({ text: alertText(hass, b, a), entity: a.entity, floorId: a.floorId, roomId: a.roomId })),
+      alerts: this._alerts.map((a) => this.said(hass, b, a)),
+      lost: lostSince(hass),
       // the way outside only: an open door between two rooms is no reason to look (#679)
       openings: this.spokenOpenings(hass, b, true),
       unlocked: this.lockMarkers(hass, b)
         .filter((m) => m.active)
-        .map((m) => ({ name: entityName(hass, m.id), entity: m.id, floorId: m.floorId, roomId: m.roomId })),
+        .map((m) => ({ name: cleanName(hass, m.id, { plan: b }), entity: m.id, floorId: m.floorId, roomId: m.roomId })),
       people,
       household: this._household.map((it) => ({ text: it.text, entity: it.entity, hot: !!it.hot })),
-      lights: roomTiles(hass, b, null).map((r) => ({ room: r.name, count: r.lightsOn.length, on: r.lightsOn, floorId: r.floorId, roomId: r.roomId })),
+      // every lamp once (#808): the sentence, the tile and the list of rooms count the same
+      lights: litRooms(hass, b).map((r) => ({ room: r.name, count: r.on.length, on: r.on, floorId: r.floorId, roomId: r.roomId })),
       energy: this._energy ? { consumption: this._energy.consumption, solar: this._energy.solar, grid: this._energy.grid, soc: this._energy.soc } : null,
       cars: this.spokenCars(hass, b).map((c) => ({ name: c.name, present: c.present, charging: c.charging, soc: c.soc, floorId: c.floorId })),
-      away: !!me && me.state !== "home",
+      away: !!me && isKnown(me) && me.state !== "home",
       // the device health layer (#619), while it is on
       health: this.healthMod && this._healthReport
         ? this._healthReport.list.map((i) => ({ name: entityName(hass, i.entity), text: this.healthMod!.issueText(hass, i, this.now()), entity: i.entity }))
@@ -3237,6 +3438,26 @@ export class Fp3dView3d extends LitElement {
     );
   }
 
+  /** Someone looks through a camera: the screen does not come to rest (#815). */
+  busyLooking(): boolean {
+    return !!this._through || !!this._walk || !!this.replay || !!this._zoom;
+  }
+
+  /** The chrome fades away for the rest and comes back softly after it (#815). */
+  private fadeChrome(): void {
+    clearTimeout(this.wakeTimer);
+    const woke = this.hasAttribute("resting") && !this.rest;
+    this.toggleAttribute("resting", !!this.rest);
+    this.toggleAttribute("waking", woke);
+    if (woke) this.wakeTimer = setTimeout(() => this.toggleAttribute("waking", false), 500);
+  }
+  private wakeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** What a wall at rest asks beside nowInput (#815, rest-state.ts). */
+  restFacts(): RestFacts {
+    return { items: this._household, bins: this.binHolos, urgent: this._alerts.filter((a) => SAFETY_ALERTS.has(a.kind)).map(alertKey) };
+  }
+
   /** The phone view's house check begins or ends (#493): the glass cards rest meanwhile. */
   quietCards(on: boolean): void {
     this._cardsQuiet = on;
@@ -3247,8 +3468,9 @@ export class Fp3dView3d extends LitElement {
     const b = this.building;
     const spot = target.opening && b ? this.openingSpot(b, target.opening) : null;
     if (spot) {
-      if (this.floorId !== spot.floorId || this.roomId) this.fire("floor-tap", { floorId: spot.floorId });
-      setTimeout(() => this.viewer?.focus(spot.floorId, spot.x, spot.z, spot.y, target.entity ?? null, { radius: 4.6, phi: 1.0, theta: spot.theta }), 120);
+      const o = b!.floors.flatMap((f) => f.openings).find((x) => x.id === target.opening);
+      this.openRoomOf(spot, o?.room_id ?? null);
+      this.markThing(target.entity ?? target.opening!, spot);
       return;
     }
     if (target.entity) {
@@ -3323,8 +3545,8 @@ export class Fp3dView3d extends LitElement {
     // (the people and trackers a show/hide rule follows are asked for in the request itself, #394)
     const cars = b.floors.flatMap((fl) =>
       fl.furniture
-        .filter((f) => f.type === "parking")
-        .flatMap((f) => [typeof f.entity === "string" ? f.entity : null, f.car ? carEntities(hass, f).tracker : null])
+        .filter((f) => f.type === "parking" || (isLinkedCar(f) && !!f.car))
+        .flatMap((f) => [typeof f.entity === "string" ? f.entity : null, isLinkedCar(f) ? carEntities(hass, f).tracker : null])
         .filter((id): id is string => !!id && id.startsWith("device_tracker.")),
     );
     return { entities, openings: [...openings], furniture: [...furniture], low: this._low, cars, energy: true, auto: true };
@@ -3691,12 +3913,28 @@ export class Fp3dView3d extends LitElement {
    * anchor is not in view, so every card renders, in the anchors' order.
    */
   private renderHologram() {
+    const cards = this.holoTemplates();
+    return this._menu || this._zoom ? cards.map((c, i) => (this.restsFor(this._holos[i]!) ? nothing : c)) : cards;
+  }
+
+  /** The card of the device whose sheet is open rests (#809): the sheet says all of it, the ring shows where it is. */
+  private restsFor(card: HoloCard): boolean {
+    const id = this._menu?.entity ?? (this._zoom?.startsWith("tv|") ? this._zoom.slice(3) : null);
+    if (!id) return false;
+    if (card.media) return card.media.ids.includes(id) || !!this.tvOf.get(id)?.ids.includes(card.media.id);
+    if (card.printer) return card.printer.id === (this._menu?.printer ?? this.printers?.taps.get(id)?.item);
+    if (card.car) return card.car.spot === this._menu?.car;
+    if (card.kind !== "device") return false;
+    return card.rule === `p:${id}` || !!this.building?.floors.some((f) => f.furniture.some((it) => it.entity === id && card.rule === `f:${it.id}`));
+  }
+
+  private holoTemplates() {
     const e = this._energy;
     // the household tags (bins, post, a thirsty plant) are no energy holograms: they show on their own
     // so are the rack cards (#120): they have their own switch in the dashboard card
     // (the Cards list switches them with the others, #671)
     const racks = this.holoVisible() || (this.holograms === false && !this.viewButtons);
-    const tagsOnly = () => this._holos.map((card, i) => (card.kind === "bin" ? this.renderBinCard(card, i) : card.kind === "rack" && racks ? this.renderRackCard(card, i) : nothing));
+    const tagsOnly = () => this._holos.map((card, i) => (card.kind === "bin" ? this.renderBinCard(card, i) : card.media?.asked ? this.renderMediaCard(card, i) : card.kind === "rack" && racks ? this.renderRackCard(card, i) : nothing));
     // the editor keeps the energy bar off but asks for the holograms in its energy tool
     if (!this.cardsOn()) return tagsOnly();
     // in an opened room the energy and device cards come only when switched on ("Device cards in an opened room"); the
@@ -3722,17 +3960,12 @@ export class Fp3dView3d extends LitElement {
 
   /** How big a card is drawn (#763): in the large view with every detail. */
   private sizeOf(card: HoloCard): CardSize {
-    return this.zoomDraw ? 2 : this.cardSizes.of(card.kind, zoomKey(card));
+    return this.zoomDraw ? 2 : card.media?.tv ? 1 : this._phoneStage ? 0 : this.cardSizes.of(card.kind, zoomKey(card));
   }
 
-  /** The next size of a card, kept on this device. Without a forecast the solar card has no third size: a click would show nothing. */
-  private async sizeStep(card: HoloCard): Promise<void> {
-    let size = nextSize(card.kind, this.cardSizes.of(card.kind, zoomKey(card)));
-    if (size === 2) {
-      await this.loadSolarMore();
-      if (!this.solarMore(null).rows.length) size = 0;
-    }
-    this.cardSizes.set(card.kind, zoomKey(card), size);
+  /** Small in the house, or as usual again (the large view's button): kept on this device. */
+  sizeStep(card: HoloCard): void {
+    this.cardSizes.set(card.kind, zoomKey(card), nextSize(this.cardSizes.of(card.kind, zoomKey(card))));
     this.watchRackSpark();
     this.requestUpdate();
   }
@@ -3743,19 +3976,23 @@ export class Fp3dView3d extends LitElement {
    */
   private head(card: HoloCard, sign: string, live: unknown, say = "") {
     const text = html`<span title=${card.name}>${sign} ${card.name}</span>${live}`;
-    return html`<div class="fp3d-holo-head">${this.zoomDraw ? html`<span class="fp3d-holo-htext">${text}</span>` : html`<button class="fp3d-holo-htext" aria-label=${say || nothing}>${text}</button>`}${this.zoomBtn(card)}</div>`;
+    return html`<div class="fp3d-holo-head">${this.zoomDraw ? html`<span class="fp3d-holo-htext">${text}</span>` : html`<button class="fp3d-holo-htext" aria-label=${say || nothing}>${text}</button>`}${this.cardBtns(card)}</div>`;
   }
 
-  /** A card's own buttons: where it is, smaller or bigger (the solar card, which does that with a click: large, #541), close. In the large view: hide. */
-  private zoomBtn(card: HoloCard) {
-    const main = card.kind === "main";
-    const t = translate(this.hass, main ? "holo_zoom" : this.sizeOf(card) ? "holo_less" : "holo_more");
-    const stop = (e: Event) => e.stopPropagation();
-    return this.zoomDraw
-      ? this.bar && !this.ro
-        ? html`<button class="fp3d-zoom-hide" @click=${(e: Event) => (stop(e), this.zoomTo(null), this.setCards([hideKey(card)], false))}>${translate(this.hass, "room_hide")}</button>`
-        : nothing
-      : html`${this.locateBtn(card)}<button class="fp3d-holo-hide ${main ? "fp3d-holo-zoom" : ""}" title=${t} aria-label=${`${card.name}: ${t}`} @click=${(e: Event) => (stop(e), main ? this.zoomTo(card) : this.sizeStep(card))}>${main ? "⤢" : this.sizeOf(card) ? "−" : "+"}</button>${this.closeBtn(card)}`;
+  /** A card's own buttons in the house: close, and for a mouse where it is. A click anywhere else opens it large (#799). */
+  private cardBtns(card: HoloCard) {
+    return this.zoomDraw ? nothing : html`${this.locateBtn(card)}${this.closeBtn(card)}`;
+  }
+
+  /** Under the card in its large view: where it is, small in the house, hide. */
+  private zoomFoot(card: HoloCard) {
+    const t = (k: I18nKey) => translate(this.hass, k);
+    const small = this.cardSizes.of(card.kind, zoomKey(card)) === 0;
+    return html`<div slot="foot" class="fp3d-zoom-foot">
+      ${this.placed(card) ? html`<button class="fp3d-chip" @click=${() => (this.zoomTo(null), this.locate(card))}>${t("holo_locate")}</button>` : nothing}
+      <button class="fp3d-chip" aria-pressed=${small ? "true" : "false"} @click=${() => this.sizeStep(card)}>${t("card_small")}</button>
+      ${this.ro ? nothing : html`<button class="fp3d-chip" @click=${() => (this.zoomTo(null), this.setCards([hideKey(card)], false))}>${t("room_hide")}</button>`}
+    </div>`;
   }
 
   /** A card's close button (#670); a card of the past (time travel) or of a read-only view keeps none. */
@@ -3763,33 +4000,59 @@ export class Fp3dView3d extends LitElement {
     if (this.ro) return nothing;
     const t = translate(this.hass, "card_close");
     const stop = (e: Event) => e.stopPropagation();
-    return html`<button class="fp3d-holo-hide fp3d-holo-close" title=${t} aria-label=${`${card.name}: ${t}`} @click=${(e: Event) => (stop(e), this.setCards([hideKey(card)], false))}>✕</button>`;
+    return html`<button class="fp3d-holo-hide fp3d-holo-close" title=${t} aria-label=${`${card.name}: ${t}`} @click=${(e: Event) => (stop(e), this.setCards([hideKey(card)], false))}>${uiIcon("x")}</button>`;
+  }
+
+  /** ✕ on a card that hangs there by itself (view-cards.ts). */
+  hideCard(index: number): void {
+    const card = this._holos[index];
+    if (card) this.setCards([hideKey(card)], false);
+  }
+
+  /** What all players of a TV say together (view-cards.ts); null until the cards are there. */
+  private told(hass: HomeAssistant, g: TvGroup): ReturnType<NonNullable<typeof this.cards>["told"]> | null {
+    return this.cards?.told?.(hass, g) ?? null;
+  }
+
+  look(): void {
+    if (this.hass) this.syncDevices(true);
+    this.requestUpdate();
+  }
+
+  /** The TV on or off, by the button on its card. */
+  tvPower(id: string): void {
+    this.withTv((m) => m.pressPower(this.tvArgs(), id));
   }
 
   /** Closes or opens floating cards on this device, by hideKey (#670). */
   private setCards(keys: readonly string[], on: boolean): void {
+    const was = JSON.stringify([...this.tvHidden]);
     // a TV's card may have been closed under the name of another of its players
     for (const k of keys) for (const id of (on && this.tvOf.get(k)?.ids) || [k]) on ? this.tvHidden.delete(id) : this.tvHidden.add(id);
-    writeTvHidden(this.tvHidden);
+    if (JSON.stringify([...this.tvHidden]) !== was) writeCardKeys("tv_hidden", this.tvHidden);
     if (this.hass) this.syncDevices(true);
   }
 
-  /** One card of the Cards list on or off (#671). While all cards are off, the one switched on comes alone. */
-  private onCardToggle(key: string, on: boolean): void {
+  /** Whether the item or the placed device has a card that always shows (#842). */
+  private keptCard(item: string | undefined | null, id: string): boolean {
+    const a = this.cardsAlways;
+    if (!a.size) return false;
+    const tv = this.tvOf.get(id);
+    return a.has(tv ? this.tvKey(tv) : (this.pairOf.get(id)?.ids[0] ?? id)) || (!!item && (a.has(`printer:${item}`) || a.has(`card:car|f:${item}`)));
+  }
+
+  /** When one card of the Cards list shows (#671, #842). While all cards are off, the one chosen comes alone. */
+  private onCardWhen({ key, when }: { key: string; when: CardWhen }): void {
+    const on = when !== "never";
     if (on && !this.holoVisible()) {
       this.setCards(this._cardList.map((c) => c.key).filter((k) => k !== key), false);
       this.setHolos(true);
     }
+    const was = JSON.stringify([...this.cardsAlways]);
+    if (when === "always") this.cardsAlways.add(key);
+    else for (const k of this.tvOf.get(key)?.ids ?? [key]) this.cardsAlways.delete(k);
+    if (JSON.stringify([...this.cardsAlways]) !== was) writeCardKeys("cards_always", this.cardsAlways);
     this.setCards([key], on);
-  }
-
-  /**
-   * The Cards button (#759): every floating card away with one press, and back as they were with the next. With every
-   * card closed one by one it brings them all.
-   */
-  private flipCards(on: boolean): void {
-    if (on && !this._cardList.some((c) => c.on)) this.setCards([...this.tvHidden], true);
-    this.setHolos(on);
   }
 
   /** All floating cards on (the closed ones too) or off (#671). */
@@ -3798,7 +4061,12 @@ export class Fp3dView3d extends LitElement {
     this.setHolos(on);
   }
 
-  /** The Cards button of the bar (the panel's) or of the energy row (a dashboard card's) opens and closes the list (#671). */
+  /** The cards of the list as they show: with all of them off none is on. */
+  private shownCards(): CardRow[] {
+    return this.holoVisible() ? this._cardList : this._cardList.map((c) => ({ ...c, on: false, when: "never" as const }));
+  }
+
+  /** The Cards button of a dashboard card's energy row opens and closes the list (#671); the panel has it in its menu. */
   toggleCardsMenu(): void {
     this._cardsMenu = !this._cardsMenu;
   }
@@ -3806,11 +4074,10 @@ export class Fp3dView3d extends LitElement {
   private renderCardsMenu() {
     if (!this._cardsMenu || !this._cardList.length) return nothing;
     need(loadCardsMenu);
-    const on = this.holoVisible();
     return html`<fp3d-cards-menu
       .hass=${this.hass}
-      .cards=${on ? this._cardList : this._cardList.map((c) => ({ ...c, on: false }))}
-      @card-toggle=${(e: CustomEvent<{ key: string; on: boolean }>) => this.onCardToggle(e.detail.key, e.detail.on)}
+      .cards=${this.shownCards()}
+      @card-when=${(e: CustomEvent<{ key: string; when: CardWhen }>) => this.onCardWhen(e.detail)}
       @cards-all=${(e: CustomEvent<boolean>) => this.setAllCards(e.detail)}
       @cards-close=${() => (this._cardsMenu = false)}
     ></fp3d-cards-menu>`;
@@ -3820,8 +4087,12 @@ export class Fp3dView3d extends LitElement {
   private holoSpots: ({ floorId: string; x: number; z: number; y: number } | null)[] = [];
 
   /** A card's "show where it is" button (#665): the camera flies to the card's device; not while walking, or for the house's own card. */
+  private placed(card: HoloCard): boolean {
+    return card.kind !== "main" && !this._walk && !!this.holoSpots[this._holos.indexOf(card)];
+  }
+
   private locateBtn(card: HoloCard) {
-    if (card.kind === "main" || this._walk || !this.holoSpots[this._holos.indexOf(card)]) return nothing;
+    if (!this.placed(card)) return nothing;
     const t = translate(this.hass, "holo_locate");
     const stop = (e: Event) => e.stopPropagation();
     return html`<button class="fp3d-holo-hide fp3d-holo-locate" title=${t} aria-label=${`${card.name}: ${t}`} @click=${(e: Event) => (stop(e), this.locate(card))}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg></button>`;
@@ -3841,7 +4112,7 @@ export class Fp3dView3d extends LitElement {
 
   /** Opens a card in the zoom view (#541), or closes it (null); a card its rule hid meanwhile goes once it closes. */
   private zoomTo(card: HoloCard | null): void {
-    if (card?.media?.tv) return this.openTv(card.media.id);
+    if (card?.media) return this.cards ? this.cards.enlarge(card.media) : this.openDevice(card.media.id);
     this._zoom = card && zoomKey(card);
     if (!card) this._zoomSlot = null;
     if (card?.kind === "main") void this.loadSolarMore();
@@ -3851,12 +4122,13 @@ export class Fp3dView3d extends LitElement {
     if (!card && this.hass) this.syncDevices(false, true);
   }
 
-  /** The TV view (#764), by a click on a TV or its card. Its own tap action goes first (#6), whichever of the TV's players has it. */
-  openTv(id: string, x = 0, y = 0): void {
+  /** The TV view (#764), from a list or the search, or by a click on a TV (`card`: its card first). Its own tap action goes first (#6), whichever of the TV's players has it. */
+  openTv(id: string, card = false): void {
     this.withTv((m) => {
       const owner = m.tvOwners(this.tvArgs(), id).map((o) => this.ownerOf(o)).find((o) => gestureAction(o, "tap"));
-      if (owner) this.runOwnAction(gestureAction(owner, "tap")!, owner, x, y);
-      else this._zoom = `tv|${id}`;
+      if (owner) this.runOwnAction(gestureAction(owner, "tap")!, owner);
+      // a tap on the TV itself shows its card first (#833)
+      else if (!card || !this.cards?.ask(id)) this._zoom = `tv|${id}`;
     });
   }
 
@@ -3868,10 +4140,9 @@ export class Fp3dView3d extends LitElement {
     return tvs.flatMap((g) => {
       const id = best.get(g);
       if (!id || rooms.get(g) !== roomId) return [];
-      const st = hass.states[id]!;
-      const now = this.tvNow(hass, id);
-      const title = now.active && st.attributes.media_title;
-      return [{ id, players: g.ids, name: g.item?.name || entityName(hass, g.ids[0]!), text: typeof title === "string" && title ? title : now.text, on: now.active || tvRest(hass, id) > 1 }];
+      const now = this.tvNow(hass, id, g.ids);
+      const told = this.told(hass, g);
+      return [{ id, players: g.ids, name: this.tvName(hass, g), text: now.text, on: told ? told.on : now.active || tvRest(hass, id) > 1, ...(told?.turning ? { turning: told.turning } : {}) }];
     });
   }
 
@@ -3885,14 +4156,18 @@ export class Fp3dView3d extends LitElement {
 
   /** The zoom view (#541): the card near full screen, drawn by the 3D view's own card code inside a lazy frame (card-zoom.ts). */
   private renderZoom() {
-    if (this._zoom?.startsWith("tv|")) return this.tv!.renderTv(this.tvArgs(), this._zoom.slice(3), () => this.zoomTo(null));
+    if (this._zoom?.startsWith("tv|")) {
+      const id = this._zoom.slice(3);
+      return this.tv!.renderTv({ ...this.tvArgs(), at: this.whereIs(id), over: this.overView, from: this.growFrom }, id, () => this.zoomTo(null));
+    }
     const i = this._zoom ? this._holos.findIndex((c) => zoomKey(c) === this._zoom) : -1;
     if (i < 0) return nothing;
     void import("./card-zoom.ts");
     this.zoomDraw = true;
     const body = this.cardBody(this._holos[i], i);
+    const foot = this.zoomFoot(this._holos[i]);
     this.zoomDraw = false;
-    return html`<fp3d-card-zoom .hass=${this.hass} .label=${this._holos[i].name} @close=${() => this.zoomTo(null)}>${body}</fp3d-card-zoom>`;
+    return html`<fp3d-card-zoom .hass=${this.hass} .label=${this._holos[i].name} @close=${() => this.zoomTo(null)}>${body}${foot}</fp3d-card-zoom>`;
   }
 
   /** Household: a waste bin's small hologram – when it goes out, in the bin's colour. */
@@ -3919,7 +4194,7 @@ export class Fp3dView3d extends LitElement {
   /** A tag tapped: what the bin, the mailbox or the plant under it knows. */
   tagTap(id: string, x: number, y: number): void {
     const f = this.building?.floors.flatMap((m) => m.furniture).find((m) => m.id === id);
-    if (f) this.defaultTap(`hh:${(f.type === "mailbox" ? f.entity : f.moisture) ?? ""}#${id}`, x, y);
+    if (f) this.defaultTap(`hh:${(isLinkedMailbox(f) ? f.entity : f.moisture) ?? ""}#${id}`, x, y);
   }
 
   /** Cars: the car's card – charge as a bar in its colour, range, charging power, lock and climate buttons. */
@@ -4054,7 +4329,7 @@ export class Fp3dView3d extends LitElement {
       for (const f of floor.furniture) {
         if ((f.entity != null && f.entity !== "none") !== byHand) continue;
         const e = this.furnitureLinks?.get(f.id)?.entity;
-        if (e && kindOf(e) === "media") add(floor, e, f.x, f.z, mountBase(floor, f) + f.h, f.name || furnitureName(hass, f.type), isMediaFurniture(f.type), f.id);
+        if (e && kindOf(e) === "media") add(floor, e, f.x, f.z, mountBase(floor, f) + f.h, f.name || entityName(hass, e), isMediaFurniture(f.type), f.id);
       }
     };
     for (const floor of b.floors) furn(floor, true);
@@ -4071,15 +4346,17 @@ export class Fp3dView3d extends LitElement {
     const of = new Map(tvs.flatMap((g) => g.ids.map((id) => [id, g] as const)));
     this.tvOf = of;
     const list: MediaCandidate[] = [];
+    const speakers: Speaker[] = [];
     const rules = new Map<string, string>();
-    this.mediaSpots(hass, b, (floor, id, x, z, _top, _name, tvItem, hostId) => {
+    this.mediaSpots(hass, b, (floor, id, x, z, top, name, tvItem, hostId) => {
       const st = hass.states[id];
       if (!st || rules.has(id)) return;
       rules.set(id, hostId ? `f:${hostId}` : `p:${id}`);
       const g = of.get(id);
       if (g || tvItem) this.tvs.add(id);
+      else speakers.push({ id, floorId: floor.id, room: roomAt(floor, x, z), x, z, top, name });
       const live = !isUnavailable(st);
-      const rank = st.state === "playing" && live ? 5 : this.mediaCardUp(hass, id) || (live && st.state === "on" && !!st.attributes.source) ? 4 : !this.ro && (this.mediaGrace.get(id)?.until ?? 0) > Date.now() ? 2 : g ? tvRest(hass, id) : +(!!tvItem && live);
+      const rank = st.state === "playing" && live ? 5 : this.playerLive(hass, id) || this.mediaGraced(id, st.state) ? 4 : !this.ro && (this.mediaGrace.get(id)?.until ?? 0) > Date.now() ? 2 : g ? tvRest(hass, id) : +(!!tvItem && live);
       const fn = st.attributes.friendly_name;
       list.push({ id, floorId: floor.id, x, z, rank, ...(g ? { hostId: `tv${tvs.indexOf(g)}`, hostTv: true } : { name: typeof fn === "string" ? fn.trim().toLowerCase() : undefined }) });
     });
@@ -4092,21 +4369,40 @@ export class Fp3dView3d extends LitElement {
         return [g, at.find((r) => r !== null) ?? null] as const;
       }),
     );
-    return { tvs, of, best, rooms, yields, rules, pins: new Map() };
+    const near = (a: MediaCandidate, b: MediaCandidate) => a.floorId === b.floorId && a.name === b.name && Math.hypot(a.x - b.x, a.z - b.z) <= GROUP_RADIUS;
+    this.twinOf = new Map(list.filter((a) => yields.has(a.id) && a.name).flatMap((a) => list.filter((b) => !yields.has(b.id) && near(a, b)).map((b) => [a.id, b.id] as const)));
+    this.pairOf = this.cards?.pairs(hass, speakers.filter((k) => !yields.has(k.id))) ?? new Map();
+    return { tvs, of, best, rooms, yields, rules, pins: new Map(), pairs: this.pairOf };
+  }
+
+  /** Whether a tap brought the card that stands for this player (#833). */
+  private askedFor(id: string): boolean {
+    const one = (k: string) => this.twinOf.get(k) ?? k;
+    const asked = this._asked && one(this._asked);
+    return !!asked && (one(id) === asked || !!(this.tvOf.get(id) ?? this.pairOf.get(one(id)))?.ids.includes(asked));
+  }
+
+  /** A TV's one name, on its card, its icon and in its room (#800): the item's own, else that of its first player, never the kind of item. */
+  private tvName(hass: HomeAssistant, g: TvGroup): string {
+    const id = g.ids[0]!;
+    return g.item?.name || g.pins.find((p) => p.entity_id === id)?.name || entityName(hass, id);
   }
 
   /** The key a TV's card is closed under on this device: one for all its players. */
   private tvKey(g: TvGroup): string {
-    return g.ids.find((id) => this.tvHidden.has(id)) ?? g.ids[0]!;
+    return g.ids.find((id) => this.tvHidden.has(id)) ?? g.ids.find((id) => this.cardsAlways.has(id)) ?? g.ids[0]!;
   }
 
   /** What a TV says for itself: what plays, on, off, or that nothing answers. */
-  private tvNow(hass: HomeAssistant, id: string): { text: string; active: boolean; unavailable: boolean } {
+  private tvNow(hass: HomeAssistant, id: string, ids: readonly string[] = [id]): { text: string; active: boolean; unavailable: boolean } {
+    const g = this.tvOf.get(id);
+    const told = g && this.told(hass, g);
+    if (told) return { text: told.text, active: told.on, unavailable: told.away };
     const st = hass.states[id];
     const rest = tvRest(hass, id);
     // a music server's queue that waits says nothing about the TV
     const says = rest === 0 || rest > 1 || this.mediaCardUp(hass, id);
-    return { text: says ? stateText(hass, st) : translate(hass, "state_off"), active: says && isActive(st), unavailable: rest === 0 };
+    return { text: says ? (rest > 1 && tvShows(hass, ids, id)) || stateText(hass, st) : translate(hass, "state_off"), active: says && isActive(st), unavailable: rest === 0 };
   }
 
   /**
@@ -4124,101 +4420,20 @@ export class Fp3dView3d extends LitElement {
       const rest = mine.filter((m) => m.show !== "always");
       // the TV's own player says it all by itself
       const pin = own.some((m) => !isWay(hass, m.id)) ? undefined : rest.filter((m) => m.show !== "never").sort((p, q) => +!!p.fromFurniture - +!!q.fromFurniture || g.ids.indexOf(p.id) - g.ids.indexOf(q.id))[0];
-      for (const m of rest) change.set(m, m === pin ? { ...m, ...this.tvNow(hass, id), name: g.item?.name || m.name } : { ...m, show: "never" });
-      if (pin) media.pins.set(pin.id, { card: (!isUnavailable(hass.states[id]) || this.mediaCardUp(hass, id)) && !this.tvHidden.has(this.tvKey(g)), rule: media.rules.get(id) });
+      // the title that plays, else whose TV it is: the app alone would not say that (#800)
+      const now = this.tvNow(hass, id, g.ids);
+      const name = this.tvName(hass, g);
+      const told = this.told(hass, g);
+      if (told ? told.on && !told.title && !told.turning : tvRest(hass, id) > 1.5 && !titleOf(hass.states[id])) now.text = name;
+      for (const m of rest) change.set(m, m === pin ? { ...m, ...now, name } : { ...m, show: "never" });
+      if (pin) media.pins.set(pin.id, { card: (this.cardsAlways.has(this.tvKey(g)) || this.mediaCardUp(hass, id)) && !this.tvHidden.has(this.tvKey(g)), rule: media.rules.get(id) });
     }
     return change.size ? markers.map((m) => change.get(m) ?? m) : markers;
   }
 
-  /** Klang & Kino: what a speaker plays – cover, title, artist, volume, with play/pause, previous and next. */
+  /** The card of a TV or a speaker (media-card.ts, with the cards' chunk). */
   private renderMediaCard(card: HoloCard, index: number) {
-    const hass = this.hass;
-    const t = (k: Parameters<typeof translate>[1]) => translate(hass, k);
-    const m = card.media!;
-    const open = this.sizeOf(card) > 0;
-    // a refused command shows as Home Assistant's own notice instead of failing silently (#400)
-    const call = (service: string, data: Record<string, unknown> = {}) => safeCall(hass, "media_player", service, { entity_id: m.id, ...data });
-    // the buttons act when the finger lifts (#400): while a speaker plays the view redraws all the time and
-    // some tablets then drop the click; a click without a pointer (keyboard) still works
-    // whichever comes, the lifted finger or the click: the button acts once (some browsers drop one of them)
-    const press = {
-      down: (e: PointerEvent) => ((e.currentTarget as HTMLElement).dataset.pressed = String(e.pointerId)),
-      up: (fn: () => void) => (e: PointerEvent) => {
-        const el = e.currentTarget as HTMLElement;
-        if (el.dataset.pressed !== String(e.pointerId)) return;
-        delete el.dataset.pressed;
-        e.stopPropagation();
-        el.dataset.acted = String(Date.now());
-        fn();
-      },
-      key: (fn: () => void) => (e: MouseEvent) => {
-        const el = e.currentTarget as HTMLElement;
-        if (Date.now() - Number(el.dataset.acted ?? 0) < 700) return;
-        el.dataset.acted = String(Date.now());
-        fn();
-      },
-    };
-    // play and pause by their own services: some players (an Echo through Alexa Media Player) ignore play_pause
-    // what the player says it can do (supported_features): previous 16, next 32, pause 1, play 16384 – a button it
-    // cannot serve is greyed out (#400: an Echo without "previous"); unknown features leave every button on
-    const features = hass.states[m.id]?.attributes.supported_features;
-    const can = (bit: number) => typeof features !== "number" || (features & bit) !== 0;
-    const intent = this.mediaIntent.get(m.id);
-    if (intent && (intent.playing === m.playing || Date.now() - intent.at > 30000)) this.mediaIntent.delete(m.id);
-    const playing = this.mediaIntent.get(m.id)?.playing ?? m.playing;
-    // a player that can pause but does not report "play" (an Echo through Alexa Media Player, #400) still resumes:
-    // ▶ stays on and sends play_pause there – a greyed-out ▶ after ⏸ sent nothing at all
-    const canPlay = can(16384) || can(1);
-    const playPause = () => {
-      this.mediaIntent.set(m.id, { playing: !playing, at: Date.now() });
-      this.requestUpdate();
-      call(playing ? "media_pause" : can(16384) ? "media_play" : "media_play_pause");
-    };
-    // the dragged volume shows at once and is sent while dragging (at most every 350 ms) and on release;
-    // it stays until the player reports it (a cloud speaker like an Echo answers late), at most 30 s
-    const local = this.mediaVolume.get(m.id);
-    if (local && (Math.abs(local.v - m.volume) <= 2 || Date.now() - local.at > 30000)) this.mediaVolume.delete(m.id);
-    const volume = this.mediaVolume.get(m.id)?.v ?? m.volume;
-    const setVolume = (v: number, last: boolean) => {
-      this.mediaVolume.set(m.id, { v, at: Date.now() });
-      this.requestUpdate();
-      if (last || Date.now() - this.volumeSent > 350) {
-        this.volumeSent = Date.now();
-        call("volume_set", { volume_level: v / 100 });
-      }
-    };
-    return html`<svg class="fp3d-holo-link" data-holo=${index} hidden aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /><circle cx="0" cy="0" r="3" /></svg>
-      <div class="fp3d-holo fp3d-holo-dev fp3d-holo-media ${open ? "" : "fp3d-holo-min"} ${this._low ? "fp3d-holo-plain" : ""}" data-holo=${index} hidden role="group" aria-label=${card.name}>
-      <div class="fp3d-holo-sheen"></div>
-      <div class="fp3d-holo-scan"></div>
-      <div class="fp3d-holo-body">
-        ${this.head(card, m.tv ? "▭" : "♪", html`<span class="fp3d-holo-live">${m.off ? t("state_off") : playing ? `● ${t("holo_media_playing")}` : m.tv ? "" : t("holo_media_paused")}</span>`)}
-        <div class="fp3d-holo-track">
-          ${m.picture ? html`<img class="fp3d-holo-cover" src=${m.picture} alt="" />` : html`<span class="fp3d-holo-cover fp3d-holo-cover-none">♪</span>`}
-          <div class="fp3d-holo-titles"><b>${m.title}</b>${m.artist ? html`<span>${m.artist}</span>` : nothing}</div>
-        </div>
-        ${open && !this.locked && m.off
-          ? html`<div class="fp3d-holo-media-controls"><button aria-label=${t("tv_on")} title=${t("tv_on")} @click=${() => this.withTv((tv) => tv.pressPower(this.tvArgs(), m.id))}>⏻</button></div>`
-          : nothing}
-        ${open && !this.locked && !m.off
-          ? html`<div class="fp3d-holo-media-controls">
-                <button aria-label=${t("previous")} ?disabled=${!can(16)} @pointerdown=${press.down} @pointerup=${press.up(() => call("media_previous_track"))} @click=${press.key(() => call("media_previous_track"))}>⏮</button>
-                <button aria-label=${t("play_pause")} ?disabled=${playing ? !can(1) : !canPlay} @pointerdown=${press.down} @pointerup=${press.up(playPause)} @click=${press.key(playPause)}>${playing ? "⏸" : "▶"}</button>
-                <button aria-label=${t("next")} ?disabled=${!can(32)} @pointerdown=${press.down} @pointerup=${press.up(() => call("media_next_track"))} @click=${press.key(() => call("media_next_track"))}>⏭</button>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  .value=${String(volume)}
-                  aria-label=${t("volume")}
-                  @input=${(e: Event) => setVolume(Number((e.target as HTMLInputElement).value), false)}
-                  @change=${(e: Event) => setVolume(Number((e.target as HTMLInputElement).value), true)}
-                />
-                <span class="fp3d-holo-vol">${volume} %</span>
-              </div>`
-          : nothing}
-      </div>
-    </div>`;
+    return this.cards?.media(card.media!, card.name, index) ?? nothing;
   }
 
   /** Racks (#120): the card of every rack with linked gear and something to show, hung over the rack's top. */
@@ -4594,7 +4809,6 @@ export class Fp3dView3d extends LitElement {
   /** Dismiss a banner warning for now or for good (a safety warning: for now only); editors only (#138). */
   private dismiss(a: Alert, forGood: boolean): void {
     const b = this.building;
-    this._dismissing = null;
     if (!b || !this.mayEdit) return;
     this.setPlanSettings(dismissAlert(b.settings, a, forGood, Date.now()));
     this.setAlerts(this._alerts.filter((x) => alertKey(x) !== alertKey(a)));
@@ -4603,8 +4817,8 @@ export class Fp3dView3d extends LitElement {
 
   /** The live director's settings while it works on this screen (switched on here, Kamera-Cockpit, live, an event on). */
   private directorSettings(): DirectorSettings | null {
-    const s = this.building?.settings.director;
-    return this.director && !this.ro && directorAny(s) ? s! : null;
+    const s = directorOf(this.building);
+    return this.director && !this.ro && directorAny(s) ? s : null;
   }
 
   /**
@@ -4688,6 +4902,8 @@ export class Fp3dView3d extends LitElement {
     // look came from (the camera's own seat is no place to return to, #567)
     if (!this.directorBack) this.directorBack = { floorId: this.floorId, roomId: this.roomId, view: this._through?.back ?? v.getView() };
     v.setAutoOrbit(0);
+    // a wall at rest wakes first (#815)
+    this.fire("rest-wake", {});
     go();
     clearTimeout(this.directorTimer);
     const cur = this.directing.current;
@@ -4702,18 +4918,17 @@ export class Fp3dView3d extends LitElement {
       const camera = shot.camera;
       // an open room panel would lie over the camera picture: the room closes first (the way back reopens it)
       if (this.roomId) {
-        // a tap on the open room closes it (panel and card toggle it)
-        this.fire("room-tap", { floorId: this.floorId, roomId: this.roomId });
+        this.fire("room-tap", { floorId: this.floorId, roomId: null });
         setTimeout(() => this.lookThrough(camera), 250);
       } else this.lookThrough(camera);
       return;
     }
     if (shot.kind === "appliance") {
       const a = this.appliances.get(shot.key.slice(4));
-      if (a) this.goTo({ kind: "device", name: "", where: "", floorId: a.floorId, roomId: null, entity: a.entity, icon: null, x: a.x, z: a.z, y: 1 });
+      if (a) this.goTo({ kind: "device", name: "", where: "", floorId: a.floorId, roomId: null, entity: a.entity, icon: null, x: a.x, z: a.z, y: 1 }, true);
       return;
     }
-    this.showEntity(shot.entity);
+    this.showEntity(shot.entity, true);
   }
 
   /** The shot's time is up: back to where the view was – unless someone took the screen meanwhile. */
@@ -4756,33 +4971,6 @@ export class Fp3dView3d extends LitElement {
     if (a.roomId && a.roomId !== this.roomId) setTimeout(() => this.fire("room-tap", { floorId: a.floorId, roomId: a.roomId }), 60);
   }
 
-  /** Double tap on a room: all its lights off when one is on, otherwise all on. */
-  private onRoomDoubleTap(floorId: string, roomId: string): void {
-    const b = this.building;
-    const hass = this.hass;
-    const floor = b?.floors.find((f) => f.id === floorId);
-    const room = floor ? zonesOf(floor).find((r) => r.id === roomId) : undefined;
-    if (!b || !hass || !floor || !room || this.locked) return;
-    const ids = new Set(areaEntities(hass, room.area_id).filter((id) => kindOf(id) === "light"));
-    const inRoom = inZone(floor, room);
-    for (const p of floor.placements) if (kindOf(p.entity_id) === "light" && inRoom(p.x, p.z)) ids.add(p.entity_id);
-    for (const f of floor.furniture) {
-      const e = this.furnitureLinks.get(f.id)?.entity;
-      if (e && isLamp(f.type) && inRoom(f.x, f.z)) ids.add(e);
-    }
-    // devices that ask before switching stay out of the all-at-once toggle
-    const lights = [...ids].filter((id) => !this.confirmSet.has(id));
-    if (!lights.length) return;
-    const anyOn = lights.some((id) => hass.states[id]?.state === "on");
-    safeCall(hass, "homeassistant", anyOn ? "turn_off" : "turn_on", { entity_id: lights });
-    this.roomFlash = { roomId, until: performance.now() + 350 };
-    this.applyTint();
-    setTimeout(() => {
-      this.roomFlash = null;
-      this.applyTint();
-    }, 380);
-  }
-
   private runScene(id: string): void {
     if (this.locked) return;
     safeCall(this.hass, id.split(".")[0], "turn_on", { entity_id: id });
@@ -4806,8 +4994,7 @@ export class Fp3dView3d extends LitElement {
   }
 
   /**
-   * Floor colours of the rooms: the heatmap, the pulsing rooms of warnings and the flash of a double
-   * tap; sent to the viewer only when they changed.
+   * Floor colours of the rooms: the heatmap, the pulsing rooms of warnings ; sent to the viewer only when they changed.
    */
   private applyTint(): void {
     const v = this.viewer;
@@ -4841,8 +5028,14 @@ export class Fp3dView3d extends LitElement {
           ].filter((x): x is string => !!x);
           if (parts.length) info.set(room.id, parts.join(" · "));
         }
+    } else if (mode !== "none") {
+      // coloured floors say their number too: a colour alone is a guess (#810)
+      const unit = mode === "temperature" ? tempUnit(hass) : HEAT_SCALES[mode].unit;
+      for (const [id, v] of this.heatValues) info.set(id, `${formatNumber(hass, mode === "temperature" ? fromCelsius(hass, v) : v, mode === "temperature" ? 1 : 0)} ${unit}`);
     }
     v.setRoomInfo(info);
+    const signs = new Set<string>();
+    const warn = (id: string, c: [number, number, number]) => (tint!.set(id, c), signs.add(id));
     if (this._alerts.length) {
       tint ??= new Map();
       const pulse = this.ro ? 1 : 0.55 + 0.45 * Math.sin(performance.now() / 160);
@@ -4852,19 +5045,15 @@ export class Fp3dView3d extends LitElement {
         // a leak's floor stays red until it is dry; the others pulse (#10)
         const k = a.kind === "water" ? 1 : pulse;
         const c = alertTint(a).map((x) => x * k) as [number, number, number];
-        if (a.roomId) tint.set(a.roomId, c);
+        if (a.roomId) warn(a.roomId, c);
         // a warning of one floor lights that floor's rooms; the house (alarm, power outage) all of them
-        else for (const f of b.floors) if (!a.floorId || f.id === a.floorId) for (const r of f.rooms) tint.set(r.id, c);
+        else for (const f of b.floors) if (!a.floorId || f.id === a.floorId) for (const r of f.rooms) warn(r.id, c);
       }
     }
-    if (this.roomFlash && performance.now() < this.roomFlash.until) {
-      tint ??= new Map();
-      tint.set(this.roomFlash.roomId, [0.9, 0.95, 1]);
-    }
-    const sig = tint ? [...tint].map(([id, c]) => `${id}:${c.map((x) => x.toFixed(2)).join(",")}`).join(";") : "";
+    const sig = tint ? [...tint].map(([id, c]) => `${id}${signs.has(id) ? "!" : ""}:${c.map((x) => x.toFixed(2)).join(",")}`).join(";") : "";
     if (sig === this.tintSig) return;
     this.tintSig = sig;
-    v.setRoomTint(tint);
+    v.setRoomTint(tint, signs);
   }
 
   /**
@@ -4968,6 +5157,7 @@ export class Fp3dView3d extends LitElement {
     // Household: what is due now, for the glass card
     const today: HouseholdItem[] = [];
     this.binHolos = [];
+    this.binTold.clear();
     this.binSpots = new Map();
     this.binCues = [];
     this.printers?.begin();
@@ -5127,13 +5317,14 @@ export class Fp3dView3d extends LitElement {
         // Household: a bin glows the evening before its pickup, a mailbox while post lies in it, a plant while it
         // is thirsty
         const plant = (f.type === "plant" || isPackPlant(f.type)) && !!f.moisture && f.moisture !== "none";
-        if (f.type === "waste_bin" || f.type === "mailbox" || plant) {
+        const bin = f.type === "waste_bin" || (itemKind(f.type) === "waste_bin" && (linkedRef(f.bin_source) || linkedRef(f.bin_out)));
+        if (bin || isLinkedMailbox(f) || plant) {
           v = true;
           const hh = this.householdState(hass, floor, f);
           if (hh?.screen) screens.set(f.id, hh.screen);
           if (hh?.marker) markers.push(hh.marker);
           // a tap on the bin itself shows its next pickups (on the mailbox or the plant: their sensor)
-          const src = f.type === "waste_bin" ? f.bin_source : f.type === "mailbox" ? f.entity : f.moisture;
+          const src = bin ? f.bin_source : plant ? f.moisture : f.entity;
           if (typeof src === "string" && src !== "none") targets.set(f.id, `hh:${src}#${f.id}`);
           if (hh?.item) today.push(hh.item);
           if (!plant) return v;
@@ -5149,18 +5340,19 @@ export class Fp3dView3d extends LitElement {
           today.push({ icon: "wrench-outline", text: id === f.service ? translate(hass, "hh_service", { name }) : translate(hass, "hh_service2", { name, what: entityName(hass, id) }), entity: id });
         }
         // a fridge door standing open too long: the fridge glows icy blue (the warning shows at the top)
-        if (f.type === "fridge" || f.type === "fridge_smart") v = true;
-        if ((f.type === "fridge" || f.type === "fridge_smart") && fridgeOpenTooLong(f, hass)) {
+        const fridge = itemKind(f.type) === "fridge" && doorsOf(f).length > 0;
+        if (fridge) v = true;
+        if (fridge && fridgeOpenTooLong(f, hass)) {
           screens.set(f.id, { color: [0.45, 0.85, 1], level: 1, faces: [{ part: "band", color: [0.45, 0.85, 1], level: 1 }] });
           today.push({ icon: "fridge-alert-outline", text: translate(hass, "hh_fridge_open", { name: f.name || furnitureName(hass, f.type) }), entity: doorsOf(f)[0] ?? null });
         }
-        const autoPro = f.type === "parking" && !!f.car;
+        const autoPro = isLinkedCar(f);
         const car = autoPro ? carState(hass, f) : null;
         // Household: a washer with only its time left still gets its pin
-        const appliance = f.type === "washer" || f.type === "dryer" || f.type === "dishwasher";
+        const appliance = runsProgramme(f.type);
         // a car, a washer's time left and its memory of the end, a battery's charge from the house's
         if (autoPro || appliance || energyRole(f.type) === "home_battery") v = true;
-        const extraRef = energyRole(f.type) === "home_battery" ? f.soc : energyRole(f.type) === "wallbox" ? f.status : f.type === "parking" && car ? (f.car?.device ?? car.entities.soc) : appliance ? (f.remaining ?? null) : null;
+        const extraRef = energyRole(f.type) === "home_battery" ? f.soc : energyRole(f.type) === "wallbox" ? f.status : car ? (f.car?.device ?? car.entities.soc) : appliance ? (f.remaining ?? null) : null;
         const extra = extraRef && extraRef !== "none" ? extraRef : null;
         // a battery model shows its charge as four bars (#282): its own sensor, else its inverter's setup, else the house average
         const batCharge = energyRole(f.type) === "home_battery" ? batteryCharge(hass, b, floor.id, f, batteries()) : null;
@@ -5259,7 +5451,7 @@ export class Fp3dView3d extends LitElement {
             const cooling = !!clim && (clim.attributes.hvac_action === "cooling" || clim.state === "cool");
             faces.push({ part: "cabin", color: cooling ? [0.45, 0.8, 1] : [1, 0.55, 0.22], level: 0.35 });
           }
-          if (faces.length) screens.set(`${f.id}:vehicle`, { color: faces[0].color, level: faces[0].level, faces });
+          if (faces.length) screens.set(carBody(f), { color: faces[0].color, level: faces[0].level, faces });
         }
         // a towel rail glows on the wall behind it, between its bars (#524, #675)
         const onWall = (color: [number, number, number], level: number) => (heatGlow(f.type) === "wall" ? { faces: [{ part: "all" as const, color, level }] } : {});
@@ -5288,7 +5480,7 @@ export class Fp3dView3d extends LitElement {
         } else if (f.type === "ac_unit" && st && kindOf(st.entity_id) === "climate") {
           const glow = climateModeGlow(st);
           if (glow) screens.set(f.id, glow);
-        } else if ((f.type === "washer" || f.type === "dryer" || f.type === "dishwasher") && running) {
+        } else if (appliance && running) {
           screens.set(f.id, runGlow(f.type));
         } else if (f.type === "stove" || isPackCooktop(f.type)) {
           // the burners glow while it cooks (or draws power), faintly while it is ready
@@ -5315,13 +5507,16 @@ export class Fp3dView3d extends LitElement {
           // an idle player (Music Assistant with nothing queued) is dark unless it is a TV (#584)
           const media = kindOf(st.entity_id) === "media";
           // a display behind a metered smart plug lights by the watts, like the rest of the item
-          const color = media ? (mediaScreenLit(st) ? appColor(st) : null) : lit ? lit.color : displayOn(st, metered, running) ? ([0.22, 0.88, 1] as [number, number, number]) : null;
+          // a TV is lit as its card and its icon say it, whichever of its players or entities knows (#850)
+          const tv = media ? this.tvOf.get(st.entity_id) : undefined;
+          const told = tv && this.told(hass, tv);
+          const color = media ? ((told ? told.on : mediaScreenLit(st)) ? (appColor(st) ?? [0.22, 0.88, 1]) : null) : lit ? lit.color : displayOn(st, metered, running) ? ([0.22, 0.88, 1] as [number, number, number]) : null;
           const picture = kindOf(st.entity_id) === "media" ? ((st.attributes.entity_picture as string | undefined) ?? null) : null;
           // a TV's Ambilight (glowing strips round its back) shines whenever its screen is lit
           if (color) screens.set(f.id, { color, level: st.state === "playing" ? 1 : 0.6, picture, ring: packAmbilight(f.type) || (ringed && st.state === "playing") });
         }
         // its own "active" colour (#289): over the usual glow while its entity is playing, on or triggered
-        const alarmed = !!st && alarmTriggered(st);
+        const alarmed = !!st && (alarmTriggered(st) || handAlarm(b.settings, st));
         if (st && (f.active_color || alarmed) && (isActive(st) || alarmed || (kindOf(st.entity_id) === "media" && st.state === "on"))) {
           const c = activeGlow(f.active_color || (alarmed ? "#ff3b30" : ""));
           if (c) {
@@ -5354,7 +5549,7 @@ export class Fp3dView3d extends LitElement {
           showName: !!f.show_name,
           text: withExtra(hhText ??
             (car
-              ? this.carText(hass, car, !!st && !PRESENT_STATES.has(st.state.toLowerCase()))
+              ? this.carText(hass, car, f.type === "parking" && !!st && !PRESENT_STATES.has(st.state.toLowerCase()))
               : energyRole(f.type) === "home_battery"
               ? this.batteryText(hass, extra, power, batCharge && !batCharge.own ? batCharge.soc : null)
               : energyRole(f.type) === "wallbox"
@@ -5410,7 +5605,8 @@ export class Fp3dView3d extends LitElement {
     // today's calendar entries (#457), right under the pinboard
     if (this.dayEvents.length) {
       const pins = today.findIndex((it) => it.icon !== "pin-outline");
-      today.splice(pins < 0 ? today.length : pins, 0, ...calendarItems(this.dayEvents, new Date(), hass.language));
+      const bins = b.floors.flatMap((fl) => fl.furniture.filter((f) => itemKind(f.type) === "waste_bin"));
+      today.splice(pins < 0 ? today.length : pins, 0, ...calendarItems(untoldEvents(this.dayEvents, bins), new Date(), hass.language, undefined, { from: tagSet?.bin_from, word: translate(hass, "bin_tomorrow") }));
     }
     // the same list again is no new state: no second update of the view after every sync (#389)
     const household = today.filter((it, i) => today.findIndex((x) => x.text === it.text) === i);
@@ -5450,7 +5646,7 @@ export class Fp3dView3d extends LitElement {
       if (g.top) screens.set(g.furnitureId, { color: g.color, level: g.level, faces: [{ part: "strata", color: g.color, top: g.top, level: g.level }] });
       else if (g.band) screens.set(g.furnitureId, { color: g.color, level: g.level, faces: [{ part: "band", color: g.color, level: g.level }] });
     }
-    this.watchCameras(this.cameraScreens > 0 || !!this._through || this.cameraWall || this.projecting);
+    this.watchCameras(this.cameraScreens > 0 || !!this._through || this.projecting);
   }
 
   /** The calendars and lists the boards on the shown floor read (#628); none without such boards. */
@@ -5539,7 +5735,7 @@ export class Fp3dView3d extends LitElement {
    * timer also lets the bins start and stop glowing at their hours (14:00 the day before, noon on the day).
    */
   private watchHousehold(hass: HomeAssistant, b: Building): void {
-    const items = b.floors.flatMap((f) => f.furniture).filter((f) => f.type === "waste_bin" || f.type === "mailbox");
+    const items = b.floors.flatMap((f) => f.furniture).filter((f) => (itemKind(f.type) === "waste_bin" && linkedRef(f.bin_source)) || isLinkedMailbox(f));
     // the calendars chosen for the card (#457) are read through Home Assistant's own calendar API, like the bins'
     const day = householdCalendars(b.settings.household?.calendars);
     const on = (items.length > 0 || day.length > 0) && !this.replay;
@@ -5760,8 +5956,9 @@ export class Fp3dView3d extends LitElement {
           const label = `${socket ? "🔌" : "▭"} ${i + 1} · ${id ? entityName(hass, id) : "–"}`;
           return html`<button class="fp3d-chip ${st && isActive(st) ? "fp3d-gang-on" : ""}" ?disabled=${!id || (st ? isUnavailable(st) : true)}
             @click=${async () => {
-              if (!id || !(await this.confirmFor(id))) return;
-              void toggleEntity(hass, id);
+              const to = st && isActive(st) ? "off" : "on";
+              if (id && this.may(id) === "sheet") return this.openDevice(id);
+              if (id && (await this.confirmFor(id, to))) void switchUndo(hass, [id], to, { from: this, name: planName(this.building, id) });
             }}>${label}${st ? html` <small>${stateText(hass, st)}${w !== null ? ` · ${formatPower(hass, Math.max(0, w))}` : ""}</small>` : nothing}</button>`;
         })}
       </div>`;
@@ -5769,11 +5966,7 @@ export class Fp3dView3d extends LitElement {
 
   /** Household: how a bin or a mailbox shows now – its glow and its pin (with the days to the pickup, "post"). */
   private householdState(hass: HomeAssistant, floor: Floor, f: Furniture): { screen?: ScreenState; marker?: DeviceMarker & { fromFurniture: boolean }; item?: HouseholdItem } | null {
-    const rgb = (hex: string): [number, number, number] => {
-      const n = parseInt(hex.slice(1), 16);
-      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-    };
-    if (f.type === "waste_bin") {
+    if (itemKind(f.type) === "waste_bin") {
       const src = typeof f.bin_source === "string" && f.bin_source !== "none" ? f.bin_source : null;
       const due = src ? binDue(f, hass, this.pickups, new Date(), { from: this.building?.settings.household?.bin_from, until: this.building?.settings.household?.bin_until }) : null;
       // a bin marked out stands at its kerb spot (#142); not while furnishing, where it is moved by hand
@@ -5782,12 +5975,7 @@ export class Fp3dView3d extends LitElement {
       const [bx, bz] = place?.at ?? [f.x, f.z];
       if (!due || !src) return null;
       const text = due.days === 0 ? translate(hass, "bin_today") : due.days === 1 ? translate(hass, "bin_tomorrow") : translate(hass, "bin_in_days", { n: due.days });
-      // the lid's colour at full strength in its own hue (the paper bin glows blue, the bio bin amber); a grey or
-      // black lid glows white
-      const lid = rgb(binColors(f)[1]);
-      const top = Math.max(...lid);
-      const grey = top - Math.min(...lid) < 0.12;
-      const col = (grey ? [0.92, 0.95, 1] : lid.map((v) => Math.min(1, (v / Math.max(0.001, top)) * 1.05))) as [number, number, number];
+      const col = binShine(f);
       const label = f.name || translate(hass, `bin_kind_${f.bin_kind ?? "rest"}` as Parameters<typeof translate>[1]);
       // a tag on the bin in its colour: when it goes out ("Tomorrow", "in 3 days"); today and tomorrow stand out.
       // A bin that is out already (its own switch) is done: "put out ✓", no longer glowing
@@ -5797,9 +5985,17 @@ export class Fp3dView3d extends LitElement {
       this.binHolos.push({ id: f.id, floorId: floor.id, x: bx, z: bz, y: mountBase(floor, f) + f.h, r: Math.max(f.w, f.d) / 2, name: label, color: hex, when, soon: due.days <= 1 && !out, days: due.days, out });
       // due and still in: a dashed line on the ground to its kerb spot ("take me out")
       if (place?.cue) this.binCues.push({ floorId: floor.id, from: [f.x, f.z], to: place.cue, skip: Math.max(f.w, f.d) / 2 + 0.1, color: hex });
-      return { item: due.days <= 1 ? { icon: out ? "check-circle-outline" : "trash-can-outline", text: `${label}: ${when}`, entity: src, hot: due.glow && !out } : undefined };
+      // bins that go out with the same collection are one line
+      const same = `${src}|${due.summary}|${due.days}|${out}`;
+      const told = this.binTold.has(same);
+      this.binTold.add(same);
+      return {
+        // the evening before and on the morning of its collection the bin shines, until it is out
+        screen: due.glow && !out ? { color: col, level: 1, faces: [{ part: "lid", color: col, level: 1 }, { part: "band", color: col, level: 0.9 }] } : undefined,
+        item: due.days <= 1 && !told ? { icon: out ? "check-circle-outline" : "trash-can-outline", text: `${label}: ${when}`, entity: src, hot: due.glow && !out } : undefined,
+      };
     }
-    if (f.type !== "mailbox") {
+    if (!isLinkedMailbox(f)) {
       // a plant: thirsty – an orange band and a small hologram asking for water
       const thirsty = plantThirsty(f, hass);
       const orange: [number, number, number] = [1, 0.55, 0.12];
@@ -5922,7 +6118,7 @@ export class Fp3dView3d extends LitElement {
         if (document.hidden) return;
         this.cameraTick++;
         this.syncDevices(true);
-        if (this._through || this.cameraWall) this.requestUpdate();
+        if (this._through) this.requestUpdate();
       }, this._low ? 10000 : 5000);
     } else if (!on && this.cameraTimer) {
       clearInterval(this.cameraTimer);
@@ -6233,13 +6429,32 @@ export class Fp3dView3d extends LitElement {
    * Marker rule: "important" leaves out devices that their 3D object stands for (lamps, a TV that is
    * off) and keeps devices without an object (sensors, heating, switches) and values (watts, the app).
    */
-  /** Whether a symbol stands in the room (or outdoor area) open now: by its room, else by where it stands. */
+  /** Whether a symbol stands in the room (or outdoor area) open now. */
   private inOpenRoom(m: DeviceMarker): boolean {
-    if (!this.roomId) return false;
-    if (m.roomId) return m.roomId === this.roomId;
+    return !!this.roomId && this.zoneOf(m) === this.roomId;
+  }
+
+  /** The room or outdoor area a symbol belongs to: its room, else the one it stands in. */
+  private zoneOf(m: DeviceMarker): string | null {
+    if (m.roomId) return m.roomId;
     const floor = this.building?.floors.find((f) => f.id === m.floorId);
-    const zone = floor ? zonesOf(floor).find((r) => r.id === this.roomId) : undefined;
-    return !!zone && pointInPolygon([m.x, m.z], zone.points);
+    return (floor && zonesOf(floor).find((r) => r.points.length >= 3 && pointInPolygon([m.x, m.z], r.points))?.id) ?? null;
+  }
+
+  /** The device that tells each room's temperature, for the room's line. */
+  private temps = new Map<string, string>();
+  private roomTemp(id: string): string {
+    const st = this.hass?.states[this.temps.get(id) ?? ""];
+    if (!st || !this.hass) return "";
+    const v = Number(st.attributes.current_temperature ?? st.state);
+    return `${formatNumber(this.hass, v, 1)} ${st.attributes.unit_of_measurement ?? tempUnit(this.hass)}`;
+  }
+
+  /** The symbols of the last sync, and how many of the open room's are quiet (its chip, #802). */
+  private devicePins: DeviceMarker[] = [];
+  private countQuiet(): void {
+    const n = this.roomId ? this.devicePins.filter((m) => m.zone === this.roomId && m.matter === 0).length : 0;
+    if (n !== this._roomRest) this._roomRest = n;
   }
 
   /**
@@ -6341,7 +6556,9 @@ export class Fp3dView3d extends LitElement {
     for (const n of e.composedPath() as { getAttribute?: (a: string) => string | null; classList?: DOMTokenList }[]) {
       const at = n.getAttribute?.("data-holo");
       if (at != null) {
-        key = this._holos[Number(at)]?.rule ?? null;
+        const card = this._holos[Number(at)];
+        // (a card that a tap brought stays until it is closed)
+        key = card?.media?.asked ? null : (card?.rule ?? null);
         break;
       }
       if (n.classList?.contains("fp3d-hh")) {
@@ -6353,8 +6570,13 @@ export class Fp3dView3d extends LitElement {
     const was = this.cardHeld;
     this.cardHeld = key;
     this.holdAgain();
-    if (was && this.cardRuled.get(was) === false) this.syncDevices(false, true);
+    if (was && this.goesNow(was)) this.syncDevices(false, true);
   };
+
+  /** Whether a card goes when nothing holds it any more: its rule hides it, or its player plays no more. */
+  private goesNow(key: string): boolean {
+    return this.cardRuled.get(key) === false || this._holos.some((c) => c.rule === key && c.media && c.media.state !== "playing");
+  }
 
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -6372,7 +6594,7 @@ export class Fp3dView3d extends LitElement {
     const was = this.cardHeld;
     if (!was || this._holos.some((c) => c.rule === was && zoomKey(c) === this._zoom)) return;
     this.cardHeld = null;
-    if (this.cardRuled.get(was) === false) this.syncDevices(false, true);
+    if (this.goesNow(was)) this.syncDevices(false, true);
   }
 
   /** Whether the item's icon rule lets the marker's icon show (#536); null: no rule (or the editor, which shows every item). */
@@ -6423,7 +6645,7 @@ export class Fp3dView3d extends LitElement {
   private scheduleThumbs(delay = 600): void {
     clearTimeout(this.thumbTimer);
     const floors = this.building?.floors.filter((f) => f.rooms.length).length ?? 0;
-    if (!this.floorThumbs || floors < 2 || this.phoneLabels() || (this.bar && this._phoneStage) || this.tabsMode()) {
+    if (!this.floorThumbs || floors < 2 || this.phoneLabels() || this.tabsMode() || (this.bar && this.thumbsSaved !== "0")) {
       // already empty: no new array, no second update after every sync (#389)
       if (this._thumbs.length) this._thumbs = [];
       return;
@@ -6434,7 +6656,8 @@ export class Fp3dView3d extends LitElement {
       // at night (kiosk) the pictures are drawn once and then rest
       if (!this.viewer || (this.dimmed && this._thumbs.length)) return;
       // a hidden tab draws nothing; the pictures follow once it shows again
-      if (document.hidden) {
+      if (document.hidden || (this.bar && this.roomId)) {
+        // nor does an open room: the rest of the house is not drawn then
         this.scheduleThumbs(3000);
         return;
       }
@@ -6468,7 +6691,7 @@ export class Fp3dView3d extends LitElement {
       .filter((f) => f.rooms.length)
       .sort((x, y) => y.elevation - x.elevation)
       .map((f) => ({ id: f.id, name: f.name }));
-    return html`<fp3d-floor-tabs .floors=${floors} .floorId=${this.floorId} .house=${translate(this.hass, "all_floors")} .shortHouse=${translate(this.hass, "holo_house")} .label=${translate(this.hass, "floors")}>${inside}</fp3d-floor-tabs>`;
+    return html`<fp3d-floor-tabs .floors=${floors} .floorId=${this.floorId} .single=${this.plan2d && !!this.floorId} .house=${translate(this.hass, "all_floors")} .shortHouse=${translate(this.hass, "holo_house")} .label=${translate(this.hass, "floors")}>${inside}</fp3d-floor-tabs>`;
   }
 
   private get narrowThumbs(): boolean {
@@ -6476,32 +6699,35 @@ export class Fp3dView3d extends LitElement {
   }
 
   private renderThumbs() {
-    if (!this._thumbs.length || !this.building) return nothing;
-    const names = new Map(this.building.floors.map((f) => [f.id, f.name]));
+    // the panel's list is there at once, its pictures follow (#821)
+    if (!this.building || !this.floorThumbs || (!this.bar && !this._thumbs.length)) return nothing;
     // the highest floor on top
-    const order = [...this._thumbs].sort(
-      (a, b) => (this.building!.floors.find((f) => f.id === b.floorId)?.elevation ?? 0) - (this.building!.floors.find((f) => f.id === a.floorId)?.elevation ?? 0),
-    );
-    const compact = this._thumbsCompact;
+    const order = this.building.floors.filter((f) => f.rooms.length).sort((a, b) => b.elevation - a.elevation);
+    if (order.length < 2) return nothing;
+    const pics = new Map(this._thumbs.map((t) => [t.floorId, t.url]));
+    // the panel's list starts with the names alone
+    const names = this._thumbsCompact || (this.bar && this.thumbsSaved !== "0");
+    const compact = names || (this.bar && !pics.size);
     const fold = () => {
-      this._thumbsCompact = !compact;
+      this._thumbsCompact = !names;
       this.thumbsSaved = this._thumbsCompact ? "1" : "0";
       try {
         localStorage.setItem("home3d.thumbs_compact", this.thumbsSaved);
       } catch {
         // private mode: the choice lasts for this page only
       }
+      this.scheduleThumbs(0);
     };
-    return html`<nav class="fp3d-thumbs ${this.narrowThumbs ? "fp3d-thumbs-small" : ""} ${compact ? "fp3d-thumbs-compact" : ""}" aria-label=${translate(this.hass, "floors")}>
+    return html`<nav data-goes class="fp3d-thumbs ${this.narrowThumbs ? "fp3d-thumbs-small" : ""} ${compact ? "fp3d-thumbs-compact" : ""}" aria-label=${translate(this.hass, "floors")}>
       <button class="fp3d-thumbs-fold" title=${translate(this.hass, compact ? "thumbs_show" : "thumbs_fold")} aria-label=${translate(this.hass, compact ? "thumbs_show" : "thumbs_fold")} @click=${fold}>${compact ? "▸" : "◂"}</button>
       <button class="fp3d-thumb fp3d-thumb-house" aria-pressed=${this.floorId === null} @click=${() => this.fire("floor-tap", { floorId: null })}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10" /></svg>
         <span>${translate(this.hass, "all_floors")}</span>
       </button>
       ${order.map(
-        (t) => html`<button class="fp3d-thumb" aria-pressed=${this.floorId === t.floorId} @click=${() => this.fire("floor-tap", { floorId: t.floorId })}>
-          ${compact ? nothing : html`<img src=${t.url} alt="" />`}
-          <span>${names.get(t.floorId) ?? ""}</span>
+        (f) => html`<button class="fp3d-thumb" aria-pressed=${this.floorId === f.id} @click=${() => this.fire("floor-tap", { floorId: f.id })}>
+          ${compact || !pics.has(f.id) ? nothing : html`<img src=${pics.get(f.id)!} alt="" />`}
+          <span>${f.name}</span>
         </button>`,
       )}
     </nav>`;
@@ -6511,7 +6737,7 @@ export class Fp3dView3d extends LitElement {
   private onDeviceHold(entityId: string, x: number, y: number): void {
     const owner = this.ownerOf(entityId);
     const own = gestureAction(owner, "hold");
-    if (own) return this.runOwnAction(own, owner!, x, y);
+    if (own) return this.runOwnAction(own, owner!);
     if (entityId.startsWith("item:")) return;
     if (entityId.startsWith("opening:")) return this.onOpeningTap(entityId.slice(8), x, y, true);
     // a wall switch or socket: the quick menu of its one entity, else the frame's menu
@@ -6526,23 +6752,10 @@ export class Fp3dView3d extends LitElement {
       this.onDeviceTap(entityId, x, y);
       return;
     }
-    // Cars: a long press on the parking spot's pin opens the car's menu (lock, climate, charging)
-    if (this.hass && this.building) {
-      for (const floor of this.building.floors)
-        for (const f of floor.furniture) {
-          if (f.type !== "parking" || !f.car) continue;
-          const car = carState(this.hass, f);
-          const ids = [f.entity, f.car.device, ...Object.values(car.entities)].filter((v): v is string => !!v && v !== "none");
-          if (ids.includes(entityId)) {
-            this._menu = { entity: entityId, x, y, car };
-            return;
-          }
-        }
-    }
-    // a light opens its card (#272: brightness, colour temperature, colour; "More" leads to the details); every other
-    // device opens its more-info (a switch, a lock too: their quick menu stays on the tap where a tap opens it, a
-    // cover's); pins without one entity behind them do what a tap does
-    if (popupKind(entityId) === "light" && !this.viewOnly && this.hass?.states[entityId]) return this.openPopup(entityId, x, y);
+    if (this.carOf(entityId)) return this.openDevice(entityId);
+    // a lamp opens its sheet (a tap switches it); every other device, whose tap opens the sheet, its more-info; pins
+    // without one entity behind them do what a tap does
+    if (tapSwitches(entityId) && !this.viewOnly && this.hass?.states[entityId]) return this.openDevice(entityId);
     const target = holdTarget(entityId);
     if (target) openMoreInfo(this, target);
     else this.onDeviceTap(entityId, x, y);
@@ -6556,7 +6769,7 @@ export class Fp3dView3d extends LitElement {
       // a device of another room is not swiped either (#454): a tap opens its room
       if (this.elsewhere(entityId)) return false;
       // devices that ask before switching are not moved by a swipe (it turns the view instead)
-      if (!st || isUnavailable(st) || this.confirmSet.has(entityId)) return false;
+      if (!st || isUnavailable(st) || this.may(entityId) !== "free") return false;
       const kind = kindOf(entityId);
       if (kind === "light" && lightAbilities(st).dim) {
         const pct = st.state === "on" ? (typeof st.attributes.brightness === "number" ? Math.round((st.attributes.brightness as number) / 2.55) : 100) : 0;
@@ -6614,15 +6827,60 @@ export class Fp3dView3d extends LitElement {
   }
 
   /** Fly to a search result: rooms are selected, devices shown on their floor and flashing. */
-  goTo(item: SearchItem): void {
+  goTo(item: SearchItem, follow = false): void {
     this._find = null;
     if (item.kind === "room") {
       this.fire("room-tap", { floorId: item.floorId, roomId: item.roomId });
       return;
     }
-    if (this.floorId !== item.floorId) this.fire("floor-tap", { floorId: item.floorId });
+    // time travel and the live director follow events by themselves: the camera flies near the thing, nothing opens
+    if (follow) this.flyNear(item);
+    else this.openRoomOf(item, item.roomId);
+    // on a phone its sheet says the name and the state, and a plate would cover half the small room
+    if (item.entity) this.markThing(item.entity, item, item.name, !follow && this._phoneStage);
+    if (item.entity && !follow) this.openFound(item.entity);
+  }
+
+  /** The camera close to a thing on its whole floor. */
+  private flyNear(item: SearchItem): void {
+    if (this.floorId !== item.floorId || (this.roomId && this.roomId !== item.roomId)) this.fire("floor-tap", { floorId: item.floorId });
     // after the host has switched the floor (its own camera flight starts first)
     setTimeout(() => this.viewer?.focus(item.floorId, item.x, item.z, item.y, item.entity), 120);
+  }
+
+  /**
+   * A thing somebody chose (the search, a warning, a list) shows in its room, opened and framed as by a tap on the room
+   * (#811): one sees where it is, and its sheet closes to an open room. Outside every room: its floor, whole.
+   */
+  private openRoomOf(at: { floorId: string; x: number; z: number }, roomId: string | null): void {
+    const floor = this.building?.floors.find((f) => f.id === at.floorId);
+    if (!floor) return;
+    const room = zonesOf(floor).some((r) => r.id === roomId) ? roomId : zoneAt(floor, at.x, at.z);
+    if (room) {
+      if (this.roomId !== room) this.fire("room-tap", { floorId: floor.id, roomId: room });
+    } else if (this.floorId !== floor.id || this.roomId) this.fire("floor-tap", { floorId: floor.id });
+    else this.resetView();
+  }
+
+  /** What was searched for opens (#811), once the house has turned to it: its sheet, a camera's large picture. */
+  private openFound(id: string): void {
+    const still = this.building;
+    setTimeout(() => {
+      if (this.building !== still || !this.isConnected || !this.hass?.states[id] || this.viewOnly) return;
+      this.openDevice(id);
+    }, 700);
+  }
+
+  /** The thing somebody asked to see stands out with its name and state, the other marks step aside (#806, spot-mark.ts). */
+  private markThing(entity: string, at: { floorId: string; x: number; y: number; z: number }, own?: string, bare = false): void {
+    setTimeout(() => {
+      const hass = this.hass;
+      const st = hass?.states[entity];
+      // the plan's own name wins; a friendly name from the module becomes one for people (names.ts)
+      const name = st ? cleanName(hass!, entity, { plan: this.building }) : (own ?? "");
+      const thing = { floorId: at.floorId, x: at.x, y: at.y, z: at.z, name: bare ? "" : name, state: st && !bare ? stateText(hass, st) : "", warn: matters(st, null) >= 2 };
+      this.viewer?.mark(thing);
+    }, 160);
   }
 
   /** Household: the bin tapped – its kind and its next pickups ("Tomorrow", "Thu 23.10."). */
@@ -6636,7 +6894,7 @@ export class Fp3dView3d extends LitElement {
     today.setHours(0, 0, 0, 0);
     const when = (d: Date) => {
       const days = Math.round((d.getTime() - today.getTime()) / 86400_000);
-      return days === 0 ? translate(hass, "bin_today") : days === 1 ? translate(hass, "bin_tomorrow") : d.toLocaleDateString(hass.language || undefined, { weekday: "short", day: "numeric", month: "numeric" });
+      return days === 0 ? translate(hass, "bin_today") : days === 1 ? translate(hass, "bin_tomorrow") : d.toLocaleDateString(dateLanguage(hass), { weekday: "short", day: "numeric", month: "numeric" });
     };
     const label = f.name || translate(hass, `bin_kind_${f.bin_kind ?? "rest"}` as Parameters<typeof translate>[1]);
     // "put out": a tap switches the bin's own helper (a nightly automation switches it back)
@@ -6712,7 +6970,8 @@ export class Fp3dView3d extends LitElement {
 
   private renderClock() {
     // a phone keeps the bottom for the view bar, a walk for its stick (#351): the clock is at the top then
-    const pos = this.bar && (this._phoneStage || this._walk) && this.clock !== "off" ? "tl" : this.clock;
+    // (a phone shows the time itself, and the bar's first row the temperature: no clock in the picture there, #813)
+    const pos = this.bar && this._phoneStage ? "off" : this.bar && this._walk && this.clock !== "off" ? "tl" : this.clock;
     // in a card not while walking, and not with a room panel open: the clock and the weather would cover the room (#352).
     // In the panel the clock always shows (#754)
     if (!pos || pos === "off" || !this.hass || ((this._walk || this.panelOpen) && !this.bar)) {
@@ -6728,59 +6987,168 @@ export class Fp3dView3d extends LitElement {
     if (this.clockTimer && this.clockEvery !== every) clearInterval(this.clockTimer), (this.clockTimer = undefined);
     this.clockEvery = every;
     this.clockTimer ??= setInterval(() => (this._clockTick = Date.now()), every);
-    const clock = renderClock(pos, { now: new Date(this.now()), lang: (this.hass.language || "en").replace("_", "-"), timeZone: this.hass.config?.time_zone, locale: this.hass.locale }, look);
+    const clock = renderClock(pos, { now: new Date(this.now()), lang: dateLanguage(this.hass) ?? "en", timeZone: this.hass.config?.time_zone, locale: this.hass.locale }, look);
     // the weather tile beside it (#333): its code loads when the option is on, its forecast on the first tap
     // (looking for it goes through all states: noted as reads, every state change would draw the view again, #754)
     const hass = this.hass;
     const wx = this.clockWeather ? this.hassWatch.pause(() => weatherEntity(hass, this.weatherEntityId ?? this.building?.settings?.weather_entity)) : null;
     if (!wx) return clock;
     need(loadWeatherTile);
-    return html`<div class="fp3d-clockrow fp3d-clock-${pos}">${clock}<fp3d-weather-tile .hass=${this.hass} .entity=${wx} .look=${look} .pos=${pos} ?light=${this.hasAttribute("light")}></fp3d-weather-tile></div>`;
+    return html`<div class="fp3d-clockrow fp3d-clock-${pos}">${clock}<fp3d-weather-tile .hass=${this.hass} .entity=${wx} .look=${look} ?light=${this.hasAttribute("light")}></fp3d-weather-tile></div>`;
   }
 
+  /** A phone's floors over the whole house: `free` counts one half of their width (view-bar.ts, covered). */
+  private get floorsPart(): number {
+    return this._phoneStage && !this.floorId ? 2 : 1;
+  }
+
+  /** The house could not be drawn: what that means, and "Try again"; the bar and the lists go on working. */
+  private renderFailed() {
+    need(loadTrouble);
+    const { hint, text } = this._error!;
+    // between the panel's rows, beside its floors: nothing lies over the button
+    const f = this.free;
+    const side = f ? Math.max(f.left, f.right) * this.floorsPart : 0;
+    const at = f ? `inset:${f.top}px ${f.right ? side : 0}px ${f.bottom}px ${f.left ? side : 0}px` : "";
+    return html`<fp3d-draw-failed style=${at} .hass=${this.hass} .hint=${hint} .text=${text} @draw-again=${() => this.switchViewer()}></fp3d-draw-failed>`;
+  }
+
+  /** A warning in words, with where "Show" goes. */
+  private said(hass: HomeAssistant, b: Building, a: Alert): SaidAlert {
+    return { kind: a.kind, text: alertText(hass, b, a), detail: alertDetail(hass, b, a), entity: a.entity, floorId: a.floorId, roomId: a.roomId, ...(a.opening ? { opening: a.opening } : {}) };
+  }
+
+  /** The one line about what is wrong (#811), where no state row says it (alertsInBar). It lies over the top row: nothing moves. */
   private renderAlerts() {
     const b = this.building;
+    const hass = this.hass;
+    if (!b || !hass || this.alertsInBar || this.replay) return nothing;
     // the alarm map shows its own panel's alarm with the sensor that set it off (#626)
     const alerts = this._alerts.filter((a) => !this.alarmLayer || !a.kind.startsWith("alarm") || a.entity !== this.alarmLayer.panel);
-    if (!alerts.length || !b) return nothing;
-    const shown = alerts.slice(0, 3);
-    // editors dismiss a warning for now or for good (#138); not while replaying, not on a locked tablet
-    const may = this.mayEdit;
-    const t = (k: I18nKey) => translate(this.hass, k);
-    return html`<div class="fp3d-alert-banner" role="alert">
-      ${shown.map((a) => {
-        const key = alertKey(a);
-        const open = may && this._dismissing === key;
-        return html`<span class="fp3d-alert-item ${may ? "fp3d-alert-dismissable" : ""}">
-          <button class="fp3d-alert fp3d-alert-${a.kind}" title=${a.roomId ? `${alertText(this.hass, b, a)} – ${t("alert_show")}` : alertText(this.hass, b, a)} @click=${() => this.jumpTo(a)}>${alertText(this.hass, b, a)}</button>
-          ${may
-            ? html`<button class="fp3d-alert-x" title=${t("alert_dismiss")} aria-label=${t("alert_dismiss")} aria-expanded=${open ? "true" : "false"} @click=${() => (this._dismissing = open ? null : key)}>✕</button>`
-            : nothing}
-          ${open
-            ? html`<div class="fp3d-alert-menu" role="menu">
-                <button role="menuitem" title=${t("alert_dismiss_now_hint")} @click=${() => this.dismiss(a, false)}>${t("alert_dismiss_now")}</button>
-                ${mayIgnoreAlert(a.kind)
-                  ? html`<button role="menuitem" title=${t("alert_dismiss_good_hint")} @click=${() => this.dismiss(a, true)}>${t("alert_dismiss_good")}</button>`
-                  : html`<small>${t("alert_dismiss_safety")}</small>`}
-              </div>`
-            : nothing}
-        </span>`;
-      })}
-      ${alerts.length > 3 ? html`<span class="fp3d-alert-more">+${alerts.length - 3}</span>` : nothing}
-    </div>`;
+    const lost = this.ro ? null : lostSince(hass);
+    if (!alerts.length && lost === null) return nothing;
+    need(loadTrouble);
+    // a panel beside the house (a room's, a device's on a wall tablet): the line stands in what is left, below the clock
+    const f = this.free;
+    const beside = f && !this._phoneStage && Math.max(f.left, f.right) > BESIDE ? `left:${f.left + 12}px;right:${f.right + 12}px;--row-top:${(this.belowCorner() ?? f).top + 8}px` : "";
+    return html`<fp3d-alert-row
+      ?beside=${!!beside}
+      style=${beside}
+      .hass=${hass}
+      .line=${alertLine(alerts.map((a) => this.said(hass, b, a)))}
+      .lost=${lost === null ? null : formatTime(lost, timeStyleOf(hass))}
+      .may=${this.mayEdit}
+      .safety=${SAFETY_ALERTS}
+      @alert-show=${(e: CustomEvent<SaidAlert>) => this.showAlert(e.detail)}
+      @alert-dismiss=${(e: CustomEvent<{ alert: SaidAlert; good: boolean }>) => {
+        const a = this._alerts.find((x) => x.kind === e.detail.alert.kind && x.entity === e.detail.alert.entity);
+        if (a) this.dismiss(a, e.detail.good);
+      }}
+    ></fp3d-alert-row>`;
   }
 
-  /** Scenes and scripts of the selected room's area as chips (while no panel lists them). */
-  private renderScenes() {
+  /** "Show" of a warning: the window or door, else the device in its room, else the room, else the whole house. */
+  showAlert(a: NowTarget): void {
+    if (a.opening || this.findItem(a.entity)) this.showNow(a);
+    else this.jumpTo({ kind: "now", entity: a.entity ?? "", floorId: a.floorId ?? null, roomId: a.roomId ?? null });
+  }
+
+  private findItem(entity: string | null | undefined): SearchItem | undefined {
+    const hass = this.hass;
     const b = this.building;
-    if (!this.scenes || !this.roomId || this.panelOpen || !b || !this.hass || this.locked) return nothing;
+    return hass && b && entity ? (this.findIndex ??= searchIndex(hass, b)).find((it) => it.entity === entity) : undefined;
+  }
+
+  /** "Choose what shows" (#802) for the open room; also from its menu (the hosts pass on `choose-icons`). */
+  chooseIcons(): void {
+    if (this.roomId && this.mayEdit) this._choose = true;
+  }
+
+  /** The plan's own entry behind a symbol: an item or a placed device. */
+  private markerOwner(b: Building, m: { id: string; furnitureId?: string }): { marker?: MarkerShow | null } | undefined {
+    for (const f of b.floors) {
+      const at = m.furnitureId ? f.furniture.find((x) => x.id === m.furnitureId) : f.placements.find((x) => x.entity_id === m.id);
+      if (at) return at;
+    }
+    return undefined;
+  }
+
+  private renderChoose() {
+    const b = this.building;
+    const room = b?.floors.flatMap((f) => zonesOf(f)).find((r) => r.id === this.roomId);
+    if (!this._choose || !b || !room) return nothing;
+    need(loadRoomChoose);
+    const hass = this.hass!;
+    const show = (m: DeviceMarker) => this.markerOwner(b, m)?.marker ?? null;
+    const mine = this.devicePins.filter((m) => m.zone === room.id && this.markerOwner(b, m));
+    const rows: ChooseRow[] = [];
+    const tvs = new Set<TvGroup>();
+    for (const m of mine) {
+      const g = this.tvOf.get(m.id);
+      if (!g) rows.push({ id: m.id, name: m.name, text: m.text, icon: m.icon, show: show(m) });
+      else if (!tvs.has(g)) {
+        // a TV has one row whatever is chosen (#858): for the player that has its icon, else for its first one
+        tvs.add(g);
+        const all = mine.filter((x) => g.ids.includes(x.id)).sort((x, y) => g.ids.indexOf(x.id) - g.ids.indexOf(y.id));
+        const always = all.filter((x) => show(x) === "always");
+        const one = always.find((x) => !isWay(hass, x.id)) ?? all.find((x) => this.tvPins.has(x.id)) ?? always[0] ?? all[0]!;
+        rows.push({ id: one.id, name: one.name, text: this.tvNow(hass, one.id, g.ids).text, icon: one.icon, show: show(one) });
+      }
+    }
+    // called as in the room's list (names.ts); the plan's own names stay
+    const own = (id: string) => {
+      const g = this.tvOf.get(id);
+      return (g && (g.item?.name || g.pins.find((p) => p.entity_id === g.ids[0])?.name)) || this.devicePins.find((m) => m.id === id)?.ownName;
+    };
+    const names = cleanNames(hass, rows.map((r) => r.id), { room: room.name, own });
+    rows.forEach((r) => (r.name = names.get(r.id) ?? r.name));
+    rows.sort((x, y) => x.name.localeCompare(y.name));
+    return html`<fp3d-room-choose
+      .hass=${this.hass}
+      .room=${room.name}
+      .rows=${rows}
+      @choose-close=${() => (this._choose = false)}
+      @choose=${(e: CustomEvent<{ id: string; show: MarkerShow | null }>) => {
+        const { id, show: to } = e.detail;
+        // "Never" is for all players of a TV, else the next one takes the icon; "Always" on one that is only a way to it too
+        const others = to === "never" || (to && isWay(hass, id)) ? (this.tvOf.get(id)?.ids ?? []) : [];
+        const change = mine.filter((m) => m.id === id || (others.includes(m.id) && show(m) !== "never"));
+        if (change.length) this.changePlan((plan) => change.forEach((m) => Object.assign(this.markerOwner(plan, m) ?? {}, { marker: m.id === id ? to : "never" })));
+      }}
+    ></fp3d-room-choose>`;
+  }
+
+  /** The line of the open room (#803): its name, ✕, scenes and scripts (#801) and its quiet devices (#802). */
+  private renderStrip() {
+    const b = this.building;
+    if (!this.roomId || !b || !this.hass || this.furnish || (this.clean && !this.phoneView) || this._walk) return nothing;
+    // a phone's room menu covers the lower half and has all of it
+    if (this.panelOpen && this._narrowStage) return nothing;
     const room = b.floors.flatMap((f) => zonesOf(f)).find((r) => r.id === this.roomId);
-    const ids = room ? areaEntities(this.hass, room.area_id).filter((id) => kindOf(id) === "scene" || kindOf(id) === "script").slice(0, 6) : [];
-    if (!ids.length) return nothing;
-    const areaName = room?.area_id ? this.hass.areas?.[room.area_id]?.name : undefined;
-    return html`<div class="fp3d-scenes">
-      ${ids.map((id) => html`<button class="fp3d-chip" aria-pressed=${this._sceneFired === id} @click=${() => this.runScene(id)}>${entityName(this.hass, id, areaName)}</button>`)}
-    </div>`;
+    if (!room) return nothing;
+    need(loadRoomStrip);
+    const area = room.area_id ? this.hass.areas?.[room.area_id]?.name : undefined;
+    // a panel or a device's sheet beside the house: the line stands in what is left, under the room
+    const f = this._phoneStage ? null : this.free;
+    const scenes = this.scenes && !this.locked && !this.panelOpen ? areaEntities(this.hass, room.area_id).filter((id) => kindOf(id) === "scene" || kindOf(id) === "script") : [];
+    return html`<fp3d-room-strip
+      style=${f && Math.max(f.left, f.right) > BESIDE ? `left:${f.left}px;right:${f.right}px` : ""}
+      .hass=${this.hass}
+      .room=${room.name || area || ""}
+      .note=${this.roomTemp(room.id)}
+      .choose=${this.mayEdit && !this.locked}
+      .menu=${this.roomMenu}
+      .menuOpen=${this.panelOpen}
+      .scenes=${scenes.map((id) => ({ id, name: entityName(this.hass, id, area) }))}
+      .fired=${this._sceneFired}
+      .open=${this._scenesOpen}
+      .rest=${this._roomRest}
+      .all=${this._roomAll}
+      @scenes-open=${(e: CustomEvent<boolean>) => (this._scenesOpen = e.detail)}
+      @scene-run=${(e: CustomEvent<{ id: string }>) => this.runScene(e.detail.id)}
+      @choose-icons=${() => this.chooseIcons()}
+      @room-all=${(e: CustomEvent<boolean>) => (this._roomAll = e.detail)}
+    ></fp3d-room-strip>`;
   }
 
   /**
@@ -7087,7 +7455,9 @@ export class Fp3dView3d extends LitElement {
           // with the view bar the clock is at the very top (#754)
           ...(this.bar ? stage.querySelectorAll<HTMLElement>(".fp3d-clock, .fp3d-corner > *, .fp3d-walk-top, .fp3d-walk-hint") : []),
         ],
-        beside: () => (this.bar && this.panelOpen && stage.clientWidth > 700 && (stage.clientWidth > 1000 || stage.clientWidth > stage.clientHeight) ? 374 : 0),
+        from: () => this.free?.top ?? 0,
+        // (a phone: beside its floors)
+        beside: () => (this._phoneStage && this.free && !this.panelOpen ? this.floorsPart * (this.free.right - this.free.left) : this.bar && this.panelOpen && stage.clientWidth > 700 && (stage.clientWidth > 1000 || stage.clientWidth > stage.clientHeight) ? 374 : 0),
       });
     } catch (err) {
       console.error("Home 3D: the seasonal theme failed to load", err);
@@ -7150,7 +7520,7 @@ export class Fp3dView3d extends LitElement {
       </button>`;
     }
     need(loadFind);
-    return html`<fp3d-find .hass=${this.hass} .building=${b} @find-close=${() => this.closeFind()} @find-pick=${(e: CustomEvent<SearchItem>) => this.goTo(e.detail)}></fp3d-find>`;
+    return html`<fp3d-find .hass=${this.hass} .building=${b} .plain=${this.viewOnly || this.locked} @find-close=${() => this.closeFind()} @find-pick=${(e: CustomEvent<SearchItem>) => this.goTo(e.detail)}></fp3d-find>`;
   }
 
   /**
@@ -7238,38 +7608,36 @@ export class Fp3dView3d extends LitElement {
       </div>`;
   }
 
-  /** Whether a media player shows a now-playing card (playing, or paused with something to show, or within its grace time). */
-  private mediaCardUp(hass: HomeAssistant, id: string): boolean {
+  /** Whether a player has something to show for itself (#830): it plays, or a TV shows an app or an input. Paused, idle and off have not. */
+  private playerLive(hass: HomeAssistant, id: string): boolean {
     const st = hass.states[id];
-    if (!st || kindOf(id) !== "media") return false;
-    if (!this.ro && (this.mediaGrace.get(id)?.until ?? 0) > Date.now() && isUnavailable(st)) return true;
-    const label = [st.attributes.media_title, st.attributes.app_name, st.attributes.source].some((v) => typeof v === "string" && !!v.trim());
-    return !isUnavailable(st) && (st.state === "playing" || (st.state === "paused" && label && this.pausedRecently(st)));
+    // "on" with an app or an input is all that many TVs ever say while a film plays (#800)
+    return !!st && kindOf(id) === "media" && !isUnavailable(st) && (st.state === "playing" || (st.state === "on" && tvInUse(st) && !!shownOn(st)));
   }
 
-  /**
-   * A paused player keeps its card for ten minutes: an Echo stays "paused" for hours after the music was stopped, and
-   * its card stood there all that time (#815). The cards are looked at again when the time is up.
-   */
-  private pausedRecently(st: HassEntity): boolean {
-    const since = Date.parse(st.last_changed ?? "");
-    if (!Number.isFinite(since)) return true;
-    const left = since + PAUSED_CARD_MS - Date.now();
-    if (left <= 0) return false;
-    // one timer, for the card that ends first
-    const due = Date.now() + left + 500;
-    if (!this.pausedTimer || due < this.pausedDue) {
-      clearTimeout(this.pausedTimer);
-      this.pausedDue = due;
-      this.pausedTimer = setTimeout(() => {
-        this.pausedTimer = undefined;
-        this.syncDevices(true);
-      }, left + 500);
-    }
-    return true;
+  /** Whether it has a card by itself: a TV as all its players say together (one says "on" while another has paused the film). */
+  private mediaLive(hass: HomeAssistant, id: string): boolean {
+    const g = this.tvOf.get(id);
+    const told = g && this.told(hass, g);
+    const live = told ? told.on && (told.state === "playing" || told.state === "buffering" || (told.state === "on" && !!(told.title || told.app))) : this.playerLive(hass, id);
+    if (!live) this.mediaQuiet.delete(id);
+    const quiet = this.mediaQuiet.has(id);
+    if (quiet) this.mediaGrace.delete(id);
+    return live && !quiet;
   }
-  private pausedTimer: ReturnType<typeof setTimeout> | undefined;
-  private pausedDue = 0;
+
+  /** A cloud speaker between two songs keeps its card for a moment; one that was paused or switched off does not. */
+  private mediaGraced(id: string, state: string | undefined): boolean {
+    return !this.ro && (this.mediaGrace.get(id)?.until ?? 0) > Date.now() && !/^(paused|off|standby)$/.test(state ?? "");
+  }
+
+  private mediaCardUp(hass: HomeAssistant, id: string): boolean {
+    const g = this.tvOf.get(id);
+    return this.mediaLive(hass, id) || this.mediaGraced(id, (g && this.told(hass, g))?.state ?? hass.states[id]?.state);
+  }
+
+  /** Players whose card was put away after a tap had brought it: until they play the next time. */
+  readonly mediaQuiet = new Set<string>();
 
   /** The eye: one tap hides every bar and overlay so only the stage remains, the next brings them back. */
   /** Zoom and pan buttons (#297), for the 3D view and the 2D plan; not in the clean view, in a walk or beside the room panel. */
@@ -7285,10 +7653,11 @@ export class Fp3dView3d extends LitElement {
     if (!this.cleanButton || !this.hass || (this._find !== null && !this.clean)) return nothing;
     const label = translate(this.hass, this.clean ? "controls_show" : "controls_hide");
     return html`<button
-      class="fp3d-eye ${this.clean ? "fp3d-eye-clean" : ""}"
+      class="fp3d-eye ${this.clean ? "fp3d-eye-clean" : ""} ${this.bar ? "fp3d-eye-bar" : ""}"
       title=${label}
       aria-label=${label}
       aria-pressed=${this.clean}
+      data-own-pointer
       @click=${() => this.dispatchEvent(new CustomEvent("clean-toggle", { bubbles: true, composed: true }))}
     >
       ${this.clean
@@ -7403,10 +7772,10 @@ export class Fp3dView3d extends LitElement {
   private async handleSentence(hass: HomeAssistant, b: Building, v: Awaited<ReturnType<typeof loadVoice>>, text: string, speak: boolean): Promise<string | null> {
     const say = (phase: "wait" | "listen" | "done" | "error", t: string) => this.sayVoice(phase, t);
     // "style cozy", "reset the style": this view's style (#442)
-    const styled = this.replay ? null : v.styleCommand(text, this.styleNames());
+    const styled = this.replay ? null : v.styleCommand(text, styleNames(hass));
     const id = styled ? this.setStyleOverride(styled.id ?? "reset", null) : null;
     if (styled && id !== null) {
-      const said = id ? translate(hass, "style_set", { name: styleById(id)?.name ?? translate(hass, `style_${id}` as I18nKey) }) : translate(hass, "style_reset");
+      const said = id ? translate(hass, "style_set", { name: styleName(hass, id) }) : translate(hass, "style_reset");
       say("done", `“${text}” – ${said}`);
       if (speak) void v.speak(hass, said, voicePipeline());
       return said;
@@ -7506,7 +7875,7 @@ export class Fp3dView3d extends LitElement {
         const id = entity ?? `furniture:${f.id}`;
         const zone = zones.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
         const kindName = furnitureName(hass, f.type);
-        const names = [f.name, ...(f.aliases ?? []), kindName, entity ? entityName(hass, entity) : null, ...(synonyms[f.type] ?? [])].filter((n): n is string => !!n);
+        const names = [f.name, ...(f.aliases ?? []), kindName, entity ? entityName(hass, entity) : null, ...(synonyms[f.type] ?? synonyms[itemKind(f.type)] ?? [])].filter((n): n is string => !!n);
         const name = f.name || (entity ? entityName(hass, entity) : kindName);
         devices.push({ id, entity, name, names, room: zone?.name ?? "", camera: !!entity && kindOf(entity) === "camera" });
         const plant = (f.type === "plant" || isPackPlant(f.type)) && !!f.moisture && f.moisture !== "none";
@@ -8209,7 +8578,7 @@ export class Fp3dView3d extends LitElement {
     const out: SpokenCar[] = [];
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
-        if (f.type !== "parking" || !f.car) continue;
+        if (!isLinkedCar(f)) continue;
         const vehicle = parkedVehicle(hass, f);
         const car = carState(hass, f);
         const st = car.entities.tracker ? hass.states[car.entities.tracker] : undefined;
@@ -8262,65 +8631,46 @@ export class Fp3dView3d extends LitElement {
     const t = this._through;
     if (!t) return;
     this._through = null;
-    // the stream player goes with the look (the camera wall makes its own when it opens)
+    // the stream player goes with the look
     if (this.live?.id === t.entity) this.live = null;
     this.viewer?.endLook();
     this.viewer?.flyTo(t.back);
-    if (this.throughWall) {
-      this.throughWall = false;
-      this.dispatchEvent(new CustomEvent("camera-wall-open", { bubbles: true, composed: true }));
-    }
   }
 
-  private wallView: typeof wallView | null = null;
   /** Loads the wall and its window logic once; it attaches to the wall element after the next render. */
   private loadWallWin(): void {
     if (this.wallWin || this.wallWinLoading) return;
     this.wallWinLoading = true;
-    void Promise.all([import("../float-window.ts"), import("./camera-wall-view.ts")]).then(([m, view]) => {
-      this.wallView = view.wallView;
+    void Promise.all([import("../float-window.ts"), import("./camera-wall-view.ts")]).then(([m]) => {
       this.wallWin = new m.WallWindow(() => !!matchMedia?.(PHONE_MEDIA).matches);
       this.requestUpdate();
     });
   }
 
-  /** Kamera-Cockpit: the camera wall – every placed camera's picture, refreshed every few seconds; a tap looks through it. */
+  /** One of the view's own windows lies over the wall of cameras. */
+  private wallHid = false;
+
+  /** The camera wall (#810, camera-wall-view.ts): it draws its own pictures, and a tap on one opens Home Assistant's own view of it (#844). */
   private renderCameraWall() {
     if (!this.cameraWall || !this.hass || !this.building || this.ro) return nothing;
-    const cameras = [...new Set(this.building.floors.flatMap((f) => f.placements.map((p) => p.entity_id)).filter((id) => kindOf(id) === "camera"))];
-    this.watchCameras(true);
     this.loadWallWin();
-    if (!this.wallView) return nothing;
-    const big = this._wallBig && cameras.includes(this._wallBig) ? this._wallBig : null;
-    // the grid's own size from the last render; on the first one an estimate, measured right after
-    const grid = this.renderRoot.querySelector<HTMLElement>(".fp3d-wall-grid");
-    if (!grid && !big) requestAnimationFrame(() => this.requestUpdate());
-    const close = () => {
-      this._wallBig = null;
-      this.live = null;
-      this.dispatchEvent(new CustomEvent("camera-wall-close", { bubbles: true, composed: true }));
-    };
-    return this.wallView({
-      hass: this.hass,
-      cameras,
-      big,
-      stream: big ? this.liveFor(big) : null,
-      tick: this.cameraTick,
-      every: this._low ? 10 : 5,
-      width: grid?.clientWidth ?? this.clientWidth - 48,
-      height: grid?.clientHeight ?? this.clientHeight - 160,
-      win: this.wallWin,
-      close,
-      show: (id) => {
-        this._wallBig = id;
-        if (!id) this.live = null;
-      },
-      look: (id) => {
-        this.throughWall = true;
+    const close = () => this.dispatchEvent(new CustomEvent("camera-wall-close", { bubbles: true, composed: true }));
+    return html`<fp3d-camera-wall
+      ?hidden=${this.wallUnder || this.wallHid}
+      .hass=${this.hass}
+      .building=${this.building}
+      .win=${this.wallWin}
+      .every=${this._low ? 10 : 5}
+      @wall-close=${close}
+      @wall-house=${(e: CustomEvent<string>) => {
         close();
-        this.lookThrough(id);
-      },
-    });
+        // where it stands: marked in its room, without a sheet over the house
+        const at = this.findItem(e.detail);
+        if (!at) return this.showNow({ entity: e.detail });
+        this.openRoomOf(at, at.roomId);
+        this.markThing(e.detail, at, at.name);
+      }}
+    ></fp3d-camera-wall>`;
   }
 
   /** A camera's live stream (live-camera.ts), made once per camera. Null while it loads or without Home Assistant's player: the snapshot stays. */
@@ -8346,21 +8696,23 @@ export class Fp3dView3d extends LitElement {
     const src = picture && !isUnavailable(st) ? (picture.startsWith("data:") ? picture : `${picture}${picture.includes("?") ? "&" : "?"}fp3d=${this.cameraTick}`) : null;
     // the live stream when it is switched on (D589), the still until the player is there or when it fails
     const stream = this.building?.settings.director?.live ? this.liveFor(t.entity) : null;
-    return html`<div class="fp3d-through" style="--fp3d-blend:${this._blend}">
-      ${!t.ready ? nothing : stream ? html`<div class="fp3d-through-img fp3d-through-live">${stream}</div>` : src ? html`<img class="fp3d-through-img" src=${src} alt="" />` : nothing}
+    const t9n = (k: I18nKey, v?: Record<string, string | number>) => translate(this.hass, k, v);
+    const own = this.building?.floors.flatMap((f) => f.placements).find((p) => p.entity_id === t.entity)?.name;
+    const name = cleanName(this.hass, t.entity, { own });
+    // a tap beside the picture closes it, like every window over the house (#798)
+    const beside = (e: MouseEvent) => e.target === e.currentTarget && this.endThrough();
+    return html`<div class="fp3d-through" style="--fp3d-blend:${this._blend}" role="group" aria-label=${name} @click=${beside}>
+      <div class="fp3d-through-pic ${stream ? "" : "fp3d-through-still"} ${t.ready ? "" : "fp3d-through-wait"}">
+        ${!t.ready ? nothing : stream ? html`<div class="fp3d-through-img fp3d-through-live">${stream}</div>` : src ? html`<img class="fp3d-through-img" src=${src} alt="" @error=${pictureGone} @load=${pictureHere} />` : nothing}
+        <button class="fp3d-through-x" title=${t9n("through_back")} aria-label=${t9n("through_back")} @click=${() => this.endThrough()}>${uiIcon("x")}</button>
+      </div>
       <div class="fp3d-through-bar">
-        <span class="fp3d-through-name">${entityName(this.hass, t.entity)}</span>
-        <span class="fp3d-still">${stream ? "● Live" : translate(this.hass, "camera_still", { s: this._low ? 10 : 5 })}</span>
-        <input
-          type="range"
-          min="0"
-          max="100"
-          .value=${String(Math.round(this._blend * 100))}
-          aria-label=${translate(this.hass, "through_blend")}
-          @input=${(e: Event) => (this._blend = Number((e.target as HTMLInputElement).value) / 100)}
-        />
-        <button class="fp3d-chip" title=${translate(this.hass, "through_full_hint")} @click=${() => this.throughFull(t.entity)}>${uiIcon("expand")} ${translate(this.hass, "through_full")}</button>
-        <button class="fp3d-chip" @click=${() => this.endThrough()}>${translate(this.hass, "through_back")}</button>
+        <span class="fp3d-through-name"><b title=${name}>${name}</b><span class="fp3d-still">${stream ? "● Live" : t9n("camera_still", { s: this._low ? 10 : 5 })}</span></span>
+        <label class="fp3d-through-blend">
+          <span>${t9n("through_blend")}</span>
+          <input type="range" min="0" max="100" .value=${String(Math.round(this._blend * 100))} @input=${(e: Event) => (this._blend = Number((e.target as HTMLInputElement).value) / 100)} />
+        </label>
+        <button class="fp3d-through-full" title=${t9n("through_full_hint")} aria-label=${t9n("through_full")} @click=${() => this.throughFull(t.entity)}>${uiIcon("expand")}</button>
       </div>
     </div>`;
   }
@@ -8375,11 +8727,11 @@ export class Fp3dView3d extends LitElement {
     else openMoreInfo(this, entity);
   }
 
-  /** Opens the device popup beside the pin (the quick menu and the details give way). */
-  private openPopup(entity: string, x: number, y: number, hover = false): void {
+  /** A camera's picture beside the mouse. */
+  private openPopup(entity: string, x: number, y: number): void {
     clearTimeout(this.popupTimer);
     need(loadDevicePopup);
-    this._popup = { entity, x, y, hover };
+    this._popup = { entity, x, y, hover: true };
   }
 
   /** A mouse over a camera's pin (#284): after a short moment its live picture floats beside it; leaving closes it (and the stream). */
@@ -8394,13 +8746,13 @@ export class Fp3dView3d extends LitElement {
       if (!stage || !this.hass?.states[id] || !this.cards?.previewFor(id)) return;
       const r = pin.getBoundingClientRect();
       const h = stage.getBoundingClientRect();
-      this.openPopup(id, r.left + r.width / 2 - h.left, r.top - h.top, true);
+      this.openPopup(id, r.left + r.width / 2 - h.left, r.top - h.top);
     }, 250);
   };
 
   /** The mouse resting on a camera drawn as a model (#273 #284, it has no pin): its live picture floats beside it, as over a pin. */
   private onModelHover(id: string | null, x: number, y: number): void {
-    if (this.ro || (this._popup && !this._popup.hover)) return;
+    if (this.ro) return;
     const camera = !!id && popupKind(id) === "camera" && !!this.hass?.states[id];
     // leaving a model (onto its pin too) closes only what the model opened: a pin's own preview stays
     if (this.modelHover) {
@@ -8411,7 +8763,7 @@ export class Fp3dView3d extends LitElement {
     if (!camera || !id) return;
     this.modelHover = id;
     this.popupTimer = setTimeout(() => {
-      if (this.cards?.previewFor(id)) this.openPopup(id, x, y - 12, true);
+      if (this.cards?.previewFor(id)) this.openPopup(id, x, y - 12);
     }, 250);
   }
 
@@ -8428,52 +8780,49 @@ export class Fp3dView3d extends LitElement {
 
   private renderPopup() {
     const p = this._popup;
-    if (!p || !this.hass || this.ro || (this.viewOnly && popupKind(p.entity) !== "camera")) return nothing;
+    if (!p || !this.hass || this.ro) return nothing;
     const stage = this.renderRoot.querySelector(".fp3d-stage") as HTMLElement | null;
-    const camera = popupKind(p.entity) === "camera";
-    const pos = popupPosition(p.x, p.y, camera ? 320 : 252, camera ? (p.hover ? 230 : 270) : 330, stage?.clientWidth ?? 800, stage?.clientHeight ?? 600);
-    return html`${p.hover ? nothing : html`<div class="fp3d-menu-backdrop" @click=${() => (this._popup = null)}></div>`}
-      <fp3d-device-popup
-        style="left:${pos.left}px;top:${pos.top}px"
-        mode=${p.hover ? "hover" : "card"}
-        ?low=${this._low}
-        ?noLook=${this.plan2d}
-        .hass=${this.rawHass}
-        .entity=${p.entity}
-        @close=${() => (this._popup = null)}
-        @camera-look=${(e: CustomEvent<{ entity: string }>) => {
-          this._popup = null;
-          this.lookThrough(e.detail.entity);
-        }}
-      ></fp3d-device-popup>`;
+    const pos = popupPosition(p.x, p.y, 320, 230, stage?.clientWidth ?? 800, stage?.clientHeight ?? 600);
+    return html`<fp3d-device-popup style="left:${pos.left}px;top:${pos.top}px" ?low=${this._low} .hass=${this.rawHass} .entity=${p.entity}></fp3d-device-popup>`;
   }
 
+  whereIs(id: string): Where | null {
+    this.whereCache ??= this.whereInput && buildWhere(this.whereInput);
+    return this.whereCache?.get(id)?.[0] ?? null;
+  }
+
+  /** The sheet of a device (#809); a chunk of its own. */
   private renderMenu() {
     const m = this._menu;
-    if (!m || !this.hass || this.ro) return nothing;
-    // a card that only looks shows a camera's menu, no switches (#553)
-    if (this.viewOnly && popupKind(m.entity) !== "camera") return nothing;
-    const stage = this.renderRoot.querySelector(".fp3d-stage") as HTMLElement | null;
-    const w = stage?.clientWidth ?? 800;
-    const h = stage?.clientHeight ?? 600;
-    const left = Math.max(8, Math.min(w - 240, m.x - 116));
-    const top = Math.max(8, Math.min(h - 360, m.y - 170));
-    need(loadQuickMenu);
-    return html`<div class="fp3d-menu-backdrop" @click=${() => !this._menuFresh && (this._menu = null)}></div>
-      <fp3d-quick-menu
-        style="left:${left}px;top:${top}px;${this._menuFresh ? "pointer-events:none" : ""}"
-        ?low=${this._low}
-        .hass=${this.rawHass}
-        .entity=${m.entity}
-        .car=${m.car ?? null}
-        ?doorLock=${!!m.doorLock}
-        .presets=${this.building?.settings.media_presets ?? []}
-        ?confirmSwitch=${this.confirmSet.has(m.entity)}
-        ?slatInvert=${slatsInverted(this.building, m.entity)}
-        ?noLook=${this.plan2d}
-        @close=${() => (this._menu = null)}
-        @camera-look=${(e: CustomEvent<{ entity: string }>) => this.lookThrough(e.detail.entity)}
-      ></fp3d-quick-menu>`;
+    const b = this.building;
+    if (!m || !this.hass || !b || this.ro) return nothing;
+    need(loadDeviceSheet);
+    const info = m.printer ? this.printers?.cards.get(m.printer) : undefined;
+    const args: SheetArgs = {
+      entity: m.entity,
+      building: b,
+      at: this.whereIs(m.entity),
+      items: this.whereInput?.furnitureTargets,
+      ask: this.may(m.entity) !== "free",
+      noLook: this.plan2d,
+      viewOnly: this.viewOnly,
+      pulse: m.pulse,
+      car: m.car,
+      printer: info && { info, details: (hass) => this.printers!.details(hass, info) },
+      pair: this.pairOf.get(m.entity),
+    };
+    return html`<fp3d-device-sheet
+      .hass=${this.rawHass}
+      .args=${args}
+      .over=${this.overView}
+      .from=${this.growFrom}
+      @close=${() => (this._menu = null)}
+      @camera-look=${(e: CustomEvent<{ entity: string }>) => {
+        this._menu = null;
+        this.lookThrough(e.detail.entity);
+      }}
+      @open-card=${() => this.zoomTo(this._holos.find((c) => c.printer?.id === m.printer) ?? null)}
+    ></fp3d-device-sheet>`;
   }
 
   /** A module's markers as device pins: its symbol on the item (or at its point), its state under it. */
@@ -8522,7 +8871,7 @@ export class Fp3dView3d extends LitElement {
     }
     if (m.card) {
       const card = this._holos.find((c) => c.module?.id === m.card);
-      if (card && !this.sizeOf(card)) void this.sizeStep(card);
+      if (card && !this.sizeOf(card)) this.sizeStep(card);
       this.cardPing = m.card;
       clearTimeout(this.cardPingTimer);
       this.cardPingTimer = setTimeout(() => {
@@ -8538,12 +8887,11 @@ export class Fp3dView3d extends LitElement {
 
   /** A tap on a device or item: its own tap / double-tap action (#6), else what it does by its kind. */
   private onDeviceTap(entityId: string, x = 0, y = 0): void {
+    if (lampsRoom(entityId)) return this.fire("room-lights", null);
     // "switch devices only in the opened room" (#454): a device of another room opens that room and switches nothing
     const other = this.elsewhere(entityId);
     // (in a walk one goes there, #767)
     if (other) return this.walker?.at ? this.walker.goTo(other.roomId) : void this.fire("room-tap", { floorId: other.floorId, roomId: other.roomId });
-    // a click on a speaker whose card is hidden brings the card back; a TV opens its view and its card stays hidden (#764)
-    if (this.tvHidden.has(entityId) && !this.tvs.has(entityId)) return this.setCards([entityId], true);
     const owner = this.ownerOf(entityId);
     if (!owner) return this.defaultTap(entityId, x, y);
     const double = gestureAction(owner, "double_tap");
@@ -8552,10 +8900,10 @@ export class Fp3dView3d extends LitElement {
       !!double,
       () => {
         const own = gestureAction(owner, "tap");
-        if (own) this.runOwnAction(own, owner, x, y);
+        if (own) this.runOwnAction(own, owner);
         else this.defaultTap(entityId, x, y);
       },
-      () => double && this.runOwnAction(double, owner, x, y),
+      () => double && this.runOwnAction(double, owner),
     );
   }
 
@@ -8587,15 +8935,28 @@ export class Fp3dView3d extends LitElement {
   }
 
   /** Run an own action; one that asks first asks in the app's own dialog. */
-  private runOwnAction(action: ItemAction, owner: ActionOwner, x: number, y: number): void {
+  private runOwnAction(action: ItemAction, owner: ActionOwner): void {
     const hass = this.hass;
     if (!hass) return;
     // a card that only looks asks nothing and switches nothing; its links still open (#553)
     if (this.viewOnly && (action.action === "toggle" || action.action === "perform_action")) return;
+    // the owner's own switch on a tap wins
+    const on = action.target || owner.entity;
+    if (action.action === "toggle" && !action.confirm && on && (/^(light|switch|input_boolean|fan)\./.test(on) || this.may(on) !== "free")) {
+      // a plug that must stay on is switched in its sheet only
+      if (this.may(on) === "sheet") return this.openDevice(on);
+      const to = hass.states[on]?.state === "on" ? "off" : "on";
+      return void this.confirmFor(on, to).then((yes) => yes && this.hass && switchUndo(this.hass, [on], to, { from: this, name: planName(this.building, on) }));
+    }
     void runItemAction(action, owner.entity, {
       callService: (domain, service, data) => (safeCall(hass, domain, service, data), Promise.resolve()),
-      moreInfo: (id) => openMoreInfo(this, id),
-      camera: (id) => (this._menu = { entity: id, x, y }),
+      // the device's own sheet; a hold, and "All settings" in it, open Home Assistant's dialog
+      moreInfo: (id) => {
+        if (id !== owner.entity || !this.building?.floors.some((f) => f.placements.some((p) => p.entity_id === id))) openMoreInfo(this, id);
+        else if (this.tvs.has(id)) this._zoom = `tv|${id}`;
+        else this.openDevice(id);
+      },
+      camera: (id) => this.openDevice(id),
       navigate: (path) => {
         haNavigate(path);
       },
@@ -8607,14 +8968,22 @@ export class Fp3dView3d extends LitElement {
   }
 
   /** A yes / no question in the app's own dialog (#59); true for yes. */
-  private ask(text: string): Promise<boolean> {
-    return askConfirm(text, { ok: translate(this.hass, "action_confirm_ok"), cancel: translate(this.hass, "cancel") });
+  private ask(text: string, ok = translate(this.hass, "action_confirm_ok")): Promise<boolean> {
+    return askConfirm(text, { ok, cancel: translate(this.hass, "cancel") });
+  }
+
+  /** Whether a device may be switched from an icon (may-switch.ts), with the name the plan gives it. */
+  private may(id: string): MaySwitch {
+    return maySwitch(this.hass, id, this.confirmSet, planName(this.building, id));
   }
 
   /** Asks first for devices marked so ("ask before switching"). */
-  private async confirmFor(id: string): Promise<boolean> {
+  private async confirmFor(id: string, to: "on" | "off"): Promise<boolean> {
     if (this.viewOnly) return false;
-    return !this.confirmSet.has(id) || (await this.ask(translate(this.hass, "confirm_switch", { name: entityName(this.hass, id) })));
+    if (this.may(id) === "free") return true;
+    // the question says what will happen, its button too: "Turn off Heating rack?"
+    const verb = translate(this.hass, to === "on" ? "tv_on" : "tv_off");
+    return this.ask(translate(this.hass, "ds_ask", { verb, name: cleanName(this.hass!, id, { plan: this.building }) }), verb);
   }
 
   /**
@@ -8645,7 +9014,8 @@ export class Fp3dView3d extends LitElement {
     if (entityId.startsWith("trail:") || entityId.startsWith("lamp:")) return;
     if (entityId.startsWith("module:")) return this.openModuleCard(entityId.slice(7));
     if (entityId.startsWith("opening:")) return this.onOpeningTap(entityId.slice(8), x, y, false);
-    if (this.tvs.has(entityId)) return this.openTv(entityId, x, y);
+    if (this.tvs.has(entityId)) return this.openTv(entityId, true);
+    if (kindOf(entityId) === "media" && this.cards?.ask(entityId)) return;
     // a wall switch or socket: one entity is switched right away, several open the frame's menu
     if (entityId.startsWith("gangs:")) {
       const fid = entityId.slice(6);
@@ -8668,7 +9038,7 @@ export class Fp3dView3d extends LitElement {
     // Household: a bin shows its next pickups; a mailbox's or a plant's pin opens its sensor
     if (entityId.startsWith("hh:")) {
       const [id, furnitureId] = entityId.slice(3).split("#");
-      const bin = this.building?.floors.flatMap((f) => f.furniture).find((f) => f.id === furnitureId && f.type === "waste_bin");
+      const bin = this.building?.floors.flatMap((f) => f.furniture).find((f) => f.id === furnitureId && itemKind(f.type) === "waste_bin");
       if (bin) {
         this._binInfo = { furnitureId, x, y };
       } else if (this.ro) this.showInfo(id, x, y);
@@ -8696,40 +9066,56 @@ export class Fp3dView3d extends LitElement {
     }
     // a 3D printer whose card is hidden brings it back (#426); else it shows its camera's picture (#11)
     const printer = this.printers?.taps.get(entityId);
-    if (printer?.card && this.tvHidden.has(`printer:${printer.item}`)) return this.setCards([`printer:${printer.item}`], true);
-    // one whose card hangs there opens it large: the camera's picture is on it (#760 #761)
-    const shown = printer && this._holos.find((c) => c.printer?.id === printer.item);
-    if (shown && this.cardsOn()) return this.zoomTo(shown);
-    if (printer?.camera) {
-      this._menu = { entity: printer.camera, x, y };
-      return;
+    if (printer?.card && this.tvHidden.has(`printer:${printer.item}`)) this.setCards([`printer:${printer.item}`], true);
+    if (printer && !this.viewOnly) {
+      const info = this.printers!.cards.get(printer.item);
+      if (info && !info.unit) return void (this._menu = { entity: entityId, printer: printer.item });
+      // a filament unit on its own shows its reels on its card
+      const shown = this._holos.find((c) => c.printer?.id === printer.item);
+      if (shown && this.cardsOn()) return this.zoomTo(shown);
     }
-    // a robot vacuum (#271) and a camera (#284, it plays at once) open their card
-    if ((popupKind(entityId) === "vacuum" || popupKind(entityId) === "camera") && this.hass?.states[entityId]) return this.openPopup(entityId, x, y);
-    const kind = kindOf(entityId);
-    // blinds have no single on/off: a tap opens their quick menu (up, positions, stop, down)
-    if (kind === "cover" || kind === "camera") {
-      this._menu = { entity: entityId, x, y };
-      return;
-    }
-    // toggle, press (asking first where marked) or Home Assistant's details: arming an alarm, sounding a siren, a value (#618)
-    const action = kind ? tapAction(entityId) : "more_info";
-    if (action === "toggle") void this.confirmFor(entityId).then((yes) => yes && toggleEntity(this.hass, entityId));
-    else if (action === "press") void this.confirmFor(entityId).then((yes) => yes && safeCall(this.hass, domainOf(entityId), "press", { entity_id: entityId }));
-    else openMoreInfo(this, entityId);
+    if (printer?.camera) return this.openDevice(printer.camera);
+    // only a lamp switches on a tap; every other device opens its sheet
+    if (tapSwitches(entityId) && this.hass) void this.switchLamp(entityId);
+    else this.openDevice(entityId);
+  }
+
+  /** A tap on a lamp: on or off, with "Undo" over the bar for a few seconds; one marked so asks first. */
+  private async switchLamp(id: string): Promise<void> {
+    const to = this.hass?.states[id]?.state === "on" ? "off" : "on";
+    if ((await this.confirmFor(id, to)) && this.hass) void switchUndo(this.hass, [id], to, { from: this, name: planName(this.building, id) });
+  }
+
+  /** Opens the sheet of a device (#809), from a tap in the picture, a list or the search; a TV's has its remote in it. */
+  openDevice(id: string): void {
+    if (this.ro) return this.showInfo(id, 0, 0);
+    if (this.tvs.has(id)) return this.openTv(id);
+    // a card that only looks shows a camera, no switches (#553)
+    if (this.viewOnly && popupKind(id) !== "camera") return openMoreInfo(this, id);
+    this._menu = { entity: id, car: this.carOf(id) };
+  }
+
+  /** The parked car that an entity belongs to: its sheet has the lock, the climate and the charging together. */
+  private carOf(id: string): string | undefined {
+    if (!this.hass) return undefined;
+    for (const floor of this.building?.floors ?? [])
+      for (const f of floor.furniture) {
+        if (!isLinkedCar(f)) continue;
+        if ([f.entity, f.car?.device, ...Object.values(carState(this.hass, f).entities)].includes(id)) return f.id;
+      }
+    return undefined;
   }
 
   /**
-   * A tap on a door with a smart lock: its menu offers to lock or unlock (asking first, #682). A tap on a garage door
-   * driven by a pulse switch or button presses it – asking first when the door is marked so (#677); a long press
-   * opens the drive's details.
+   * A tap on a door with a smart lock opens the lock's sheet (#682), on a garage door driven by a pulse switch or button
+   * the drive's (#677); a long press opens the drive's details.
    */
   private onOpeningTap(openingId: string, x: number, y: number, hold: boolean): void {
     const e = this.openingLinks?.get(openingId);
     if (!e || !this.hass) return;
     if (e.lock && !e.cover) {
       if (this.ro) this.showInfo(e.lock, x, y);
-      else this._menu = { entity: e.lock, x, y, doorLock: true };
+      else this.openDevice(e.lock);
       return;
     }
     const drive = e.cover;
@@ -8747,15 +9133,14 @@ export class Fp3dView3d extends LitElement {
       openMoreInfo(this, drive);
       return;
     }
-    // a pulse switch turns itself off again: it is only ever switched on; buttons are pressed
-    const [domain] = drive.split(".");
-    void this.confirmFor(drive).then((yes) => yes && safeCall(this.hass, domain, domain === "switch" ? "turn_on" : "press", { entity_id: drive }));
+    this._menu = { entity: drive, pulse: true };
   }
 
   /** The chrome and the glass cards go light or high contrast with the style shown (the cards are darker glass on a bright house, #86 #1126). */
   private syncChrome(): void {
-    this.toggleAttribute("light", lightChrome(this.effectiveTheme()));
-    this.toggleAttribute("contrast", contrastChrome(this.effectiveTheme()));
+    const look = this.chromeLook ?? this.effectiveTheme();
+    this.toggleAttribute("light", lightChrome(look));
+    this.toggleAttribute("contrast", contrastChrome(look));
   }
 
   /** The look shown: the chosen one, by the sun for "auto" (Day above the horizon, Neon below), by the HA theme for "theme". */
@@ -8808,15 +9193,25 @@ export class Fp3dView3d extends LitElement {
     this.syncChrome();
     this.viewer?.setStyle(this.effectiveStyle());
     if (this.viewer) this.syncDevices(true);
+    // its background is drawn by the page, not by the viewer (#838)
+    this.requestUpdate();
   }
+
+  /** A style pack was added, updated or removed (#783): the look shown may be one of its styles. */
+  private readonly stylesChanged = (): void => {
+    this.previewStyle(this._stylePreview);
+    if (this.viewer) this.syncZoom(this.viewer);
+    this.scheduleThumbs();
+    this.requestUpdate();
+  };
+  private unhearStyles?: () => void;
 
   /** The card's evening and night styles and helper entity (#439), with the names a helper's state may use. */
   private cardStyle(): CardStyle | null {
     const override = liveOverride(this._styleOverride, Date.now());
     if (!this.themeEvening && !this.themeNight && !this.styleEntity && !override) return null;
-    const names: Record<string, string[]> = {};
     // the entity's state is matched against localised names only while one is set
-    if (this.styleEntity) for (const s of allStyles()) names[s.id] = [s.name ?? translate(this.hass, `style_${s.id}` as I18nKey)];
+    const names = this.styleEntity ? styleNames(this.hass) : {};
     return { evening: this.themeEvening, night: this.themeNight, entity: this.styleEntity, names, override };
   }
 
@@ -8858,7 +9253,7 @@ export class Fp3dView3d extends LitElement {
     if (this._layers?.holograms != null) this._layers = { ...this._layers, holograms: null };
     if (this.holograms !== null) return this.fire("holos-set", on);
     this._holoShow = on;
-    writeFlag("home3d.holos", on);
+    setPref("holos", on ? "1" : "0");
   }
 
   private holoVisible(): boolean {
@@ -8884,11 +9279,7 @@ export class Fp3dView3d extends LitElement {
     // a saved view's power flow gives way: the switch turns what shows
     if (this._layers?.flows != null) [this._flows, this._layers] = [this._layers.flows, { ...this._layers, flows: null }];
     this._flows = !this._flows;
-    try {
-      localStorage.setItem("home3d.flows", this._flows ? "1" : "0");
-    } catch {
-      // private mode: the choice lasts for this page only
-    }
+    setPref("flows", this._flows ? "1" : "0");
     this.syncDevices(true);
   }
 
@@ -8936,11 +9327,15 @@ export class Fp3dView3d extends LitElement {
       walk: !!this.walkable && !this.ro && !this.plan2d,
       walking: !!this._walk,
       mic: !!this.voice && !this.locked,
-      views: this.building ? viewsOf(this.building).map((v) => ({ id: v.id, name: v.name })) : [],
+      cardList: this.shownCards(),
       canSave: !this.plan2d && !this.replay && this.viewTools && this.mayEdit && !this.viewOnly,
       stats: this.showStats && st ? this.statsText(st) : "",
       centralOpen: this._central,
       central: !!this.central && !this.locked,
+      modules: anyModule(),
+      weather: !!this.renderRoot?.querySelector?.("fp3d-weather-tile"),
+      cheap: this.showEnergy && !!this._cheap,
+      chips: this.showEnergy && this._phoneStage ? chipViews(this.hass, this.building?.energy) : [],
     };
   }
 
@@ -8948,16 +9343,48 @@ export class Fp3dView3d extends LitElement {
     if (what === "walk") void this.startWalk();
     else if (what === "mic") void this.onMic();
     else if (what === "save-view") this.viewTool((m, h) => m.saveView(h));
-    else if (what === "views-edit") this._viewsEdit = true;
     else if (what === "central") this._central = !this._central;
-    else if (what === "cards-all") this.flipCards(value === "1");
-    else if (what === "energy") {
-      const main = this._holos.find((c) => c.kind === "main");
-      if (main) this.zoomTo(main);
-    } else if (what === "saved-view") {
+    else if (what === "cards-all") this.setAllCards(value === "1");
+    else if (what === "card" && value) this.onCardWhen(readCardChoice(value));
+    // the first screen's tiles (#813): a camera in Home Assistant's own view (#844), any other device as its own card
+    else if (what === "camera" && value) openMoreInfo(this, value);
+    else if (what === "device" && value) this.openDevice(value);
+    else if (what === "alert-dismiss" && value) {
+      const d = JSON.parse(value) as { kind: string; entity: string };
+      const a = this._alerts.find((x) => x.kind === d.kind && x.entity === d.entity);
+      if (a) this.dismiss(a, false);
+    } else if (what === "energy") this._energySheet = true;
+    else if (what === "saved-view") {
       const v = this.building && viewsOf(this.building).find((x) => x.id === value);
       if (v) this.pickView(v);
     }
+  }
+
+  /** The house's power in words, and what uses it now (#810, energy-sheet.ts). */
+  private renderEnergySheet() {
+    const hass = this.hass;
+    const b = this.building;
+    const e = this._energy;
+    if (!this._energySheet || !hass || !b || !e) return nothing;
+    need(loadEnergySheet);
+    const main = this._holos.find((c) => c.kind === "main");
+    return html`<fp3d-energy-sheet
+      .hass=${this.rawHass}
+      .summary=${e}
+      .building=${b}
+      .consumers=${this.lastConsumers}
+      .today=${!!main}
+      .over=${this.overView ?? null}
+      @sheet-close=${() => (this._energySheet = false)}
+      @energy-user=${(ev: CustomEvent<string>) => {
+        this._energySheet = false;
+        this.showNow({ entity: ev.detail });
+      }}
+      @energy-today=${() => {
+        this._energySheet = false;
+        if (main) this.zoomTo(main);
+      }}
+    ></fp3d-energy-sheet>`;
   }
 
   private statsText(st: NonNullable<typeof this._stats>): string {
@@ -8972,31 +9399,22 @@ export class Fp3dView3d extends LitElement {
   }
 
   /**
-   * With the view bar the top left corner is one column (#754): the clock, on a phone the house's power (a wide screen has
-   * it in the bar's line), the cheap rate, the own chips and the heat map's scale. Nothing lies over anything there.
+   * With the view bar the top left corner is one row (#754, #813): the clock, the cheap rate, the own chips and the heat map's
+   * scale. Nothing lies over anything there. The house's power is the bar's (#813).
    */
   private renderCorner() {
     const clock = this.renderClock();
     if (this._walk) return html`<div class="fp3d-corner">${clock}</div>`;
     const inside = this.clock === "tl" || this._phoneStage;
-    const values = this._phoneStage && this.showEnergy && !this.roomId ? this.energyItems().slice(0, 4) : [];
-    // a phone has the Cards button here, beside the values: the buttons at the thumb stay few (#759)
-    const flip = this._phoneStage && this._cardList.length > 0 && !this.plan2d;
-    const cards = this.holoVisible() && this._cardList.some((c) => c.on);
     return html`${inside ? nothing : clock}
       <div class="fp3d-corner">
         ${inside ? clock : nothing}
         ${this.clean
           ? nothing
-          : html`${values.length || flip ? html`<div class="fp3d-corner-row">${values.length
-              ? html`<button type="button" class="fp3d-values" aria-label=${values.map((i) => `${i.label} ${i.value}`).join(", ")} @click=${() => this.barDo("energy", null)}>
-                  ${values.map((i) => html`<span class="fp3d-value-${i.cls}">${icon(valueIcon(i.cls), 15)}${i.cls === "battery" ? i.value.split(" · ").at(-1) : i.value}</span>`)}
-                </button>`
-              : nothing}${flip ? html`<button type="button" class="fp3d-values fp3d-flip" aria-pressed=${cards} aria-label=${translate(this.hass, "cards_btn")} title=${translate(this.hass, cards ? "cards_hide_all" : "cards_show_all")} @click=${() => this.flipCards(!cards)}>${icon(cards ? ICON.card : ICON.cardOff, 20)}</button>` : nothing}</div>` : nothing}
-            ${this.roomId || !this.showEnergy
+          : html`${this.roomId || !this.showEnergy || this._phoneStage
               ? nothing
               : html`<div class="fp3d-own">
-                  ${this._cheap ? html`<div class="fp3d-energy-item fp3d-energy-cheap" role="status"><span>${translate(this.hass, "cheap_rate")}</span><b>${translate(this.hass, "cheap_rate_now")}</b></div>` : nothing}
+                  ${this._cheap ? html`<div class="fp3d-energy-item fp3d-energy-cheap" role="status"><b>${translate(this.hass, "home_cheap")}</b></div>` : nothing}
                   ${this.renderOwnChips()}
                 </div>`}
             ${this.renderLegend()}`}
@@ -9045,39 +9463,24 @@ export class Fp3dView3d extends LitElement {
 
   private renderLegend() {
     const heat = this.heat();
-    if (heat === "none" || heat === "values") return nothing;
-    const scale = HEAT_SCALES[heat];
-    // temperatures are coloured in °C and shown in Home Assistant's unit
-    const temp = heat === "temperature";
-    const unit = temp ? tempUnit(this.hass) : scale.unit;
-    const n = scale.stops.length;
-    // the value of every stop under the bar where it lies (the stops are evenly spaced); folded: the two ends
-    const ticks = scale.stops
-      .map(([v], i) => ({ i, v: temp ? fromCelsius(this.hass, v) : v }))
-      .filter(({ i }) => !this._legendMin || i === 0 || i === n - 1)
-      .map(({ i, v }) => {
-        const text = Math.abs(v) >= 1000 ? `${formatNumber(this.hass, v / 1000, 0)}k` : formatNumber(this.hass, v, Number.isInteger(v) ? 0 : 1);
-        // folded, the title is hidden: the unit goes with the top value
-        return html`<span style=${`--at:${i / (n - 1)}`}>${text}${this._legendMin && i === n - 1 ? ` ${unit}` : ""}</span>`;
-      });
-    const t = (k: Parameters<typeof translate>[1]) => translate(this.hass, k);
-    // a tap folds it to a slim bar with the range, and back (#310)
-    const min = this._legendMin;
-    return html`<button type="button" class="fp3d-legend${min ? " fp3d-legend-min" : ""}" aria-expanded=${min ? "false" : "true"} @click=${() => this.toggleLegend()}>
-      <b class=${min ? "fp3d-sr-only" : ""}>${t(`heat_${heat}`)} <span class="fp3d-legend-unit">${unit}</span></b>
-      <span class="fp3d-legend-bar" style="background:${heatGradient(heat)}"></span>
-      <span class="fp3d-legend-range">${ticks}</span>
-      ${this.heatValues.size || min ? nothing : html`<span class="fp3d-legend-none">${t("heat_none_found")}</span>`}
-    </button>`;
-  }
-
-  private toggleLegend(): void {
-    this._legendMin = !this._legendMin;
-    try {
-      localStorage.setItem("home3d.legendMin", this._legendMin ? "1" : "0");
-    } catch {
-      // private mode: the choice lasts for this page only
-    }
+    // the scale is there while floors have its colour (#822): an open room without such a sensor has none
+    // a phone's view of the whole house has no scale: its roof lies on the colours, unless the floors stand apart (#851)
+    // (no room has a sensor: nothing is coloured. Only a colour somebody chose says so, temperature comes by itself)
+    if (heat === "none" || heat === "values" || (this.bar && this._phoneStage && !this.floorId && !this.explode && (this.building?.floors.length ?? 0) > 1) || (this.bar && heat === "temperature" && !this.heatValues.size) || (this.roomId && !this.heatValues.has(this.roomId)) || (this._phoneStage && !this.bar && this.heatValues.size)) return nothing;
+    need(loadHeatScale);
+    const { stops, unit } = HEAT_SCALES[heat];
+    return html`<fp3d-heat-scale
+      class="fp3d-legend"
+      .hass=${this.hass}
+      .mode=${heat}
+      .stops=${stops.map(([v]) => v)}
+      .unit=${unit}
+      .gradient=${heatGradient(heat)}
+      ?empty=${!this.heatValues.size}
+      ?off=${this.bar}
+      ?phone=${this._phoneStage}
+      @heat-off=${() => this._layers && (this._layers = { ...this._layers, heat: null })}
+    ></fp3d-heat-scale>`;
   }
 
   /** The sky colour behind the house right now (night: deep blue-black, day: lighter and bluer, clouds in between). */
@@ -9138,7 +9541,7 @@ export class Fp3dView3d extends LitElement {
     // the floor tabs (#548) take the top left; a clock at the top stands under them
     const tabs = this.tabsShown();
     const topClock = this.clock === "tl" || this.clock === "tr";
-    const scenes = this.clean || this._walk ? nothing : this.renderScenes();
+    const strip = this.renderStrip();
     const style = `${this._energyEnd ? `--fp3d-energy-end:${this._energyEnd}px;` : ""}--fp3d-pin-k:${pinK};--fp3d-room-scale:${labelScale(this.building?.settings)};--fp3d-sky:${mix(stage.night[0], stage.day[0])};--fp3d-ground:${mix(stage.night[1], stage.day[1])}${own ? `;background:${own}` : ""}`;
     return html`<div
       @touchstart=${this.keepTouch}
@@ -9147,13 +9550,13 @@ export class Fp3dView3d extends LitElement {
       @pointerover=${this.onPinOver}
       @pointerdown=${{ handleEvent: this.onCardTouch, capture: true }}
       @pointerout=${this.onPinOut}
-      class="fp3d-stage ${this.roomLabels ? "" : "fp3d-no-room-names"} ${this.pulse && !this._low ? "fp3d-pulse" : ""} ${this._low ? "fp3d-low" : ""} ${this.panelOpen ? "fp3d-panel-open" : ""} ${this.controlsRight ? "fp3d-side-right" : ""} ${this._alerts.length ? "fp3d-has-alerts" : ""} ${this._through ? "fp3d-through-on" : ""} ${this._flash ? "fp3d-flash" : ""} ${this.replay ? "fp3d-replay" : ""} ${this.zoomBgShown() ? "fp3d-zoom-on" : ""} ${this.bar ? "fp3d-with-bar" : ""} ${tabs ? "fp3d-tabs-on" : ""}"
+      class="fp3d-stage ${this.roomId ? "fp3d-in-room" : ""} ${this._phoneStage ? "fp3d-phone-stage" : ""} ${this.roomLabels ? "" : "fp3d-no-room-names"} ${this.pulse && !this._low ? "fp3d-pulse" : ""} ${this._low ? "fp3d-low" : ""} ${this.panelOpen ? "fp3d-panel-open" : ""} ${this.controlsRight ? "fp3d-side-right" : ""} ${this._through ? "fp3d-through-on" : ""} ${this._flash ? "fp3d-flash" : ""} ${this.replay ? "fp3d-replay" : ""} ${this.zoomBgShown() ? "fp3d-zoom-on" : ""} ${this.bar ? "fp3d-with-bar" : ""} ${tabs ? "fp3d-tabs-on" : ""}"
       style=${style}
     >
       ${this.renderZoomBg()}
-      ${this._error ? html`<p class="fp3d-error">${this._error}</p>` : nothing} ${this.bar ? this.renderCorner() : tabs ? this.renderTabs([this.renderEnergy(), this.renderLegend(), topClock ? this.renderClock() : nothing]) : this.clean ? nothing : this.renderEnergy()} ${this.renderHologram()} ${this.clean ? nothing : this.renderWires()} ${this.clean || tabs || this.bar ? nothing : this.renderLegend()}
+      ${this._error ? this.renderFailed() : nothing} ${this.bar ? this.renderCorner() : tabs ? this.renderTabs([this.renderEnergy(), this.renderLegend(), topClock ? this.renderClock() : nothing]) : this.clean ? nothing : this.renderEnergy()} ${this.renderHologram()} ${this.clean ? nothing : this.renderWires()} ${this.clean || tabs || this.bar ? nothing : this.renderLegend()}
       ${this.phoneView && this.clean && this._find !== null && !this._walk ? html`<div class="fp3d-find-up">${this.renderFind()}</div>` : nothing}
-      ${(tabs && topClock) || this.bar ? nothing : this.renderClock()} ${this.renderAlerts()} ${this.clean ? nothing : this.renderHealth()} ${this.clean ? nothing : this.renderMesh()} ${this.clean ? nothing : this.renderAlarm()} ${this.clean ? nothing : this.renderIrrigation()} ${this.clean || this._walk ? nothing : html`${this.renderHousehold()} ${this.renderThumbs()} ${scenes} ${this.renderViews(scenes !== nothing)} ${this.renderFind()} ${this.renderCentral()}`} ${this.clean ? nothing : this.renderWalk()} ${this.renderSwipe()} ${this.renderInfo()} ${this.renderBinInfo()} ${this.renderGangMenu()} ${this.renderThrough()} ${this.renderCameraWall()} ${this.renderSheet()} ${this.renderRackView()} ${this.renderCardsMenu()} ${this.renderNote()} ${this.renderTourStop()}
+      ${(tabs && topClock) || this.bar ? nothing : this.renderClock()} ${this.renderAlerts()} ${this.renderEnergySheet()} ${this.clean ? nothing : this.renderHealth()} ${this.clean ? nothing : this.renderMesh()} ${this.clean ? nothing : this.renderAlarm()} ${this.clean ? nothing : this.renderIrrigation()} ${this.clean || this._walk ? nothing : html`${this.renderHousehold()} ${this.renderThumbs()} ${this.renderViews(strip !== nothing)} ${this.renderFind()} ${this.renderCentral()}`} ${strip} ${this.renderChoose()} ${this.clean ? nothing : this.renderWalk()} ${this.renderSwipe()} ${this.renderInfo()} ${this.renderBinInfo()} ${this.renderGangMenu()} ${this.renderThrough()} ${this.renderCameraWall()} ${this.renderSheet()} ${this.renderRackView()} ${this.renderCardsMenu()} ${this.renderNote()} ${this.renderTourStop()}
       ${this.renderMenu()} ${this.renderPopup()} ${this.renderViewNav()} ${this.renderEye()} ${this.renderRoomList()}
       ${this.renderMic()}
       ${this.mapShown() ? html`<a class="fp3d-osm-credit" href=${OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer">${OSM_ATTRIBUTION}</a>` : nothing}
@@ -9314,8 +9717,8 @@ export class Fp3dView3d extends LitElement {
         cursor: pointer;
       }
       .fp3d-gang-menu .fp3d-gang-on {
-        border-color: var(--fp3d-accent, #37e0ff);
-        box-shadow: 0 0 10px rgba(55, 224, 255, 0.35);
+        border-color: var(--fp3d-accent);
+        background: color-mix(in srgb, var(--fp3d-accent) 18%, transparent);
       }
       .fp3d-gang-menu small {
         opacity: 0.7;
@@ -9370,20 +9773,20 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-bin-info .fp3d-bin-out {
         margin-top: 6px;
-        padding: 7px 12px;
+        min-height: 44px;
+        padding: 7px 14px;
         border-radius: 999px;
-        border: 1px solid rgba(190, 205, 230, 0.55);
-        background: rgba(255, 255, 255, 0.08);
-        color: #f5f8ff;
+        border: 1px solid var(--fp3d-line);
+        background: color-mix(in srgb, var(--fp3d-text) 12%, transparent);
+        color: var(--fp3d-text);
         font: inherit;
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
       }
       .fp3d-bin-info .fp3d-bin-out-on {
-        border-color: #4ddf7a;
-        background: rgba(77, 223, 122, 0.16);
-        color: #a8ffc2;
+        border-color: var(--fp3d-accent);
+        background: color-mix(in srgb, var(--fp3d-accent) 18%, transparent);
       }
       .fp3d-hh {
         position: absolute;
@@ -9397,7 +9800,7 @@ export class Fp3dView3d extends LitElement {
         padding: 6px;
         border-radius: 14px;
         background: var(--fp3d-s-chrome, rgba(10, 18, 34, 0.72));
-        border: 1px solid rgba(110, 220, 255, 0.28);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 28%, transparent);
         backdrop-filter: blur(8px);
         box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
       }
@@ -9444,132 +9847,7 @@ export class Fp3dView3d extends LitElement {
         display: inline-flex;
         color: var(--fp3d-accent, #37e0ff);
       }
-      .fp3d-alert-banner {
-        position: absolute;
-        left: 50%;
-        top: 10px;
-        transform: translateX(-50%);
-        display: flex;
-        justify-content: center;
-        gap: 6px;
-        max-width: calc(100% - 24px);
-        z-index: 4;
-      }
-      .fp3d-alert {
-        flex: 0 1 auto;
-        min-width: 0;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        padding: 7px 14px 7px 12px;
-        border: 0;
-        border-left: 4px solid #ff3b4f;
-        border-radius: 12px;
-        background: var(--fp3d-chrome-solid);
-        color: var(--fp3d-text);
-        font: 600 13.5px var(--fp3d-font);
-        box-shadow: 0 0 18px rgba(255, 59, 79, 0.35);
-        cursor: pointer;
-        animation: fp3d-alert-pulse 1.2s ease-in-out infinite;
-      }
-      /* a leak is red like its floor (#10); rain at a window stays blue */
-      .fp3d-alert-window_rain {
-        border-left-color: #4fb3ff;
-        box-shadow: 0 0 18px rgba(79, 179, 255, 0.35);
-      }
-      .fp3d-alert-alarm_pending {
-        border-left-color: #ffb547;
-        box-shadow: 0 0 18px rgba(255, 181, 71, 0.35);
-      }
-      /* a warning with its dismiss button and choices (#138) */
-      .fp3d-alert-item {
-        position: relative;
-        display: flex;
-        flex: 0 1 auto;
-        min-width: 0;
-      }
-      .fp3d-alert-dismissable .fp3d-alert {
-        border-radius: 12px 0 0 12px;
-        padding-right: 10px;
-      }
-      .fp3d-alert-x {
-        flex: none;
-        min-width: 36px;
-        min-height: 34px;
-        padding: 0 10px;
-        border: 0;
-        border-left: 1px solid rgba(127, 127, 127, 0.25);
-        border-radius: 0 12px 12px 0;
-        background: var(--fp3d-chrome-solid);
-        color: var(--fp3d-muted);
-        font: 600 13px var(--fp3d-font);
-        cursor: pointer;
-      }
-      .fp3d-alert-menu {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 150px;
-        padding: 6px;
-        border-radius: 12px;
-        background: var(--fp3d-chrome-solid);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-        z-index: 5;
-      }
-      .fp3d-alert-menu button {
-        min-height: 40px;
-        padding: 0 14px;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: var(--fp3d-text);
-        font: 600 13.5px var(--fp3d-font);
-        text-align: left;
-        cursor: pointer;
-      }
-      .fp3d-alert-menu button:hover,
-      .fp3d-alert-menu button:focus-visible {
-        background: rgba(127, 127, 127, 0.18);
-      }
-      .fp3d-alert-menu small {
-        padding: 2px 14px 6px;
-        max-width: 200px;
-        color: var(--fp3d-muted);
-        font-size: 12px;
-        white-space: normal;
-      }
-      .fp3d-alert-more {
-        align-self: center;
-        color: var(--fp3d-muted);
-        font-size: 13px;
-      }
-      @keyframes fp3d-alert-pulse {
-        50% {
-          box-shadow: 0 0 4px transparent;
-        }
-      }
-      .fp3d-has-alerts .fp3d-energy {
-        top: 58px;
-      }
-      .fp3d-scenes {
-        position: absolute;
-        left: 60px;
-        right: 60px;
-        bottom: calc(10px + var(--fp3d-bottom-inset, 0px));
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-        z-index: 2;
-        pointer-events: none;
-      }
-      .fp3d-scenes .fp3d-chip {
-        pointer-events: auto;
-      }
-      /* the saved views (#620): a row of buttons at the bottom, above the room's scenes when those show */
+      /* the saved views (#620): a row of buttons at the bottom, above the line of the open room when it shows */
       .fp3d-views {
         position: absolute;
         left: 60px;
@@ -9601,7 +9879,6 @@ export class Fp3dView3d extends LitElement {
         gap: 2px;
       }
       @media (prefers-reduced-motion: reduce) {
-        .fp3d-alert,
         .fp3d-dev-found {
           animation: none;
         }
@@ -9624,6 +9901,18 @@ export class Fp3dView3d extends LitElement {
         inset: 0;
         z-index: -1;
         pointer-events: none;
+      }
+      /* the wall at rest (#815): only the picture stays, everything over it fades away and back */
+      :host([waking]) .fp3d-stage > :not(.fp3d-canvas, .fp3d-sky, .fp3d-zoom-bg) {
+        transition: opacity 0.4s ease-out, visibility 0s;
+      }
+      :host([resting]) .fp3d-stage > :not(.fp3d-canvas, .fp3d-sky, .fp3d-zoom-bg) {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        transition: opacity 1.4s ease, visibility 0s 1.4s;
+      }
+      :host([resting]) .fp3d-stage ~ * {
+        display: none;
       }
       .fp3d-canvas {
         position: absolute;
@@ -9695,9 +9984,8 @@ export class Fp3dView3d extends LitElement {
         text-align: center;
       }
       .fp3d-pin-info small {
-        font-size: calc(11px * var(--fp3d-room-scale, 1));
-        font-weight: 500;
-        opacity: 0.9;
+        font-size: calc(14px * var(--fp3d-room-scale, 1));
+        font-weight: 650;
         font-variant-numeric: tabular-nums;
       }
       .fp3d-pin {
@@ -9731,7 +10019,7 @@ export class Fp3dView3d extends LitElement {
         background: var(--fp3d-accent);
         color: var(--fp3d-accent-text);
         border-color: transparent;
-        box-shadow: 0 0 22px rgba(55, 224, 255, 0.28);
+        box-shadow: 0 0 22px color-mix(in srgb, var(--fp3d-accent) 28%, transparent);
       }
       .fp3d-pin-floor b {
         font: 700 15px var(--fp3d-title-font);
@@ -9779,7 +10067,7 @@ export class Fp3dView3d extends LitElement {
       .fp3d-dev[data-entity^="trail:"] {
         padding: 2px 4px 2px 2px;
         font-size: 11px;
-        border-color: rgba(55, 224, 255, 0.5);
+        border-color: color-mix(in srgb, var(--fp3d-accent) 50%, transparent);
       }
       .fp3d-dev[data-entity^="trail:"] .fp3d-dev-icon {
         color: #37e0ff;
@@ -9891,45 +10179,24 @@ export class Fp3dView3d extends LitElement {
       .fp3d-person[hidden] {
         display: none;
       }
-      .fp3d-no-room-names .fp3d-pin {
+      .fp3d-no-room-names .fp3d-pin:not(.fp3d-pin-info) {
         display: none !important;
       }
-      /* with the view bar a card's own buttons come with the pointer or the keyboard; on touch the card opens large */
-      .fp3d-with-bar .fp3d-holo .fp3d-holo-hide {
-        opacity: 0;
+      /* names off, the temperature view on: the number alone stands in its room (#810) */
+      .fp3d-no-room-names .fp3d-pin-info {
+        font-size: 0;
+        gap: 0;
       }
-      .fp3d-with-bar .fp3d-holo:is(:hover, :focus-within) .fp3d-holo-hide {
-        opacity: 1;
-      }
-      @media not all and (hover: hover) and (pointer: fine) {
-        .fp3d-with-bar .fp3d-holo .fp3d-holo-hide {
-          display: none;
-        }
-        /* the solar card has its sizes under a tap: large is a button of its own */
-        .fp3d-with-bar .fp3d-holo-main .fp3d-holo-zoom {
-          display: inline-block;
-          opacity: 1;
-        }
-      }
-      .fp3d-zoom-hide {
-        margin-inline-start: 10px;
-        flex: none;
-        min-height: 36px;
-        padding: 0 14px;
-        border: 1px solid rgba(160, 240, 255, 0.4);
-        border-radius: 999px;
-        background: none;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
+      .fp3d-zoom-foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
       }
       .fp3d-with-bar :is(.fp3d-mic-say, .fp3d-central) {
         left: 50%;
         right: auto;
         transform: translateX(-50%);
-        bottom: calc(10px + var(--fp3d-bottom-inset, 0px));
-      }
-      .fp3d-with-bar fp3d-cards-menu {
         bottom: calc(10px + var(--fp3d-bottom-inset, 0px));
       }
       .fp3d-with-bar .fp3d-hh {
@@ -9946,19 +10213,30 @@ export class Fp3dView3d extends LitElement {
         position: absolute;
         z-index: 1;
         left: 12px;
-        top: calc(10px + env(safe-area-inset-top, 0px));
+        top: max(calc(10px + var(--fp3d-safe-t, env(safe-area-inset-top, 0px))), calc(var(--vb-top, 0px) + 8px));
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
-        max-width: min(420px, calc(100% - 24px));
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 8px;
+        max-width: min(680px, calc(100% - 24px));
         pointer-events: none;
+      }
+      /* one row: the clock, the weather, the cheap rate, the own values; the heat map's scale under it */
+      .fp3d-corner > .fp3d-legend {
+        flex-basis: 100%;
+      }
+      .fp3d-corner .fp3d-energy-item {
+        align-content: center;
+      }
+      .fp3d-corner .fp3d-energy-cheap {
+        border-left: 0;
+        padding: 0 14px;
       }
       .fp3d-corner > :is(.fp3d-clock, .fp3d-clockrow, .fp3d-legend) {
         position: static;
       }
       .fp3d-with-bar .fp3d-clock-tr {
-        top: calc(10px + env(safe-area-inset-top, 0px));
+        top: calc(10px + var(--fp3d-safe-t, env(safe-area-inset-top, 0px)));
       }
       .fp3d-with-bar :is(.fp3d-clock-bl, .fp3d-clock-br) {
         bottom: calc(12px + var(--fp3d-bottom-inset, 0px));
@@ -9966,77 +10244,17 @@ export class Fp3dView3d extends LitElement {
       /* beside an open room's panel */
       @container fp3d (min-width: 701px) and (orientation: landscape) {
         .fp3d-with-bar.fp3d-panel-open :is(.fp3d-clock-tr, .fp3d-clock-br) {
-          right: 388px;
+          right: 428px;
         }
       }
       .fp3d-own {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
       }
       .fp3d-own:empty,
       .fp3d-corner:empty {
         display: none;
-      }
-      .fp3d-corner-row {
-        display: flex;
-        gap: 6px;
-      }
-      .fp3d-values {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2px 12px;
-        min-height: 34px;
-        padding: 4px 12px;
-        border: 0;
-        border-radius: 12px;
-        background: rgba(4, 16, 24, 0.55);
-        color: var(--fp3d-text);
-        font: 600 13.5px var(--fp3d-font);
-        font-variant-numeric: tabular-nums;
-        pointer-events: auto;
-        cursor: pointer;
-      }
-      :host([light]) .fp3d-values {
-        background: rgba(255, 255, 255, 0.88);
-      }
-      .fp3d-values span {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        white-space: nowrap;
-      }
-      .fp3d-values svg {
-        color: var(--fp3d-muted);
-      }
-      .fp3d-flip {
-        min-width: 44px;
-        place-content: center;
-        align-items: center;
-      }
-      /* as high as a finger needs, in a row that stays low */
-      .fp3d-flip {
-        position: relative;
-      }
-      .fp3d-flip::after {
-        content: "";
-        position: absolute;
-        inset: -6px -4px;
-      }
-      .fp3d-flip[aria-pressed="true"] svg {
-        color: var(--fp3d-accent);
-      }
-      .fp3d-value-solar svg {
-        color: var(--fp3d-warm, #ffb547);
-      }
-      .fp3d-value-battery svg {
-        color: var(--fp3d-ok, #4ade80);
-      }
-      /* a warning at the top of a narrow view: the corner steps under it, the clock is never covered */
-      @container fp3d (max-width: 900px) {
-        .fp3d-has-alerts .fp3d-corner {
-          top: calc(58px + env(safe-area-inset-top, 0px));
-        }
       }
       /* tablet level: blur over the canvas and glowing shadows are expensive on weak GPUs */
       .fp3d-stage.fp3d-low {
@@ -10052,10 +10270,6 @@ export class Fp3dView3d extends LitElement {
         backdrop-filter: none;
         box-shadow: none;
         transition: none;
-      }
-      /* a shadow that pulses repaints the warning every frame: it glows steadily on the tablet level */
-      .fp3d-low .fp3d-alert {
-        animation: none;
       }
       .fp3d-low .fp3d-holo-link line,
       .fp3d-low .fp3d-holo-link circle,
@@ -10075,6 +10289,7 @@ export class Fp3dView3d extends LitElement {
         scrollbar-width: none;
         z-index: 2;
       }
+      /* no shadow: the list scrolls, which would cut it to a grey box behind the buttons (#840) */
       .fp3d-thumb {
         position: relative;
         display: grid;
@@ -10087,7 +10302,6 @@ export class Fp3dView3d extends LitElement {
         cursor: pointer;
         overflow: hidden;
         font: inherit;
-        box-shadow: var(--fp3d-shadow);
         opacity: 0.72;
         transition: opacity 0.15s, border-color 0.15s;
       }
@@ -10097,7 +10311,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-thumb[aria-pressed="true"] {
         border-color: var(--fp3d-accent);
-        box-shadow: var(--fp3d-shadow), 0 0 0 1px var(--fp3d-accent), 0 0 18px rgba(55, 224, 255, 0.25);
+        box-shadow: inset 0 0 0 1px var(--fp3d-accent);
       }
       .fp3d-thumb img {
         display: block;
@@ -10147,6 +10361,65 @@ export class Fp3dView3d extends LitElement {
       .fp3d-thumbs-small .fp3d-thumb {
         width: 104px;
       }
+      /* the panel's one list of floors (#821): always at this side, solid, a finger's size, between what view-places.ts
+         finds above and below it */
+      .fp3d-with-bar .fp3d-thumbs {
+        inset-inline: 12px auto;
+        top: var(--fp3d-list-y, 50%);
+        max-height: var(--fp3d-list-h, calc(100% - 230px));
+        gap: 6px;
+        overscroll-behavior: contain;
+      }
+      .fp3d-with-bar .fp3d-thumb {
+        flex: none;
+        width: 156px;
+        min-height: 44px;
+        background: var(--fp3d-chrome-solid);
+        opacity: 1;
+        text-align: start;
+      }
+      .fp3d-with-bar .fp3d-thumb-house {
+        align-items: center;
+      }
+      .fp3d-with-bar .fp3d-thumb span {
+        font-size: min(0.9375rem, 22px);
+        line-height: 1.2;
+        text-shadow: none;
+        overflow-wrap: anywhere;
+      }
+      .fp3d-with-bar .fp3d-thumbs-compact .fp3d-thumb {
+        width: auto;
+        max-width: clamp(168px, 11rem, 200px);
+        align-items: center;
+        padding: 6px 14px;
+      }
+      .fp3d-with-bar .fp3d-thumb[aria-pressed="true"] {
+        background: var(--fp3d-accent);
+        color: var(--fp3d-accent-text);
+      }
+      .fp3d-with-bar .fp3d-thumb[aria-pressed="true"] span {
+        text-shadow: none;
+      }
+      .fp3d-with-bar .fp3d-thumb:has(img) span {
+        inset-inline: 0;
+        bottom: 0;
+        padding: 5px 10px;
+        background: color-mix(in srgb, var(--fp3d-chrome-solid) 88%, transparent);
+        color: var(--fp3d-text);
+        text-shadow: none;
+      }
+      .fp3d-with-bar .fp3d-thumbs-fold {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--fp3d-chrome-solid);
+        font-size: 22px;
+        line-height: 1;
+      }
+      .fp3d-with-bar .fp3d-thumbs-fold:dir(rtl) {
+        scale: -1 1;
+      }
       /* at the top right, clear of the floor pictures and the switch rows (a card moves it beside its own buttons) */
       .fp3d-walk-btn {
         position: absolute;
@@ -10161,7 +10434,7 @@ export class Fp3dView3d extends LitElement {
         font: inherit;
         font-weight: 700;
         font-size: 14px;
-        border: 1px solid rgba(55, 224, 255, 0.45);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 45%, transparent);
         border-radius: 13px;
         background: var(--fp3d-chrome);
         color: var(--fp3d-text);
@@ -10295,7 +10568,7 @@ export class Fp3dView3d extends LitElement {
         place-items: center;
         padding: 0;
         border-radius: 50%;
-        border: 1px solid rgba(160, 240, 255, 0.35);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 35%, transparent);
         background: var(--fp3d-s-chrome, rgba(8, 16, 34, 0.7));
         color: var(--fp3d-text);
         cursor: pointer;
@@ -10390,7 +10663,7 @@ export class Fp3dView3d extends LitElement {
         place-items: center;
         padding: 0;
         border-radius: 50%;
-        border: 1px solid rgba(160, 240, 255, 0.35);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 35%, transparent);
         background: var(--fp3d-s-chrome, rgba(8, 16, 34, 0.7));
         color: var(--fp3d-text);
         cursor: pointer;
@@ -10408,7 +10681,7 @@ export class Fp3dView3d extends LitElement {
         padding: 6px 12px;
         border-radius: 14px;
         background: var(--fp3d-s-chrome, rgba(8, 16, 34, 0.85));
-        border: 1px solid rgba(160, 240, 255, 0.35);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 35%, transparent);
         color: var(--fp3d-text);
         font-size: 14px;
         z-index: 4;
@@ -10418,11 +10691,25 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-eye-clean {
         left: 12px;
-        opacity: 0.55;
       }
-      .fp3d-eye:hover,
-      .fp3d-eye-clean:hover {
-        opacity: 1;
+      /* the panel's: the one way back, so it is a button one sees at once (#825) */
+      .fp3d-stage .fp3d-eye-bar {
+        left: 12px;
+        bottom: calc(12px + var(--fp3d-bottom-inset, 0px));
+        width: 56px;
+        height: 56px;
+        border: 1px solid var(--fp3d-line);
+        border-radius: 50%;
+        background: var(--fp3d-chrome-solid);
+        box-shadow: var(--fp3d-shadow);
+      }
+      .fp3d-eye-bar svg {
+        width: 30px;
+        height: 30px;
+      }
+      .fp3d-stage.fp3d-side-right .fp3d-eye-bar {
+        left: auto;
+        right: 12px;
       }
       .fp3d-swipe {
         position: absolute;
@@ -10440,12 +10727,11 @@ export class Fp3dView3d extends LitElement {
         z-index: 4;
       }
       /* time travel: the clock sits at the top centre, the warnings below it */
-      .fp3d-replay .fp3d-alert-banner {
+      .fp3d-replay > fp3d-alert-row {
         top: 74px;
       }
       /* the time bar takes the bottom: the heat legend moves up under the energy values */
-      .fp3d-replay .fp3d-legend,
-      .fp3d-replay.fp3d-has-alerts .fp3d-legend {
+      .fp3d-replay .fp3d-legend {
         bottom: auto;
         top: 62px;
       }
@@ -10459,22 +10745,14 @@ export class Fp3dView3d extends LitElement {
       .fp3d-replay .fp3d-energy > * {
         flex: none;
       }
-      /* the warnings sit below the clock, so the energy values stay at the top */
-      .fp3d-replay.fp3d-has-alerts .fp3d-energy {
-        top: 10px;
-      }
       @container fp3d (max-width: 700px) {
-        .fp3d-replay .fp3d-energy,
-        .fp3d-replay.fp3d-has-alerts .fp3d-energy {
+        .fp3d-replay .fp3d-energy {
           top: 68px;
           max-width: calc(100% - 24px);
         }
-        .fp3d-replay .fp3d-alert-banner,
+        .fp3d-replay > fp3d-alert-row,
         .fp3d-replay .fp3d-legend {
           top: 116px;
-        }
-        .fp3d-replay.fp3d-has-alerts .fp3d-legend {
-          top: 164px;
         }
       }
       .fp3d-info {
@@ -10666,7 +10944,7 @@ export class Fp3dView3d extends LitElement {
       .fp3d-tour-stop {
         position: absolute;
         left: 50%;
-        top: calc(64px + env(safe-area-inset-top, 0px));
+        top: calc(64px + var(--fp3d-safe-t, env(safe-area-inset-top, 0px)));
         transform: translateX(-50%);
         width: max-content;
         max-width: calc(100% - 32px);
@@ -10705,11 +10983,55 @@ export class Fp3dView3d extends LitElement {
         z-index: 9;
         pointer-events: none;
       }
+      /* a camera's picture over the house (#798): on an upright stage the whole picture with the house above and below it,
+         on a wide one it fills the stage as the camera sees it */
       .fp3d-through {
         position: absolute;
         inset: 0;
-        z-index: 4;
-        pointer-events: none;
+        z-index: 7;
+        box-sizing: border-box;
+        padding: 8px 0 calc(var(--fp3d-bottom-inset, 0px) + 12px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+      }
+      .fp3d-through-pic {
+        position: relative;
+        flex: 0 1 auto;
+        width: 100%;
+        min-height: 60px;
+        display: flex;
+        justify-content: center;
+      }
+      .fp3d-through-wait {
+        aspect-ratio: 16 / 9;
+      }
+      .fp3d-through-x,
+      .fp3d-through-full {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        flex: none;
+        border: 1px solid var(--fp3d-line);
+        border-radius: 50%;
+        background: var(--fp3d-chrome);
+        color: var(--fp3d-text);
+        cursor: pointer;
+      }
+      .fp3d-through-x {
+        position: absolute;
+        top: 8px;
+        inset-inline-end: 8px;
+        z-index: 1;
+        box-shadow: var(--fp3d-shadow);
+      }
+      .fp3d-through :is(button, input):focus-visible {
+        outline: 2px solid var(--fp3d-accent);
+        outline-offset: 2px;
       }
       .fp3d-flash::after {
         content: "";
@@ -10720,11 +11042,12 @@ export class Fp3dView3d extends LitElement {
         pointer-events: none;
       }
       .fp3d-through-img {
-        position: absolute;
-        inset: 0;
+        display: block;
         width: 100%;
-        height: 100%;
-        object-fit: cover;
+        height: auto;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 12px;
         opacity: var(--fp3d-blend);
       }
       .fp3d-through-live {
@@ -10745,24 +11068,82 @@ export class Fp3dView3d extends LitElement {
         background: #000;
       }
       .fp3d-through-bar {
-        position: absolute;
-        left: 50%;
-        bottom: calc(var(--fp3d-bottom-inset, 0px) + 14px);
-        transform: translateX(-50%);
-        display: flex;
+        flex: none;
+        box-sizing: border-box;
+        width: min(560px, calc(100% - 24px));
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: 12px;
-        max-width: calc(100% - 32px);
-        padding: 8px 10px 8px 16px;
-        border-radius: 999px;
+        gap: 4px 12px;
+        padding: 10px 12px 10px 18px;
+        border-radius: 22px;
         background: var(--fp3d-chrome);
         backdrop-filter: blur(12px);
         border: 1px solid var(--fp3d-line);
-        pointer-events: auto;
       }
       .fp3d-through-name {
-        font-weight: 600;
+        min-width: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .fp3d-through-name b {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
+        font-weight: 600;
+      }
+      .fp3d-through-name .fp3d-still {
+        flex: none;
+        margin: 0;
+      }
+      /* a phone: the camera's name has the line for itself */
+      .fp3d-phone-stage .fp3d-through-name {
+        flex-direction: column;
+        gap: 2px;
+      }
+      .fp3d-phone-stage .fp3d-through-name b {
+        max-width: 100%;
+      }
+      .fp3d-through-blend {
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        font-size: 13px;
+        color: var(--fp3d-muted);
+      }
+      .fp3d-through-full {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+      /* wide and flat: the picture fills the stage, the line lies on it */
+      @container fp3d (orientation: landscape) {
+        .fp3d-through {
+          justify-content: flex-end;
+        }
+        .fp3d-through-pic {
+          position: absolute;
+          inset: 0;
+          align-items: center;
+        }
+        .fp3d-through-pic .fp3d-through-img {
+          height: 100%;
+          border-radius: 0;
+        }
+        .fp3d-through-still .fp3d-through-img {
+          object-fit: cover;
+        }
+        .fp3d-through-x {
+          top: 14px;
+          inset-inline-end: 14px;
+        }
+        .fp3d-through-bar {
+          position: relative;
+        }
       }
       /* a small note that the picture is a still, so nobody wonders why it does not move */
       .fp3d-still {
@@ -10772,16 +11153,29 @@ export class Fp3dView3d extends LitElement {
         white-space: nowrap;
         margin-left: 6px;
       }
-      .fp3d-through-bar input[type="range"] {
-        width: 140px;
+      .fp3d-through-blend input {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 44px;
+        margin: 0;
         accent-color: var(--fp3d-accent);
       }
-      .fp3d-through-on :is(.fp3d-pin, .fp3d-dev, .fp3d-energy, .fp3d-legend, .fp3d-thumbs, .fp3d-scenes, .fp3d-views, .fp3d-find-btn, .fp3d-stats) {
+      .fp3d-through-on :is(.fp3d-pin, .fp3d-dev, .fp3d-holo, .fp3d-holo-link, .fp3d-energy, .fp3d-legend, .fp3d-thumbs, fp3d-room-strip, .fp3d-views, .fp3d-find-btn, .fp3d-stats, .fp3d-corner) {
         display: none;
       }
-      fp3d-quick-menu {
+      /* the device whose sheet is open (#809) */
+      .fp3d-dev-asked {
         position: absolute;
-        z-index: 6;
+        left: 0;
+        top: 0;
+        width: 56px;
+        height: 56px;
+        box-sizing: border-box;
+        border: 4px solid #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+        z-index: 3;
       }
       .fp3d-dev-found {
         animation: fp3d-found 0.6s ease-in-out 4;
@@ -10797,54 +11191,16 @@ export class Fp3dView3d extends LitElement {
         left: 12px;
         /* above the star button */
         bottom: calc(104px + var(--fp3d-bottom-inset, 0px));
-        display: grid;
-        gap: 4px;
-        min-width: 200px;
-        padding: 8px 11px;
-        border-radius: 12px;
-        background: var(--fp3d-chrome);
-        box-shadow: var(--fp3d-shadow);
-        font-size: 12px;
-        /* a button (#310): a tap folds it */
-        border: 0;
-        color: inherit;
-        font-family: inherit;
-        text-align: left;
-        cursor: pointer;
       }
-      .fp3d-legend-min {
-        min-width: 0;
-        width: 92px;
-        gap: 2px;
-        padding: 5px 7px;
-        font-size: 10px;
+      /* the bar says who rests while a menu is open (view-places.ts) */
+      [data-away] {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.16s, visibility 0s 0.16s;
       }
-      .fp3d-legend-min .fp3d-legend-bar {
-        height: 5px;
-      }
-      .fp3d-legend-bar {
-        height: 8px;
-        border-radius: 4px;
-      }
-      /* each stop's value under its place on the bar (#623): the first and last flush with the ends */
-      .fp3d-legend-range {
-        position: relative;
-        height: 1.35em;
-        color: var(--fp3d-muted);
-        font-variant-numeric: tabular-nums;
-      }
-      .fp3d-legend-range > span {
-        position: absolute;
-        left: calc(var(--at) * 100%);
-        transform: translateX(calc(var(--at) * -100%));
-        white-space: nowrap;
-      }
-      .fp3d-legend-unit {
-        font-weight: 400;
-        color: var(--fp3d-muted);
-      }
-      .fp3d-legend-none {
-        color: var(--fp3d-warm);
+      /* an icon that has no place in the picture yet: it stood in the corner while the house came up (#820) */
+      :is(.fp3d-dev, .fp3d-pin):not([style*="translate"]) {
+        visibility: hidden;
       }
       /* Energy: the glass hologram beside the house */
       .fp3d-holo {
@@ -10857,19 +11213,20 @@ export class Fp3dView3d extends LitElement {
         border-radius: 16px;
         overflow: hidden;
         cursor: pointer;
-        background: linear-gradient(140deg, rgba(150, 235, 255, 0.2) 0%, rgba(70, 140, 230, 0.08) 45%, rgba(20, 60, 140, 0.05) 100%);
+        background: linear-gradient(140deg, color-mix(in srgb, var(--fp3d-accent) 20%, transparent) 0%, color-mix(in srgb, var(--fp3d-accent) 7%, transparent) 60%, transparent 100%);
+        /* dark enough for its words over a white wall or a lit floor (#799) */
+        background-color: color-mix(in srgb, var(--fp3d-chrome-solid, #0e1626) 80%, transparent);
         backdrop-filter: blur(7px) saturate(150%);
         -webkit-backdrop-filter: blur(7px) saturate(150%);
-        border: 1px solid rgba(160, 240, 255, 0.55);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 55%, transparent);
         box-shadow:
-          0 0 28px rgba(55, 224, 255, 0.35),
-          0 0 2px rgba(200, 250, 255, 0.9),
+          0 0 28px color-mix(in srgb, var(--fp3d-accent) 35%, transparent),
+          0 0 2px color-mix(in srgb, var(--fp3d-accent) 90%, transparent),
           inset 0 1px 0 rgba(255, 255, 255, 0.45),
-          inset 0 0 36px rgba(55, 224, 255, 0.14);
-        color: #e6fbff;
-        font-size: 12px;
+          inset 0 0 36px color-mix(in srgb, var(--fp3d-accent) 14%, transparent);
+        color: var(--fp3d-text);
+        font-size: 14px;
         line-height: 1.35;
-        text-shadow: 0 0 6px rgba(80, 220, 255, 0.55);
         will-change: transform;
         transform-origin: 0 0;
       }
@@ -10900,14 +11257,17 @@ export class Fp3dView3d extends LitElement {
         border-radius: 8px;
         object-fit: cover;
         flex: none;
-        box-shadow: 0 0 12px rgba(55, 224, 255, 0.35);
+        box-shadow: 0 0 12px color-mix(in srgb, var(--fp3d-accent) 35%, transparent);
       }
       .fp3d-holo-cover-none {
         display: grid;
         place-items: center;
         font-size: 22px;
-        background: rgba(55, 224, 255, 0.15);
-        color: #a8f0ff;
+        background: color-mix(in srgb, var(--fp3d-accent) 15%, transparent);
+        color: var(--fp3d-accent);
+      }
+      [data-no-picture] > img {
+        display: none;
       }
       .fp3d-holo-titles {
         display: grid;
@@ -10922,32 +11282,91 @@ export class Fp3dView3d extends LitElement {
         max-width: 170px;
       }
       .fp3d-holo-titles span {
-        font-size: 12px;
+        font-size: 14px;
         opacity: 0.8;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 170px;
       }
+      /* a card's own buttons (#799): the ✕ in its corner is 44 px for a finger however small the card is drawn (--inv: one
+         pixel on the screen, holo-place.ts); the name keeps clear of it. "Where it is" comes with the mouse */
       .fp3d-holo-hide {
-        margin-left: 6px;
+        flex: none;
+        display: grid;
+        place-items: center;
         width: 22px;
         height: 22px;
+        margin: 0;
         padding: 0;
         border: 0;
         border-radius: 50%;
-        background: rgba(8, 16, 34, 0.5);
+        background: color-mix(in srgb, var(--fp3d-chrome-solid) 50%, transparent);
         color: inherit;
-        font-size: 11px;
         cursor: pointer;
-        flex: none;
+      }
+      .fp3d-holo-close {
+        position: absolute;
+        z-index: 2;
+        /* in the card's own corner: over its padding */
+        top: -10px;
+        inset-inline-end: -12px;
+        width: calc(44px * var(--inv, 1));
+        height: calc(44px * var(--inv, 1));
+        background: none;
+      }
+      .fp3d-holo-close::before {
+        content: "";
+        grid-area: 1 / 1;
+        width: calc(26px * var(--inv, 1));
+        height: calc(26px * var(--inv, 1));
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--fp3d-chrome-solid) 55%, transparent);
+      }
+      .fp3d-holo-close svg {
+        grid-area: 1 / 1;
+        z-index: 1;
+        width: calc(14px * var(--inv, 1));
+        height: calc(14px * var(--inv, 1));
+      }
+      .fp3d-holo:has(.fp3d-holo-close) .fp3d-holo-head {
+        /* the name on one line with the middle of the ✕ (the card has 10 px above it) */
+        min-height: calc(44px * var(--inv, 1) - 20px);
+        padding-inline-end: calc(36px * var(--inv, 1) - 6px);
+      }
+      .fp3d-holo-close:hover::before {
+        background: color-mix(in srgb, var(--fp3d-chrome-solid) 90%, transparent);
+      }
+      .fp3d-holo-close:focus-visible {
+        outline: none;
+      }
+      .fp3d-holo-close:focus-visible::before {
+        outline: 2px solid var(--fp3d-accent);
+      }
+      /* drawn as small as a sign: the whole card opens it, the ✕ is in there */
+      .fp3d-holo-tiny .fp3d-holo-close {
+        display: none;
       }
       .fp3d-holo-locate {
-        display: inline-grid;
-        place-items: center;
+        opacity: 0;
       }
-      .fp3d-holo-hide:hover {
-        background: rgba(8, 16, 34, 0.85);
+      .fp3d-holo-locate:hover {
+        background: color-mix(in srgb, var(--fp3d-chrome-solid) 90%, transparent);
+      }
+      .fp3d-holo:is(:hover, :focus-within) .fp3d-holo-locate {
+        opacity: 1;
+      }
+      @media not all and (hover: hover) and (pointer: fine) {
+        .fp3d-holo-locate {
+          display: none;
+        }
+        /* a card in the panel is one button for a finger: its small ones are in the large view */
+        .fp3d-with-bar .fp3d-holo:not(fp3d-card-zoom > *) .fp3d-holo-media-controls {
+          display: none;
+        }
+        .fp3d-with-bar .fp3d-holo:not(fp3d-card-zoom > *) :is(button, input, select, a):not(.fp3d-holo-close, .fp3d-holo-htext, .fp3d-mc-main) {
+          pointer-events: none;
+        }
       }
       /* the name keeps left; the live text, the TV hide and the zoom button (#541) sit together on the right */
       .fp3d-holo-head > :first-child {
@@ -10985,13 +11404,6 @@ export class Fp3dView3d extends LitElement {
         flex: none;
         white-space: nowrap;
       }
-      @media (pointer: coarse) {
-        .fp3d-holo-hide {
-          width: 44px;
-          height: 44px;
-          margin: -11px -9px -11px 0;
-        }
-      }
       .fp3d-holo-media-controls {
         display: flex;
         align-items: center;
@@ -11002,19 +11414,16 @@ export class Fp3dView3d extends LitElement {
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        border: 1px solid rgba(160, 240, 255, 0.4);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 40%, transparent);
         background: rgba(8, 16, 34, 0.6);
-        color: var(--fp3d-text);
+        /* light in every look: the cards are dark glass in the Day look too (#780) */
+        color: #e2e8f0;
         cursor: pointer;
-        font-size: 12px;
+        font-size: 14px;
       }
       .fp3d-holo-media-controls button:disabled {
         opacity: 0.3;
         cursor: default;
-      }
-      .fp3d-holo-media-controls input[type="range"] {
-        width: 70px;
-        accent-color: var(--fp3d-accent);
       }
       .fp3d-holo-car-main {
         display: flex;
@@ -11027,14 +11436,14 @@ export class Fp3dView3d extends LitElement {
         font-variant-numeric: tabular-nums;
       }
       .fp3d-holo-car-main span {
-        font-size: 12px;
+        font-size: 14px;
         opacity: 0.85;
       }
       .fp3d-holo-car-bar {
         height: 5px;
         margin-top: 6px;
         border-radius: 3px;
-        background: rgba(160, 240, 255, 0.15);
+        background: color-mix(in srgb, var(--fp3d-accent) 15%, transparent);
         overflow: hidden;
       }
       .fp3d-holo-car-bar i {
@@ -11054,7 +11463,7 @@ export class Fp3dView3d extends LitElement {
         align-items: center;
         gap: 6px;
         margin-top: 5px;
-        font-size: 12px;
+        font-size: 14px;
       }
       .fp3d-holo-mrow span {
         opacity: 0.8;
@@ -11084,7 +11493,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-holo-mline {
         margin-top: 5px;
-        font-size: 12px;
+        font-size: 14px;
         opacity: 0.85;
       }
       /* a module's richer card: a state line, a second big value, a chain, cells, a hint */
@@ -11099,7 +11508,7 @@ export class Fp3dView3d extends LitElement {
       .fp3d-holo-ping {
         box-shadow:
           0 0 0 2px var(--fp3d-accent, #37e0ff),
-          0 0 26px rgba(55, 224, 255, 0.55);
+          0 0 26px color-mix(in srgb, var(--fp3d-accent) 55%, transparent);
       }
       .fp3d-holo-status {
         display: flex;
@@ -11108,7 +11517,7 @@ export class Fp3dView3d extends LitElement {
         margin-top: 6px;
         padding: 4px 8px;
         border-radius: 9px;
-        font-size: 13.5px;
+        font-size: 14px;
         color: var(--st, #37e0ff);
         background: color-mix(in srgb, var(--st, #37e0ff) 14%, transparent);
         border: 1px solid color-mix(in srgb, var(--st, #37e0ff) 45%, transparent);
@@ -11118,7 +11527,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-holo-status span {
         margin-left: auto;
-        font-size: 11px;
+        font-size: 14px;
         color: inherit;
         opacity: 0.8;
         white-space: nowrap;
@@ -11134,7 +11543,7 @@ export class Fp3dView3d extends LitElement {
         font-size: 18px;
       }
       .fp3d-holo-mod-main em small {
-        font-size: 10.5px;
+        font-size: 14px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -11153,11 +11562,11 @@ export class Fp3dView3d extends LitElement {
         padding: 3px 5px;
         border-radius: 7px;
         background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(160, 240, 255, 0.16);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 16%, transparent);
       }
       .fp3d-holo-chain small,
       .fp3d-holo-cells small {
-        font-size: 10px;
+        font-size: 14px;
         opacity: 0.75;
         white-space: nowrap;
         overflow: hidden;
@@ -11165,7 +11574,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-holo-chain b,
       .fp3d-holo-cells b {
-        font-size: 12.5px;
+        font-size: 14px;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
@@ -11173,11 +11582,11 @@ export class Fp3dView3d extends LitElement {
         align-self: center;
         text-decoration: none;
         opacity: 0.6;
-        font-size: 11px;
+        font-size: 14px;
       }
       .fp3d-holo-chain-note {
         margin-top: 3px;
-        font-size: 11px;
+        font-size: 14px;
         text-align: right;
         opacity: 0.9;
       }
@@ -11191,13 +11600,13 @@ export class Fp3dView3d extends LitElement {
         margin-top: 6px;
         padding: 4px 7px;
         border-radius: 7px;
-        font-size: 11.5px;
+        font-size: 14px;
         color: var(--hint, #ffc04d);
         background: color-mix(in srgb, var(--hint, #ffc04d) 13%, transparent);
         border-left: 3px solid var(--hint, #ffc04d);
       }
       .fp3d-holo-mrow-fill {
-        background: rgba(160, 240, 255, 0.14) !important;
+        background: color-mix(in srgb, var(--fp3d-accent) 14%, transparent) !important;
         overflow: hidden;
       }
       .fp3d-holo-mrow-fill s {
@@ -11208,7 +11617,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-holo-spark-label {
         margin-top: 6px;
-        font-size: 10.5px;
+        font-size: 14px;
         opacity: 0.7;
       }
       .fp3d-holo-spark-label + .fp3d-holo-spark {
@@ -11235,10 +11644,9 @@ export class Fp3dView3d extends LitElement {
         overflow-y: auto;
         pointer-events: auto;
       }
-      .fp3d-holo-chip,
       .fp3d-holo-chip-row button {
         font: inherit;
-        font-size: 11.5px;
+        font-size: 14px;
         color: inherit;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid rgba(91, 124, 255, 0.35);
@@ -11247,35 +11655,13 @@ export class Fp3dView3d extends LitElement {
         cursor: pointer;
         text-align: left;
       }
-      .fp3d-holo-chip {
-        display: grid;
-        grid-template-columns: 14px 1fr auto;
-        gap: 6px;
-        align-items: center;
-      }
-      .fp3d-holo-chip i {
-        font-style: normal;
-        color: #ff6b5a;
-      }
-      .fp3d-holo-chip.fp3d-holo-on i {
-        color: #4dff9a;
-      }
-      .fp3d-holo-chip small {
-        opacity: 0.75;
-      }
-      .fp3d-holo-valve-pos {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
       .fp3d-holo-on {
         border-color: var(--fp3d-accent) !important;
         color: var(--fp3d-accent) !important;
       }
-      .fp3d-holo-vol {
-        font-size: 11px;
-        opacity: 0.8;
-        font-variant-numeric: tabular-nums;
+      :host([light]) .fp3d-holo-media-controls .fp3d-holo-on {
+        border-color: #48cdeb !important;
+        color: #48cdeb !important;
       }
       .fp3d-holo-dev {
         width: 184px;
@@ -11303,16 +11689,16 @@ export class Fp3dView3d extends LitElement {
         padding: 3px 5px 2px;
         border-radius: 7px;
         background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(160, 240, 255, 0.16);
-        font-size: 11px;
-        color: #aee9ff;
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 16%, transparent);
+        font-size: 14px;
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
       }
       .fp3d-rack-card-row span {
         display: grid;
         min-width: 0;
       }
       .fp3d-rack-card-row small {
-        font-size: 10px;
+        font-size: 14px;
         opacity: 0.7;
         white-space: nowrap;
         overflow: hidden;
@@ -11320,7 +11706,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-rack-card-row b {
         color: #fff;
-        font-size: 12.5px;
+        font-size: 14px;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
@@ -11335,12 +11721,37 @@ export class Fp3dView3d extends LitElement {
         -webkit-backdrop-filter: none;
         background: rgba(12, 26, 50, 0.9);
       }
+      /* the holiday greeting stays out of an open room, where the cards and icons are */
+      .fp3d-in-room .fp3d-season > :last-child {
+        display: none;
+      }
+      .fp3d-in-room .fp3d-holo-scan,
       .fp3d-holo-plain .fp3d-holo-sheen,
       .fp3d-holo-plain .fp3d-holo-scan {
         display: none;
       }
-      /* Day (#86): the cyan glass vanished on the pale sky; the cards become dark glass with a deep cyan rim */
-      :host([light]) .fp3d-holo:not(.fp3d-holo-bin) {
+      /* its large view is a calm sheet: no glass, no glow */
+      fp3d-card-zoom > .fp3d-holo {
+        border-color: transparent;
+        background: none;
+        box-shadow: none;
+        text-shadow: none;
+      }
+      fp3d-card-zoom > .fp3d-holo :is(.fp3d-holo-big b, .fp3d-holo-live, .fp3d-holo-head) {
+        text-shadow: none;
+      }
+      fp3d-card-zoom .fp3d-holo-sheen,
+      fp3d-card-zoom .fp3d-holo-scan {
+        display: none;
+      }
+      /* Day (#86): the cyan glass vanished on the pale sky; the cards become dark glass with a deep cyan rim;
+         that of a TV or a speaker is a plate as the bar and the rooms' row are */
+      :host([light]) .fp3d-holo:not(.fp3d-mc) {
+        --fp3d-text: #e6fbff;
+        --fp3d-accent: #8ff0ff;
+        --fp3d-chrome-solid: #0e1626;
+      }
+      :host([light]) .fp3d-holo:not(.fp3d-holo-bin, .fp3d-mc) {
         background: linear-gradient(140deg, rgba(22, 58, 100, 0.9) 0%, rgba(12, 34, 70, 0.92) 55%, rgba(8, 24, 52, 0.94) 100%);
         border-color: rgba(11, 122, 153, 0.85);
         box-shadow:
@@ -11368,15 +11779,15 @@ export class Fp3dView3d extends LitElement {
         overflow: visible;
       }
       .fp3d-holo-link line {
-        stroke: rgba(160, 240, 255, 0.75);
+        stroke: color-mix(in srgb, var(--fp3d-accent) 75%, transparent);
         stroke-width: 1.2;
-        filter: drop-shadow(0 0 3px rgba(55, 224, 255, 0.8));
+        filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fp3d-accent) 80%, transparent));
       }
       .fp3d-holo-link circle {
         fill: #cffaff;
-        stroke: rgba(55, 224, 255, 0.8);
+        stroke: color-mix(in srgb, var(--fp3d-accent) 80%, transparent);
         stroke-width: 2;
-        filter: drop-shadow(0 0 4px rgba(55, 224, 255, 0.9));
+        filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fp3d-accent) 90%, transparent));
       }
       .fp3d-holo-min {
         width: 150px;
@@ -11408,8 +11819,8 @@ export class Fp3dView3d extends LitElement {
         display: flex;
         gap: 12px;
         margin: -4px 0 6px;
-        font-size: 10px;
-        color: #aee9ff;
+        font-size: 14px;
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
       }
       .fp3d-holo-legend-act::before,
       .fp3d-holo-legend-fc::before {
@@ -11426,17 +11837,17 @@ export class Fp3dView3d extends LitElement {
       .fp3d-holo-more {
         margin: 0 0 8px;
         padding-top: 6px;
-        border-top: 1px solid rgba(160, 240, 255, 0.22);
+        border-top: 1px solid color-mix(in srgb, var(--fp3d-accent) 22%, transparent);
       }
       .fp3d-holo-minor-btn {
         display: block;
         margin: 6px 0 0 auto;
         padding: 2px 9px;
-        border: 1px solid rgba(160, 240, 255, 0.4);
+        border: 1px solid color-mix(in srgb, var(--fp3d-accent) 40%, transparent);
         border-radius: 9px;
         background: transparent;
-        color: #aee9ff;
-        font: 600 11px var(--fp3d-font);
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
+        font: 600 14px var(--fp3d-font);
         cursor: pointer;
         pointer-events: auto;
       }
@@ -11444,7 +11855,7 @@ export class Fp3dView3d extends LitElement {
         display: flex;
         justify-content: space-between;
         gap: 10px;
-        color: #aee9ff;
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
       }
       .fp3d-holo-more-row b {
         color: #fff;
@@ -11470,7 +11881,7 @@ export class Fp3dView3d extends LitElement {
       .fp3d-holo-scan {
         position: absolute;
         inset: 0;
-        background: repeating-linear-gradient(0deg, rgba(160, 240, 255, 0.06) 0 1px, transparent 1px 4px);
+        background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--fp3d-accent) 6%, transparent) 0 1px, transparent 1px 4px);
         pointer-events: none;
       }
       .fp3d-holo-body {
@@ -11480,12 +11891,17 @@ export class Fp3dView3d extends LitElement {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: 10px;
-        letter-spacing: 0.14em;
-        color: #8ff0ff;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+        color: var(--fp3d-accent);
         text-transform: uppercase;
       }
+      .fp3d-holo-live:empty {
+        display: none;
+      }
       .fp3d-holo-live {
+        flex: none;
+        white-space: nowrap;
         color: #5dffb0;
       }
       .fp3d-holo-big {
@@ -11502,7 +11918,7 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-holo-big span,
       .fp3d-holo-sub {
-        color: #aee9ff;
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
       }
       .fp3d-holo-sub {
         margin-bottom: 6px;
@@ -11513,8 +11929,8 @@ export class Fp3dView3d extends LitElement {
         justify-content: space-between;
         column-gap: 10px;
         margin: 0 0 5px;
-        font-size: 11px;
-        color: #aee9ff;
+        font-size: 14px;
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
       }
       .fp3d-holo-plants b {
         color: #ffe27a;
@@ -11542,7 +11958,7 @@ export class Fp3dView3d extends LitElement {
         padding-left: 6px;
       }
       .fp3d-holo-cell span {
-        font-size: 11px;
+        font-size: 14px;
       }
       .fp3d-holo-bat {
         border-left-color: #5dffb0;
@@ -11572,20 +11988,20 @@ export class Fp3dView3d extends LitElement {
         margin-top: 8px;
         height: 5px;
         border-radius: 3px;
-        background: rgba(160, 240, 255, 0.16);
+        background: color-mix(in srgb, var(--fp3d-accent) 16%, transparent);
         overflow: hidden;
       }
       .fp3d-holo-bar div {
         height: 100%;
         background: linear-gradient(90deg, #5dffb0, #4ff6ff);
-        box-shadow: 0 0 8px rgba(80, 240, 255, 0.8);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--fp3d-accent) 80%, transparent);
       }
       .fp3d-holo-foot {
         display: flex;
         justify-content: space-between;
         margin-top: 3px;
-        font-size: 10px;
-        color: #aee9ff;
+        font-size: 14px;
+        color: color-mix(in srgb, var(--fp3d-text) 82%, var(--fp3d-accent));
       }
       .fp3d-energy {
         position: absolute;
@@ -11759,7 +12175,7 @@ export class Fp3dView3d extends LitElement {
         border: 2px solid rgba(255, 255, 255, 0.85);
         border-radius: 50%;
         background: #7fe8ff;
-        box-shadow: 0 0 6px rgba(127, 232, 255, 0.8);
+        box-shadow: 0 0 6px color-mix(in srgb, var(--fp3d-accent) 80%, transparent);
         cursor: pointer;
       }
       .fp3d-wire[hidden] {
@@ -11813,9 +12229,6 @@ export class Fp3dView3d extends LitElement {
           bottom: auto;
           top: max(70px, calc(var(--fp3d-energy-end, 0px) + 8px));
         }
-        .fp3d-has-alerts .fp3d-legend {
-          top: max(118px, calc(var(--fp3d-energy-end, 0px) + 8px));
-        }
       }
       .fp3d-clock-tl,
       .fp3d-clock-tr {
@@ -11852,9 +12265,6 @@ export class Fp3dView3d extends LitElement {
       .fp3d-stage:has(> .fp3d-walk-btn) > fp3d-floor-tabs {
         --fp3d-ftabs-end: calc(var(--fp3d-walk-right, 12px) + var(--fp3d-walk-w, 96px) + 8px);
       }
-      .fp3d-has-alerts > fp3d-floor-tabs {
-        top: 58px;
-      }
       fp3d-floor-tabs > .fp3d-energy {
         align-self: stretch;
       }
@@ -11872,7 +12282,7 @@ export class Fp3dView3d extends LitElement {
       }
       /* a room sheet covers the lower half: the view's own controls step aside */
       @container fp3d ((max-width: 700px) or ((orientation: portrait) and (max-width: 1000px))) {
-        .fp3d-panel-open :is(.fp3d-find-btn, fp3d-find, .fp3d-thumbs, .fp3d-legend, .fp3d-stats, .fp3d-scenes) {
+        .fp3d-panel-open :is(.fp3d-find-btn, fp3d-find, .fp3d-thumbs, .fp3d-legend, .fp3d-stats) {
           display: none;
         }
         /* the others lie under it, never over its content (#563; the panel app lifts them above it) */
@@ -11884,6 +12294,10 @@ export class Fp3dView3d extends LitElement {
         .fp3d-dev {
           padding: 6px;
         }
+        /* few icons in an open room: each as large as a finger wants it */
+        .fp3d-in-room .fp3d-dev {
+          padding: 9px;
+        }
         .fp3d-pin {
           padding: 8px 12px;
         }
@@ -11891,8 +12305,16 @@ export class Fp3dView3d extends LitElement {
           padding: calc(8px * var(--fp3d-room-scale, 1)) calc(12px * var(--fp3d-room-scale, 1));
         }
       }
+      .fp3d-dev-ease {
+        transition: transform 0.18s ease-out;
+      }
       .fp3d-dev-full .fp3d-dev-text {
         display: inline;
+      }
+      /* many lamps in one icon: the number is what it says */
+      .fp3d-dev[data-entity^="lights:"] .fp3d-dev-text {
+        font-size: 16px;
+        font-weight: 700;
       }
       .fp3d-dev-name:empty {
         display: none;
@@ -11945,8 +12367,10 @@ export class Fp3dView3d extends LitElement {
       .fp3d-dev-on {
         color: #2a1a00;
         border-color: transparent;
-        background: var(--fp3d-glow, var(--fp3d-warm));
-        box-shadow: 0 0 16px var(--fp3d-glow, var(--fp3d-warm));
+        /* the light look's warm colour is a dark one for text: paler, its dark words can be read */
+        --lit: var(--fp3d-glow, color-mix(in srgb, var(--fp3d-warm) 45%, #ffcf70));
+        background: var(--lit);
+        box-shadow: 0 0 16px var(--lit);
       }
       .fp3d-dev-on .fp3d-dev-icon {
         background: rgba(255, 255, 255, 0.28);
@@ -12034,7 +12458,7 @@ export class Fp3dView3d extends LitElement {
         background: var(--fp3d-accent);
         color: var(--fp3d-accent-text);
         border-color: transparent;
-        box-shadow: 0 0 18px rgba(55, 224, 255, 0.45);
+        box-shadow: 0 0 18px color-mix(in srgb, var(--fp3d-accent) 45%, transparent);
       }
       .fp3d-stats b {
         color: var(--fp3d-accent);
@@ -12070,11 +12494,6 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-side-right .fp3d-stats {
         right: 116px;
-      }
-      .fp3d-error {
-        position: absolute;
-        inset: auto 16px 16px;
-        color: var(--fp3d-danger);
       }
       /* phones (#93): Walk as a 44 px symbol that stays above the energy cards; 44 px touch targets */
       @media ${unsafeCSS(PHONE_MEDIA)} {
@@ -12133,7 +12552,7 @@ export class Fp3dView3d extends LitElement {
       }
       /* touch targets of the viewer's small controls: 44 px (#181) */
       @media (pointer: coarse) {
-        .fp3d-alert-x,
+        .fp3d-info-x,
         .fp3d-eye,
         .fp3d-sheet-x,
         .fp3d-person,
@@ -12146,8 +12565,7 @@ export class Fp3dView3d extends LitElement {
         }
         .fp3d-walk-btn,
         .fp3d-sheet-chip,
-        .fp3d-sheet-input,
-        .fp3d-alert-menu button {
+        .fp3d-sheet-input {
           min-height: 44px;
         }
       }
@@ -12169,10 +12587,6 @@ export function waterHeaterText(hass: HomeAssistant, st: HassEntity): { text: st
   return { text: [stateText(hass, st), temp].filter(Boolean).join(" · "), on };
 }
 
-function formatPower(hass: HomeAssistant | undefined, w: number): string {
-  return Math.abs(w) >= 1000 ? `${formatNumber(hass, w / 1000, 1)} kW` : `${Math.round(w)} W`;
-}
-
 /** Marker height above furniture: in front of a screen, above wall units, else just above the top. */
 /** "#rrggbb" as a glow colour (0..1 per channel), or null when it is none (#289). */
 function activeGlow(hex: string): [number, number, number] | null {
@@ -12183,7 +12597,7 @@ function activeGlow(hex: string): [number, number, number] | null {
 /** A running washer or dryer: a ring of light round its round door (#516); a dishwasher: its front. */
 function runGlow(type: string): ScreenState {
   const color: [number, number, number] = [0.3, 0.85, 1];
-  return type === "washer" || type === "dryer" ? { color, level: 0.8, faces: [{ part: "drum", color, level: 0.8 }] } : { color, level: 0.8 };
+  return itemKind(type) !== "dishwasher" ? { color, level: 0.8, faces: [{ part: "drum", color, level: 0.8 }] } : { color, level: 0.8 };
 }
 
 /** Furniture nobody asks to see by voice (the floor itself, holes, helpers). */

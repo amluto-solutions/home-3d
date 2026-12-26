@@ -36,7 +36,7 @@ test("a tap runs the card's own action, a hold the card's toggle (#648)", async 
   assert.deepEqual(calls, ['script.hello {}']);
   el.onDeviceHold("light.hall", 0, 0);
   await settle();
-  assert.deepEqual(calls.slice(1), ['homeassistant.toggle {"entity_id":"light.hall"}']);
+  assert.deepEqual(calls.slice(1), ['light.turn_off {"entity_id":"light.hall"}']);
 });
 
 test("without the option nothing changes: the default tap runs (#648)", async () => {

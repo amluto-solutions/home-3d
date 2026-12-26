@@ -15,6 +15,12 @@ test("inside the panel nothing adds the bottom safe area by itself", () => {
     assert.doesNotMatch(src(`./components/${f}.ts`).replaceAll("var(--fp3d-safe-b, env(safe-area-inset-bottom, 0px))", ""), /env\(safe-area-inset-bottom/, f);
 });
 
-test("an open sheet on a phone has a least height, a folded one is as low as its header", () => {
-  assert.match(src("./panel.ts"), /\.fp3d-room-panel:not\(\[compact\]\)\s*\{\s*min-height: min\(var\(--rp-max\), 410px/);
+test("nor the top one (#820)", () => {
+  assert.match(src("./panel.ts"), /--fp3d-safe-t: max\(0px, env\(safe-area-inset-top, 0px\) - var\(--safe-area-inset-top, 0px\)\);/);
+  for (const f of ["view-bar", "time-bar", "view-panel", "view3d", "trouble"])
+    assert.doesNotMatch(src(`./components/${f}.ts`).replaceAll("var(--fp3d-safe-t, env(safe-area-inset-top, 0px))", ""), /env\(safe-area-inset-top/, f);
+});
+
+test("the room sheet on a phone has a least height", () => {
+  assert.match(src("./panel.ts"), /\.fp3d-room-panel\s*\{\s*min-height: min\(var\(--rp-max\), 410px/);
 });

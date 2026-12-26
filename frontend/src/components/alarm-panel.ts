@@ -534,13 +534,15 @@ export class Fp3dAlarmPanel extends LitElement {
       }
       .dock {
         position: absolute;
-        right: 12px;
-        bottom: calc(12px + var(--stack, 0) * 46px + var(--fp3d-bottom-inset, 0px));
+        /* over the panel's picture view-places.ts gives it a free corner */
+        inset: var(--dock, auto 12px calc(12px + var(--stack, 0) * 46px + var(--fp3d-bottom-inset, 0px)) auto);
         display: flex;
-        flex-direction: column-reverse;
-        align-items: flex-end;
+        flex-direction: var(--dock-way, column-reverse);
+        align-items: var(--dock-side, flex-end);
         gap: 6px;
         max-width: min(380px, calc(100% - 24px));
+        /* the card ends before the picture does, wherever the button stands (#864) */
+        max-height: calc(100% - var(--dock-y, calc(12px + var(--fp3d-bottom-inset, 0px))) - max(calc(12px + var(--fp3d-safe-t, env(safe-area-inset-top, 0px))), calc(var(--vb-top, 0px) + 8px)));
       }
       .chip,
       .card,
@@ -548,6 +550,7 @@ export class Fp3dAlarmPanel extends LitElement {
         pointer-events: auto;
       }
       .chip {
+        flex: none;
         display: inline-flex;
         align-items: center;
         gap: 7px;
@@ -588,7 +591,9 @@ export class Fp3dAlarmPanel extends LitElement {
       .card {
         width: 380px;
         max-width: 100%;
-        max-height: min(560px, calc(100vh - 200px));
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: 560px;
         overflow-y: auto;
         overscroll-behavior: contain;
         border: 1px solid var(--fp3d-line);

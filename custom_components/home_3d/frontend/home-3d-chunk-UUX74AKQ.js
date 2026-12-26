@@ -1,0 +1,1 @@
+var i=(t,e)=>{let r=t.currentTarget;r.style.visibility=e?"hidden":"",r.toggleAttribute("data-here",!e),r.parentElement?.toggleAttribute("data-no-picture",e)},a=t=>i(t,!0),c=t=>i(t,!1);export{a,c as b};

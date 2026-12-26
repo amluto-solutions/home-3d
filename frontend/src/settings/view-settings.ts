@@ -1,17 +1,19 @@
-// This device's look and screen rows of the settings list (#139), and the one View panel on the 3D view that shows the
-// quick ones (#247, the menus redesign #219). The rows are registry.ts's own (SETTINGS takes LOOK and SCREEN from
-// here), so the View panel and the Settings page read and write the very same entries and can never show different
-// values. A file of its own so the View panel's lazy chunk carries these rows without the whole registry. No Lit, no
+// This device's look and screen rows of the settings list (#139), and the page "What shows" of the menu that has the
+// quick ones (#247, #824). The rows are registry.ts's own (SETTINGS takes LOOK and SCREEN from
+// here), so that page and the Settings page read and write the very same entries and can never show different
+// values. A file of its own so the page's lazy chunk carries these rows without the whole registry. No Lit, no
 // texts table: labels are text keys.
 
 import { HEAT_MODES } from "../heat-modes.ts";
 import { ACCENT_DEFAULT } from "../colour-reset.ts";
 import { shownStyle } from "../ha-theme.ts";
-import { STYLE_IDS, styleById, styleChoices, type StyleId, type StylePlan } from "../looks.ts";
+import { menuStyleId, styleChoices, type StyleGroup, type StylePlan } from "../looks.ts";
+import { styleName } from "../style-names.ts";
 import { lookOf, type Look } from "../themes.ts";
 import { ZOOM_LATE_DEFAULT, zoomChoices, zoomLateOf, zoomStyleOk } from "../zoom-pref.ts";
 import { DISPLAY_HIDDEN_KEY, hiddenText, OBJECT_TYPES, parseHidden, SHOW_FURNITURE_KEY } from "../display-pref.ts";
 import { parsePinZoom, PLAN_PIN_ZOOM_DEFAULT, PLAN_PIN_ZOOM_KEY, PLAN_PIN_ZOOM_MAX } from "../plan-pins.ts";
+import { ROOF_OPENS } from "../roof-opens.ts";
 import { MESH_KEY } from "../mesh-pref.ts";
 import { ALARM_KEY } from "../alarm-pref.ts";
 import { HEALTH_BATTERY_DEFAULT, HEALTH_BATTERY_KEY, HEALTH_KEY, HEALTH_MINUTES_DEFAULT, HEALTH_MINUTES_KEY, healthBattery, healthMinutes } from "../health-pref.ts";
@@ -65,44 +67,33 @@ export function deviceChoice(id: string, section: SectionId, card: string, key: 
 
 const opts = (pairs: [string, TextKey][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
 
+/** The styles of a menu as its options: each by its name, under Home 3D's own heading, its pack's name or "Own styles". */
+export function styleOptions(groups: readonly StyleGroup[], hass: SettingsEnv["hass"]): Option[] {
+  return groups.flatMap(({ group, title, values }) =>
+    values.map((value): Option => ({ value, label: styleName(hass, value), raw: true, group: `style_group_${group}`, ...(title ? { group: title, rawGroup: true } : {}) })),
+  );
+}
+
 /**
  * Appearance as one grouped drop-down (#247, #439): Automatic (follow Home Assistant's theme, follow the sun, the house's
- * plan, each naming the style it shows now), then the styles by group: neon, homely, designed and the plan's own ones.
+ * plan, each naming the style it shows now), then the styles by group: Home 3D's, those of each pack (#783), the plan's own.
  * The stored values are style ids or the old ones ("theme", "auto" …).
  */
-export function appearanceOptions(env: Pick<SettingsEnv, "hass" | "building">): Option[] {
+export function appearanceOptions(env: Pick<SettingsEnv, "hass" | "building"> & Partial<Pick<SettingsEnv, "prefs">>): Option[] {
   const plan = env.building?.settings as StylePlan | undefined;
-  const now = (value: string): TextKey | undefined => {
-    const id = shownStyle(value as Look, env.hass, plan);
-    return STYLE_IDS.includes(id as StyleId) ? `style_${id}` : undefined;
-  };
-  const out: Option[] = [];
-  for (const { group, values } of styleChoices({ theme: true, auto: true, house: true })) {
-    for (const value of values) {
-      if (group === "auto") out.push({ value, label: value === "theme" ? "follow_ha" : value === "auto" ? "follow_sun" : "style_house", group: "style_group_auto", now: now(value) });
-      else {
-        const own = styleById(value);
-        out.push(own?.group === "custom" ? { value, label: own.name ?? value, raw: true, group: "style_group_custom" } : { value, label: `style_${value}`, group: `style_group_${group}` });
-      }
-    }
-  }
-  return out;
+  const now = (value: Look): string => styleName(env.hass, shownStyle(value, env.hass, plan));
+  return [
+    { value: "theme", label: "follow_ha", group: "style_group_auto", now: now("theme") },
+    { value: "auto", label: "follow_sun", group: "style_group_auto", now: now("auto") },
+    { value: "house", label: "style_house", group: "style_group_auto", now: now("house") },
+    ...styleOptions(styleChoices({ used: env.prefs?.get("theme") }), env.hass),
+  ];
 }
 
 /** The zoom style's choices (#456): it stays as it is, the house's plan, then every style but Realistic (own ones too). */
-export function zoomOptions(): Option[] {
-  const out: Option[] = [];
-  for (const { group, values } of zoomChoices()) {
-    for (const value of values) {
-      if (group === "none") out.push({ value, label: "zoom_style_off" });
-      else if (group === "auto") out.push({ value, label: "style_house", group: "style_group_auto" });
-      else {
-        const own = styleById(value);
-        out.push(own?.group === "custom" ? { value, label: own.name ?? value, raw: true, group: "style_group_custom" } : { value, label: `style_${value}`, group: `style_group_${group}` });
-      }
-    }
-  }
-  return out;
+export function zoomOptions(env: Pick<SettingsEnv, "hass" | "prefs">): Option[] {
+  const [, , ...styles] = zoomChoices(env.prefs.get("zoom_style"));
+  return [{ value: "", label: "zoom_style_off" }, { value: "house", label: "style_house", group: "style_group_auto" }, ...styleOptions(styles, env.hass)];
 }
 
 /** The zoom style's details show while one is chosen. */
@@ -111,17 +102,32 @@ const zoomChosen = (env: Pick<SettingsEnv, "prefs">) => zoomStyleOk(env.prefs.ge
 /** What a choice reads: its label, and the look it shows now for a "follow" choice. */
 export function optionText(o: Option, t: (key: TextKey, vars?: Record<string, string | number>) => string): string {
   const label = o.raw ? o.label : t(o.label);
-  return o.now ? `${label} (${t("follow_now", { look: t(o.now) })})` : label;
+  return o.now ? `${label} (${t("follow_now", { look: o.now })})` : label;
+}
+
+/** The value of a drop-down's last line, "More styles …" or "More languages …" (#791). */
+export const MORE = "+more";
+
+/**
+ * Whether that line was picked: the packs of the kind open (the panel shows them), and the drop-down goes back to what
+ * it had. A drop-down without the line never answers yes.
+ */
+export function openedMore(e: Event, value: string, kind: "style" | "language" | undefined): boolean {
+  const select = e.target as HTMLSelectElement;
+  if (!kind || select.value !== MORE) return false;
+  select.value = value;
+  select.dispatchEvent(new CustomEvent("open-packs", { detail: { kind }, bubbles: true, composed: true }));
+  return true;
 }
 
 /** A drop-down's choices by group heading, in order (one untitled group when no choice has a heading). */
-export function optionGroups(options: Option[]): { group: TextKey | null; options: Option[] }[] {
-  const out: { group: TextKey | null; options: Option[] }[] = [];
+export function optionGroups(options: Option[]): { group: TextKey | null; raw?: boolean; options: Option[] }[] {
+  const out: { group: TextKey | null; raw?: boolean; options: Option[] }[] = [];
   for (const o of options) {
     const group = o.group ?? null;
     const last = out[out.length - 1];
     if (last && last.group === group) last.options.push(o);
-    else out.push({ group, options: [o] });
+    else out.push({ group, ...(o.rawGroup ? { raw: true } : {}), options: [o] });
   }
   return out;
 }
@@ -130,19 +136,21 @@ export function optionGroups(options: Option[]): { group: TextKey | null; option
 export const LOOK: Setting[] = [
   {
     ...deviceChoice("theme", "look", "look", "theme", [], "theme", "theme", [], "theme_hint", ["dark", "light", "day", "night", "evening", "style", "cozy", "homely", "neon", "theme", "colour scheme", "sun", "automatic"], "select"),
-    // any style id (or an own one) is a valid pick: lookOf drops what this version doesn't know
+    // any style is a valid pick, also one whose pack is not here: lookOf drops what this version doesn't know
     read: (env) => lookOf(env.prefs.get("theme")),
-    control: { kind: "select", options: appearanceOptions },
+    control: { kind: "select", options: appearanceOptions, more: "style" },
   },
+  // the page of the styles (make, change, open a file, more of them) lies over the 3D view (#861)
+  { id: "styles", section: "look", card: "look", scope: "device", permission: "everyone", label: "styles_title", keywords: ["style", "own", "make", "edit", "import", "add", "more", "packs"], control: { kind: "action", button: "st_open", action: "styles" }, default: null, read: () => null },
   // #456: a second style the house blends into close up, when it sets in, and whether only the room turns
   {
     ...deviceChoice("zoom_style", "look", "look", "zoom_style", [], "", "zoom_style", [], "zoom_style_hint", ["zoom", "close", "near", "blend", "room", "style"], "select"),
     read: (env) => {
       const v = env.prefs.get("zoom_style");
-      return zoomStyleOk(v) ? v : "";
+      return zoomStyleOk(v) ? menuStyleId(v) : "";
     },
     write: (env, v) => env.prefs.set("zoom_style", typeof v === "string" && v ? v : null),
-    control: { kind: "select", options: zoomOptions },
+    control: { kind: "select", options: zoomOptions, more: "style" },
   },
   {
     id: "zoom_late",
@@ -222,10 +230,11 @@ export const LOOK: Setting[] = [
   } as Setting<number | null>,
   deviceSwitch("plan2d", "view3d", "show", "plan2d", false, "st_view_2d", undefined, ["2d", "plan", "flat"]),
   deviceChoice("walls", "view3d", "show", "walls", ["auto", "cut"], "auto", "st_walls", opts([["auto", "walls_auto"], ["cut", "walls_cut"]]), undefined, ["walls", "cut", "tall"]),
-  deviceChoice("explode", "view3d", "show", "explode", ["1", "0"], "1", "st_floors", opts([["1", "floors_apart"], ["0", "floors_stacked"]]), undefined, ["floors", "apart", "stacked", "explode"]),
+  deviceChoice("explode", "view3d", "show", "explode", ["1", "0"], "0", "st_floors", opts([["1", "floors_apart"], ["0", "floors_stacked"]]), undefined, ["floors", "apart", "stacked", "explode"]),
   deviceChoice("floor_stack", "view3d", "show", "floor_stack", ["dim", "stacked", "single"], "dim", "st_floor_stack", opts([["dim", "floor_stack_short_dim"], ["stacked", "floor_stack_short_stacked"], ["single", "floor_stack_short_single"]]), undefined, ["floors", "below", "dimmed"]),
-  deviceSwitch("roof", "view3d", "show", "roof", false, "st_keep_roof", "roof_keep_hint", ["roof", "zoom"]),
-  deviceChoice("heat", "view3d", "show", "heat", HEAT_MODES, "none", "st_heat", opts([["none", "heat_nothing"], ["temperature", "heat_c_temp"], ["humidity", "heat_c_hum"], ["co2", "heat_c_co2"], ["pm25", "heat_c_pm25"], ["voc", "heat_c_voc"], ["illuminance", "heat_c_illuminance"], ["noise", "heat_c_noise"], ["values", "heat_values"]]), "st_heat_hint", ["heatmap", "temperature", "humidity", "co2", "pm25", "voc", "light", "lux", "noise", "colour"], "select"),
+  deviceChoice("roof", "view3d", "show", "roof", ROOF_OPENS, "normal", "st_roof_opens", opts([["early", "roof_early"], ["normal", "roof_normal"], ["late", "roof_late"], ["1", "roof_never"]]), undefined, ["roof", "zoom", "fade", "vanish"]),
+  // #839: the temperature unless this device chose something else; a home without room temperatures stays plain (home-heat.ts)
+  deviceChoice("heat", "view3d", "show", "heat", HEAT_MODES, "temperature", "st_heat", opts([["none", "heat_nothing"], ["temperature", "heat_c_temp"], ["humidity", "heat_c_hum"], ["co2", "heat_c_co2"], ["pm25", "heat_c_pm25"], ["voc", "heat_c_voc"], ["illuminance", "heat_c_illuminance"], ["noise", "heat_c_noise"], ["values", "heat_values"]]), "st_heat_hint", ["heatmap", "temperature", "humidity", "co2", "pm25", "voc", "light", "lux", "noise", "colour"], "select"),
   // #268: the kinds of objects the 3D view shows (what is ticked); the preference keeps the hidden ones, so a kind added later shows
   {
     id: "display",
@@ -254,12 +263,20 @@ export const LOOK: Setting[] = [
   deviceSwitch("window_glow", "view3d", "show", "window_spill", false, "window_glow", "window_glow_hint", ["night", "glow", "light", "windows", "spill"]),
   // #307: the zoom, move and turn pad on the view; off by default
   deviceSwitch("nav", "view3d", "show", "nav", false, "st_nav"),
+  // Home Assistant hides its own menu on a phone and a narrow screen: the way there is one tap (#848)
+  deviceSwitch("ha_button", "view3d", "show", "ha_button", true, "st_ha_button", "st_ha_button_hint", ["home assistant", "menu", "sidebar", "burger", "back"]),
   // #315: the two small switches that sat in the energy row of the 3D view (power flow lines, hologram cards) are View options now
   // #319: how high the sun's way is drawn; the lighting and shadows keep the real sun angle
   deviceChoice("sun_height", "view3d", "show", "sun_height", ["auto", "high", "real"], "auto", "st_sun_height", opts([["auto", "sun_height_auto"], ["high", "sun_height_high"], ["real", "sun_height_real"]]), "st_sun_height_hint"),
   ...["flows", "holos"].map((k) => deviceSwitch(k, "view3d", "show", k, k === "holos", k as TextKey, `${k}_hint` as TextKey)),
+  // when each card shows (Auto, Always, Never) is chosen on the menu's page (#842, #859)
+  { id: "card_when", section: "view3d", card: "show", scope: "device", permission: "everyone", label: "cards_hint", keywords: ["card", "always", "never", "auto"], control: { kind: "action", button: "st_open", action: "sheet:cards" }, default: null, read: () => null },
+  // the tiles of a phone's first screen, on a larger screen too (#863); chosen on their page as well
+  deviceChoice("tiles_on", "view3d", "show", "tiles_on", ["phone", "all"], "all", "tiles_on", opts([["phone", "tiles_on_phone"], ["all", "tiles_on_all"]]), undefined, ["tiles", "phone", "tablet", "computer"]),
   // #349: a door or window contact shows its state on the opening; its pin only comes back with this
   deviceSwitch("door_pins", "view3d", "show", "door_pins", false, "door_pins", "door_pins_hint"),
+  // #853: the round marks at cameras that see somebody; one camera alone is switched in the plan
+  deviceSwitch("motion_pins", "view3d", "show", "motion_pins", true, "st_motion_pins", "st_motion_pins_hint"),
   // #350: robot vacuum maps on the floors (offered only for a plan with maps); on by default
   { ...deviceSwitch("vacuum_maps", "view3d", "show", "vacuum_maps", true, "st_vacuum_maps", "st_vacuum_maps_hint"), visible: (env) => !!env.building?.settings.vacuum_maps?.length },
   // #619: the device health layer (low batteries, unavailable devices, updates) and its two limits; off by default
@@ -308,18 +325,17 @@ export const LOOK: Setting[] = [
 export const SCREEN: Setting[] = [
   deviceChoice("quality", "look", "look", "quality", ["auto", "low", "high"], "auto", "quality", opts([["auto", "quality_auto"], ["low", "st_quality_low"], ["high", "quality_high"]]), "card_quality_hint", ["performance", "tablet", "speed", "graphics", "slow"]),
   deviceSwitch("stats", "screen", "screen", "stats", false, "st_fps", "fps_title", ["fps", "performance", "frames", "speed"]),
-  deviceChoice("controls", "screen", "controls", "controls", ["left", "right"], "left", "controls_side", opts([["left", "st_controls_left"], ["right", "st_controls_right"]]), "st_controls_side_hint", ["left", "right", "star", "search", "eye", "buttons"]),
   deviceSwitch("keep_view", "screen", "controls", "keep_view", false, "keep_view", "keep_view_hint", ["camera", "floor"]),
   deviceSwitch("angle_lock", "screen", "controls", "angle_lock", false, "angle_lock", "angle_lock_hint", ["lock", "turn", "rotate", "angle"]),
-  // #250: the floor pictures beside the 3D view, a second floor picker; off by default, as the floor bar picks the floor
-  deviceSwitch("floor_pictures", "screen", "controls", "floor_pictures", false, "st_floor_pictures", "st_floor_pictures_hint", ["floor", "pictures", "thumbnails"]),
   // #454: for wall tablets: a tap on a device of another room opens that room instead of switching it
   deviceSwitch("tap_in_room", "screen", "controls", "tap_in_room", false, "st_tap_in_room", "st_tap_in_room_hint"),
+  // the switch of the menu's Views (#806), here too so that the settings search finds it (#839)
+  deviceSwitch("phone_solo", "screen", "controls", "phone_solo", true, "nav_solo", "nav_solo_hint"),
 ];
 
-// ---------------------------------------------------------------------------------------------------- the View panel
+// ---------------------------------------------------------------------------------------------------- "What shows"
 
-/** Where the 3D view is: what the View panel offers depends on it (as the old Show menu did). */
+/** Where the 3D view is: what "What shows" offers depends on it. */
 export interface ViewContext {
   /** Floors with rooms. */
   floors: number;
@@ -329,55 +345,51 @@ export interface ViewContext {
   roof: boolean;
   /** The 2D plan shows instead of the 3D view. */
   plan2d: boolean;
-  /** A locked wall tablet (#92): only what the 3D shows (and 3D or 2D) is offered, as before. */
+  /** A locked wall tablet (#92): only what the 3D shows is offered. */
   kiosk: boolean;
+  /** Home Assistant's own menu is out of sight here. */
+  haMenu?: boolean;
   /** The plan has robot vacuum maps (#350): their switch is offered. */
   vacuums?: boolean;
   /** A Home Assistant admin looks (#625): the mesh map's switch is offered. */
   admin?: boolean;
 }
 
-/** A row of the View panel: a setting of LOOK or SCREEN by its id. */
+/** A row of the page: a setting of LOOK or SCREEN by its id. */
 export interface ViewRow {
   id: string;
-  /** Shown but not usable here (a whole-house row while one floor is open). */
-  disabled?: boolean;
 }
 
-export type ViewSectionId = "look" | "show" | "markers" | "clock";
+export type ViewSectionId = "show" | "markers" | "clock" | "extra";
 
 export interface ViewSection {
   id: ViewSectionId;
   title: TextKey;
   rows: ViewRow[];
-  /** A sentence under the rows. */
-  hint?: TextKey;
-  /** Open when the panel opens as a phone's bottom sheet; the others start folded with a one-line summary. */
-  openOnPhone: boolean;
 }
 
-/** The View panel's sections and rows for where the 3D view is (#247). */
+/** The groups and rows for where the 3D view is, the ones one seldom needs last (#247, #824). A row that does nothing here is left out. */
 export function viewSections(ctx: ViewContext): ViewSection[] {
   const several = ctx.floors > 1;
-  const show: ViewRow[] = [];
-  if (!ctx.plan2d) show.push({ id: "walls" });
-  if (several && !ctx.plan2d) show.push({ id: "explode", disabled: ctx.floorOpen });
-  if (several && ctx.floorOpen && !ctx.plan2d) show.push({ id: "floor_stack" });
-  show.push({ id: "heat" }, { id: "display" });
-  if (ctx.roof && !ctx.plan2d) show.push({ id: "roof", disabled: ctx.floorOpen });
-  show.push({ id: "trail" }, { id: "weather" }, { id: "nav" }, ...["flows", "holos", "door_pins"].map((id) => ({ id })));
-  if (ctx.vacuums && !ctx.plan2d) show.push({ id: "vacuum_maps" });
-  show.push({ id: "health" }, { id: "alarm_map" });
-  if (ctx.admin && !ctx.plan2d) show.push({ id: "mesh" });
-  const shows: ViewSection = { id: "show", title: "st_card_show", rows: show, hint: show.some((r) => r.disabled) ? "pick_all_floors" : undefined, openOnPhone: false };
-  if (ctx.kiosk) return [{ ...shows, openOnPhone: true }];
-  return [
-    { id: "look", title: "theme", rows: [{ id: "theme" }, { id: "accent" }, { id: "zoom_style" }, { id: "zoom_late" }, { id: "zoom_scope" }], openOnPhone: true },
-    shows,
-    { id: "markers", title: "markers", rows: [{ id: "markers" }, { id: "pinSize" }, { id: "pulse" }], hint: "markers_important_hint", openOnPhone: true },
-    { id: "clock", title: "st_clock", rows: [{ id: "clock" }, { id: "clock_weather" }], openOnPhone: false },
-  ];
+  const solid = !ctx.plan2d;
+  const rows = (...of: [string, boolean?][]): ViewRow[] => of.filter(([, on]) => on !== false).map(([id]) => ({ id }));
+  const house: ViewSection = {
+    id: "show",
+    title: "view_sec_house",
+    rows: rows(["heat"], ["walls", solid], ["explode", several && solid && !ctx.floorOpen], ["floor_stack", several && solid && ctx.floorOpen], ["roof", ctx.roof && solid && !ctx.floorOpen], ["weather"], ["display"]),
+  };
+  const extra: ViewSection = {
+    id: "extra",
+    title: "view_sec_extra",
+    rows: rows(["flows"], ["trail"], ["vacuum_maps", !!ctx.vacuums && solid], ["alarm_map"], ["health"], ["mesh", !!ctx.admin && solid], ["nav"], ["ha_button", !!ctx.haMenu]),
+  };
+  if (ctx.kiosk) return [house, extra];
+  return [house, { id: "markers", title: "markers", rows: rows(["markers"], ["pinSize"], ["motion_pins"], ["door_pins"]) }, { id: "clock", title: "st_clock", rows: rows(["clock"], ["clock_weather"]) }, extra];
 }
+
+/** Shorter words than on the Settings page: the heading above the row says the rest. */
+const SHORT: Record<string, TextKey> = { heat: "view_heat", explode: "view_floors", floor_stack: "view_floors_below", roof: "view_roof", trail: "view_trail", display: "view_objects", markers: "view_icons", clock: "view_place" };
+export const viewLabel = (s: Pick<Setting, "id" | "label">): TextKey => SHORT[s.id] ?? s.label;
 
 /** A LOOK or SCREEN row by its id. */
 export function viewSetting(id: string): Setting | undefined {

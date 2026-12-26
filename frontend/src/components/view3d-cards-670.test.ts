@@ -34,9 +34,9 @@ test("every kind of card has a close button, the solar card too; time travel and
   const { el } = view();
   for (const kind of ["main", "plant", "device", "car", "rack", "module", "media"]) {
     const card = { kind, rule: kind === "main" ? "main" : "f:x", name: "Card", w: 1, dayIds: [], battery: null, ...(kind === "media" ? { media: { id: "media_player.speaker" } } : {}) };
-    assert.match(text(el.zoomBtn(card)), /fp3d-holo-close/, kind);
+    assert.match(text(el.cardBtns(card)), /fp3d-holo-close/, kind);
     el.zoomDraw = true;
-    assert.doesNotMatch(text(el.zoomBtn(card)), /fp3d-holo-close/, kind);
+    assert.doesNotMatch(text(el.cardBtns(card)), /fp3d-holo-close/, kind);
     el.zoomDraw = false;
   }
 });
@@ -68,7 +68,7 @@ test("Hide all and Show all: on a dashboard card here, in the panel by its own s
 test("a card switched on while all are off comes alone (#671)", () => {
   const { el } = view();
   el.setAllCards(false);
-  el.onCardToggle("printer:p1", true);
+  el.onCardWhen({ key: "printer:p1", when: null });
   assert.equal(el.holoVisible(), true);
   assert.deepEqual(closed(), [MAIN, TV].sort());
 });
@@ -80,11 +80,26 @@ test("a saved view's layer gives way to the Cards list (#671)", () => {
   assert.equal(el.holoVisible(), true);
 });
 
-test("the list shows a switch per card and both buttons (#671)", () => {
+test("a card can show always, by itself or never, kept on this device (#842)", () => {
+  const { el } = view();
+  const always = () => JSON.parse(store.get("home3d.cards_always") ?? "[]") as string[];
+  el.barDo("card", `always|${MAIN}`);
+  assert.deepEqual([always(), closed()], [[MAIN], []]);
+  el.barDo("card", `never|${MAIN}`);
+  assert.deepEqual([always(), closed()], [[], [MAIN]], "a key may hold the sign between the parts");
+  el.barDo("card", `auto|${MAIN}`);
+  assert.deepEqual([always(), closed()], [[], []]);
+  el.setAllCards(false);
+  el.barDo("card", `always|${TV}`);
+  assert.deepEqual([always(), closed(), el.holoVisible()], [[TV], [MAIN, "printer:p1"].sort(), true]);
+  assert.ok(new Fp3dView3d().cardsAlways.has(TV), "read again with the page");
+});
+
+test("the list shows three choices per card and both buttons (#671, #842)", () => {
   const m = new Fp3dCardsMenu();
-  m.cards = list().map((c, i) => ({ ...c, on: i > 0 }));
+  m.cards = list().map((c, i) => ({ ...c, on: i > 0, when: ["never", null, "always"][i] }));
   const out = text(m.render());
-  assert.equal(out.match(/role="switch"/g)?.length, 3);
-  assert.equal(out.match(/aria-checked=true/g)?.length, 2);
+  assert.equal(out.match(/role="radiogroup"/g)?.length, 3);
+  assert.equal(out.match(/aria-checked=true/g)?.length, 3, "one of three in each row");
   assert.match(out, /Show all[\s\S]*Hide all[\s\S]*Solar[\s\S]*TV[\s\S]*Printer/);
 });

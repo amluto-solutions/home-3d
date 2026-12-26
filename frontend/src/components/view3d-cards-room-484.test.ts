@@ -59,6 +59,9 @@ test("with the cards switched off no music card shows, and the pins stay (#484)"
   el.holograms = false;
   assert.equal(el.cardsOn(), false);
   assert.equal(flat(el.renderHologram()), "[bin]");
+  // the one a tap asked for comes all the same (#833)
+  el._holos = [{ kind: "media", name: "Speaker", media: { asked: true, ids: [] } }, ...el._holos.slice(1)];
+  assert.equal(flat(el.renderHologram()), "[media:media][bin]");
   el.holograms = null;
   el._holoShow = false;
   assert.equal(el.cardsOn(), false);

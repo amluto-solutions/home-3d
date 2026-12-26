@@ -1,61 +1,69 @@
-// The "Extensions" page of the panel: the built-in features, the fun extras and the installed furniture packs.
-// It lives in the editor bundle (loaded with it) and is shown to admins only. Since #248 it is also where each
-// extension's own settings are (a card per extension, opened in place), and the fun extras' switches sit here alone.
+// The "Extensions" page (#818): what one added to Home 3D and where to get more. From the top: updates that wait, "Get more
+// packs", the own packs, what comes with Home 3D, making something of one's own, and the modules, pets and holidays. All of
+// it is one kind of row that opens in place and closes with its ✕; the texts and counts of the rows are in ext-rows.ts. It
+// comes with the editor bundle; what a row opens to is a chunk of its own where that saves the page a wait (editor/lazy.ts).
 
-import { formatDateTime, timeStyleOf } from "../time-text.ts";
-import { uses12Hours } from "../time-format.ts";
-import { defineElement } from "../define.ts";
-import { css, html, LitElement, nothing } from "lit";
-import {
-  checkPacks,
-  fetchPackUpdates,
-  importPack,
-  importPackFolder,
-  installPackFromUrl,
-  pinPack,
-  previewPackFromUrl,
-  removePack,
-  rollbackPack,
-  updatePlacedItems,
-  type ImportedPack,
-} from "../api.ts";
+import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import { checkPacks, fetchPackUpdates, importPackFolder, pinPack, removePack, rollbackPack, updatePlacedItems } from "../api.ts";
+import { askConfirm } from "../ask.ts";
 import { COLOUR_ROLES } from "../colour-roles.ts";
+import { noteFar } from "../change-note.ts";
 import { customItems } from "../custom-items.ts";
+import { defineElement } from "../define.ts";
+import { addedPacks, foldsFor, keptOpen, packHas, petsText, ROWS, shippedPacks, shipsLine, updatesRow, waitingUpdates } from "../ext-rows.ts";
+import { errorText } from "../failure.ts";
+import { FUN, released } from "../features.ts";
+import { ISSUES_URL } from "../help.ts";
+import { languageCode, loadLanguage, translate, uiLanguage, type I18nKey } from "../i18n.ts";
+import { KIT_LIST } from "../kits/kit-list.ts";
+import { kitFloorId, placeKitPieces } from "../kits/kit-place.ts";
 import { KINDS, ROOMS } from "../library-index.ts";
 import { loadItems } from "../load-items.ts";
 import { loadKits } from "../load-kits.ts";
-import { KIT_LIST } from "../kits/kit-list.ts";
-import { kitFloorId, placeKitPieces } from "../kits/kit-place.ts";
-import { ensureRecipes } from "../pack-recipes.ts";
-import { FUN, released } from "../features.ts";
-import { DOG_BREEDS, PET_EYES, PET_FURS_OF, PET_POSES, type Building, type Pet } from "../model.ts";
-import { firstSpot, isStaticPet, petFloor, petSpots, setPetStatic } from "../pet-place.ts";
-import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts";
-import { askConfirm } from "../ask.ts";
-import { ISSUES_URL } from "../help.ts";
-import { errorText } from "../failure.ts";
-import { packErrorText } from "../pack-error.ts";
-import { loadItemTicks, loadPackAdder, loadPackChoice, need } from "./editor/lazy.ts";
-import "./ask-dialog.ts";
-import { planPackFolders } from "../pack-folder.ts";
-import {
-  askingFirst,
-  changesNothing,
-  nextCheck,
-  placeholderVars,
-  previewName,
-  shortCommit,
-  updateSummary,
-  warningVars,
-  type ConfirmCode,
-  type PackPreview,
-  type PackUpdateStatus,
-} from "../pack-updates.ts";
-import { firstPicks, itemChoices, pickedItems } from "../pack-items.ts";
-import { getPacks, packName, packOrigin, type FurniturePack } from "../packs.ts";
+import { loadMakePack } from "../load-make-pack.ts";
+import { load3d } from "../load3d.ts";
+import { cleanOwnStyle, packStyle, STYLES, type CustomStyle } from "../looks.ts";
+import type { Building } from "../model.ts";
 import { modulesWithSettings } from "../modules.ts";
+import { packErrorText } from "../pack-error.ts";
+import { loadPackIndex } from "../pack-index.ts";
+import { kindOfPack, type PackKind } from "../pack-kinds.ts";
+import { ensureRecipes } from "../pack-recipes.ts";
+import { askingFirst, nextCheck, previewName, removeText, type ConfirmCode, type PackUpdateState, type PackUpdateStatus } from "../pack-updates.ts";
+import { getPacks, packName, packOrigin, usePacksQuietly, type FurniturePack, type PackItem } from "../packs.ts";
+import { renderUse, type Used } from "../pack-use.ts";
+import { styleName } from "../style-names.ts";
+import { packSwatch, styleSwatch, swatchCss } from "../style-swatch.ts";
 import { controls, tokens } from "../styles.ts";
+import { thumbFor } from "../thumbs.ts";
+import { dateLanguage, uses12Hours } from "../time-format.ts";
+import { formatDateTime, timeStyleOf } from "../time-text.ts";
 import type { HomeAssistant } from "../types.ts";
+import "./ask-dialog.ts";
+import { loadPackAdder, loadPackChoice, loadPackImport, loadPets, loadSeasons, need, petsChunk, seasonsChunk } from "./editor/lazy.ts";
+import { extCss } from "./ext-css.ts";
+import { extIcon, type EXT_ICON } from "./ext-icons.ts";
+
+const OPEN_KEY = "home3d.ext.open";
+const FACE_PX = 96;
+/** The kept picture of a pack; a new release gets a new one. */
+const faceKey = (p: FurniturePack): string => `packface|${p.id}|${p.release ?? 1}`;
+
+/** A row that opens in place. */
+interface Fold {
+  key: string;
+  pic: unknown;
+  name: unknown;
+  /** Smaller, under the name. */
+  sub?: unknown;
+  /** At the end of the row. */
+  state?: string;
+  /** How the end is said: a failure, or something to do. */
+  tone?: "bad" | "go";
+  /** Its `data-ext`: where a Settings search hit goes. */
+  ext?: string;
+  body: () => unknown;
+}
 
 export class Extensions extends LitElement {
   static properties = {
@@ -65,121 +73,160 @@ export class Extensions extends LitElement {
     addLink: { attribute: false },
     packs: { attribute: false },
     building: { attribute: false },
-    _packMsg: { state: true },
-    _itemsError: { state: true },
+    _error: { state: true },
+    _used: { state: true },
     _kitsError: { state: true },
     _open: { state: true },
-    _undo: { state: true },
-    _packUrl: { state: true },
-    _installing: { state: true },
-    _preview: { state: true },
-    _picks: { state: true },
+    _all: { state: true },
+    _review: { state: true },
+    _pics: { state: true },
     _updates: { state: true },
     _checking: { state: true },
     _updatesMsg: { state: true },
+    _explain: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
   /** On the editors list (#7); unset: admins are (a backend before #7). */
   declare canEdit: boolean | undefined;
-  /** The card to scroll to and light up (a Settings search hit, #302): a `data-ext` value; null: none. */
+  /** The row to open, scroll to and light up (a Settings search hit, #302): a `data-ext` value; null: none. */
   declare card: string | null | undefined;
   /** The query of an install link (#725): its packs are shown on top until the editor adds or closes them. */
   declare addLink: string | null | undefined;
   declare packs: FurniturePack[] | undefined;
   /** The plan (the fun extras keep their settings in it, e.g. the pets). */
   declare building: Building | null | undefined;
-  private declare _packMsg: { ok: boolean; text: string } | null;
-  /** The item editor's bundle did not load. */
-  private declare _itemsError: string | null;
+  /** What went wrong, and in which part of the page it is said. */
+  /** What "Use it" changed last: "Undo" goes back (#837). */
+  declare _used: Used | null;
+  private declare _error: { at: "packs" | "make"; text: string } | null;
   private declare _kitsError: string | null;
-  /** The GitHub URL typed into the install field, and whether Home Assistant is fetching it (#25). */
-  private declare _packUrl: string;
-  private declare _installing: boolean;
-  /** What installing or updating a pack would change (#189), shown for the editor to confirm; nothing is installed yet. */
-  private declare _preview: PackPreview | null;
-  /** The items ticked in it (#777). */
-  private declare _picks: ReadonlySet<string>;
+  /** The open rows. */
+  private declare _open: ReadonlySet<string>;
+  /** Every added pack is shown, not the first few. */
+  private declare _all: boolean;
+  /** The last removed holiday rule, offered back for a few seconds (#339). */
+  /** The update looked at (#189), and the open row it is in. */
+  private declare _review: { at: string; id: string; url: string } | null;
+  /** The picture of each furniture pack. */
+  private declare _pics: ReadonlyMap<string, string>;
   /** Pack updates (#26): settings, pins, previous releases and the placed items with an update. */
   private declare _updates: PackUpdateStatus | null;
   private declare _checking: boolean;
   private declare _updatesMsg: { ok: boolean; text: string } | null;
-  /** Long lists opened by the viewer (the installed packs); closed, a bar sums them up. */
-  private declare _open: Set<string>;
-  /** The last removed holiday rule, offered back for a few seconds (#339). */
-  private declare _undo: import("./season-dates.ts").SeasonUndo | null;
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The holidays' dates part (season-dates.ts, #287): a chunk of its own, loaded when the holidays are first drawn. */
-  private seasonDatesPart: typeof import("./season-dates.ts") | undefined;
+  /** Help is on: a line under the parts says what they are for. */
+  private declare _explain: boolean;
+  /** Rows a search hit opened: they are not remembered for the next visit. */
+  private lent = new Set<string>();
+  private shownCard: string | null = null;
 
   constructor() {
     super();
-    this._packMsg = null;
-    this._itemsError = null;
+    this._error = null;
+    this._used = null;
     this._kitsError = null;
-    this._packUrl = "";
-    this._installing = false;
-    this._preview = null;
-    this._picks = new Set();
+    this._all = false;
+    this._review = null;
+    this._pics = new Map();
     this._updates = null;
     this._checking = false;
     this._updatesMsg = null;
-    let open: string[] = [];
+    this._explain = false;
+    let open: unknown = [];
     try {
-      open = JSON.parse(localStorage.getItem("home3d.ext.open") ?? "[]") as string[];
+      open = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]");
     } catch {
       // nothing remembered
     }
-    this._open = new Set(open);
-    this._undo = null;
+    this._open = new Set(keptOpen(open));
   }
 
   private toggleOpen(key: string): void {
     const next = new Set(this._open);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
+    if (!next.delete(key)) next.add(key);
     this._open = next;
+    this.lent.delete(key);
+    if (this._review?.at === key) this._review = null;
     try {
-      localStorage.setItem("home3d.ext.open", JSON.stringify([...next]));
+      localStorage.setItem(OPEN_KEY, JSON.stringify(keptOpen([...next].filter((k) => !this.lent.has(k)))));
     } catch {
       // a private window: it stays open for this visit only
     }
   }
 
-  /**
-   * A list summed up in one bar: how many are there (installed), have an update, are still to get – the parts of the
-   * bar in their colours, the numbers beside it, a tap opens the list.
-   */
-  private summaryBar(key: string, parts: { n: number; label: string; tone: "ok" | "update" | "missing" }[]) {
-    const total = parts.reduce((s, p) => s + p.n, 0);
-    const open = this._open.has(key);
-    return html`<button class="fp3d-sum" aria-expanded=${open} @click=${() => this.toggleOpen(key)}>
-      <span class="fp3d-sum-bar">
-        ${parts.filter((p) => p.n > 0).map((p) => html`<i class="fp3d-sum-${p.tone}" style="flex:${p.n}"></i>`)}
-      </span>
-      <span class="fp3d-sum-text">
-        ${parts.filter((p) => p.n > 0 || p.tone === "ok").map((p) => html`<b class="fp3d-sum-${p.tone}-text">${p.n}</b> ${p.label}`)}
-        ${total ? nothing : html`<span class="fp3d-sub">–</span>`}
-      </span>
-      <span class="fp3d-sum-caret">${open ? "▾" : "▸"} ${this.t(open ? "ext_hide_list" : "ext_show_list")}</span>
-    </button>`;
+  protected willUpdate(changed: Map<string, unknown>): void {
+    if (!changed.has("card") || !this.card) return;
+    this.shownCard = null;
+    const folds = foldsFor(this.card, modulesWithSettings()).filter((k) => !this._open.has(k));
+    for (const k of folds) this.lent.add(k);
+    if (folds.length) this._open = new Set([...this._open, ...folds]);
   }
 
   /** The update status is fetched when the page opens and again whenever the packs or the plan change. */
   protected updated(changed: Map<string, unknown>): void {
     const first = changed.has("hass") && !this._updates && !this.updatesLoading && !this.updatesTried;
     if (this.hass && (first || changed.has("packs") || changed.has("building"))) void this.loadUpdates();
-    // a Settings search hit points at a card (#302): scroll to it and light it up for a moment; the holidays card loads late, so this waits for it
+    if (changed.has("packs")) void this.findPictures();
+    // a Settings search hit points at a row (#302): it is open, now it is brought in view and lit up; a holiday's row loads late, so this waits for it
     const card = this.card && this.card !== this.shownCard ? this.renderRoot.querySelector<HTMLElement>(`[data-ext="${CSS.escape(this.card)}"]`) : null;
     if (card) {
       this.shownCard = this.card!;
-      card.scrollIntoView?.({ block: "center" });
-      card.classList.add("fp3d-ext-flash");
-      setTimeout(() => card.classList.remove("fp3d-ext-flash"), 2500);
+      card.scrollIntoView?.({ block: "start" });
+      card.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+      card.classList.add("flash");
+      setTimeout(() => card.classList.remove("flash"), 2500);
     }
   }
 
-  private shownCard: string | null = null;
+  /** A picture for each furniture pack (#857): the one kept in this browser, or drawn once the page is idle. */
+  private async findPictures(): Promise<void> {
+    const bare: FurniturePack[] = [];
+    const pics = new Map<string, string>();
+    for (const p of this.packs ?? []) {
+      if (p.custom || kindOfPack(p) !== "furniture" || !p.items.length) continue;
+      const url = await thumbFor(faceKey(p), async () => null);
+      if (url) pics.set(p.id, url);
+      else bare.push(p);
+    }
+    if (pics.size) this._pics = new Map([...this._pics, ...pics]);
+    if (!bare.length || this.drawing) return;
+    this.drawing = true;
+    const draw = () => void this.drawPictures(bare).finally(() => (this.drawing = false));
+    if (typeof requestIdleCallback === "function") requestIdleCallback(draw, { timeout: 3000 });
+    else setTimeout(draw, 500);
+  }
+
+  private drawing = false;
+
+  /** Draws the item that stands for each pack in the pack list; without a list its first item, which is not kept. */
+  private async drawPictures(packs: FurniturePack[]): Promise<void> {
+    const hass = this.hass;
+    if (!hass) return;
+    // the list is asked for only when a pack came from there: what ships with Home 3D needs no network
+    const listed = packs.some((p) => !p.bundled) ? await loadPackIndex(hass).catch(() => null) : null;
+    const chosen = packs.map((p) => {
+      const face = listed?.packs.find((l) => l.id === p.id)?.thumbnail;
+      const item = p.items.find((i) => i.id === face);
+      return { p, id: (item ?? p.items[0]!).id, keep: !!item || !!p.bundled };
+    });
+    try {
+      // opened by its address, this page is the first here to need the items
+      usePacksQuietly(this.packs ?? []);
+      await ensureRecipes(hass, chosen.map(({ p, id }) => `pack:${p.id}:${id}`));
+      const { itemPicture } = await load3d();
+      for (const { p, id, keep } of chosen) {
+        const item = getPacks().find((x) => x.id === p.id)?.items.find((i) => i.id === id);
+        if (!item?.parts?.length) continue;
+        const draw = async () => itemPicture(item as PackItem, FACE_PX);
+        const url = keep ? await thumbFor(faceKey(p), draw) : await draw();
+        if (url) this._pics = new Map([...this._pics, [p.id, url]]);
+        // one at a time: a press is answered between two of them
+        await new Promise((go) => setTimeout(go));
+      }
+    } catch {
+      // no pictures here (no WebGL): the icons stay
+    }
+  }
 
   private updatesLoading = false;
   /** Asked once already: a failed answer is not asked for again on every state change of Home Assistant (#200). */
@@ -205,12 +252,13 @@ export class Extensions extends LitElement {
   /** Runs a change of the update state; its answer is the new status, a failure is shown in the section. */
   private async updatesCall(fn: (hass: HomeAssistant) => Promise<PackUpdateStatus | void>, packsChanged = false): Promise<void> {
     if (!this.hass) return;
+    this._updatesMsg = null;
     try {
       const status = await fn(this.hass);
       if (status) this._updates = status;
       if (packsChanged) this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
     } catch (err) {
-      this._updatesMsg = { ok: false, text: this.packError(err) };
+      this._updatesMsg = { ok: false, text: packErrorText(this.hass, err) };
     }
   }
 
@@ -226,7 +274,7 @@ export class Extensions extends LitElement {
       this._updatesMsg = { ok: true, text: this.t("upd_checked", { n: res.installed.length + waiting }) };
       if (res.installed.length) this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
     } catch (err) {
-      this._updatesMsg = { ok: false, text: this.packError(err) };
+      this._updatesMsg = { ok: false, text: packErrorText(this.hass, err) };
     } finally {
       this._checking = false;
     }
@@ -246,100 +294,6 @@ export class Extensions extends LitElement {
     return formatDateTime(date, timeStyleOf(this.hass), "medium");
   }
 
-  /** Pack updates (#26): how often packs are checked, auto-update, and the placed items with an update. */
-  private renderUpdates() {
-    const status = this._updates;
-    if (!status) return nothing;
-    const editor = this.isEditor;
-    const settings = status.settings;
-    const sum = updateSummary(status);
-    const lang = this.hass?.language ?? "en";
-    const open = status.items.filter((i) => !i.pinned);
-    const next = nextCheck(settings);
-    return html`<section class="fp3d-ext-card fp3d-updates" data-ext="updates">
-      <h3>${this.t("upd_title")}</h3>
-      <p class="fp3d-sub">${this.t("upd_intro")}</p>
-      ${this.summaryBar("updates", [
-        { n: sum.updates, label: this.t("upd_sum_updates"), tone: "update" },
-        { n: sum.pinned, label: this.t("upd_sum_pinned"), tone: "missing" },
-      ])}
-      ${this._open.has("updates")
-        ? html`${status.items.length
-            ? status.items.map(
-                (i) => html`<div class="fp3d-pack">
-                  <div>
-                    <b>${i.name[lang.split("-")[0]] ?? i.name.en ?? Object.values(i.name)[0] ?? i.item}</b>
-                    <span class="fp3d-sub">${i.release === i.new_release ? this.t("upd_item_same", { to: i.new_release, n: i.placed }) : this.t("upd_item", { from: i.release, to: i.new_release, n: i.placed })}${i.pinned ? ` · ${this.t("upd_pinned")}` : ""}</span>
-                    ${i.note ? html`<span class="fp3d-sub fp3d-upd-note">${i.note}</span>` : nothing}
-                  </div>
-                  ${editor ? html`<button class="fp3d-btn" @click=${() => this.updateItems([i.type])}>${this.t("upd_update")}</button>` : nothing}
-                </div>`,
-              )
-            : html`<p class="fp3d-sub">${this.t("upd_none")}</p>`}
-          ${editor && open.length > 1 ? html`<button class="fp3d-btn fp3d-primary fp3d-pack-import" @click=${() => this.updateItems(open.map((i) => i.type))}>${this.t("upd_update_all", { n: open.length })}</button>` : nothing}`
-        : nothing}
-      <div class="fp3d-upd-when">
-        <button
-          class="fp3d-link fp3d-ext-setting"
-          @click=${() => this.dispatchEvent(new CustomEvent("open-settings", { detail: { section: "packs", id: "pack_updates.frequency" }, bubbles: true, composed: true }))}
-        >
-          ${this.t("upd_frequency")}: ${this.t(`upd_freq_${settings.frequency}`)}${settings.auto_update ? ` · ${this.t("upd_auto")}` : ""} · ${this.t("settings")} ›
-        </button>
-        ${editor
-          ? html`<button class="fp3d-btn" ?disabled=${this._checking} @click=${() => this.checkNow()}>${this._checking ? this.t("upd_checking") : this.t("upd_check_now")}</button>`
-          : nothing}
-      </div>
-      <p class="fp3d-sub">
-        ${this.t("upd_last_check", { time: this.time(status.last_check) })}${next ? html` · ${this.t("upd_next_check", { time: this.time(next) })}` : nothing}
-        ${status.backoff_until ? html` · ${this.t("upd_backoff", { time: this.time(status.backoff_until) })}` : nothing}
-      </p>
-      ${this._updatesMsg ? html`<p class="fp3d-sub ${this._updatesMsg.ok ? "fp3d-notice" : "fp3d-pack-error"}">${this._updatesMsg.text}</p>` : nothing}
-    </section>`;
-  }
-
-  /** A pack's update state in the pack list: the last check, pin and roll back (#26). */
-  private renderPackUpdate(pack: FurniturePack) {
-    const state = this._updates?.packs.find((p) => p.id === pack.id);
-    if (!state || pack.custom) return nothing;
-    const name = packName(pack, this.hass?.language ?? "de");
-    return html`${state.error
-        ? html`<span class="fp3d-sub fp3d-pack-error">${this.t("pack_check_error", { detail: state.error })}</span>`
-        : state.available
-          ? html`<span class="fp3d-sub fp3d-pack-available">${this.t("pack_available", { release: state.available.release, commit: shortCommit(state.available.commit) })}</span>
-              ${state.available.note ? html`<span class="fp3d-sub fp3d-upd-note">${state.available.note}</span>` : nothing}
-              ${state.held ? html`<span class="fp3d-sub fp3d-pack-error">${this.t(`upd_held_${state.held.reason}`, { to: state.held.to ?? "", items: (state.held.items ?? []).join(", ") })}</span>` : nothing}
-              ${this.isEditor && pack.source?.origin
-                ? html`<button class="fp3d-btn" ?disabled=${this._installing} @click=${() => void this.review(state.available?.url ?? pack.source!.origin!.url)}>${this.t("pack_review_update")}</button>`
-                : nothing}`
-          : state.unlisted
-          ? html`<span class="fp3d-sub">${this.t("pack_unlisted")}</span>`
-          : state.latest_release != null
-            ? html`<span class="fp3d-sub">${this.t("pack_latest", { release: state.latest_release })}</span>`
-            : nothing}
-      ${this.isEditor
-        ? html`<span class="fp3d-pack-tools">
-            <label class="fp3d-check">
-              <input type="checkbox" .checked=${state.pinned} @change=${(e: Event) => {
-                const pinned = (e.target as HTMLInputElement).checked;
-                void this.updatesCall((hass) => pinPack(hass, pack.id, pinned));
-              }} />
-              ${this.t("pack_pin")}
-            </label>
-            ${state.previous_release != null
-              ? html`<button
-                  class="fp3d-btn"
-                  @click=${async () => {
-                    if (!(await this.ask(this.t("pack_rollback_confirm", { name, release: state.previous_release! }), this.t("ask_ok")))) return;
-                    void this.updatesCall((hass) => rollbackPack(hass, pack.id), true);
-                  }}
-                >
-                  ${this.t("pack_rollback", { release: state.previous_release })}
-                </button>`
-              : nothing}
-          </span>`
-        : nothing}`;
-  }
-
   /** The question for an import the backend asks about first (an older release, a pinned pack). */
   private askConfirm = (code: ConfirmCode, message: string): Promise<boolean> => this.ask(this.t(`pack_confirm_${code}`, { detail: message }), this.t("ask_ok"));
 
@@ -348,246 +302,327 @@ export class Extensions extends LitElement {
     return askConfirm(text, { ok, cancel: this.t("cancel"), danger });
   }
 
-  /** The tidy page (#755): what each card is for shows when asked. */
-  private explain = false;
-
   private get isEditor(): boolean {
     return this.canEdit ?? this.hass?.user?.is_admin ?? false;
   }
 
-  private t(key: I18nKey, vars?: Record<string, string | number>): string {
-    return translate(this.hass, key, vars);
+  private t = (key: I18nKey, vars?: Record<string, string | number>): string => translate(this.hass, key, vars);
+
+  private send(type: string, detail?: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
   protected render() {
-    return html`<div class="fp3d-ext ${this.explain ? "" : "fp3d-ext-short"}">
-      <header class="fp3d-ext-head">
-        <h2 tabindex="-1">${this.t("ext_title")}</h2>
-        <p class="fp3d-sub">${this.t("ext_intro")}</p>
-        <div class="fp3d-ext-actions">
-          <button class="fp3d-btn fp3d-ext-why" aria-pressed=${this.explain} @click=${() => ((this.explain = !this.explain), this.requestUpdate())}>? ${this.t("hint_help")}</button>
-          <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
-        </div>
-      </header>
-      ${this.addLink && this.isEditor ? this.renderAdder(this.addLink) : nothing} ${this.renderFun()} ${this.renderModules()} ${this.renderItems()} ${this.renderKits()} ${this.renderUpdates()} ${this.renderPacks()} ${this.renderLanguages()}
+    return html`<div class="page">
+      <h2 tabindex="-1">${this.t("ext_tab")}</h2>
+      ${this.addLink && this.isEditor ? this.renderAdder(this.addLink) : nothing} ${this.renderWaiting()} ${this.renderMore()} ${this.renderPacks()} ${this.renderShips()} ${this.renderMake()}
+      ${this.renderSources()} ${this.renderExtras()}
+      <footer>
+        <button class="fp3d-btn" aria-pressed=${this._explain} @click=${() => this.toggleHelp()}>${this.t("hint_help")}</button>
+        <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">${this.t("help_issue")}</a>
+      </footer>
     </div>`;
   }
+
+  private toggleHelp(): void {
+    this._explain = !this._explain;
+    if (this._explain) this.scrollTop = 0;
+  }
+
+  /** A line of explanation, only while Help is on. */
+  private hint = (key: I18nKey, vars?: Record<string, string | number>): unknown => (this._explain ? html`<p class="sub">${this.t(key, vars)}</p>` : nothing);
+
+  // ---- the rows
+
+  /** A row that opens in place; open, its arrow is the ✕ that closes it. */
+  private fold(f: Fold): TemplateResult {
+    const open = this._open.has(f.key);
+    return html`<div class="fold ${open ? "open" : ""}" data-ext=${f.ext ?? nothing}>
+      <button class="row" aria-expanded=${open} @click=${() => this.toggleOpen(f.key)}>
+        ${f.pic}<span class="name">${f.name}${f.sub ? html`<small>${f.sub}</small>` : nothing}</span>${f.state ? html`<small class=${f.tone ?? ""}>${f.state}</small>` : nothing}${extIcon(open ? "x" : "right", 18, "end")}
+      </button>
+      ${open ? html`<div class="in">${f.body()}</div>` : nothing}
+    </div>`;
+  }
+
+  /** A row that does something at once. */
+  private row(pic: unknown, name: string, go: () => void, state = "", ext?: string): TemplateResult {
+    return html`<button class="row" data-ext=${ext ?? nothing} @click=${go}>
+      ${pic}<span class="name">${name}</span>${state ? html`<small>${state}</small>` : nothing}${extIcon("right", 18, "end")}
+    </button>`;
+  }
+
+  /** A row that only tells. */
+  private line(pic: unknown, name: string, state = "", ext?: string): TemplateResult {
+    return html`<div class="row" data-ext=${ext ?? nothing}>${pic}<span class="name">${name}</span>${state ? html`<small>${state}</small>` : nothing}</div>`;
+  }
+
+  /** A row that is a switch (#248: the fun extras have theirs here alone; Settings' search still finds them). */
+  private funSwitch = (on: boolean, label: string, set: (on: boolean) => void, disabled = false, pic: unknown = nothing): TemplateResult =>
+    html`<button class="row" role="switch" aria-checked=${on} ?disabled=${disabled} @click=${() => set(!on)}>${pic}<span class="name">${label}</span><span class="knob"></span></button>`;
+
+  private pic(icon: keyof typeof EXT_ICON): TemplateResult {
+    return html`<span class="pic">${extIcon(icon)}</span>`;
+  }
+
+  /** What a row opens to when it is a chunk of its own: it is drawn once its code is there. */
+  private lazyPart<T>(chunk: () => T | null, load: () => Promise<void>, draw: (part: T) => unknown): unknown {
+    const here = chunk();
+    if (here) return draw(here);
+    load().then(
+      () => this.requestUpdate(),
+      (err: unknown) => console.error("Home 3D: a part of the page failed to load", err),
+    );
+    return html`<p class="sub" role="status">${this.t("loading")}</p>`;
+  }
+
+  // ---- 1: updates that wait, and the packs of an install link
 
   /** The packs of an install link (#725), first on the page: a preview, and nothing more until its button is pressed. */
   private renderAdder(link: string) {
     need(loadPackAdder);
-    return html`<section class="fp3d-ext-card fp3d-ext-add" data-ext="add">
-      <fp3d-pack-adder
-        .hass=${this.hass}
-        .link=${link}
-        @adder-close=${() => this.renderRoot.querySelector<HTMLElement>("h2")?.focus()}
-      ></fp3d-pack-adder>
+    return html`<section class="list add" data-ext="add">
+      <fp3d-pack-adder .hass=${this.hass} .link=${link} .packs=${this.packs} @adder-close=${() => this.renderRoot.querySelector<HTMLElement>("h2")?.focus()}></fp3d-pack-adder>
     </section>`;
   }
 
-  /** A changed plan goes to the panel, which saves it. */
-  private editBuilding(fn: (b: Building) => void): void {
-    if (!this.building) return;
-    const next = structuredClone(this.building);
-    fn(next);
-    this.dispatchEvent(new CustomEvent("building-edit", { detail: next, bubbles: true, composed: true }));
-  }
-
-  /** Fun extras (built in): switched on and off here, the pets with their names, kinds and fur. */
-  private renderFun() {
-    const shown = FUN.filter((f) => released(f));
-    if (!shown.length) return nothing;
-    const pets = this.building?.settings.pets ?? null;
-    const list = pets?.list ?? [];
-    const on = pets?.on !== false;
-    // the floors to live on, lowest first (a pet without a floor lives on the lowest)
-    const floors = (this.building?.floors ?? []).filter((f) => f.rooms.length).sort((a, b) => a.elevation - b.elevation);
-    const set = (fn: (p: { on: boolean; list: Pet[]; roam?: boolean }) => void) =>
-      this.editBuilding((b) => {
-        const p = { ...b.settings.pets, on: b.settings.pets?.on !== false, list: [...(b.settings.pets?.list ?? [])] };
-        fn(p);
-        b.settings.pets = p;
-      });
-    const change = (id: string, patch: Partial<Pet>) => set((p) => (p.list = p.list.map((x) => (x.id === id ? { ...x, ...patch } : x))));
-    return html`<section class="fp3d-ext-card" data-ext="fun">
-      <h3>🎈 ${this.t("fun_title")}</h3>
-      <p class="fp3d-sub">${this.t("fun_intro")}</p>
-      ${this.isEditor && this.building
-        ? this.funSwitch(this.building.settings.easter_eggs !== false, this.t("st_easter_eggs"), (on) => this.editBuilding((b) => (b.settings.easter_eggs = on)))
-        : nothing}
-      ${shown.map((f) =>
-        f === "fun_seasons"
-          ? this.renderSeasons()
-          : html`<div class="fp3d-ext-feature fp3d-ext-on" data-ext="pets">
-              <b>${this.t("fun_name_pets")}</b>
-              <span class="fp3d-sub">${this.t("fun_feature_pets")}</span>
-              ${this.isEditor && this.building
-                ? html`${this.funSwitch(on, this.t("pets_show"), (v) => set((p) => (p.on = v)))}
-                    ${this.funSwitch(pets?.roam !== false, this.t("pets_roam"), (v) => set((p) => (p.roam = v)))}
-                    <span class="fp3d-sub">${this.t("pets_roam_hint")}</span>
-                    ${list.map(
-                      (pet) => html`<div class="fp3d-pet-row">
-                        <select
-                          aria-label=${this.t("pet_kind")}
-                          @change=${(e: Event) => {
-                            // another kind: a fur it comes in, a dog a breed
-                            const kind = (e.target as HTMLSelectElement).value as Pet["kind"];
-                            const furs = PET_FURS_OF[kind];
-                            change(pet.id, { kind, fur: furs.includes(pet.fur) ? pet.fur : furs[0], breed: kind === "dog" ? (pet.breed ?? "labrador") : null });
-                          }}
-                        >
-                          ${(["cat", "dog", "rabbit"] as const).map((k) => html`<option value=${k} ?selected=${pet.kind === k}>${this.t(`pet_kind_${k}`)}</option>`)}
-                        </select>
-                        ${pet.kind === "dog"
-                          ? html`<select aria-label=${this.t("pet_breed")} @change=${(e: Event) => change(pet.id, { breed: (e.target as HTMLSelectElement).value })}>
-                              ${DOG_BREEDS.map((r) => html`<option value=${r} ?selected=${(pet.breed ?? "labrador") === r}>${this.t(`pet_breed_${r}`)}</option>`)}
-                            </select>`
-                          : nothing}
-                        <input type="text" maxlength="30" .value=${pet.name} placeholder=${this.t("pet_name")} aria-label=${this.t("pet_name")} @change=${(e: Event) => change(pet.id, { name: (e.target as HTMLInputElement).value.trim() })} />
-                        <select aria-label=${this.t("pet_fur")} @change=${(e: Event) => change(pet.id, { fur: (e.target as HTMLSelectElement).value })}>
-                          ${PET_FURS_OF[pet.kind].map((c) => html`<option value=${c} ?selected=${pet.fur === c}>${this.t(`pet_fur_${c}` as I18nKey)}</option>`)}
-                        </select>
-                        <select title=${this.t("pet_eyes")} aria-label=${this.t("pet_eyes")} @change=${(e: Event) => change(pet.id, { eyes: (e.target as HTMLSelectElement).value as Pet["eyes"] })}>
-                          ${PET_EYES.map((c) => html`<option value=${c} ?selected=${(pet.eyes ?? "dark") === c}>${this.t(`pet_eyes_${c}`)}</option>`)}
-                        </select>
-                        ${floors.length > 1
-                          ? html`<select title=${this.t("pet_floor")} aria-label=${this.t("pet_floor")} @change=${(e: Event) => change(pet.id, { floor_id: (e.target as HTMLSelectElement).value || null })}>
-                              ${floors.map((fl, i) => html`<option value=${i === 0 ? "" : fl.id} ?selected=${(pet.floor_id ?? floors[0].id) === fl.id}>🏠 ${fl.name}</option>`)}
-                            </select>`
-                          : nothing}
-                        <select
-                          title=${this.t("pet_mode")}
-                          aria-label=${this.t("pet_mode")}
-                          @change=${(e: Event) => {
-                            const still = (e.target as HTMLSelectElement).value === "static";
-                            const b = this.building!;
-                            set((p) => (p.list = p.list.map((x) => (x.id === pet.id ? setPetStatic(x, still, petFloor(b, x)) : x))));
-                          }}
-                        >
-                          <option value="roaming" ?selected=${!isStaticPet(pet)}>${this.t("pet_roaming")}</option>
-                          <option value="static" ?selected=${isStaticPet(pet)}>${this.t("pet_static")}</option>
-                        </select>
-                        ${isStaticPet(pet)
-                          ? html`<select title=${this.t("pet_pose")} aria-label=${this.t("pet_pose")} @change=${(e: Event) => change(pet.id, firstSpot(pet, { pose: (e.target as HTMLSelectElement).value as Pet["pose"] }))}>
-                                ${PET_POSES.map((k) => html`<option value=${k} ?selected=${(petSpots(pet)[0]?.pose ?? "sit") === k}>${this.t(`pet_pose_${k}`)}</option>`)}
-                              </select>
-                              <select
-                                title=${this.t("pet_turn")}
-                                aria-label=${this.t("pet_turn")}
-                                @change=${(e: Event) => {
-                                  const v = (e.target as HTMLSelectElement).value;
-                                  change(pet.id, firstSpot(pet, { rotation: v === "" ? null : Number(v) }));
-                                }}
-                              >
-                                <option value="" ?selected=${petSpots(pet)[0]?.rotation == null}>${this.t("pet_turn_auto")}</option>
-                                ${[0, 45, 90, 135, 180, 225, 270, 315].map((d) => html`<option value=${d} ?selected=${petSpots(pet)[0]?.rotation === d}>${d}°</option>`)}
-                              </select>
-                              <span class="fp3d-sub">${this.t("pet_static_hint")}</span>`
-                          : nothing}
-                        <button class="fp3d-btn" title=${this.t("delete")} @click=${() => set((p) => (p.list = p.list.filter((x) => x.id !== pet.id)))}>✕</button>
-                      </div>`,
-                    )}
-                    ${list.length < 8
-                      ? html`<button class="fp3d-btn" @click=${() =>
-                          set((p) => p.list.push({ id: `pet_${Date.now().toString(36)}`, kind: "cat", name: "", fur: PET_FURS_OF.cat[p.list.length % PET_FURS_OF.cat.length] }))}>+ ${this.t("pet_add")}</button>`
-                      : nothing}`
-                : nothing}
-            </div>`,
-      )}
-    </section>`;
-  }
-
-  /** A fun extra's switch (#248: they live here alone; Settings' search still finds them). */
-  private funSwitch(on: boolean, label: string, set: (on: boolean) => void, disabled = false) {
-    return html`<div class="fp3d-ext-season"><span>${label}</span><button type="button" class="fp3d-ext-sw" role="switch" aria-checked=${on} aria-label=${label} ?disabled=${disabled} @click=${() => set(!on)}></button></div>`;
-  }
-
-  /**
-   * Fun pack "Holidays" (#239): each holiday has its own switch and its days (editors); Halloween is one of them since
-   * #287. The card is a chunk of its own (season-dates.ts), loaded when it is first drawn.
-   */
-  private renderSeasons() {
-    const part = this.seasonDatesPart;
-    if (!part) void import("./season-dates.ts").then((m) => ((this.seasonDatesPart = m), this.requestUpdate()));
-    return part?.seasonsCard({
-      building: this.building,
-      editor: this.isEditor && !!this.building,
-      lang: this.hass?.language,
-      h12: uses12Hours(this.hass?.locale, this.hass?.language),
-      open: this._open,
-      undo: this._undo,
-      setUndo: (u) => {
-        clearTimeout(this.undoTimer);
-        this._undo = u;
-        if (u) this.undoTimer = setTimeout(() => (this._undo = null), 8000);
-      },
-      t: (key, vars) => this.t(key as I18nKey, vars),
-      toggle: (key) => this.toggleOpen(key),
-      funSwitch: (on, label, set, disabled) => this.funSwitch(on, label, set, disabled),
-      edit: (fn) => this.editBuilding(fn),
-    });
-  }
-
-  /**
-   * Each extension's own settings (#248, were in the 3D view's "Sun and lights" sheet): a card per extension with
-   * settings, opened in place. The editor draws the fields, as it draws a module's fields in its forms (this page comes
-   * with the editor bundle, so <fp3d-editor> is there).
-   */
-  private renderModules() {
-    const hass = this.hass;
-    const ids = hass && this.building ? modulesWithSettings() : [];
-    if (!hass || !ids.length) return nothing;
-    return ids.map((id) => {
-      const pack = getPacks().find((p) => p.id === id);
-      const name = pack ? packName(pack, hass.language ?? "en").replace(/^(Modul|Module):\s*/i, "") : id;
-      const key = `mod:${id}`;
-      const open = this._open.has(key);
-      return html`<section class="fp3d-ext-card fp3d-ext-module" id=${`ext-${id}`} data-ext="modules">
-        <h3>${name}</h3>
-        <button class="fp3d-link fp3d-ext-setting" aria-expanded=${open} @click=${() => this.toggleOpen(key)}>${this.t("ext_module_settings")} ${open ? "▴" : "▾"}</button>
+  private renderWaiting() {
+    const w = waitingUpdates(this._updates);
+    if (!w.n || !this.isEditor) return nothing;
+    const open = this._open.has("waits");
+    const first = w.packs[0];
+    return html`<section class="list waits">
+      <div class="fold ${open ? "open" : ""}">
+        <div class="split">
+          <button class="row" aria-expanded=${open} @click=${() => this.toggleOpen("waits")}>
+            ${this.pic("update")}<span class="name">${w.n === 1 ? this.t("ext_updates_one") : this.t("ext_updates", { n: w.n })}</span>${extIcon(open ? "x" : "right", 18, "end")}
+          </button>
+          ${open
+            ? nothing
+            : html`<button
+                class="fp3d-btn fp3d-primary"
+                @click=${() => {
+                  if (!first) return this.updateItems(w.items.map((i) => i.type));
+                  this.toggleOpen("waits");
+                  this.look("waits", first);
+                }}
+              >
+                ${this.t("upd_update")}
+              </button>`}
+        </div>
         ${open
-          ? html`<fp3d-editor
-              class="fp3d-ext-fields"
-              .topic=${`module:${id}`}
-              .hass=${hass}
-              .building=${this.building}
-              .canEdit=${this.canEdit}
-              .packs=${this.packs}
-              .narrow=${true}
-              @building-changed=${(e: CustomEvent<{ building: Building }>) => {
-                e.stopPropagation();
-                this.dispatchEvent(new CustomEvent("building-edit", { detail: e.detail.building, bubbles: true, composed: true }));
-              }}
-            ></fp3d-editor>`
-          : nothing}
-      </section>`;
-    });
-  }
-
-  /** The household's own items (#13): made, imported and exported in the item editor, editors only. */
-  private renderItems() {
-    if (!this.isEditor) return nothing;
-    const n = customItems(this.packs).length;
-    return html`<section class="fp3d-ext-card" data-ext="items">
-      <h3>${this.t("own_items_title")}</h3>
-      <p class="fp3d-sub">${this.t("own_items_hint", { n })}</p>
-      <button class="fp3d-btn fp3d-primary fp3d-pack-import" @click=${() => this.openItemEditor()}>${this.t("own_items_open")}</button>
-      ${this._itemsError ? html`<p class="fp3d-sub fp3d-pack-error">${this._itemsError}</p>` : nothing}
+          ? html`<div class="in">
+              ${w.packs.map((s) => html`<div class="facts"><b>${this.packs?.find((p) => p.id === s.id)?.name ?? s.id}</b>${this.renderState(s, "waits")}</div>`)}
+              ${w.items.map(
+                (i) => html`<div class="pick">
+                  <span class="facts"
+                    ><b>${previewName({ id: i.item, name: i.name }, this.hass?.language ?? "en")}</b
+                    ><span class="sub">${i.release === i.new_release ? this.t("upd_item_same", { to: i.new_release, n: i.placed }) : this.t("upd_item", { from: i.release, to: i.new_release, n: i.placed })}</span
+                    >${i.note ? html`<span class="sub">${i.note}</span>` : nothing}</span
+                  >
+                  <button class="fp3d-btn" @click=${() => this.updateItems([i.type])}>${this.t("upd_update")}</button>
+                </div>`,
+              )}
+              ${w.items.length > 1 ? html`<div class="acts"><button class="fp3d-btn fp3d-primary" @click=${() => this.updateItems(w.items.map((i) => i.type))}>${this.t("upd_update_all", { n: w.items.length })}</button></div>` : nothing}
+              ${this.renderUpdatesMsg()}
+            </div>`
+          : this._updatesMsg?.ok === false
+            ? html`<div class="in">${this.renderUpdatesMsg()}</div>`
+            : nothing}
+      </div>
     </section>`;
   }
 
-  /** Kits (#595): furniture built to measure with a form and a live picture, editors only. */
-  private renderKits() {
+  // ---- 2: more packs
+
+  private renderMore() {
     if (!this.isEditor) return nothing;
-    const n = customItems(this.packs).filter((i) => i.kit).length;
-    return html`<section class="fp3d-ext-card" data-ext="kits" id="ext-kits">
-      <h3>${this.t("kit_title")}</h3>
-      <p class="fp3d-sub">${this.t("kit_ext_hint", { n })}</p>
-      <div class="fp3d-ext-kits">
-        ${KIT_LIST.map((k) => html`<button class="fp3d-btn fp3d-primary" @click=${() => this.openKits(k.id)}><span aria-hidden="true">${k.icon}</span> ${this.t("kit_new", { kit: this.t(`kit_${k.id}` as I18nKey) })}</button>`)}
-        ${n ? html`<button class="fp3d-btn" @click=${() => this.openKits(null)}>${this.t("kit_open_list")}</button>` : nothing}
+    const go = (kind: PackKind) => () => this.send("open-packs", { kind });
+    // the texts are those of the lists of styles and languages, where the "…" tells them from a choice
+    const more = (key: I18nKey) => this.t(key).replace(/\s*…$/, "");
+    return html`<section class="more">
+      <button class="main fp3d-primary" data-ext="more" @click=${go("furniture")}>${extIcon("plus", 26)}<span>${this.t("ext_more")}</span></button>
+      <button class="fp3d-btn" data-ext="styles" @click=${go("style")}>${more("more_style")}</button>
+      <button class="fp3d-btn" data-ext="languages" @click=${go("language")}>${more("more_language")}</button>
+    </section>`;
+  }
+
+  // ---- 3 and 4: the packs
+
+  private renderPacks() {
+    const all = addedPacks(this.packs, this._updates);
+    const shown = this._all || all.length <= ROWS + 1 ? all : all.slice(0, ROWS);
+    return html`<section data-ext="packs">
+      <h3 tabindex="-1">${this.t("ext_yours")}</h3>
+      ${all.length
+        ? html`<div class="list">
+            ${shown.map((p) => this.packRow(p))}
+            ${shown.length < all.length ? this.row(this.pic("plus"), this.t("pb_all_packs"), () => (this._all = true), String(all.length)) : nothing}
+          </div>`
+        : html`<p class="none">${this.t(this.isEditor ? "ext_yours_none" : "ext_none")}</p>`}
+      ${this.hint("ext_yours_hint")} ${this.renderError("packs")}
+    </section>`;
+  }
+
+  private renderShips() {
+    const s = shippedPacks(this.packs);
+    return html`<section class="list">
+      ${this.fold({
+        key: "ships",
+        ext: "ships",
+        pic: this.pic("house"),
+        name: this.t("pb_bundled"),
+        sub: shipsLine(s, this.t.bind(this)),
+        body: () => html`${s.furniture.length ? html`<h4>${this.t("packs")}</h4><div class="rows">${s.furniture.map((p) => this.packRow(p))}</div>` : nothing}
+          <h4>${this.t("styles_title")}</h4>
+          <div class="swatches">${STYLES.map((x) => html`<span>${styleSwatch(x)}${styleName(this.hass, x)}${renderUse(this, { kind: "style", id: x.id }, styleName(this.hass, x))}</span>`)}</div>
+          ${this.hint("looks_hint")}
+          <h4>${this.t("languages")}</h4>
+          <div class="rows">${this.line(html`<span class="pic code" aria-hidden="true">en</span>`, "English")}${s.languages.map((p) => this.packRow(p))}</div>
+          ${this.hint("languages_hint")}`,
+      })}
+    </section>`;
+  }
+
+  private packPic(p: FurniturePack): TemplateResult {
+    if (p.kind === "language") return html`<span class="pic code" aria-hidden="true">${(p.language ?? "?").slice(0, 2)}</span>`;
+    const style = p.kind === "style" ? p.styles?.[0] : undefined;
+    if (style) return html`<span class="pic" aria-hidden="true">${packSwatch(p, style)}</span>`;
+    const url = this._pics.get(p.id);
+    return url ? html`<span class="pic"><img src=${url} alt="" /></span>` : this.pic("sofa");
+  }
+
+  private packRow(p: FurniturePack): TemplateResult {
+    const state = this._updates?.packs.find((s) => s.id === p.id);
+    const waits = this.isEditor && !!state?.available && !state.pinned;
+    const key = `pack:${p.id}`;
+    return this.fold({
+      key,
+      pic: this.packPic(p),
+      name: p.kind === "language" ? html`<span lang=${p.language ?? nothing}>${p.name}</span>` : packName(p, this.hass?.language ?? "en"),
+      state: state?.error ? this.t("ext_check_failed") : waits ? this.t("upd_update") : packHas(p, this.t, uiLanguage(this.hass)),
+      tone: state?.error ? "bad" : waits ? "go" : undefined,
+      body: () => this.packDetails(p, state, key),
+    });
+  }
+
+  /** Everything about one pack: what is in it, whose it is, its updates, and taking it out again. */
+  private packDetails(p: FurniturePack, state: PackUpdateState | undefined, key: string) {
+    const lang = this.hass?.language ?? "en";
+    const origin = packOrigin(p);
+    const mine = this.isEditor && !p.bundled;
+    if (mine && kindOfPack(p) === "furniture") need(loadPackChoice);
+    const about =
+      p.kind === "language"
+        ? `${this.t("lang_pack_texts", { language: p.language ?? "?", n: p.texts ?? 0, publisher: p.publisher })}${p.language === languageCode(lang) ? ` · ${this.t("lang_pack_shown")}` : ""}`
+        : p.kind === "style"
+          ? this.t("looks_by", { n: p.styles?.length ?? 0, publisher: p.publisher })
+          : this.t(p.total ? "pack_by_some" : "pack_by", { publisher: p.publisher, n: p.items.length, total: p.total ?? 0 });
+    return html`${p.kind === "style" ? html`<div class="swatches">${(p.styles ?? []).map((s) => html`<span>${packSwatch(p, s)}${previewName(s, lang)}${renderUse(this, { kind: "style", id: packStyle(p, s).id }, previewName(s, lang))}</span>`)}</div>` : nothing}
+      ${p.language ? html`<div class="acts">${renderUse(this, { kind: "language", id: p.language }, p.name)}</div>` : nothing}
+      ${state ? this.renderState(state, key) : nothing}
+      <div class="facts sub">
+        <span>${about}</span>
+        <span>${[`v${p.release ?? 1}`, p.licence ? this.t("pack_licence", { licence: p.licence }) : ""].filter(Boolean).join(" · ")}</span>
+        ${origin ? html`<span>${this.t("pack_from")} <a href=${origin.url} target="_blank" rel="noreferrer noopener">${origin.label}</a></span>` : nothing}
       </div>
-      ${this._kitsError ? html`<p class="fp3d-sub fp3d-pack-error">${this._kitsError}</p>` : nothing}
+      ${this.isEditor && state
+        ? html`<div class="rows">${this.funSwitch(state.pinned, this.t("pack_pin"), (pinned) => void this.updatesCall((hass) => pinPack(hass, p.id, pinned).then((s) => (noteFar(`pin:${p.id}`, !pinned, pinned), s))))}</div>
+            ${this._updatesMsg?.ok === false ? this.renderUpdatesMsg() : nothing}
+            ${this.hint("pack_pin_hint")}`
+        : nothing}
+      ${mine && kindOfPack(p) === "furniture" ? html`<fp3d-pack-choice roomy .hass=${this.hass} .pack=${p} @pack-remove=${() => void this.deletePack(p)}></fp3d-pack-choice>` : nothing}
+      ${this.isEditor && (mine || state?.previous_release != null)
+        ? html`<div class="acts">
+            ${state?.previous_release != null ? html`<button class="fp3d-btn" @click=${() => void this.goBack(p, state.previous_release!)}>${this.t("pack_rollback", { release: state.previous_release })}</button>` : nothing}
+            ${mine ? html`<button class="fp3d-btn fp3d-danger" aria-label=${`${this.t("pack_remove")}: ${p.name}`} @click=${() => void this.deletePack(p)}>${this.t("pack_remove")}</button>` : nothing}
+          </div>`
+        : nothing}`;
+  }
+
+  private async goBack(p: FurniturePack, release: number): Promise<void> {
+    if (await this.ask(this.t("pack_rollback_confirm", { name: p.name, release }), this.t("ask_ok"))) await this.updatesCall((hass) => rollbackPack(hass, p.id), true);
+  }
+
+  /** What the last check found about a pack (#26), with the way to look at a new release (#189). `at`: the row this is in. */
+  private renderState(s: PackUpdateState, at: string) {
+    if (s.error) return html`<p class="error">${this.t("pack_check_error", { detail: s.error })}</p>`;
+    if (!s.available) {
+      if (s.unlisted) return html`<p class="sub">${this.t("pack_unlisted")}</p>`;
+      return s.latest_release != null && s.latest_release > s.release ? html`<p class="sub">${this.t("pack_latest", { release: s.latest_release })}</p>` : nothing;
+    }
+    const url = this.updateUrl(s);
+    const review = this._review?.at === at && this._review.id === s.id ? this._review : null;
+    if (review) need(loadPackImport);
+    // the preview says these itself
+    return html`${review
+        ? nothing
+        : html`<p>${this.t("pack_available", { release: s.available.release })}</p>
+            ${s.available.note ? html`<p class="sub">${s.available.note}</p>` : nothing}`}
+      ${s.held ? html`<p class="error">${this.t(`upd_held_${s.held.reason}`, { to: s.held.to ?? "", items: (s.held.items ?? []).join(", ") })}</p>` : nothing}
+      ${review
+        ? html`<fp3d-pack-import .hass=${this.hass} .review=${review.url} @review-close=${() => (this._review = null)}></fp3d-pack-import>`
+        : this.isEditor && url
+          ? html`<div class="acts"><button class="fp3d-btn fp3d-primary" @click=${() => this.look(at, s)}>${this.t("pack_review_update")}</button></div>`
+          : nothing}`;
+  }
+
+  private updateUrl(s: PackUpdateState): string | undefined {
+    return s.available?.url ?? this.packs?.find((p) => p.id === s.id)?.source?.origin?.url;
+  }
+
+  private look(at: string, s: PackUpdateState): void {
+    const url = this.updateUrl(s);
+    this._review = url ? { at, id: s.id, url } : null;
+  }
+
+  private async deletePack(pack: FurniturePack): Promise<void> {
+    if (!this.hass || !(await this.ask(this.t(removeText(pack), { name: packName(pack, this.hass.language ?? "en") }), this.t("pack_remove"), true))) return;
+    try {
+      await removePack(this.hass, pack.id);
+    } catch (err) {
+      this._error = { at: "packs", text: this.t("pack_remove_failed", { error: errorText(err) }) };
+      return;
+    }
+    this._error = null;
+    await this.packsChanged(pack.language);
+    // its row goes: the focus stays in the list
+    this.renderRoot?.querySelector<HTMLElement>('[data-ext="packs"] h3')?.focus();
+  }
+
+  private renderError(at: "packs" | "make") {
+    return this._error?.at === at ? html`<p class="error" role="alert">${this._error.text}</p>` : nothing;
+  }
+
+  // ---- 5: something of one's own
+
+  /** The own styles as a pack, a new language and a check of what was made (#787, #792), the household's own items (#13) and
+   * the kits (#595: furniture built to measure with a form and a live picture). Editors only. */
+  private renderMake() {
+    if (!this.isEditor) return nothing;
+    const own = customItems(this.packs);
+    const kits = own.filter((i) => i.kit).length;
+    const count = (n: number) => (n ? this.t("item_picker_count", { n }) : "");
+    return html`<section data-ext="make">
+      <h3>${this.t("ext_make")}</h3>
+      <div class="list">
+        ${this.row(this.pic("share"), this.t("mp_share_styles"), () => void this.openMake("style"))} ${this.row(this.pic("globe"), this.t("mp_start_language"), () => void this.openMake("language"))}
+        ${this.row(this.pic("check"), this.t("mp_check"), () => void this.openMake("check"))} ${this.row(this.pic("pencil"), this.t("own_items_title"), () => void this.openItemEditor(), count(own.length), "items")}
+        ${this.fold({
+          key: "kits",
+          ext: "kits",
+          pic: this.pic("ruler"),
+          name: this.t("kit_title"),
+          sub: this.t("ext_kits_sub"),
+          state: count(kits),
+          body: () => html`<div class="rows">
+              ${KIT_LIST.map((k) => this.row(html`<span class="pic" aria-hidden="true">${k.icon}</span>`, this.t("kit_new", { kit: this.t(`kit_${k.id}` as I18nKey) }), () => void this.openKits(k.id)))}
+              ${kits ? this.row(this.pic("folder"), this.t("kit_open_list"), () => void this.openKits(null)) : nothing}
+            </div>
+            ${this._kitsError ? html`<p class="error" role="alert">${this._kitsError}</p>` : nothing}`,
+        })}
+      </div>
+      ${this.hint("own_items_hint", { n: own.length })} ${this.renderError("make")}
     </section>`;
   }
 
@@ -642,101 +677,57 @@ export class Extensions extends LitElement {
         changed: () => this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true })),
         from: this,
       });
-      this._itemsError = null;
+      this._error = null;
     } catch (err) {
-      this._itemsError = String((err as Error)?.message ?? err);
+      this._error = { at: "make", text: String((err as Error)?.message ?? err) };
     }
   }
 
-  private renderPacks() {
-    const packs = (this.packs ?? []).filter((p) => !p.custom && p.kind !== "language");
-    const items = packs.reduce((s, p) => s + p.items.length, 0);
-    const mine = (p: FurniturePack) => this.isEditor && !p.bundled;
-    if (this._open.has("packs") && packs.some(mine)) need(loadPackChoice);
-    return html`<section class="fp3d-ext-card" data-ext="packs">
-      <h3>${this.t("packs")}</h3>
-      ${this.summaryBar("packs", [{ n: packs.length, label: this.t("ext_sum_packs", { items }), tone: "ok" }])}
-      ${(this._open.has("packs") ? packs : []).map(
-        (p) => html`<div class="fp3d-pack">
-          <div>
-            <b>${packName(p, this.hass?.language ?? "de")}</b>
-            <span class="fp3d-sub">${this.t(p.total ? "pack_by_some" : "pack_by", { publisher: p.publisher, n: p.items.length, total: p.total ?? 0 })}</span>
-            ${p.licence || (p.release && p.release > 1) ? html`<span class="fp3d-sub">${[p.licence ? this.t("pack_licence", { licence: p.licence }) : "", p.release && p.release > 1 ? `v${p.release}` : ""].filter(Boolean).join(" · ")}</span>` : nothing}
-            ${this.renderOrigin(p)} ${this.renderPackUpdate(p)}
-          </div>
-          ${p.bundled
-            ? html`<span class="fp3d-sub">${this.t("pack_bundled")}</span>`
-            : html`<button class="fp3d-btn fp3d-danger" @click=${() => this.deletePack(p)}>${this.t("pack_remove")}</button>`}
-          ${mine(p) ? html`<fp3d-pack-choice .hass=${this.hass} .pack=${p} @pack-remove=${() => void this.deletePack(p)}></fp3d-pack-choice>` : nothing}
-        </div>`,
-      )}
-
-      <label class="fp3d-btn fp3d-pack-import">
-        ${this.t("pack_import")}
-        <input type="file" accept=".fp3dpack,.json,application/json" multiple hidden @change=${(e: Event) => this.importPackFile(e)} />
-      </label>
-      <label class="fp3d-btn fp3d-pack-import">
-        ${this.t("pack_import_folder")}
-        <input type="file" webkitdirectory multiple hidden @change=${(e: Event) => this.importPackFolder(e)} />
-      </label>
-      ${this.isEditor
-        ? html`<form class="fp3d-pack-url" @submit=${(e: Event) => this.installFromUrl(e)}>
-            <input
-              type="url"
-              inputmode="url"
-              .value=${this._packUrl}
-              placeholder="https://github.com/owner/repo/tree/main/publisher.pack"
-              aria-label=${this.t("pack_install_url")}
-              ?disabled=${this._installing}
-              @input=${(e: Event) => (this._packUrl = (e.target as HTMLInputElement).value)}
-            />
-            <button class="fp3d-btn" type="submit" ?disabled=${this._installing || !this._packUrl.trim()}>
-              ${this._installing ? this.t("pack_installing") : this.t("pack_install_url")}
-            </button>
-          </form>`
-        : nothing}
-      ${this.renderPreview()}
-      ${this._packMsg ? html`<p class="fp3d-sub ${this._packMsg.ok ? "fp3d-notice" : "fp3d-pack-error"}">${this._packMsg.text}</p>` : nothing}
-      <p class="fp3d-sub">${this.t("packs_hint")}</p>
-    </section>`;
-  }
-
-  /**
-   * The language packs (#196): the ones that come with Home 3D and the installed ones. They install with the furniture
-   * packs' buttons (a folder or a GitHub URL); the language Home Assistant runs in is the one shown.
-   */
-  private renderLanguages() {
-    const langs = (this.packs ?? []).filter((p) => p.kind === "language");
-    const shown = languageCode(this.hass?.language);
-    return html`<section class="fp3d-ext-card" data-ext="languages">
-      <h3>${this.t("languages")}</h3>
-      ${langs.length ? nothing : html`<p class="fp3d-sub">${this.t("lang_pack_none")}</p>`}
-      ${langs.map(
-        (p) => html`<div class="fp3d-pack">
-          <div>
-            <b lang=${p.language ?? nothing}>${p.name}</b>
-            <span class="fp3d-sub">${this.t("lang_pack_texts", { language: p.language ?? "?", n: p.texts ?? 0, publisher: p.publisher })}${p.language === shown ? ` · ${this.t("lang_pack_shown")}` : ""}</span>
-            ${p.licence || (p.release && p.release > 1) ? html`<span class="fp3d-sub">${[p.licence ? this.t("pack_licence", { licence: p.licence }) : "", p.release && p.release > 1 ? `v${p.release}` : ""].filter(Boolean).join(" · ")}</span>` : nothing}
-            ${this.renderOrigin(p)} ${this.renderPackUpdate(p)}
-          </div>
-          ${p.bundled
-            ? html`<span class="fp3d-sub">${this.t("pack_bundled")}</span>`
-            : this.isEditor
-              ? html`<button class="fp3d-btn fp3d-danger" @click=${() => this.deletePack(p)}>${this.t("pack_remove")}</button>`
-              : nothing}
-        </div>`,
-      )}
-      <p class="fp3d-sub">${this.t("languages_hint")}</p>
-    </section>`;
-  }
-
-  /** What an import says: a language pack names its language and texts, a furniture pack its items. */
-  private importedText(res: ImportedPack): string {
-    if (res.kind === "language") {
-      const done = this.t("lang_pack_imported", { name: res.name, language: res.language ?? "?", n: res.texts ?? 0 });
-      return res.placeholders?.length ? `${done} · ${this.t("pp_warn_placeholders", placeholderVars(res.placeholders))}` : done;
+  private async openMake(what: "style" | "language" | "check"): Promise<void> {
+    const hass = this.hass;
+    if (!hass) return;
+    try {
+      const bundle = await loadMakePack();
+      const base = { t: (key: string, vars?: Record<string, string | number>) => this.t(key as I18nKey, vars), lang: uiLanguage(hass), from: this };
+      const texts = (language: string, without?: string) => hass.callWS<{ packs: string[]; strings: Record<string, string> }>({ type: "home_3d/languages/get", language, ...(without ? { without } : {}) });
+      if (what === "style") {
+        const styles = (this.building?.settings.styles_custom ?? []).map((s) => cleanOwnStyle(s)).filter((s): s is CustomStyle => !!s);
+        bundle.openStylePack({ ...base, styles });
+      } else if (what === "language") bundle.openLanguagePack({ ...base, texts, check: () => void this.openMake("check") });
+      else
+        bundle.openCheckPack({
+          ...base,
+          texts,
+          install: (files) => this.tryPack(files),
+          remove: async (id) => {
+            const language = this.packs?.find((p) => p.id === id)?.language;
+            await removePack(hass, id);
+            await this.packsChanged(language);
+          },
+          errorText: (err) => packErrorText(this.hass, err),
+        });
+      this._error = null;
+    } catch (err) {
+      this._error = { at: "make", text: this.t("share_failed", { error: errorText(err) }) };
     }
-    return this.t("pack_imported", { name: res.name, publisher: res.publisher, n: res.items });
+  }
+
+  /** A pack somebody makes, put into this home to look at. The same release again is no question while one tries it. */
+  private async tryPack(files: Record<string, string>): Promise<boolean> {
+    const hass = this.hass!;
+    const mine = (code: ConfirmCode): boolean => {
+      const id = (JSON.parse(files["pack.json"]!) as { id?: string }).id;
+      const here = this.packs?.find((p) => p.id === id);
+      return (code === "same_release" || code === "older_release") && !!here && !here.bundled && !packOrigin(here);
+    };
+    const res = await askingFirst((confirm) => importPackFolder(hass, files, confirm), (code, message) => mine(code) || this.askConfirm(code, message));
+    if (res) await this.packsChanged(res.language);
+    return !!res;
+  }
+
+  private async packsChanged(language: string | undefined): Promise<void> {
+    await this.languageChanged(language);
+    this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
   }
 
   /** A language pack of the language shown came or went: the page loads its texts again before it draws anew. */
@@ -744,512 +735,258 @@ export class Extensions extends LitElement {
     if (this.hass && language && language === languageCode(this.hass.language)) await loadLanguage(this.hass.language, this.hass, true);
   }
 
-  /** Where a pack installed from GitHub came from, as a link (#25). */
-  private renderOrigin(pack: FurniturePack) {
-    const origin = packOrigin(pack);
-    if (!origin) return nothing;
-    return html`<span class="fp3d-sub">${this.t("pack_from")} <a href=${origin.url} target="_blank" rel="noreferrer noopener">${origin.label}</a></span>`;
-  }
+  // ---- 6 and 7: a pack from elsewhere, and how the packs keep up to date
 
-  /** The pack at a GitHub URL: Home Assistant fetches and checks it, the browser only sends the URL (#25). It is first
-   *  previewed (#189); an editor confirms what changes in the panel, then `install` runs. */
-  private async installFromUrl(e: Event): Promise<void> {
-    e.preventDefault();
-    const url = this._packUrl.trim();
-    if (!url || !this.hass) return;
-    await this.review(url);
-  }
-
-  /** Fetches what installing (or updating to) the pack at a URL would change and shows it, or, on a backend that has
-   *  no preview, installs as before. */
-  private async review(url: string): Promise<void> {
-    if (!this.hass || this._installing) return;
-    this._installing = true;
-    this._packMsg = null;
-    this._preview = null;
-    try {
-      this._preview = await previewPackFromUrl(this.hass, url);
-      this._picks = firstPicks(this._preview);
-    } catch (err) {
-      if ((err as { code?: string })?.code === "unknown_command") {
-        this._installing = false;
-        await this.install(url);
-      } else this._packMsg = { ok: false, text: this.packError(err) };
-    } finally {
-      this._installing = false;
-    }
-  }
-
-  /** Installs what the panel shows, insisting on the commit it showed (#189). */
-  private async install(url: string, commit?: string): Promise<void> {
-    if (!this.hass) return;
-    this._installing = true;
-    try {
-      const hass = this.hass;
-      const items = this._preview ? pickedItems(this._preview, this._picks) : undefined;
-      const res = await askingFirst((confirm) => installPackFromUrl(hass, url, confirm, commit, undefined, items), this.askConfirm);
-      if (!res) return;
-      this._preview = null;
-      this._packUrl = "";
-      this._packMsg = { ok: true, text: this.importedText(res) };
-      await this.languageChanged(res.language);
-      this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
-    } catch (err) {
-      this._preview = null;
-      this._packMsg = { ok: false, text: this.packError(err) };
-    } finally {
-      this._installing = false;
-    }
-  }
-
-  /** What an install or update changes: where it comes from (the commit is the pin), the release and the items. */
-  private renderPreview() {
-    const p = this._preview;
-    if (!p) return nothing;
-    const lang = this.hass?.language ?? "de";
-    const update = p.installed !== null;
-    const c = p.changes;
-    const texts = p.pack.kind === "language";
-    const choices = itemChoices(p);
-    if (choices.length) need(loadItemTicks);
-    const list = (label: I18nKey, items: PackPreview["changes"]["added"]) =>
-      items.length
-        ? html`<li><b>${this.t(label, { n: items.length })}</b>: ${items.slice(0, 12).map((i) => previewName(i, lang)).join(", ")}${items.length > 12 ? " …" : ""}</li>`
-        : nothing;
-    return html`<div class="fp3d-preview" role="group" aria-label=${this.t("pp_title")}>
-      <b>${update ? this.t("pp_update", { name: p.pack.name, from: p.installed!.release, to: p.pack.release }) : this.t("pp_install", { name: p.pack.name, release: p.pack.release })}</b>
-      ${p.pack.note ? html`<span class="fp3d-sub fp3d-upd-note">${p.pack.note}</span>` : nothing}
-      <span class="fp3d-sub">${texts ? this.t("lang_pack_texts", { language: p.pack.language ?? "?", n: p.pack.texts ?? 0, publisher: p.pack.publisher }) : this.t("pack_by", { publisher: p.pack.publisher, n: p.pack.items })} · ${this.t("pack_licence", { licence: p.pack.licence })}</span>
-      <span class="fp3d-sub">
-        ${this.t("pp_from")}
-        <a href=${p.origin.url} target="_blank" rel="noreferrer noopener">${p.origin.owner}/${p.origin.repo}${p.origin.folder ? `/${p.origin.folder}` : ""} @ ${p.origin.ref}</a>
-        · ${this.t("pp_commit")} <code>${shortCommit(p.origin.commit)}</code>${p.installed?.commit ? html` (${this.t("pp_now")} <code>${shortCommit(p.installed.commit)}</code>)` : nothing}
-      </span>
-      ${p.warnings.map((w) => html`<span class="fp3d-sub fp3d-pack-error">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</span>`)}
-      ${changesNothing(p)
-        ? html`<span class="fp3d-sub">${update ? this.t(texts ? "pp_nothing_texts" : "pp_nothing") : this.t("pp_empty")}</span>`
-        : html`<ul>
-            ${list("pp_added", choices.length ? [] : c.added)} ${list("pp_changed", c.changed)} ${list("pp_removed", c.removed)}
-          </ul>
-          <span class="fp3d-sub">${this.t(texts ? "pp_unchanged_texts" : "pp_unchanged", { n: c.unchanged })}</span>`}
-      ${choices.length
-        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._installing} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></fp3d-item-ticks>`
+  private renderSources() {
+    const status = this._updates;
+    const day = (d: Date) => d.toLocaleDateString(dateLanguage(this.hass), { day: "numeric", month: "short" });
+    const about = status && updatesRow(status, new Date(), this.t, day);
+    if (!this.isEditor && !about) return nothing;
+    return html`<section class="list">
+      ${this.isEditor
+        ? this.fold({
+            key: "from",
+            ext: "from",
+            pic: this.pic("file"),
+            name: this.t("ext_from"),
+            body: () => {
+              need(loadPackImport);
+              return html`<fp3d-pack-import .hass=${this.hass}></fp3d-pack-import>${this.hint("packs_hint")}`;
+            },
+          })
         : nothing}
-      ${update && !texts && (c.changed.length || c.removed.length) ? html`<span class="fp3d-sub">${this.t("pp_placed_hint")}</span>` : nothing}
-      <span class="fp3d-pack-tools">
-        <button class="fp3d-btn fp3d-primary" ?disabled=${this._installing || (!update && choices.length > 0 && !this._picks.size)} @click=${() => void this.install(p.origin.url, p.origin.commit)}>
-          ${update ? this.t("pp_do_update") : this.t("pp_do_install")}
-        </button>
-        <button class="fp3d-btn" ?disabled=${this._installing} @click=${() => (this._preview = null)}>${this.t("cancel")}</button>
-      </span>
-    </div>`;
+      ${status && about
+        ? this.isEditor
+          ? this.fold({ key: "updates", ext: "updates", pic: this.pic("update"), name: about.title, ...(about.bad ? { state: about.state, tone: "bad" as const } : { sub: about.state }), body: () => this.updatesDetails(status) })
+          : this.line(this.pic("update"), about.title, about.state, "updates")
+        : nothing}
+    </section>`;
   }
 
-  /** Imports one or several pack files at once. */
-  private async importPackFile(e: Event): Promise<void> {
-    const input = e.target as HTMLInputElement;
-    const files = [...(input.files ?? [])];
-    input.value = "";
-    if (!files.length || !this.hass) return;
-    const done: string[] = [];
-    const failed: string[] = [];
-    for (const file of files) {
-      try {
-        const hass = this.hass;
-        const text = await file.text();
-        const res = await askingFirst((confirm) => importPack(hass, text, confirm), this.askConfirm);
-        if (!res) continue;
-        done.push(this.importedText(res));
-      } catch (err) {
-        failed.push(`${file.name}: ${this.packError(err)}`);
-      }
-    }
-    if (done.length) this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
-    const summary = files.length > 1 ? [this.t("packs_imported_n", { n: done.length, total: files.length })] : [];
-    this._packMsg = { ok: failed.length === 0, text: [...summary, ...done, ...failed].join(" · ") };
+  /** How often packs are checked, the checks themselves, and the placed items whose release is kept (#26). */
+  private updatesDetails(status: PackUpdateStatus) {
+    const { settings } = status;
+    const next = nextCheck(settings);
+    const kept = status.items.filter((i) => i.pinned);
+    return html`<div class="facts sub">
+        <span>${this.t("upd_last_check", { time: this.time(status.last_check) })}</span>
+        ${next ? html`<span>${this.t("upd_next_check", { time: this.time(next) })}</span>` : nothing}
+        ${status.backoff_until ? html`<span>${this.t("upd_backoff", { time: this.time(status.backoff_until) })}</span>` : nothing}
+        ${kept.map((i) => html`<span>${previewName({ id: i.item, name: i.name }, this.hass?.language ?? "en")} · ${this.t("upd_item", { from: i.release, to: i.new_release, n: i.placed })} · ${this.t("upd_pinned")}</span>`)}
+      </div>
+      <div class="acts"><button class="fp3d-btn" ?disabled=${this._checking} @click=${() => this.checkNow()}>${this.t(this._checking ? "upd_checking" : "upd_check_now")}</button></div>
+      ${this.renderUpdatesMsg()}
+      <div class="rows">
+        ${this.row(nothing, this.t("upd_frequency"), () => this.send("open-settings", { section: "packs", id: "pack_updates.frequency" }), this.t(`upd_freq_${settings.frequency}`))}
+      </div>
+      ${this.hint("upd_intro")}`;
   }
 
-  /** Imports the packs in a picked folder: the folder itself, or a repository with a folder per pack. */
-  private async importPackFolder(e: Event): Promise<void> {
-    const input = e.target as HTMLInputElement;
-    const picked = [...(input.files ?? [])];
-    input.value = "";
-    if (!picked.length || !this.hass) return;
-    const byPath = new Map(picked.map((f) => [f.webkitRelativePath || f.name, f]));
-    const plans = planPackFolders([...byPath.keys()]);
-    if (!plans.length) {
-      this._packMsg = { ok: false, text: this.t("pack_error_no_pack") };
-      return;
-    }
-    const done: string[] = [];
-    const failed: string[] = [];
-    for (const plan of plans) {
-      const label = plan.root || picked[0].webkitRelativePath.split("/")[0] || "pack";
-      if (plan.refused.length) {
-        failed.push(`${label}: ${this.t("pack_error_not_data", { detail: plan.refused.join(", ") })}`);
-        continue;
-      }
-      try {
-        const files: Record<string, string> = {};
-        for (const [rel, path] of plan.files) files[rel] = await byPath.get(path)!.text();
-        const hass = this.hass;
-        const res = await askingFirst((confirm) => importPackFolder(hass, files, confirm), this.askConfirm);
-        if (!res) continue;
-        done.push(this.importedText(res));
-        await this.languageChanged(res.language);
-      } catch (err) {
-        failed.push(`${label}: ${this.packError(err)}`);
-      }
-    }
-    if (done.length) this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
-    const summary = plans.length > 1 ? [this.t("packs_imported_n", { n: done.length, total: plans.length })] : [];
-    this._packMsg = { ok: failed.length === 0, text: [...summary, ...done, ...failed].join(" · ") };
+  private renderUpdatesMsg() {
+    const m = this._updatesMsg;
+    return m ? html`<p class=${m.ok ? "notice" : "error"} role=${m.ok ? "status" : "alert"}>${m.text}</p>` : nothing;
   }
 
-  /** A refused import in words: the backend's code picks the text, its message names the file and the fault. */
-  private packError(err: unknown): string {
-    return packErrorText(this.hass, err);
+  // ---- 8: modules, pets, holidays
+
+  private renderExtras() {
+    const b = this.building;
+    const modules = this.renderModules();
+    const shown = FUN.filter((f) => released(f));
+    if (!b || (!shown.length && modules === nothing)) return nothing;
+    return html`<section data-ext="fun">
+      <h3>${this.t("fun_title")}</h3>
+      <div class="list">
+        ${modules} ${shown.map((f) => (f === "fun_seasons" ? this.renderSeasons(b) : this.renderPets(b)))}
+        ${this.isEditor && this.building ? this.funSwitch(this.building.settings.easter_eggs !== false, this.t("st_easter_eggs"), (on) => this.editBuilding((x) => (x.settings.easter_eggs = on)), false, this.pic("spark")) : nothing}
+      </div>
+      ${this.hint("st_easter_eggs_hint")}
+    </section>`;
   }
 
-  private async deletePack(pack: FurniturePack): Promise<void> {
-    if (!this.hass || !(await this.ask(this.t("pack_remove_confirm", { name: packName(pack, this.hass?.language ?? "de") }), this.t("delete"), true))) return;
-    try {
-      await removePack(this.hass, pack.id);
-    } catch (err) {
-      this._packMsg = { ok: false, text: this.t("pack_remove_failed", { error: errorText(err) }) };
-      return;
-    }
-    this._packMsg = null;
-    await this.languageChanged(pack.language);
-    this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
+  private renderPets(b: Building) {
+    const state = petsText(b.settings.pets, this.t);
+    const pic = this.pic("paw");
+    if (!this.isEditor) return state ? this.line(pic, this.t("fun_name_pets"), state, "pets") : nothing;
+    return this.fold({
+      key: "pets",
+      ext: "pets",
+      pic,
+      name: this.t("fun_name_pets"),
+      state: state || this.t("pet_add"),
+      body: () => html`${this.hint("fun_feature_pets")}
+        ${this.lazyPart(petsChunk, loadPets, (m) => m.petsForm({ building: b, t: this.t, open: this._open, toggle: (key) => this.toggleOpen(key), funSwitch: this.funSwitch, hint: this.hint, edit: (fn) => this.editBuilding(fn) }))}`,
+    });
+  }
+
+  /** The holidays (#239, #287): the row says which one is on or next, so their part loads with the page. */
+  private renderSeasons(b: Building) {
+    const t = (key: string, vars?: Record<string, string | number>) => this.t(key as I18nKey, vars);
+    const here = seasonsChunk();
+    if (!here) this.lazyPart(seasonsChunk, loadSeasons, () => nothing);
+    const state = here?.seasonsState(b.settings, new Date(), t) ?? "";
+    const pic = this.pic("tree");
+    if (!this.isEditor) return this.line(pic, this.t("fun_name_seasons"), state, "holidays");
+    return this.fold({
+      key: "holidays",
+      ext: "holidays",
+      pic,
+      name: this.t("fun_name_seasons"),
+      state,
+      body: () =>
+        this.lazyPart(seasonsChunk, loadSeasons, (m) =>
+          m.seasonsForm({
+            building: b,
+            lang: dateLanguage(this.hass),
+            h12: uses12Hours(this.hass?.locale, this.hass?.language),
+            open: this._open,
+            t,
+            toggle: (key) => this.toggleOpen(key),
+            funSwitch: this.funSwitch,
+            hint: (key) => this.hint(key as I18nKey),
+            edit: (fn) => this.editBuilding(fn),
+          }),
+        ),
+    });
+  }
+
+  /**
+   * Each extension's own settings (#248): a row per extension with settings, opened in place. The editor draws the fields,
+   * as it draws a module's fields in its forms (this page comes with the editor bundle, so <fp3d-editor> is there).
+   */
+  private renderModules() {
+    const hass = this.hass;
+    const ids = hass && this.building ? modulesWithSettings() : [];
+    if (!hass || !ids.length) return nothing;
+    return ids.map((id) => {
+      const pack = getPacks().find((p) => p.id === id);
+      return this.fold({
+        key: `mod:${id}`,
+        ext: "modules",
+        pic: this.pic("puzzle"),
+        name: pack ? packName(pack, hass.language ?? "en").replace(/^(Modul|Module):\s*/i, "") : id,
+        state: this.t("ext_module_settings"),
+        body: () => html`<fp3d-editor
+          class="fields-of"
+          .topic=${`module:${id}`}
+          .hass=${hass}
+          .building=${this.building}
+          .canEdit=${this.canEdit}
+          .packs=${this.packs}
+          .narrow=${true}
+          @building-changed=${(e: CustomEvent<{ building: Building }>) => {
+            e.stopPropagation();
+            this.send("building-edit", e.detail.building);
+          }}
+        ></fp3d-editor>`,
+      });
+    });
+  }
+
+  /** A changed plan goes to the panel, which saves it. */
+  private editBuilding(fn: (b: Building) => void): void {
+    if (!this.building) return;
+    const next = structuredClone(this.building);
+    fn(next);
+    this.dispatchEvent(new CustomEvent("building-edit", { detail: next, bubbles: true, composed: true }));
   }
 
   static styles = [
     tokens,
     controls,
+    swatchCss,
+    extCss,
     css`
-      .fp3d-preview,
-      .fp3d-sum {
-        display: grid;
-        gap: 6px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        border: 1px solid var(--fp3d-line, rgba(120, 190, 255, 0.22));
-        background: rgba(4, 8, 18, 0.35);
-      }
-      .fp3d-sum {
-        width: 100%;
-        margin: 4px 0 8px;
-        color: inherit;
-        font: inherit;
-        text-align: left;
-        cursor: pointer;
-      }
-      .fp3d-sum-bar {
-        display: flex;
-        gap: 2px;
-        height: 8px;
-        border-radius: 999px;
-        overflow: hidden;
-        background: rgba(120, 190, 255, 0.12);
-      }
-      .fp3d-sum-bar i {
-        display: block;
-      }
-      .fp3d-sum-ok {
-        background: #34d399;
-      }
-      .fp3d-sum-update {
-        background: #fbbf24;
-      }
-      .fp3d-sum-missing {
-        background: #60a5fa;
-      }
-      .fp3d-sum-text {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 14px;
-        font-size: 0.92em;
-      }
-      .fp3d-sum-ok-text {
-        color: #34d399;
-      }
-      .fp3d-sum-update-text {
-        color: #fbbf24;
-      }
-      .fp3d-sum-missing-text {
-        color: #60a5fa;
-      }
-      .fp3d-preview ul {
-        margin: 0;
-        padding-left: 18px;
-      }
-      .fp3d-preview code {
-        font-family: ui-monospace, monospace;
-      }
-      .fp3d-sum-caret {
-        color: var(--fp3d-muted, #8ea3c4);
-        font-size: 0.85em;
-      }
       :host {
-        display: block;
         overflow: auto;
       }
-      .fp3d-ext {
-        max-width: 920px;
+      .page {
+        display: grid;
+        gap: 14px;
+        max-width: 720px;
         margin: 0 auto;
-        padding: 20px 16px 40px;
-        display: grid;
-        gap: 16px;
-      }
-      .fp3d-ext-head {
-        display: grid;
-        gap: 8px;
-        justify-items: start;
-      }
-      .fp3d-ext-head a {
-        text-decoration: none;
-      }
-      .fp3d-ext-actions,
-      .fp3d-ext-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-      }
-      .fp3d-ext-card {
-        padding: 14px 16px;
-        border: 1px solid var(--fp3d-line);
-        border-radius: 14px;
-        background: var(--fp3d-chrome);
-      }
-      /* headings and body copy in light, neutral tones: blue on navy read poorly (#88) */
-      .fp3d-ext-card h3 {
-        margin: 0 0 8px;
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--fp3d-text);
-      }
-      .fp3d-ext-fields {
-        display: block;
-        height: auto;
-      }
-      .fp3d-ext-flash {
-        outline: 2px solid var(--fp3d-accent);
-        outline-offset: 3px;
-      }
-      .fp3d-ext-dates {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px 12px;
-        margin: -6px 0 6px;
-      }
-      .fp3d-ext-dates-edit {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-        flex-basis: 100%;
-      }
-      /* one rule: a grid of labelled fields (the shared field look), Remove at the end (#343) */
-      .fp3d-ext-rule {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-        gap: 10px 12px;
-        align-items: end;
-        flex-basis: 100%;
-        padding: 10px 0;
-        border-top: 1px solid var(--fp3d-line);
-      }
-      .fp3d-ext-rule .fp3d-field input,
-      .fp3d-ext-rule .fp3d-field select {
-        width: 100%;
+        padding: 12px 14px 32px;
         box-sizing: border-box;
       }
-      .fp3d-ext-rule-remove {
-        justify-self: start;
-      }
-      .fp3d-ext-upcoming {
-        flex-basis: 100%;
-      }
-      .fp3d-ext-upcoming ul {
-        margin: 4px 0;
-        padding-left: 18px;
-      }
-      .fp3d-ext-undo {
-        margin: 6px 0;
-        padding: 6px 10px;
-        border-radius: 6px;
-        background: var(--fp3d-surface-2, rgba(128, 128, 128, 0.15));
-      }
-      .fp3d-ext-sub {
-        margin: 0 0 8px 12px;
-        padding-left: 10px;
-        border-left: 2px solid var(--fp3d-line);
-      }
-      .fp3d-ext-season {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        min-height: 44px;
-      }
-      .fp3d-ext-sw {
-        position: relative;
-        flex: none;
-        width: 46px;
-        height: 28px;
-        padding: 0;
-        border: 0;
-        border-radius: 999px;
-        background: var(--fp3d-line);
-        cursor: pointer;
-      }
-      .fp3d-ext-sw::after {
-        content: "";
-        position: absolute;
-        top: 4px;
-        left: 4px;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: var(--fp3d-muted);
-        transition: transform 0.15s;
-      }
-      .fp3d-ext-sw[aria-checked="true"] {
-        background: var(--fp3d-primary);
-      }
-      .fp3d-ext-sw[aria-checked="true"]::after {
-        transform: translateX(18px);
-        background: var(--fp3d-primary-text);
-      }
-      .fp3d-ext-sw:disabled {
-        opacity: 0.4;
-        cursor: default;
-      }
-      .fp3d-ext-setting {
-        justify-self: start;
-        min-height: 36px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--fp3d-accent);
-        font: inherit;
-        cursor: pointer;
-        text-align: left;
-      }
-      .fp3d-pet-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-        margin-top: 6px;
-      }
-      .fp3d-pet-row input[type="text"],
-      .fp3d-pet-row select,
-      .fp3d-upd-when select,
-      .fp3d-upd-when input,
-      .fp3d-ext-season select {
-        padding: 6px 10px;
-        border-radius: 10px;
-        border: 1px solid var(--fp3d-line, rgba(120, 190, 255, 0.25));
-        background: rgba(4, 8, 18, 0.6);
-        color: inherit;
-        font: inherit;
-      }
-      .fp3d-pet-row input[type="text"] {
-        flex: 1;
-        min-width: 110px;
-      }
-      .fp3d-ext-feature {
-        display: grid;
-        gap: 6px;
-        align-content: start;
-        padding: 12px;
-        border: 1px solid var(--fp3d-line);
-        border-radius: 12px;
-      }
-      .fp3d-ext-state,
-      .fp3d-ext-link {
-        color: var(--fp3d-accent);
-        font-weight: 600;
-        font-size: 13px;
+      section {
+        min-width: 0;
+        scroll-margin-top: 12px;
       }
       /* the panel's header names the page; the heading stays for screen readers and the focus */
-      .fp3d-ext-head h2 {
+      h2 {
         position: absolute;
         width: 1px;
         height: 1px;
+        margin: 0;
         overflow: hidden;
         clip-path: inset(50%);
       }
-      .fp3d-ext-short :is(p.fp3d-sub, [data-ext="fun"] .fp3d-sub):not(.fp3d-notice, .fp3d-pack-error) {
-        display: none;
+      .add {
+        padding: 14px;
       }
-      .fp3d-ext-why[aria-pressed="true"] {
-        color: var(--fp3d-accent);
+      .waits {
+        border-color: var(--fp3d-accent);
       }
-      .fp3d-sub {
-        color: var(--fp3d-muted);
-        font-size: 13px;
-        line-height: 1.45;
+      .waits .split > .fp3d-btn {
+        margin-inline-end: 6px;
       }
-      .fp3d-notice {
-        color: var(--fp3d-accent);
-      }
-      .fp3d-pack {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 8px 0;
-        border-bottom: 1px solid var(--fp3d-line);
-      }
-      .fp3d-pack div {
+      .more {
         display: grid;
-        gap: 2px;
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-      }
-      .fp3d-pack fp3d-pack-choice {
-        flex: 1 0 100%;
-      }
-      .fp3d-pack-tools,
-      .fp3d-upd-when {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 14px;
-        align-items: center;
-      }
-      .fp3d-upd-when {
-        margin: 8px 0;
-      }
-      .fp3d-upd-when label {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-      }
-      .fp3d-pack-url {
-        display: flex;
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
-        margin-top: 10px;
       }
-      .fp3d-pack-url input {
-        flex: 1;
-        min-width: 0;
-      }
-      .fp3d-pack-import {
-        display: block;
-        margin-top: 10px;
-        text-align: center;
+      .main {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-height: 60px;
+        padding: 8px 20px;
+        border: 0;
+        border-radius: 20px;
+        background: var(--fp3d-primary);
+        color: var(--fp3d-primary-text);
+        font-size: 1.125rem;
+        font-weight: 700;
         cursor: pointer;
       }
-      .fp3d-pack-error {
-        color: var(--fp3d-danger);
+      .none {
+        padding: 4px 6px;
+        color: var(--fp3d-muted);
+      }
+      section > .sub,
+      section > .error {
+        margin: 8px 6px 0;
+      }
+      .fields-of {
+        display: block;
+        height: auto;
+      }
+      .flash {
+        outline: 2px solid var(--fp3d-accent);
+        outline-offset: 2px;
+        border-radius: 18px;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+      }
+      footer .fp3d-btn {
+        background: none;
+        color: var(--fp3d-muted);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      footer .fp3d-btn[aria-pressed="true"] {
+        color: var(--fp3d-accent);
+      }
+      @media (min-width: 900px) {
+        .page {
+          padding-top: 24px;
+        }
       }
     `,
   ];

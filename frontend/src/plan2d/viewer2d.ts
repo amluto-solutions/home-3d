@@ -20,6 +20,7 @@ import type { ViewerSurface } from "../viewer-surface.ts";
 import type { StyleDef } from "../looks.ts";
 import { Gestures } from "./gestures.ts";
 import { SURROUND_PLAN_CSS, surroundPlanSvg } from "../surround-plan.ts";
+import type { Insets } from "../viewer/fit.ts";
 import { anchorSpots, rackDraw, rackOfPick, fitInside, roomFocusView, floorPictures, flowLines, planBounds, planItems, planMarkers, planOpenings, shownFloor, zoomView, type PlanOpening, type PlanView } from "./scene.ts";
 
 type View = ReturnType<ViewerSurface["getView"]>;
@@ -175,12 +176,24 @@ export class Plan2dViewer implements ViewerSurface {
     this.draw();
   }
 
+  /** The flat plan shows its icons where the devices stand: nothing gives them other places. */
+  roomPlacer: ViewerSurface["roomPlacer"] = null;
+  pinsAgain(): void {}
+
+  /** Every device of the open room shows, the quiet ones too (#802). */
+  private roomAll = false;
+  setRoomAll(on: boolean): void {
+    if (on === this.roomAll) return;
+    this.roomAll = on;
+    this.draw();
+  }
+
   /** The plan is zoomed to the chosen room (#259). */
   private roomZoomed = false;
 
   private roomView(): PlanView | null {
     const floor = this.floor();
-    return floor && this.size.w ? roomFocusView(floor, this.roomId, this.size, this.bottom) : null;
+    return floor && this.size.w ? roomFocusView(floor, this.roomId, this.size, this.covered?.bottom ?? this.bottom) : null;
   }
 
   resetView(): void {
@@ -308,6 +321,16 @@ export class Plan2dViewer implements ViewerSurface {
 
   /** The flat plan keeps its own margins (fit() leaves room for the labels); the 3D camera's phone margins don't apply. */
   setFitMargin(..._margin: Parameters<ViewerSurface["setFitMargin"]>): void {}
+  setRest(..._rest: Parameters<ViewerSurface["setRest"]>): void {}
+
+  /** What lies over the plan at each edge (#807); null: only the bottom bar is known, by its probe. */
+  private covered: Insets | null = null;
+  setFree(over: Insets | null): void {
+    if (JSON.stringify(over) === JSON.stringify(this.covered)) return;
+    this.covered = over;
+    this.fit();
+    this.draw();
+  }
 
   setLabelInset(px: number): void {
     if (px === this.inset) return;
@@ -418,9 +441,13 @@ export class Plan2dViewer implements ViewerSurface {
   setFurnishMode(): void {}
   setFurnishTypes(): void {}
   setHideRoof(): void {}
-  setKeepRoof(): void {}
+  setRoofOpens(): void {}
   setWindowSpill(): void {}
   setKeepView(): void {}
+
+  /** The plan leaves the other rooms out itself (view3d, `rooms`), and a found device flashes. */
+  setSolo(): void {}
+  mark(): void {}
   setParked(): void {}
 
   /** The 2D plan draws each change as it comes (#131: the 3D viewer rebuilds once per batch). */
@@ -461,6 +488,7 @@ export class Plan2dViewer implements ViewerSurface {
   setRobots(): void {}
   setRoofWindows(): void {}
   setSelectedDevice(): void {}
+  setAsked(): void {}
   setSolarLevels(): void {}
   setSound(): void {}
   setStats(): void {}
@@ -496,11 +524,14 @@ export class Plan2dViewer implements ViewerSurface {
     const room = this.roomView();
     this.roomZoomed = !!room;
     if (room) return this.applyView(room);
-    const box = planBounds(floor);
+    // a phone shows the rooms as large as they go, so that their names fit; the garden is a drag away (#810)
+    const box = planBounds(floor, this.size.w < 600);
     if (!box) return;
     // room for the floor pictures on the left and the energy chips at the top; on a phone the plan takes the width
     // (the pictures fold away)
     const left = this.size.w < 600 ? 0 : Math.min(this.inset, this.size.w * 0.3);
+    const o = this.covered;
+    if (o) return this.applyView(fitInside(box, { w: this.size.w - o.right, h: this.size.h }, { left: Math.max(left, o.left), top: o.top + 8, bottom: o.bottom + 8 }));
     this.applyView(fitInside(box, this.size, { left, top: 60, bottom: this.bottom ? Math.min(this.bottom + 8, this.size.h * 0.6) : 0 }));
   }
 
@@ -578,7 +609,7 @@ export class Plan2dViewer implements ViewerSurface {
     const items = planItems(floor, this.furnitureTargets, this.devices, this.shades).filter((it) => !this.hiddenItems.has(it.f.id));
     const openings = planOpenings(floor, { exterior: b.settings.wall_exterior, interior: b.settings.wall_interior }, this.openingTargets, this.openingStates, walls);
     const flows = flowLines(this.flows, floor.id);
-    const markers = planMarkers(this.devices, floor.id);
+    const markers = planMarkers(this.devices, floor.id, this.roomId, this.roomAll);
     const cut = readPinZoom();
     if (cut !== this.pinCut) {
       this.pinCut = cut;
@@ -936,17 +967,18 @@ export const PLAN2D_CSS = `${SURROUND_PLAN_CSS}
   flex-direction: column;
   align-items: center;
   color: var(--p2d-label);
-  font: 600 12px var(--fp3d-title-font, sans-serif);
+  /* a plate: the name is read on any furniture (#810) */
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--p2d-gap) 86%, transparent);
+  font: 600 13px var(--fp3d-title-font, sans-serif);
   white-space: nowrap;
-  /* full strength: a faded label dropped under 7:1 in some looks (#216) */
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
-.fp3d-p2d[data-theme="day"] .fp3d-p2d-label,
-.fp3d-p2d[data-theme="realistic"] .fp3d-p2d-label { text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8); }
 .fp3d-p2d-off { visibility: hidden; }
 .fp3d-p2d-label small {
-  font: 500 11px var(--fp3d-font, sans-serif);
+  font: 650 14px var(--fp3d-font, sans-serif);
+  font-variant-numeric: tabular-nums;
 }
 .fp3d-p2d-pin { pointer-events: auto; }
 .fp3d-p2d-far .fp3d-p2d-pin:not(.fp3d-dev-full):not(.fp3d-p2d-flash):not([class*="fp3d-dev-h-"]) { display: none; }

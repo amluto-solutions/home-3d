@@ -61,6 +61,7 @@ export function touchOnly(mm: ((q: string) => { matches: boolean }) | undefined 
 
 /** Hint strings that are reworded for touch, not just trimmed (the click / Enter / right-click sentences). */
 export const TOUCH_HINTS: Partial<Record<I18nKey, I18nKey>> = {
+  hint_select: "hint_select_touch",
   hint_place: "hint_place_touch",
   hint_polygon: "hint_polygon_touch",
   hint_outdoor_free: "hint_outdoor_free_touch",

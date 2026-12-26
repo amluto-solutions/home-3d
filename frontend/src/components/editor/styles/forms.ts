@@ -883,15 +883,22 @@ export const formStyles = css`
         text-transform: uppercase;
         color: var(--fp3d-muted);
       }
+      /* the front: of the chosen item only, as this colour means "chosen" (#834) */
       .fp3d-furn-front {
+        display: none;
         stroke: var(--fp3d-accent);
-        stroke-width: 2.5;
+        stroke-width: 3;
         vector-effect: non-scaling-stroke;
-        opacity: 0.8;
         pointer-events: none;
+      }
+      .fp3d-furn-sel .fp3d-furn-front {
+        display: inline;
       }
       .fp3d-furn text {
         fill: var(--fp3d-muted);
+        paint-order: stroke;
+        stroke: var(--fp3d-bg);
+        stroke-width: 3;
         font-size: 11px;
         text-anchor: middle;
         pointer-events: none;
@@ -1052,6 +1059,21 @@ export const formStyles = css`
         align-self: start;
         padding-top: 10px;
       }
+      /* one fault of the plan check, or one sensor chosen by hand, under the other (#817) */
+      .fp3d-hand > .fp3d-actions {
+        margin-top: 10px;
+      }
+      .fp3d-hand-card {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--fp3d-line);
+        overflow-wrap: anywhere;
+      }
+      .fp3d-hand-card .fp3d-sub {
+        margin: 4px 0 8px;
+      }
+      .fp3d-hand-card .fp3d-actions {
+        align-items: end;
+      }
       .fp3d-ord-card {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -1179,6 +1201,14 @@ export const formStyles = css`
         stroke: var(--fp3d-accent);
         stroke-width: 3;
       }
+      .fp3d-pile-n {
+        font: 700 11px system-ui, sans-serif;
+        fill: var(--fp3d-text);
+        paint-order: stroke;
+        stroke: var(--fp3d-bg);
+        stroke-width: 4;
+        pointer-events: none;
+      }
       /* roaming pets (#337): the numbers on the open pet's places, and its panel's rows */
       .fp3d-pet-n {
         font: 700 11px system-ui, sans-serif;
@@ -1248,7 +1278,7 @@ export const formStyles = css`
         cursor: grab;
       }
       .fp3d-device circle:not(.fp3d-hit) {
-        fill: #111a2e;
+        fill: var(--fp3d-chrome-solid, #111a2e);
         stroke: var(--fp3d-soft);
         stroke-width: 1.5;
         vector-effect: non-scaling-stroke;

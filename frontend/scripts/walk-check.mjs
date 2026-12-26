@@ -6,7 +6,8 @@ import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { HELP, done, open, sleep } from "./demo-page.mjs";
 
-const PACKS = fileURLToPath(new URL("../../custom_components/home_3d/bundled_languages", import.meta.url));
+// four languages ship, the others are packs
+const PACKS = ["../../custom_components/home_3d/bundled_languages", "../../packs"].map((dir) => fileURLToPath(new URL(dir, import.meta.url)));
 const args = process.argv.slice(2);
 const only = args.find((a) => a.startsWith("--only="))?.slice(7);
 const shots = args.find((a) => a.startsWith("--shots="))?.slice(8);
@@ -36,7 +37,7 @@ globalThis.W = {
   },
   text: (sel) => W.el(sel)?.textContent.replace(/\\s+/g, " ").trim() ?? null,
   /** What is open over the walk. */
-  windows: () => [...W.root().querySelectorAll("fp3d-card-zoom, fp3d-tv-view, fp3d-device-popup, fp3d-quick-menu, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.tagName.toLowerCase()),
+  windows: () => [...W.root().querySelectorAll("fp3d-card-zoom, fp3d-tv-view, fp3d-device-popup, fp3d-device-sheet, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.tagName.toLowerCase()),
 };`;
 
 async function check(where, name, fn) {
@@ -113,7 +114,7 @@ for (const device of which.length ? which : ["desktop", "phone"]) {
       });
       box.remove();
       return out;
-    }, Object.fromEntries(readdirSync(PACKS).filter((d) => d.startsWith("amluto.lang-")).map((d) => [d.slice(12), JSON.parse(readFileSync(`${PACKS}/${d}/strings.json`, "utf8"))[key]])));
+    }, Object.fromEntries(PACKS.flatMap((dir) => readdirSync(dir).filter((d) => d.startsWith("amluto.lang-")).map((d) => [d.slice(12), JSON.parse(readFileSync(`${dir}/${d}/strings.json`, "utf8"))[key]]))));
     await page.setViewport(size);
     await sleep(500);
     const long = rows.filter(([, n]) => n > (touch ? 2 : 1));

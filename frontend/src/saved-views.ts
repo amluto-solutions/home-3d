@@ -115,6 +115,15 @@ export function renameView(views: readonly SavedView[], id: string, name: string
   return n ? views.map((v) => (v.id === id ? { ...v, name: n } : v)) : [...views];
 }
 
+/** The views with one a place further up (-1) or down (1). */
+export function moveView(views: readonly SavedView[], id: string, by: -1 | 1): SavedView[] {
+  const out = [...views];
+  const i = out.findIndex((v) => v.id === id);
+  if (i < 0 || !out[i + by]) return out;
+  [out[i], out[i + by]] = [out[i + by]!, out[i]!];
+  return out;
+}
+
 /** The views without one. */
 export function removeView(views: readonly SavedView[], id: string): SavedView[] {
   return views.filter((v) => v.id !== id);

@@ -4,6 +4,7 @@
 // so a kind added later shows at once. Pure functions, no Lit.
 
 import { ENERGY_DEVICES, isLamp, type Building, type Furniture } from "./model.ts";
+import { itemKind } from "./item-kind.ts";
 import { isCameraItem, isThermostatItem } from "./packs.ts";
 
 export { OBJECT_TYPES, DISPLAY_HIDDEN_KEY, SHOW_FURNITURE_KEY, parseHidden, hiddenText, type ObjectType } from "./display-pref.ts";
@@ -48,9 +49,11 @@ export function typeOfItem(f: Furniture, entity: string | null = f.entity ?? nul
   if ((ENERGY_DEVICES as readonly string[]).includes(t)) return "energy";
   if (STRUCTURE.has(t)) return null;
   if (isLamp(t)) return "lights";
-  if (OUTDOOR.has(t)) return t === "awning" && entity?.startsWith("cover.") ? "covers" : "outdoor";
+  // a bin, a car or a washing machine from a pack is hidden with its kind (#816)
+  const k = t === "fridge_smart" ? t : itemKind(t);
+  if (OUTDOOR.has(k) || k === "car") return t === "awning" && entity?.startsWith("cover.") ? "covers" : "outdoor";
   if (DECOR.has(t)) return "decor";
-  if (PLUGS.has(t)) return "plugs";
+  if (PLUGS.has(k)) return "plugs";
   if (t === "tv_wall") return "media";
   if (t === "radiator" || t === "ac_unit" || isThermostatItem(t)) return "climate";
   if (isCameraItem(t)) return "cameras";

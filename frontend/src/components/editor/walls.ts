@@ -41,6 +41,7 @@ export class WallsPart {
       floor.openings = floor.openings.filter((o) => o.wall !== id);
     });
     this._wallId = null;
+    this.sayChange("note_deleted", undefined, { name: this.t("free_wall") });
   }
 
   /** The plan symbol of free walls: a wide invisible hit line, and end handles when selected. */
@@ -99,7 +100,8 @@ export class WallsPart {
     return svg`<g pointer-events="none">${walls.map((w) => {
       const low = w.height !== undefined && w.height < H - 0.01;
       const cls = `fp3d-wall${w.exterior ? " fp3d-wall-ext" : ""}${low ? " fp3d-wall-low" : ""}`;
-      return svg`<polygon class=${cls} points=${w.footprint.map((p) => this.toScreen(p).join(",")).join(" ")} />`;
+      const at = w.footprint.map((p) => this.toScreen(p));
+      return this.drawsShape(at) ? svg`<polygon class=${cls} points=${at.join(" ")} />` : nothing;
     })}</g>`;
   }
 

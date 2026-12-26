@@ -85,15 +85,23 @@
         "description": "Waar Home 3D verschijnt. De panelkoppeling en de dashboardkaart werken beide, en je kunt het item voor jezelf nog verbergen in de eigen zijbalkinstellingen van Home Assistant.",
         "data": {
           "show_in_sidebar": "Tonen in zijbalk",
+          "restore_points": "Herstelpunten die bewaard blijven",
+          "restore_point_days": "Herstelpunten verwijderen na (dagen)",
           "restore_picture_days": "Afbeeldingen van herstelpunten bewaren (dagen)",
           "agent_access": "AI-agents een plan laten voorbereiden",
           "agent_devices": "AI-agents de namen van apparaten en gebieden laten lezen"
         },
         "data_description": {
+          "restore_points": "Hoeveel herstelpunten elk huis bewaart, 5 tot 100. Het nieuwste en de punten die als te bewaren zijn gemarkeerd, blijven altijd bewaard.",
+          "restore_point_days": "Een herstelpunt dat ouder is dan dit, wordt verwijderd. 0 verwijdert nooit een punt vanwege de leeftijd. Het nieuwste en de punten die als te bewaren zijn gemarkeerd, blijven altijd bewaard.",
           "restore_picture_days": "Een achtergrond- of schermafbeelding die alleen een ouder herstelpunt nog gebruikt, wordt zoveel dagen na het maken van dat herstelpunt bewaard en bij de volgende start verwijderd. Een herstelpunt waarvan de afbeelding weg is, wordt zonder afbeelding hersteld. 0 verwijdert zulke afbeeldingen meteen.",
           "agent_access": "Een AI-agent zoals Claude Code kan verbinding maken met Home 3D via het toegangstoken van een gebruiker die het plan mag bewerken. Die kan het plan lezen en een concept voorbereiden. Die kan het plan niet opslaan, apparaten schakelen of hun status lezen: een bewerker controleert het concept en importeert het. Als dit uit staat, bestaat de verbinding niet.",
           "agent_devices": "De agent kan dan voorstellen welke lamp, deursensor of slot bij welk item hoort. Die ziet namen, entiteit-ID's en gebieden, maar nooit statussen, camera's of personen. Hiervoor is de optie hierboven nodig."
         }
+      },
+      "confirm": {
+        "title": "Herstelpunten verwijderen?",
+        "description": "Herstelpunten die nu worden verwijderd: {count}. Dit kan niet ongedaan worden gemaakt."
       }
     }
   }

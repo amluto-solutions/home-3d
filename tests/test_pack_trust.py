@@ -163,15 +163,14 @@ async def test_a_pack_can_not_replace_one_of_another_kind(
     assert _offered(hass, "amluto.lang-de")["bundled"] is True
 
 
-async def test_replacing_a_bundled_pack_asks_first_naming_it(
+async def test_replacing_a_bundled_pack_asks_first_unless_it_is_our_newer_release(
     hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker
 ) -> None:
     client = await _client(hass, hass_ws_client)
     living = _offered(hass, "amluto.living")
     files = packs.read_folder(PACKS / "amluto.living")
-    files["pack.json"] = json.dumps({**json.loads(files["pack.json"]), "release": living["release"] + 1})
+    # the shipped release from our account brings nothing new and still takes the shipped one's place: that asks first
     url = _github(aioclient_mock, "amluto-solutions", "amluto.living", files)
-
     preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
     assert "replaces_bundled" in preview["warnings"]
     asked = await _send(client, type="home_3d/packs/install_url", url=url)
@@ -179,7 +178,13 @@ async def test_replacing_a_bundled_pack_asks_first_naming_it(
     assert living["name"] in asked["error"]["message"] and f"release {living['release']}" in asked["error"]["message"]
     assert _offered(hass, "amluto.living")["bundled"] is True
 
-    assert (await _send(client, type="home_3d/packs/install_url", url=url, confirm=True))["success"]
+    # our own newer release is an update: no question (#857)
+    files["pack.json"] = json.dumps({**json.loads(files["pack.json"]), "release": living["release"] + 1})
+    aioclient_mock.clear_requests()
+    url = _github(aioclient_mock, "amluto-solutions", "amluto.living", files, commit=3)
+    preview = (await _send(client, type="home_3d/packs/preview_url", url=url))["result"]
+    assert preview["warnings"] == []
+    assert (await _send(client, type="home_3d/packs/install_url", url=url))["success"]
     assert _offered(hass, "amluto.living")["release"] == living["release"] + 1
     # an update from the same place asks nothing more
     files["pack.json"] = json.dumps({**json.loads(files["pack.json"]), "release": living["release"] + 2})

@@ -1,4 +1,4 @@
-// For tests: the library of a fresh install, every bundled pack's items and the built-in kinds, in English.
+// For tests: the library with every one of our packs and the built-in kinds, in English; SHIPPED: what a fresh install has.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { englishTable } from "../i18n.ts";
@@ -8,6 +8,9 @@ import { PACKS_URL } from "../pack-source.ts";
 import type { FurniturePack, PackItem } from "../packs.ts";
 
 const ROOT = PACKS_URL;
+
+/** The packs that come with Home 3D (custom_components/home_3d/bundled_packs, made by tools/build_bundled.py). */
+export const SHIPPED = readdirSync(new URL("../../../custom_components/home_3d/bundled_packs/", import.meta.url)).map((f) => f.replace(/\.json$/, ""));
 
 export function bundledPacks(): FurniturePack[] {
   return readdirSync(ROOT).map((id) => {

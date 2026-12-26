@@ -1,6 +1,7 @@
 // Furniture (items): types, turning devices into items and back, placing (click-to-place, #76), moving, mirroring,
 // deleting and duplicating, the plan drawing, and the library pane with its previews and updates.
 
+import type { PackKind, PacksAsk } from "../../pack-kinds.ts";
 import { html, nothing, svg } from "lit";
 import { guard } from "lit/directives/guard.js";
 import { hasScreen, kindOf } from "../../devices.ts";
@@ -32,6 +33,10 @@ import { need, loadItemPicker, loadLibrary, loadPackBrowser } from "./lazy.ts";
 import { itemShown } from "../../show-when.ts";
 import { rememberFromPin } from "./from-pin.ts";
 import { iso } from "../../text-direction.ts";
+import { touchOnly } from "../../editor-hint.ts";
+
+/** For a finger the corners of an item show from this size on the screen (px): on a smaller one they lie over all of it (#834). */
+const CORNERS_PX = 60;
 
 const SPEAKERISH = /speaker|sound|subwoofer|receiver|smart_|display|tv|media|turntable|projector|console/;
 
@@ -47,6 +52,9 @@ export function furnitureFits(entityId: string): (type: string) => boolean {
     return isElectric(t) && !isLamp(t);
   };
 }
+
+/** What the lowered sheet and the bar under it take of the plan (px): a new thing is placed above them. */
+const PEEK_PX = 160;
 
 /** FurniturePart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class FurniturePart {
@@ -208,9 +216,26 @@ export class FurniturePart {
    */
   addFurniture(this: Fp3dEditor, type: string, mirror = false): void {
     if (!this.hass || !this.isEditor) return;
+    if (touchOnly()) return this.placeInView(type, mirror);
     this._placing = { type, mirror };
     this._placeAt = null;
     void ensureRecipes(this.hass, [type]);
+  }
+
+  /**
+   * A card chosen with a finger (#834): no pointer can show where it would go, so the thing is there at once, chosen, in
+   * the room that is open or in the middle of what shows of the plan, and the sheet goes down to make it visible.
+   */
+  placeInView(this: Fp3dEditor, type: string, mirror: boolean): void {
+    if (this._sheeted) this._sheet = "peek";
+    void ensureRecipes(this.hass!, [type]).then(() => {
+      const [w, h] = [this._size.w, this._size.h - (this._sheeted ? PEEK_PX : 0)];
+      const mid = this.room ? centroid(this.room.points) : null;
+      const [x, y] = mid ? this.toScreen(mid) : [-1, -1];
+      const at = mid && x > 0 && y > 0 && x < w && y < h ? mid : this.toWorld(w / 2, h / 2);
+      this.placeFurniture(type, mirror, { at: [round(at[0]), round(at[1])], rotation: 0, roomId: this.roomAt(at), wall: null });
+      this.sayChange("note_added");
+    });
   }
 
   /** The armed card placed at a target (or in the room's middle without one); Ctrl/Cmd-click keeps it armed. */
@@ -386,11 +411,14 @@ export class FurniturePart {
       const ids = new Set(set);
       this.change((_, floor) => (floor.furniture = floor.furniture.filter((f) => !ids.has(f.id))));
       this.selectItem("room", this._roomId);
+      this.sayChange("note_deleted_items", undefined, { n: set.length });
       return;
     }
     if (!(await this.confirmFixedDelete("furniture", id))) return;
+    const f = this.furnitureItem;
     this.change((_, floor) => (floor.furniture = floor.furniture.filter((f) => f.id !== id)));
     this._furnitureId = null;
+    if (f) this.sayChange("note_deleted", undefined, { name: this.itemTitle(f) });
   }
 
   duplicateFurniture(this: Fp3dEditor): void {
@@ -477,38 +505,49 @@ export class FurniturePart {
     const shown = hidden.length ? floor.furniture.filter((f) => !hidden.includes(f.id)) : floor.furniture;
     // names that would sit on another's give way; a hidden one shows while the pointer is over its item (#341)
     const named = this.planLabels(floor);
-    return svg`<g>${this.renderSelectionFrame(floor, set)}${shown.map((f) => {
+    // the items stand in one group in metres (#828): a pan or a zoom changes the group's place and leaves their drawings be;
+    // what has a size in px (a name, the handles) is turned back into px in it
+    const { ox, oy } = this._view;
+    const px = `scale(${1 / k})`;
+    return svg`<g>${this.renderSelectionFrame(floor, set)}<g transform="translate(${ox} ${oy}) scale(${k})">${shown.map((f) => {
       const member = set.includes(f.id);
       const sel = f.id === this._furnitureId && !many;
       const [cx, cy] = this.toScreen([f.x, f.z]);
+      // only what reaches into the drawn part (#828): far in, a few items of a few hundred; a chosen one always
+      if (!member && f.id !== this._furnitureId && !this.drawsAt(cx, cy, (Math.hypot(f.w, f.d) / 2) * k + (named.has(`f:${f.id}`) ? 160 : 40))) return nothing;
       const ghost = !!f.show_when && !!this.hass && !itemShown(f, this.hass.states, new Date());
       const lit = isLamp(f.type) && !!f.entity && f.entity !== "none" && this.hass?.states[f.entity]?.state === "on";
       const cls = `fp3d-furn${ghost ? " fp3d-furn-ghost" : ""}${sel || member ? " fp3d-furn-sel" : ""}${lit ? " fp3d-furn-lit" : ""}${isEnergyDevice(f.type) ? " fp3d-energy-item" : ""}`;
       const lbl = named.has(`f:${f.id}`) ? "" : "fp3d-lbl-off";
-      const ly = this.itemLabelY(f, cy);
-      const name = furnitureName(this.hass, f.type);
+      const ly = f.z + this.itemLabelY(f, 0) / k;
+      const name = this.itemTitle(f);
       // #387: on a large plan most renders (a lamp switched, a selection, an edit of one item, the pointer over a name)
       // change one or two items: the others keep their drawing as it is. By what the drawing shows, not by the item
       // object: an edit copies the floor, so every item is a new object after one.
       const item = guard(
-        [f.id, f.type, f.w, f.d, f.rotation, f.mirror, k, cx, cy, cls, lbl, ly, name, libPacksVersion(), this.recipesDrawn],
+        [f.id, f.type, f.w, f.d, f.x, f.z, f.rotation, f.mirror, k, cls, lbl, name, libPacksVersion(), this.recipesDrawn],
         () => svg`<g data-furniture=${f.id} class=${cls}>
-        <g transform="translate(${cx} ${cy}) rotate(${f.rotation}) scale(${f.mirror ? -k : k} ${k})">
+        ${guard(
+          [f.type, f.w, f.d, f.x, f.z, f.rotation, f.mirror, libPacksVersion(), this.recipesDrawn],
+          () => svg`<g transform="translate(${f.x} ${f.z}) rotate(${f.rotation}) scale(${f.mirror ? -1 : 1} 1)">
           <rect class="fp3d-furn-body" x=${-f.w / 2} y=${-f.d / 2} width=${f.w} height=${f.d} />
           <g class="fp3d-furn-sym">${furnitureSymbol(f.type, f.w, f.d)}</g>
           <line class="fp3d-furn-front" x1=${-f.w / 2} y1=${f.d / 2} x2=${f.w / 2} y2=${f.d / 2} />
-        </g>
-        <text class=${lbl} x=${cx} y=${ly}>${name}</text>
+        </g>`,
+        )}
+        <text class=${lbl} transform="translate(${f.x} ${ly}) ${px}">${name}</text>
       </g>`,
       );
       if (!sel) return item;
+      // on its way it hides neither its place nor its neighbours (#834)
+      const moving = this.drag?.kind === "furniture" && this.drag.moved;
       // the handle sits in front of the item; dragging it turns the item
       const a = (f.rotation * Math.PI) / 180;
       const reach = f.d / 2 + Math.max(0.3, 26 / k);
       const [hx, hy] = this.toScreen([f.x - Math.sin(a) * reach, f.z + Math.cos(a) * reach]);
       const [fx, fy] = this.toScreen([f.x - Math.sin(a) * (f.d / 2), f.z + Math.cos(a) * (f.d / 2)]);
-      return svg`${item}
-      ${this.isEditor && !f.locked && !isKitType(f.type)
+      return svg`${item}<g class="fp3d-marks" transform="${px} translate(${-ox} ${-oy})">
+      ${this.isEditor && !f.locked && !isKitType(f.type) && !(this.live.finger && Math.min(f.w, f.d) * k < CORNERS_PX)
         ? ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => {
             const [x, y] = this.toScreen([f.x + (sx * f.w * Math.cos(a)) / 2 - (sz * f.d * Math.sin(a)) / 2, f.z + (sx * f.w * Math.sin(a)) / 2 + (sz * f.d * Math.cos(a)) / 2]);
             return svg`<g class="fp3d-resize" data-resize=${`${f.id}:${sx}:${sz}`}>
@@ -517,7 +556,7 @@ export class FurniturePart {
             </g>`;
           })
         : nothing}
-      ${sel
+      ${sel && !moving
         ? (() => {
             // behind the item, away from the turn handle in front
             const [lx, ly] = this.toScreen([f.x + Math.sin(a) * (f.d / 2 + 18 / k), f.z - Math.cos(a) * (f.d / 2 + 18 / k)]);
@@ -532,8 +571,8 @@ export class FurniturePart {
             <circle cx=${hx} cy=${hy} r="8" />
             <path d="M${hx - 4} ${hy - 1}a4 4 0 1 1 2 3.5" />
           </g>`
-        : nothing}`;
-    })}</g>`;
+        : nothing}</g>`;
+    })}</g></g>`;
   }
 
   /** The library's index, built once per language and pack state. */
@@ -595,8 +634,27 @@ export class FurniturePart {
    * A pack that is here in part was looked at before and is kept whole: its items come at once. */
   openPackPreview(this: Fp3dEditor, wanted: { pack: string; query: string; items?: string[]; partial?: boolean }): void {
     if (wanted.partial) return void this.addLeftOut(wanted.pack, wanted.items);
+    if (this._sheeted) return this.askPacks({ want: wanted.pack, items: wanted.items });
     this.libWanted = wanted;
     this._libBrowse = true;
+  }
+
+  /** The Browse tab from outside the library (#729): one preview of these packs, or the list of all of them. */
+  showPacks(this: Fp3dEditor, ids: string[] | null, kind: PackKind | null = null): void {
+    if (!this.isEditor) return;
+    if (this._sheeted) return this.askPacks({ ids, kind });
+    this.setTool("furniture");
+    this.selectItem("room", null);
+    this.libWanted = ids ? { pack: "", query: "", packs: ids } : kind ? { pack: "", query: "", kind } : null;
+    this._libBrowse = true;
+    this._sideOpen = true;
+    this.setSideFolded(false);
+    this.requestUpdate();
+  }
+
+  /** On a phone the library lies in a sheet, too low for a list of packs: they open as a page over the editor (#818). */
+  askPacks(this: Fp3dEditor, ask: PacksAsk): void {
+    this.dispatchEvent(new CustomEvent("open-packs", { detail: ask, bubbles: true, composed: true }));
   }
 
   async addLeftOut(this: Fp3dEditor, pack: string, items?: string[]): Promise<void> {
@@ -616,6 +674,7 @@ export class FurniturePart {
 
   /** The Items and Browse tabs; Items goes back to the search "Add pack" was pressed in. */
   showLibraryTab(this: Fp3dEditor, browse: boolean): void {
+    if (browse && this._sheeted) return this.askPacks({});
     this.libWanted = browse || !this.libWanted ? null : { ...this.libWanted, added: false };
     this._libBrowse = browse;
     this.requestUpdate();
@@ -632,9 +691,16 @@ export class FurniturePart {
     const room = this.room;
     const lang = this.hass?.language ?? "en";
     need(loadLibrary);
-    return html`<section>
-      <h3>${this.t("furniture_add")}</h3>
-      ${this._placing ? nothing : html`<p class="fp3d-sub">${room ? this.t("furniture_into", { room: room.name }) : this.t("furniture_pick_room")}</p>`}
+    // typing takes the whole height: the finds stand right under the field, above the keyboard (#834)
+    const typing = (e: FocusEvent) => {
+      const field = e.composedPath()[0] as HTMLElement;
+      if (!this._sheeted || !field.matches?.("input[type=search]")) return;
+      this._sheet = "full";
+      void this.updateComplete.then(() => field.scrollIntoView?.({ block: "start" }));
+    };
+    return html`<section @focusin=${typing}>
+      ${this._sheeted ? nothing : html`<h3>${this.t("furniture_add")}</h3>`}
+      ${this._placing || (this._sheeted && !room) ? nothing : html`<p class="fp3d-sub">${room ? this.t("furniture_into", { room: room.name }) : this.t("furniture_pick_room")}</p>`}
       ${this._placing
         ? html`<div class="fp3d-placing" role="status">
             <span>${this.t("place_armed", { name: furnitureName(this.hass, this._placing.type) })}</span>
@@ -752,7 +818,7 @@ export class FurniturePart {
   /** The Library's Browse tab (#336), a chunk of its own: the packs the curated index lists, to install or update. */
   renderPackBrowser(this: Fp3dEditor) {
     need(loadPackBrowser);
-    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack ?? null} .wantItems=${this.libWanted?.items ?? null}
+    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack || null} .wantPacks=${this.libWanted?.packs ?? null} .wantKind=${this.libWanted?.kind ?? null} .wantItems=${this.libWanted?.items ?? null}
       @packs-changed=${() => {
         if (this.libWanted) this.libWanted = { ...this.libWanted, added: true };
       }}></fp3d-pack-browser>`;

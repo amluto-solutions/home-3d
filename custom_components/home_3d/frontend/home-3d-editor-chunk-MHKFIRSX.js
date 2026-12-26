@@ -1,0 +1,1 @@
+function d(e){return e.pack.kind||e.pack.items<2||e.installed&&e.installed.whole!==!1?[]:e.changes.added}function a(e){return new Set(e.installed?[]:d(e).map(t=>t.id))}function s(e,t){let n=d(e);if(!n.length)return e.installed?.whole===!1?[]:void 0;let r=n.filter(i=>t.has(i.id)).map(i=>i.id);return r.length===n.length?void 0:r}export{d as a,a as b,s as c};

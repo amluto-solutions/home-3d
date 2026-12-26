@@ -81,7 +81,7 @@ def can_edit(hass: HomeAssistant, user: User | None) -> bool:
 
 
 def performed_actions(building: dict[str, Any]) -> set[tuple[str, str, str, str]]:
-    """Every `perform_action` item action and service/event menu button of a plan, by the item and gesture (#51, #151).
+    """Every `perform_action` item action, service/event menu button and tile action of a plan (#51, #151, #860).
 
     Such an action runs any Home Assistant action in the session of whoever taps, an admin too, so only an admin adds
     or changes one. Compared by what it does: the item, gesture, action, its data and whether (and what) it asks first.
@@ -102,12 +102,26 @@ def performed_actions(building: dict[str, Any]) -> set[tuple[str, str, str, str]
         if button.get("action") in ("service", "fire_dom_event"):
             what = [button.get("target"), button.get("data") or {}]
             found.add(("button", str(button.get("id")), str(button["action"]), json.dumps(what, sort_keys=True)))
+    # the tiles of the first screen (#860): by what they do, not by their place, as anybody who edits may order them
+    for _tile, tap, confirm in _tile_actions(building):
+        what = [tap.get("target"), tap.get("data") or {}, confirm]
+        found.add(("tile", str(tap.get("target")), "tap", json.dumps(what, sort_keys=True)))
     return found
 
 
+def _tile_actions(building: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any], bool]]:
+    """The tiles whose tap runs an action of Home Assistant, each with that action and whether it asks first."""
+    tiles = (building.get("settings") or {}).get("home_tiles") or []
+    out = [(t, t.get("tap") or {}, bool(t.get("confirm"))) for t in tiles if isinstance(t, dict)]
+    return [x for x in out if x[1].get("action") == "service" and x[1].get("target")]
+
+
 def action_owner(building: dict[str, Any], key: tuple[str, str, str, str]) -> str:
-    """The item or button behind one `performed_actions` entry, as 'name (id)' or just the id (#383)."""
+    """The item, button or tile behind one `performed_actions` entry, as 'name (id)' or just the id (#383)."""
     kind, owner_id = key[0], key[1]
+    if kind == "tile":
+        names = [t.get("name") or t.get("ref") for t, tap, _ in _tile_actions(building) if tap["target"] == owner_id]
+        return f"{names[0]} ({owner_id})" if names and names[0] else owner_id
     if kind == "button":
         pool = (building.get("settings") or {}).get("buttons") or []
         id_key, name_key = "id", "label"

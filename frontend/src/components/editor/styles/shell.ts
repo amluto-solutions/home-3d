@@ -7,6 +7,9 @@ export const shellStyles = css`
       :host {
         display: block;
         height: 100%;
+        /* two fingers zoom the plan, never the whole page: with one of them on a button over the plan the browser took the page
+           to five times its size, its controls out of sight (#828) */
+        touch-action: pan-x pan-y;
       }
       /* a house-wide setting's way to the Settings page (#139), in a tool panel or an item form */
       .fp3d-settings-link {
@@ -419,6 +422,7 @@ export const shellStyles = css`
       .fp3d-editor-3d fp3d-view3d {
         display: block;
         height: 100%;
+        min-height: 0;
       }
       /* folds the 3D pane away (the choice is remembered like the toolbar's "3D beside", #91) */
       .fp3d-3d-fold {
@@ -459,7 +463,7 @@ export const shellStyles = css`
         gap: 8px;
         max-width: calc(100% - 24px);
         padding: 6px 8px 6px 14px;
-        border-radius: 999px;
+        border-radius: 24px;
         background: var(--fp3d-chrome);
         box-shadow: var(--fp3d-shadow);
         font-size: 13px;
@@ -478,6 +482,27 @@ export const shellStyles = css`
         min-width: 0;
         border-left: none;
         border-top: 1px solid var(--fp3d-line);
+      }
+      /* the 3D half ends above the resting sheet of what is chosen: its size row and its buttons stay whole (#834) */
+      .fp3d-over-peek {
+        --fp3d-peek: 78px;
+      }
+      /* (a device's sheet has a line with its state) */
+      .fp3d-peek-tall {
+        --fp3d-peek: 98px;
+      }
+      .fp3d-over-peek > .fp3d-editor-3d {
+        margin-bottom: var(--fp3d-peek);
+      }
+      .fp3d-narrow .fp3d-over-peek > .fp3d-editor-3d {
+        flex-basis: calc(42% - var(--fp3d-peek));
+      }
+      .fp3d-sheeted:not(.fp3d-phone) .fp3d-3d-bar {
+        width: max-content;
+      }
+      /* a small 3D half under the plan: the toolbar at the item turns, locks and deletes it, the sheet says its name */
+      .fp3d-sheeted:not(.fp3d-phone) :is(.fp3d-3d-item > :not(.fp3d-3d-size), .fp3d-3d-device > :is(span, .fp3d-fix, .fp3d-danger-chip)) {
+        display: none;
       }
       .fp3d-canvas-wrap {
         position: relative;

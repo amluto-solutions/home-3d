@@ -451,7 +451,9 @@ export class FurnitureLibrary extends LitElement {
 
   /** The filter the cards show: the typed words and the chips. */
   get filter(): LibraryFilter {
-    return { query: this._query, room: this._room, electric: this._electric, light: this._light, outdoor: this._outdoor, live: this._live, pack: this._pack };
+    // words look in every room; only a room chosen by hand narrows them (#834)
+    const room = this._query.trim() && !this.roomTouched ? null : this._room;
+    return { query: this._query, room, electric: this._electric, light: this._light, outdoor: this._outdoor, live: this._live, pack: this._pack };
   }
 
   /** The chips that are switched on (shown above the cards with "Clear filters"). */
@@ -490,6 +492,8 @@ export class FurnitureLibrary extends LitElement {
     // "My furniture" is there for editors with kits even while it is empty (#595): it offers the kits
     const kitRow = !!this.kits?.length && this.admin && !searching;
     const sections = KINDS.map((kind) => ({ kind, cards: cardsOf(found.inRoom, kind) })).filter((s) => s.cards.length || (s.kind === "mine" && kitRow));
+    // an empty "My furniture" comes last (#834)
+    sections.sort((a, b) => +!a.cards.length - +!b.cards.length);
     const others = found.otherRooms.length ? KINDS.flatMap((kind) => cardsOf(found.otherRooms, kind)) : [];
     // until the person opens or closes one, the usual sections open by themselves, else the first one
     const usual = sections.filter((s) => DEFAULT_OPEN.includes(s.kind)).map((s) => s.kind);
@@ -1043,8 +1047,8 @@ export class FurnitureLibrary extends LitElement {
         padding: 0;
         font-size: 14px;
         line-height: 22px;
-        color: var(--fp3d-muted);
-        background: rgba(4, 16, 24, 0.55);
+        color: #e6eef6;
+        background: rgba(4, 16, 24, 0.62);
         border: 0;
         border-radius: 50%;
         cursor: pointer;
@@ -1052,6 +1056,19 @@ export class FurnitureLibrary extends LitElement {
       .fp3d-lc-fav.on,
       .fp3d-lc-fav:hover {
         color: #ffd166;
+      }
+      @media (pointer: coarse) {
+        .fp3d-lc-fav {
+          width: 32px;
+          height: 32px;
+          font-size: 18px;
+          line-height: 32px;
+        }
+        .fp3d-lc-fav::after {
+          content: "";
+          position: absolute;
+          inset: -4px -4px -8px -8px;
+        }
       }
       .fp3d-lc-update {
         position: absolute;
@@ -1076,8 +1093,8 @@ export class FurnitureLibrary extends LitElement {
         padding: 0;
         font: inherit;
         font-size: 13px;
-        color: var(--fp3d-text);
-        background: rgba(4, 16, 24, 0.55);
+        color: #e6eef6;
+        background: rgba(4, 16, 24, 0.62);
         border: 0;
         border-radius: 50%;
         cursor: pointer;

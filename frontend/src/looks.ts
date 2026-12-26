@@ -1,16 +1,19 @@
-// Styles of the 3D view (#435): the four classic looks (Neon, High contrast, Day, Realistic) and the styles ported from
-// NeonPlan 3D 3.1 (MIT, (c) 2026 Mastershort): colour palettes and homely styles with natural materials and cheap
-// realism. Shared by the main bundle (menus, card, schedule) and the 3D bundle (shader, palette). Plain data and pure
+// Styles of the 3D view (#435): the four classic looks (Neon, High contrast, Day, Realistic) come with Home 3D; the
+// styles ported from NeonPlan 3D 3.1 (MIT, (c) 2026 Mastershort), colour palettes and homely styles with natural
+// materials and cheap realism, are style packs since 2.0 (#791), as are everybody else's (#783). Shared by the main bundle (menus, card, schedule) and the 3D bundle (shader, palette). Plain data and pure
 // functions: no three.js, no Lit. Nothing here costs frames: a palette is a colour mapping in the shader, natural
 // materials are chosen when the house is built.
 //
 // Exported API (kept close to upstream frontend/src/looks.ts so the later style tickets port onto it):
 //   StylePalette, StyleDef        a style's settings; `base` is the classic look underneath (themes.ts Theme)
-//   StyleId, STYLES, STYLE_IDS    the built-in styles, their ids in menu order
+//   StyleId, STYLES, STYLE_IDS    the styles that come with Home 3D, their ids in menu order
+//   OLD_STYLES                    the eight that came with it up to 1.x: a screen or a plan that uses one keeps it
+//   setPackStyles(list)           the styles of the installed packs, for every bundle of the page; onPackStyles(hear)
 //   CustomStyle                   an own style as kept in the plan's settings (`styles_custom`, ids `my_*`)
 //   setCustomStyles(list)         the plan's own styles; every place that lists or resolves styles sets them
-//   allStyles()                   built-in styles, then the own ones
-//   styleById(id)                 a style by id (built-in or own), undefined for anything else
+//   allStyles()                   what a menu offers: the shipped styles, those of the packs, the plan's own
+//   knownStyles()                 all that a word may name: these and the eight of 1.x
+//   styleById(id)                 a style by id, undefined for anything else; one of a pack that is gone is its base look
 //   baseOf(id)                    the classic look under a style id or a classic look ("neon" for anything unknown)
 //   isOwnStyleId(v), newStyleId() an own style's id: `my_` and letters/digits; a fresh random one
 //   StyleChoice, StylePlan, Phase what a screen chose; the house's plan by time of day; "day" | "evening" | "night"
@@ -20,8 +23,10 @@
 //   StyleInputs, resolveStyle(i)  the style a screen shows now: override > helper entity > choice
 //
 // Choices a screen can store (themes.ts `Look`): a style id, an own style id, "auto" (Day while the sun is up, else
-// Neon), "theme" (follow Home Assistant's theme, #38) and "house" (the house's plan). Only English aliases live here;
-// other languages name styles through `names` (the `style_<id>` texts).
+// Neon), "theme" (follow Home Assistant's theme, #38) and "house" (the house's plan). A pack's style is stored as
+// "<pack id>/<style id>@<base look>", so a screen can still show the base when the pack is gone. The eight of 1.x are
+// stored by the id they always had, also when they come from their pack: an older Home 3D reads the plan too. Only
+// English aliases live here; other languages name styles through `names` (style-names.ts).
 
 import type { Theme } from "./themes.ts";
 
@@ -64,15 +69,19 @@ export interface StyleDef {
   dim?: number;
   /** The stage behind the house: top and bottom of a gradient. */
   bg?: [string, string] | null;
-  /** The menu group. */
-  group: "neon" | "homely" | "designed" | "custom";
-  /** An own style's name (the built-in ones are named by their `style_<id>` texts). */
+  /** The menu group: comes with Home 3D, a pack's, the plan's own, or in use while no pack here has it. */
+  group: "neon" | "pack" | "custom" | "used";
+  /** An own style's name (the shipped ones and the eight of 1.x are named by their `style_<id>` texts). */
   name?: string;
+  /** A pack's style: its name by language, and the pack. */
+  names?: Record<string, string>;
+  pack?: { id: string; name: string };
   /** English words that name it (a helper entity, voice); the id and the localised names always count. */
   aliases: string[];
 }
 
-export type StyleId = "neon" | "blueprint" | "day" | "realistic" | "focus" | "synthwave" | "cozy" | "evening" | "winter" | "model" | "pastel" | "warm";
+export type StyleId = "neon" | "blueprint" | "day" | "realistic";
+export type OldStyleId = "focus" | "synthwave" | "cozy" | "evening" | "winter" | "model" | "pastel" | "warm";
 
 const NATURAL = { natural: true, signal: true, shadows: true, floors: 1, cutDark: true, sun: 0.45, ao: 0.45 } as const;
 
@@ -81,10 +90,21 @@ export const STYLES: readonly (StyleDef & { id: StyleId })[] = [
   // offered as "High contrast" (#88, #216); the id stays for stored choices
   { id: "blueprint", base: "blueprint", group: "neon", aliases: ["blueprint", "high contrast", "contrast"] },
   { id: "day", base: "day", group: "neon", aliases: ["day", "light"] },
+  // Home 3D's own Realistic look (#39), lit by realism.ts, not by the cheap style terms
+  { id: "realistic", base: "realistic", group: "neon", aliases: ["realistic", "real", "photo"] },
+];
+
+/**
+ * The eight styles that came with Home 3D up to 1.x and are packs now (#791), as they were: a home, a card or a device
+ * that uses one keeps it, offline too, and a word still names it. A menu lists one only while it is in use there or its
+ * pack is installed. `ref`: the same style in its pack (packs_left.py has this table too).
+ */
+export const OLD_STYLES: readonly (StyleDef & { id: OldStyleId; ref: string })[] = [
   {
     id: "focus",
+    ref: "amluto.style-night/focus",
     base: "neon",
-    group: "neon",
+    group: "used",
     palette: { line: "#394150", dark: "#07090d", light: "#2c313a", hue: 0, lift: 0.05, contrast: 2.5 },
     signal: true,
     sun: 0.2,
@@ -93,23 +113,23 @@ export const STYLES: readonly (StyleDef & { id: StyleId })[] = [
   },
   {
     id: "synthwave",
+    ref: "amluto.style-night/synthwave",
     base: "neon",
-    group: "neon",
+    group: "used",
     palette: { line: "#ff3fd2", dark: "#12051f", light: "#3a1460", hue: 0.2, lift: 0.05, contrast: 2.5 },
     signal: true,
     sun: 0.2,
     bg: ["#08010f", "#2a0838"],
     aliases: ["synthwave", "synth", "retro", "party"],
   },
-  // Home 3D's own Realistic look (#39) beside the homely styles: lit by realism.ts, not by the cheap style terms
-  { id: "realistic", base: "realistic", group: "homely", aliases: ["realistic", "real", "photo"] },
-  { id: "cozy", base: "day", group: "homely", ...NATURAL, palette: null, bg: ["#f1efeb", "#d9d5ce"], aliases: ["cozy", "cosy", "homely"] },
-  { id: "evening", base: "neon", group: "homely", ...NATURAL, sun: 0.4, dim: 0.75, bg: ["#14161c", "#272630"], aliases: ["evening", "cozy evening", "cosy evening", "homely evening"] },
-  { id: "winter", base: "neon", group: "homely", ...NATURAL, sun: 0.4, dim: 0.8, bg: ["#0b1322", "#1d2a40"], aliases: ["winter", "winter evening", "christmas"] },
+  { id: "cozy", ref: "amluto.style-cozy/cozy", base: "day", group: "used", ...NATURAL, palette: null, bg: ["#f1efeb", "#d9d5ce"], aliases: ["cozy", "cosy", "homely"] },
+  { id: "evening", ref: "amluto.style-cozy/evening", base: "neon", group: "used", ...NATURAL, sun: 0.4, dim: 0.75, bg: ["#14161c", "#272630"], aliases: ["evening", "cozy evening", "cosy evening", "homely evening"] },
+  { id: "winter", ref: "amluto.style-cozy/winter", base: "neon", group: "used", ...NATURAL, sun: 0.4, dim: 0.8, bg: ["#0b1322", "#1d2a40"], aliases: ["winter", "winter evening", "christmas"] },
   {
     id: "model",
+    ref: "amluto.style-studio/model",
     base: "day",
-    group: "designed",
+    group: "used",
     palette: { line: "#8a8f98", dark: "#cfcac2", light: "#fbfaf7", hue: 0.08, lift: 0.35, contrast: 3.2 },
     signal: true,
     sun: 0.3,
@@ -120,8 +140,9 @@ export const STYLES: readonly (StyleDef & { id: StyleId })[] = [
   },
   {
     id: "pastel",
+    ref: "amluto.style-studio/pastel",
     base: "day",
-    group: "designed",
+    group: "used",
     palette: { line: "#3b3f5c", dark: "#b7c4e6", light: "#fff4ea", hue: 0.55, lift: 0.3, contrast: 3 },
     signal: true,
     sun: 0.25,
@@ -132,8 +153,9 @@ export const STYLES: readonly (StyleDef & { id: StyleId })[] = [
   },
   {
     id: "warm",
+    ref: "amluto.style-studio/warm",
     base: "day",
-    group: "designed",
+    group: "used",
     palette: { line: "#5a4632", dark: "#b0906c", light: "#f4ead9", hue: 0.15, lift: 0.3, contrast: 3 },
     signal: true,
     sun: 0.3,
@@ -147,9 +169,94 @@ export const STYLES: readonly (StyleDef & { id: StyleId })[] = [
 // pure: a bundle that only needs a type or two of this file leaves the table out
 export const STYLE_IDS: readonly StyleId[] = /* @__PURE__ */ STYLES.map((s) => s.id);
 const BY_ID = /* @__PURE__ */ new Map<string, StyleDef>(STYLES.map((s) => [s.id, s]));
+const OLD_BY_ID = /* @__PURE__ */ new Map<string, StyleDef>(OLD_STYLES.map((s) => [s.id, s]));
+const OLD_BY_REF = /* @__PURE__ */ new Map<string, StyleDef>(OLD_STYLES.map((s) => [s.ref, s]));
 
-/** An own style, kept in the plan's settings (`styles_custom`): a built-in one adjusted and named. */
-export interface CustomStyle extends Omit<StyleDef, "group" | "aliases"> {
+// ---------------------------------------------------------------------------- the styles of the installed packs (#783)
+
+/** The styles of one installed pack, as `building/get` sends them: checked by packs.py, a value left out is off. */
+export interface PackStyles {
+  id: string;
+  name: string;
+  styles: readonly PackStyle[];
+}
+
+export interface PackStyle extends Omit<StyleDef, "group" | "aliases" | "names" | "pack" | "name" | "palette"> {
+  /** By language; English, or else the first one, stands in for a language that is missing. */
+  name: Record<string, string>;
+  palette?: (Pick<StylePalette, "line" | "dark" | "light"> & Partial<StylePalette>) | null;
+}
+
+/** Each bundle of the page has its own copy of this module; the packs are the same for all of them. */
+interface SharedStyles {
+  list: readonly PackStyles[];
+  hear: Set<() => void>;
+}
+const shared = (): SharedStyles => ((globalThis as { [k: symbol]: SharedStyles | undefined })[Symbol.for("home3d.pack-styles")] ??= { list: [], hear: new Set() });
+
+let madeOf: readonly PackStyles[] | null = null;
+let made: StyleDef[] = [];
+
+/** A pack's style as it is stored and shown: what the pack leaves out is off, a palette's numbers are an own style's. */
+export function packStyle(pack: Pick<PackStyles, "id" | "name">, s: PackStyle): StyleDef {
+  const { name, palette, ...rest } = s;
+  const ref = `${pack.id}/${s.id}`;
+  const old = OLD_BY_REF.get(ref);
+  return {
+    signal: true,
+    ...rest,
+    palette: palette ? { hue: 0, lift: 0.2, contrast: 2.5, ...palette } : null,
+    id: old?.id ?? `${ref}@${s.base}`,
+    group: "pack",
+    pack: { id: pack.id, name: pack.name },
+    // the eight of 1.x keep their texts, which every language has
+    ...(old ? {} : { names: name }),
+    aliases: [...new Set([...(old?.aliases ?? [ref]), ...Object.values(name)])],
+  };
+}
+
+function packStyles(): readonly StyleDef[] {
+  const { list } = shared();
+  if (list !== madeOf) {
+    madeOf = list;
+    made = list.flatMap((p) => p.styles.map((s) => packStyle(p, s)));
+  }
+  return made;
+}
+
+/** The styles of the installed packs, from the backend; an older one sends none. Everybody who listens hears a change. */
+export function setPackStyles(list: readonly PackStyles[] | null | undefined): void {
+  const all = shared();
+  if (JSON.stringify(all.list) === JSON.stringify(list ?? [])) return;
+  all.list = list ?? [];
+  for (const hear of [...all.hear]) hear();
+}
+
+/** Calls `hear` after each change of the packs' styles, until the function returned is called. */
+export function onPackStyles(hear: () => void): () => void {
+  shared().hear.add(hear);
+  return () => void shared().hear.delete(hear);
+}
+
+const PACK_STYLE = /^([a-z0-9][a-z0-9_-]{0,29}\.[a-z0-9][a-z0-9_-]{0,29}\/([a-z0-9_]{1,30}))(?:@(neon|day|blueprint|realistic))?$/;
+
+/** Whether a value can be a style that a plan or a device keeps, whether or not its pack or its plan is here. */
+export function isStyleId(v: unknown): v is string {
+  return typeof v === "string" && (BY_ID.has(v) || OLD_BY_ID.has(v) || isOwnStyleId(v) || PACK_STYLE.test(v));
+}
+
+/** A stored pack style: the installed one (also after the pack changed its base), else one of the eight, else its base. */
+function packStyleById(id: string): StyleDef | undefined {
+  const [, ref, own, base] = PACK_STYLE.exec(id) ?? [];
+  if (!ref) return undefined;
+  const old = OLD_BY_REF.get(ref);
+  const here = packStyles().find((s) => (old ? s.id === old.id : s.id.startsWith(`${ref}@`)));
+  if (here ?? old) return here ?? old;
+  return base ? { id, base: base as Theme, group: "used", names: { en: own!.replace(/_+/g, " ").trim().replace(/^./, (c) => c.toUpperCase()) }, aliases: [] } : undefined;
+}
+
+/** An own style, kept in the plan's settings (`styles_custom`): another one adjusted and named. */
+export interface CustomStyle extends Omit<StyleDef, "group" | "aliases" | "names" | "pack"> {
   name: string;
 }
 
@@ -192,7 +299,7 @@ export function cleanOwnStyle(raw: unknown): CustomStyle | null {
   return out;
 }
 
-/** A new own style from any style (a built-in one, an own one): its settings, a name and a fresh id. */
+/** A new own style from any style (a shipped one, a pack's, an own one): its settings, a name and a fresh id. */
 export function ownStyleFrom(from: StyleDef, name: string, id: string = newStyleId()): CustomStyle {
   const { group: _group, aliases: _aliases, ...rest } = structuredClone(from);
   return cleanOwnStyle({ ...rest, id, name }) ?? { id: "my_x", name: "x", base: "neon" };
@@ -210,33 +317,62 @@ export function setCustomStyles(list: readonly unknown[] | null | undefined): vo
   }
 }
 
-/** The menu groups of styles, in order. */
-export const STYLE_GROUPS = ["neon", "homely", "designed", "custom"] as const;
+/** One group of a style menu: `title` is a pack's name, the others are named by their `style_group_<group>` texts. */
+export interface StyleGroup {
+  group: "none" | "auto" | StyleDef["group"];
+  title?: string;
+  values: string[];
+}
+
+/** The styles a menu lists by group: Home 3D's, each pack's under its name, the plan's own; then `used`, if none has it. */
+export function styleGroups(used?: string | null): (StyleGroup & { styles: readonly StyleDef[] })[] {
+  const packs = new Map<string, StyleDef[]>();
+  for (const s of packStyles()) packs.set(s.pack!.id, [...(packs.get(s.pack!.id) ?? []), s]);
+  const groups = [
+    { group: "neon" as const, styles: STYLES as readonly StyleDef[] },
+    ...[...packs.values()].map((styles) => ({ group: "pack" as const, title: styles[0]!.pack!.name, styles })),
+    { group: "custom" as const, styles: custom },
+  ];
+  const now = styleById(used);
+  if (now && !groups.some((g) => g.styles.some((s) => s.id === now.id))) groups.push({ group: "used" as never, styles: [now] });
+  return groups.filter((g) => g.styles.length).map((g) => ({ ...g, values: g.styles.map((s) => s.id) }));
+}
 
 /**
  * The choices of a style menu (#439), by group: "auto" (follow the HA theme, follow the sun, the house's plan), then the
  * styles of each group. `none` adds an empty choice (a card's evening and night styles); `theme` and `house` only where
- * a screen may follow them.
+ * a screen may follow them. `used`: what is chosen now, which stays a choice when no pack here has it.
  */
-export function styleChoices(opts: { auto?: boolean; theme?: boolean; house?: boolean; none?: boolean } = {}): { group: "none" | "auto" | (typeof STYLE_GROUPS)[number] | null; values: string[] }[] {
-  const out: { group: "none" | "auto" | (typeof STYLE_GROUPS)[number] | null; values: string[] }[] = [];
+export function styleChoices(opts: { auto?: boolean; theme?: boolean; house?: boolean; none?: boolean; used?: string | null } = {}): StyleGroup[] {
+  const out: StyleGroup[] = [];
   if (opts.none) out.push({ group: "none", values: [""] });
   const auto = [...(opts.theme ? ["theme"] : []), ...(opts.auto ? ["auto"] : []), ...(opts.house ? ["house"] : [])];
   if (auto.length) out.push({ group: "auto", values: auto });
-  for (const g of STYLE_GROUPS) {
-    const ids = allStyles().filter((s) => s.group === g).map((s) => s.id);
-    if (ids.length) out.push({ group: g, values: ids });
-  }
+  for (const { styles: _styles, ...group } of styleGroups(opts.used)) out.push(group);
   return out;
 }
 
-/** The built-in styles and the plan's own ones. */
+/** What a menu offers: the shipped styles, those of the installed packs and the plan's own ones. */
 export function allStyles(): readonly StyleDef[] {
-  return custom.length ? [...STYLES, ...custom] : STYLES;
+  return [...STYLES, ...packStyles(), ...custom];
+}
+
+/** Every style a word or an entity may name: also the eight of 1.x, whose packs need not be here. */
+export function knownStyles(): readonly StyleDef[] {
+  const here = new Set(packStyles().map((s) => s.id));
+  return [...STYLES, ...OLD_STYLES.filter((s) => !here.has(s.id)), ...packStyles(), ...custom];
 }
 
 export function styleById(id: string | null | undefined): StyleDef | undefined {
-  return id ? (BY_ID.get(id) ?? custom.find((c) => c.id === id)) : undefined;
+  if (!id) return undefined;
+  const mine = BY_ID.get(id) ?? custom.find((c) => c.id === id);
+  if (mine) return mine;
+  return OLD_BY_ID.has(id) ? (packStyles().find((s) => s.id === id) ?? OLD_BY_ID.get(id)) : packStyleById(id);
+}
+
+/** A stored style by the id its menu has it under: a pack may have changed the base look that is kept with it. */
+export function menuStyleId(id: string): string {
+  return styleById(id)?.id ?? id;
 }
 
 /** The classic look under a style (or a classic look itself); "neon" for anything unknown. */
@@ -306,12 +442,15 @@ function norm(s: string): string {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-/** The style a word or entity state names: its id, an English alias or a localised name (null when none). */
+/** The style a word or entity state names: its id, an alias or a localised name (null when none). */
 export function styleFromText(text: string | null | undefined, names: Record<string, string[]> = {}): string | null {
   if (!text) return null;
   const n = norm(text);
   if (!n) return null;
-  for (const s of allStyles()) if (norm(s.id) === n || s.aliases.some((a) => norm(a) === n) || (names[s.id] ?? []).some((a) => norm(a) === n)) return s.id;
+  // a pack's style as it is stored, or without its base look
+  const exact = PACK_STYLE.test(text.trim()) ? styleById(text.trim()) : undefined;
+  if (exact) return exact.id;
+  for (const s of knownStyles()) if (norm(s.id) === n || s.aliases.some((a) => norm(a) === n) || (names[s.id] ?? []).some((a) => norm(a) === n)) return s.id;
   return null;
 }
 

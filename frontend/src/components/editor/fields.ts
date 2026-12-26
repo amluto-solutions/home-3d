@@ -17,6 +17,7 @@ import { stateCount } from "../../hass-watch.ts";
 import { round } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { callServiceSafe } from "../../failure.ts";
+import { isPath } from "../../item-actions.ts";
 import { uses12Hours } from "../../time-of-day.ts";
 import { need, loadTimeField, loadIconPicker } from "./lazy.ts";
 
@@ -305,6 +306,11 @@ export class FieldsPart {
     return (roomId && this.floor?.rooms.find((r) => r.id === roomId)?.area_id) || null;
   }
 
+  /** The rooms' names on the plan by Home Assistant area (#834): a device is searched by the name one sees. */
+  planNames(this: Fp3dEditor): ReadonlyMap<string, string> {
+    return new Map(this._doc.floors.flatMap((f) => f.rooms.flatMap((r) => (r.area_id ? [[r.area_id, r.name] as const] : []))));
+  }
+
   /** A time of day picker (#225) in the profile's 12 or 24 hours; "" is no time. */
   timeField(this: Fp3dEditor, label: string, value: string, disabled: boolean, onChange: (v: string) => void) {
     need(loadTimeField);
@@ -318,6 +324,15 @@ export class FieldsPart {
       ?disabled=${disabled}
       @change=${(e: CustomEvent<{ value: string }>) => onChange(e.detail.value)}
     ></fp3d-time-field>`;
+  }
+
+  /** Whether the typed target of "Open a page" is a path (or empty); a text that is none is refused with `key` as the reason (#817). */
+  pathOk(this: Fp3dEditor, e: Event, key: I18nKey): boolean {
+    const el = e.target as HTMLInputElement;
+    const ok = !el.value.trim() || isPath(el.value);
+    el.setCustomValidity(ok ? "" : this.t(key));
+    if (!ok) el.reportValidity();
+    return ok;
   }
 
   /** What an entity reports now, short (#396: "78 %", "On"), for its picker; "" for none or an unknown one. */
@@ -334,11 +349,13 @@ export class FieldsPart {
     options: { id: string; label: string }[],
     onChange: (v: string | null) => void,
     domains: readonly string[] = [],
+    /** What stands there while nothing is chosen. */
+    none: I18nKey = "entity_none",
   ) {
     const autoLabel =
       auto === undefined ? null : auto ? this.t("entity_auto", { name: entityName(this.hass, auto) }) : this.t("entity_auto_none");
     // searchable picker: the fixed choices (automatic, none) first, then the entities filtered as you type
-    const fixed = [...(autoLabel !== null ? [{ id: "__auto", label: autoLabel }] : []), { id: "none", label: this.t("entity_none") }];
+    const fixed = [...(autoLabel !== null ? [{ id: "__auto", label: autoLabel }] : []), { id: "none", label: this.t(none) }];
     const current = value === null ? (autoLabel !== null ? "__auto" : "none") : value;
     return html`<label class="fp3d-field fp3d-wide"
       >${label}
@@ -351,6 +368,8 @@ export class FieldsPart {
         .placeholder=${this.t("entity_search")}
         .label=${label}
         .live=${this.liveValue(value)}
+        .rooms=${this.planNames()}
+        .noMatch=${(q: string) => this.t("lib_no_match", { q })}
         ?disabled=${!this.isEditor}
         @change=${(e: CustomEvent<{ value: string }>) => {
           e.stopPropagation();

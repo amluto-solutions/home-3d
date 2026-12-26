@@ -1,0 +1,26 @@
+{
+  "styles": [
+    {
+      "id": "focus",
+      "name": {"en": "Focus", "de": "Fokus", "fr": "Focus", "es": "Enfoque", "nl": "Focus", "it": "Focus", "pl": "Skupienie", "pt": "Foco", "sv": "Fokus", "da": "Fokus"},
+      "base": "neon",
+      "palette": {"line": "#394150", "dark": "#07090d", "light": "#2c313a", "hue": 0, "lift": 0.05, "contrast": 2.5},
+      "signal": true,
+      "shadows": false,
+      "sun": 0.2,
+      "ao": 0,
+      "bg": ["#030407", "#0b0e14"]
+    },
+    {
+      "id": "synthwave",
+      "name": {"en": "Synthwave", "de": "Synthwave", "fr": "Synthwave", "es": "Synthwave", "nl": "Synthwave", "it": "Synthwave", "pl": "Synthwave", "pt": "Synthwave", "sv": "Synthwave", "da": "Synthwave"},
+      "base": "neon",
+      "palette": {"line": "#ff3fd2", "dark": "#12051f", "light": "#3a1460", "hue": 0.2, "lift": 0.05, "contrast": 2.5},
+      "signal": true,
+      "shadows": false,
+      "sun": 0.2,
+      "ao": 0,
+      "bg": ["#08010f", "#2a0838"]
+    }
+  ]
+}

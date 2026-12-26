@@ -29,6 +29,7 @@ export interface PhoneView {
   nowInput(): NowInput | null;
   showNow(target: NowTarget): void;
   openFind?(): void;
+  openDevice?(entity: string): void;
   quietCards?(on: boolean): void;
 }
 
@@ -103,7 +104,7 @@ export class Fp3dPhoneShell extends LitElement {
     if (mode === "check") {
       // the stops as they are now: what is switched off on the way must not reorder them
       const input = this.view()?.nowInput();
-      this.stops = input ? nowStops(input, nowWords(this.hass!, input.away)) : [];
+      this.stops = input ? nowStops(input, nowWords(this.hass!)) : [];
     }
     // the check went from room to room: back to the house as it was
     if (this.mode === "check" && mode !== "check") this.fire("phone-room", { floorId: this.floorId, roomId: null });
@@ -231,7 +232,7 @@ export class Fp3dPhoneShell extends LitElement {
     const b = this.building;
     if (!hass || !b) return nothing;
     const input = this.view()?.nowInput() ?? null;
-    const items = input ? nowItems(input, nowWords(hass, input.away)) : [];
+    const items = input ? nowItems(input, nowWords(hass)) : [];
     const summary = input ? nowSummary(items) : { text: "", level: 0 as const };
 
     const floors = navFloors(b.floors, roomTiles(hass, b, null));
@@ -266,6 +267,7 @@ export class Fp3dPhoneShell extends LitElement {
       on: this.t("nav_dev_on"),
       off: this.t("nav_dev_off"),
       close: this.t("close"),
+      coverWords: { open: this.t("cover_open"), stop: this.t("cover_stop"), close: this.t("cover_close") },
     };
     const more: NavMoreItem[] = [
       ...over.map((s): NavMoreItem => ({ id: `slot:${s.id}`, icon: s.icon ?? (s.id === "covers" ? "▤" : "▦"), label: s.label || this.t(s.id === "covers" ? "nav_covers" : "nav_rooms"), hint: s.badge ? String(s.badge) : undefined })),
@@ -315,6 +317,7 @@ export class Fp3dPhoneShell extends LitElement {
               this.fire("phone-room", e.detail);
             }}
             @nav-cover=${(e: CustomEvent<{ entities: string[]; service: string }>) => moveCovers(hass, e.detail.entities, e.detail.service)}
+            @nav-device=${(e: CustomEvent<string>) => ((this._sheet = null), this.view()?.openDevice?.(e.detail))}
             @nav-group=${(e: CustomEvent<{ entities: string[]; on: boolean }>) => this.switchGroup(e.detail.entities, e.detail.on)}
             @nav-more=${(e: CustomEvent<string>) => this.tapMore(e.detail)}
           ></fp3d-phone-nav>`

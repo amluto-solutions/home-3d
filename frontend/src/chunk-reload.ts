@@ -18,13 +18,53 @@ export function isChunkLoadError(err: unknown): boolean {
   return name === "ChunkLoadError" || (typeof message === "string" && CHUNK_ERROR.test(message));
 }
 
+/** The files of this frontend (const.py URL_BASE). */
+const FILES = "/api/home_3d/files/";
+/** How long the reload waits for the good copies. */
+const HEAL_MS = 5000;
+
+export interface HealEnv {
+  /** What the page fetched so far. */
+  fetched?: () => readonly { name: string; responseStatus?: number }[];
+  fetcher?: (url: string, init: RequestInit) => Promise<{ blob(): Promise<unknown> }>;
+  wait?: number;
+}
+
+/**
+ * Puts good copies in the browser cache of our files that this page got an error for. While Home Assistant restarts it
+ * answers "not found" for them, and a proxy such as Cloudflare tells the browser to keep that answer for four hours: a
+ * plain reload then finds the same "not found" again and the page stays blank. `failed` is the import's error: its text
+ * names the file in browsers that do not tell a response's status. Never fails, waits `wait` ms at most.
+ */
+export async function healMissing(failed?: unknown, env: HealEnv = {}): Promise<number> {
+  const bad = new Set<string>();
+  try {
+    const fetched = env.fetched?.() ?? (performance.getEntriesByType("resource") as PerformanceResourceTiming[]);
+    for (const { name, responseStatus } of fetched) if ((responseStatus ?? 0) >= 400 && name.includes(FILES)) bad.add(name);
+    const named = /https?:\/\/\S+/.exec(String((failed as { message?: unknown } | undefined)?.message ?? ""))?.[0];
+    if (named?.includes(FILES)) bad.add(named);
+    if (!bad.size) return 0;
+    const fetcher = env.fetcher ?? ((url: string, init: RequestInit) => fetch(url, init));
+    // the body is read so the browser keeps the whole new file
+    const all = Promise.allSettled([...bad].map((url) => fetcher(url, { cache: "reload", credentials: "same-origin" }).then((res) => res.blob())));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([all, new Promise((done) => (timer = setTimeout(done, env.wait ?? HEAL_MS)))]);
+    clearTimeout(timer);
+  } catch {
+    /* no list of what was fetched: the reload alone, as before */
+  }
+  return bad.size;
+}
+
 export interface ReloadEnv {
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
   reload?: () => void;
   later?: (fn: () => void, ms: number) => void;
+  /** What happens before the reload (healMissing). */
+  heal?: (err: unknown) => Promise<unknown>;
 }
 
-function defaults(): Required<ReloadEnv> {
+function defaults(): Required<Omit<ReloadEnv, "heal">> {
   let storage: Storage | null = null;
   try {
     storage = globalThis.sessionStorage ?? null;
@@ -49,7 +89,9 @@ export function reloadOnceFor(err: unknown, env: ReloadEnv = {}): boolean {
   } catch {
     return false;
   }
-  reload();
+  const { heal } = env;
+  if (heal) void heal(err).then(reload, reload);
+  else reload();
   return true;
 }
 
@@ -68,10 +110,12 @@ export function clearReloadFlagLater(env: ReloadEnv = {}): void {
 /** Catches the imports nobody guarded (an import() in a module that is not routed through guardImport). */
 export function installChunkReloadGuard(): void {
   // the lazy bundles (settings, editor …) hand a failed import to the main bundle's guard through guardImport
-  (globalThis as { [IMPORT_FAILED]?: (err: unknown) => void })[IMPORT_FAILED] = (err) => void reloadOnceFor(err);
+  (globalThis as { [IMPORT_FAILED]?: (err: unknown) => void })[IMPORT_FAILED] = (err) => void reloadOnceFor(err, { heal: healMissing });
   if (typeof addEventListener !== "function") return;
-  addEventListener("unhandledrejection", (event) => void reloadOnceFor((event as PromiseRejectionEvent).reason));
+  addEventListener("unhandledrejection", (event) => void reloadOnceFor((event as PromiseRejectionEvent).reason, { heal: healMissing }));
   clearReloadFlagLater();
+  // the start file or the dashboard loader may have answered "not found" before this app came: good for the next page
+  defaults().later(() => void healMissing(), 2 * HEAL_MS);
 }
 
 const BUILD_KEY = "fp3d_build_reload";

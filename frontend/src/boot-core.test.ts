@@ -30,13 +30,13 @@ test("two copies of the start file (cached page and panel) import the same app U
   assert.equal(urls[0], urls[1]);
 });
 
-test("without an answer in time the plain app URL is taken (checked on each load)", async () => {
+test("without an answer in time an app URL no cache has seen is taken (a starting Home Assistant's 'not found' may be kept for hours)", async () => {
   assert.equal(await currentBuild(BASE, answer({}, false)), null);
   assert.equal(await currentBuild(BASE, answer({ build: 7 })), null);
   assert.equal(await currentBuild(BASE, answer({ build: "../x" })), null);
   assert.equal(await currentBuild(BASE, async () => Promise.reject(new Error("offline"))), null);
   assert.equal(await currentBuild(BASE, () => new Promise(() => undefined), 1, 10), null);
-  assert.equal(appUrl(BASE, null), `${BASE}home-3d-app.js`);
+  assert.equal(appUrl(BASE, null, 7), `${BASE}home-3d-app.js?t=7`);
 });
 
 test("another folder (the browser check's /static/) keeps its own", () => {
@@ -60,35 +60,35 @@ test("#360: a failed app import is tried again under a URL the browser has not f
   const page = {};
   const waited: number[] = [];
   const app = importer((_url, n) => n === 1);
-  await loadApp(BASE, app.load, { page, build: async () => "abc", wait: async (ms) => void waited.push(ms) });
-  assert.deepEqual(app.asked, [`${BASE}home-3d-app.js?v=abc`, `${BASE}home-3d-app.js?v=abc&retry=1`]);
+  await loadApp(BASE, app.load, { page, build: async () => "abc", wait: async (ms) => void waited.push(ms), now: () => 7 });
+  assert.deepEqual(app.asked, [`${BASE}home-3d-app.js?v=abc`, `${BASE}home-3d-app.js?v=abc&retry=1-7`]);
   assert.deepEqual(waited, [1000]);
   // without a build id too
   const plain = importer((_url, n) => n === 1);
-  await loadApp(BASE, plain.load, { page: {}, build: async () => null, ...noWait });
-  assert.deepEqual(plain.asked, [`${BASE}home-3d-app.js`, `${BASE}home-3d-app.js?retry=1`]);
+  await loadApp(BASE, plain.load, { page: {}, build: async () => null, ...noWait, now: () => 7 });
+  assert.deepEqual(plain.asked, [`${BASE}home-3d-app.js?t=7`, `${BASE}home-3d-app.js?t=7&retry=1-7`]);
 });
 
 test("#360: after the start file gave up, the loader's retry (a new copy of it) imports the app under a new URL", async () => {
   const page = {};
   let down = true;
   const app = importer(() => down);
-  const env = { page, build: async () => "abc", ...noWait };
+  const env = { page, build: async () => "abc", ...noWait, now: () => 7 };
   await assert.rejects(loadApp(BASE, app.load, env), /dynamically imported module/);
-  assert.deepEqual(app.asked, [0, 1, 2].map((n) => `${BASE}home-3d-app.js?v=abc${n ? `&retry=${n}` : ""}`));
+  assert.deepEqual(app.asked, [0, 1, 2].map((n) => `${BASE}home-3d-app.js?v=abc${n ? `&retry=${n}-7` : ""}`));
   assert.equal(new Set(app.asked).size, app.asked.length, "no URL is asked twice");
   down = false; // Home Assistant is up again: `home-3d.js?retry=1` runs another copy of the start file
   await loadApp(BASE, app.load, env);
-  assert.equal(app.asked.at(-1), `${BASE}home-3d-app.js?v=abc&retry=3`);
+  assert.equal(app.asked.at(-1), `${BASE}home-3d-app.js?v=abc&retry=3-7`);
 });
 
 test("#360: one app instance per page: a loaded app is never imported again, nor twice at once", async () => {
   const page = {};
   const app = importer((_url, n) => n === 1);
-  const env = { page, build: async () => "abc", ...noWait };
+  const env = { page, build: async () => "abc", ...noWait, now: () => 7 };
   // the extra module and the panel start together; the first import fails, one retry serves both
   await Promise.all([loadApp(BASE, app.load, env), loadApp(BASE, app.load, env)]);
-  assert.deepEqual(app.asked, [`${BASE}home-3d-app.js?v=abc`, `${BASE}home-3d-app.js?v=abc&retry=1`]);
+  assert.deepEqual(app.asked, [`${BASE}home-3d-app.js?v=abc`, `${BASE}home-3d-app.js?v=abc&retry=1-7`]);
   // later copies (the card loader, a legacy path) find the app loaded and import nothing
   await loadApp(BASE, app.load, env);
   await loadApp(bootBase("https://ha.example/home_3d_static/home-3d.js"), app.load, env);
@@ -97,8 +97,9 @@ test("#360: one app instance per page: a loaded app is never imported again, nor
 
 test("#360: the retry marker is added to the app URL", () => {
   assert.equal(retryUrl(`${BASE}home-3d-app.js?v=abc`, 0), `${BASE}home-3d-app.js?v=abc`);
-  assert.equal(retryUrl(`${BASE}home-3d-app.js?v=abc`, 4), `${BASE}home-3d-app.js?v=abc&retry=4`);
-  assert.equal(retryUrl(`${BASE}home-3d-app.js`, 1), `${BASE}home-3d-app.js?retry=1`);
+  assert.equal(retryUrl(`${BASE}home-3d-app.js?v=abc`, 4, 7), `${BASE}home-3d-app.js?v=abc&retry=4-7`);
+  assert.notEqual(retryUrl(`${BASE}home-3d-app.js?v=abc`, 1, 7), retryUrl(`${BASE}home-3d-app.js?v=abc`, 1, 8), "the next page asks a URL no cache holds a 'not found' for");
+  assert.equal(retryUrl(`${BASE}home-3d-app.js?t=7`, 1, 7), `${BASE}home-3d-app.js?t=7&retry=1-7`);
 });
 
 test("#361: every start-file copy on a page imports the app URL the first one chose", async () => {
@@ -106,18 +107,18 @@ test("#361: every start-file copy on a page imports the app URL the first one ch
   const app = importer(() => false);
   let late!: (build: string | null) => void;
   // the extra module's build.json does not answer in time (plain URL); the panel's copy gets the build
-  const first = loadApp(BASE, app.load, { page, build: () => new Promise((done) => (late = done)), ...noWait });
-  const second = loadApp(BASE, app.load, { page, build: async () => "abc", ...noWait });
+  const first = loadApp(BASE, app.load, { page, build: () => new Promise((done) => (late = done)), ...noWait, now: () => 7 });
+  const second = loadApp(BASE, app.load, { page, build: async () => "abc", ...noWait, now: () => 7 });
   late(null);
   await Promise.all([first, second]);
-  await loadApp(BASE, app.load, { page, build: async () => "abc", ...noWait });
-  assert.deepEqual(app.asked, [`${BASE}home-3d-app.js`]);
+  await loadApp(BASE, app.load, { page, build: async () => "abc", ...noWait, now: () => 7 });
+  assert.deepEqual(app.asked, [`${BASE}home-3d-app.js?t=7`]);
 });
 
 test("#361: a retry keeps the page's chosen URL, so a late build id cannot start a second instance", async () => {
   const page = {};
   const app = importer((_url, n) => n <= 3);
-  await assert.rejects(loadApp(BASE, app.load, { page, build: async () => null, ...noWait }));
-  await loadApp(BASE, app.load, { page, build: async () => "abc", ...noWait });
-  assert.deepEqual(app.asked, [0, 1, 2, 3].map((n) => `${BASE}home-3d-app.js${n ? `?retry=${n}` : ""}`));
+  await assert.rejects(loadApp(BASE, app.load, { page, build: async () => null, ...noWait, now: () => 7 }));
+  await loadApp(BASE, app.load, { page, build: async () => "abc", ...noWait, now: () => 7 });
+  assert.deepEqual(app.asked, [0, 1, 2, 3].map((n) => `${BASE}home-3d-app.js?t=7${n ? `&retry=${n}-7` : ""}`));
 });

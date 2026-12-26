@@ -109,6 +109,14 @@ async def test_loading_the_sample_adds_a_new_demo_home(hass: HomeAssistant, hass
     assert got["building"]["settings"]["area_import"] is False
 
 
+async def test_a_new_sample_home_offers_no_updates(hass: HomeAssistant, hass_ws_client) -> None:
+    """Its furniture is that of the packs that ship, not of the release it was drawn with (#837)."""
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    await _ok(client, {"type": "home_3d/homes/load_sample"})
+    assert (await _ok(client, {"type": "home_3d/packs/updates"}))["items"] == []
+
+
 async def test_loading_the_sample_never_overwrites_a_home(hass: HomeAssistant, hass_ws_client) -> None:
     await _setup(hass)
     client = await hass_ws_client(hass)

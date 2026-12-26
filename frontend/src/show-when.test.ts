@@ -15,9 +15,9 @@ test("an item with no rule always shows", () => {
   assert.equal(itemShown(item({ show_when: { entity: null, intervals: [] } }), states, at("2026-01-01T00:00")), true);
 });
 
-test("an item that follows an entity hides while the entity is unavailable (or gone) and shows in any other state", () => {
+test("an item set to show only while its entity is available hides while it is unavailable (or gone)", () => {
   const st = (state: string): HassEntity => ({ entity_id: "light.garden", state, attributes: {} }) as HassEntity;
-  const f = item({ show_when: { entity: "light.garden" } });
+  const f = item({ show_when: { entity: "light.garden", unavailable: "hide" } });
   const now = at("2026-07-14T20:00");
   assert.equal(itemShown(f, { "light.garden": st("off") }, now), true);
   assert.equal(itemShown(f, { "light.garden": st("on") }, now), true);
@@ -99,7 +99,7 @@ test("the editor sets both ends of a half: picking one fills the other, clearing
 
 test("an entity and intervals together: both must allow it", () => {
   const st = (state: string): HassEntity => ({ entity_id: "switch.tree", state, attributes: {} }) as HassEntity;
-  const f = item({ show_when: { entity: "switch.tree", intervals: [{ from: "12-01", to: "01-06" }] } });
+  const f = item({ show_when: { entity: "switch.tree", unavailable: "hide", intervals: [{ from: "12-01", to: "01-06" }] } });
   assert.equal(itemShown(f, { "switch.tree": st("on") }, at("2026-12-24T18:00")), true);
   assert.equal(itemShown(f, { "switch.tree": st("unavailable") }, at("2026-12-24T18:00")), false);
   assert.equal(itemShown(f, { "switch.tree": st("on") }, at("2026-07-24T18:00")), false);
@@ -189,10 +189,13 @@ test("the state condition and the intervals must both pass, and state hiding is 
   assert.equal(shownBuilding(b, { [car]: st(car, "off") }, noon), b);
 });
 
-test("a rule without 'when' keeps the old behaviour: hidden only while unavailable (#338)", () => {
-  const f = item({ show_when: { entity: car } });
-  assert.equal(itemShown(f, { [car]: st(car, "off") }, noon), true);
-  assert.equal(itemShown(f, { [car]: st(car, "unavailable") }, noon), false);
+test("unavailable means not known: a rule that names only an entity leaves the item where it is, the dates still count (#817)", () => {
+  const plain = item({ show_when: { entity: car } });
+  const cases: Record<string, HassEntity>[] = [{}, { [car]: st(car, "off") }, { [car]: st(car, "unavailable") }, { [car]: st(car, "unknown") }];
+  for (const states of cases) assert.equal(itemShown(plain, states, noon), true);
+  const tree = item({ show_when: { entity: car, intervals: [{ from: "12-01", to: "01-06" }] } });
+  assert.equal(itemShown(tree, { [car]: st(car, "unavailable") }, at("2026-12-24T18:00")), true);
+  assert.equal(itemShown(tree, { [car]: st(car, "unavailable") }, noon), false);
 });
 
 test("time travel: a car follows its tracker through the replay, the clock rules the replayed moment (#394)", async () => {

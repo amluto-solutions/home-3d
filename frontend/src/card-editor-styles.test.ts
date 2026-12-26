@@ -24,8 +24,10 @@ test("the card dialog's style list offers the plan's own styles (#1077)", () => 
   const text = flat(el.styleSelect("theme", "theme", "my_abc123", { theme: true, auto: true, house: true }));
   assert.match(text, /Sample cabin/);
   assert.match(text, /<optgroup/);
-  // the built-in styles are there too, and the homely and designed ones the old six-choice list lacked
-  for (const id of ["neon", "realistic", "cozy", "model"]) assert.match(text, new RegExp(`value=${id}`), id);
+  // the styles that ship are there too; one of the eight that are packs now only where the card uses it (#791)
+  for (const id of ["neon", "realistic"]) assert.match(text, new RegExp(`value=${id}`), id);
+  assert.doesNotMatch(text, /value=cozy/);
+  assert.match(flat(el.styleSelect("theme", "theme", "cozy", { theme: true })), /<optgroup label=In use><option value=cozy[^>]*>Cozy</);
   // the stored own style is the selected one
   assert.match(text, /value=my_abc123/);
 });

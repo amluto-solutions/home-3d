@@ -139,7 +139,7 @@ async def test_the_bundled_library_lists_light(hass: HomeAssistant, hass_ws_clie
     await client.send_json_auto_id({"type": "home_3d/packs/list"})
     message = await client.receive_str()
     listed = json.loads(message)["result"]["packs"]
-    assert {p["id"] for p in listed} >= {"amluto.living", "amluto.ikea-uk"}
+    assert {p["id"] for p in listed} >= {"amluto.living", "amluto.outdoor"}
     assert not any("parts" in item or "symbol" in item for pack in listed for item in pack["items"])
     whole = sum(len(json.dumps(p["items"], separators=(",", ":"))) for p in hass.data[DOMAIN].offered_packs)
     assert len(message) < whole / 4, (len(message), whole)

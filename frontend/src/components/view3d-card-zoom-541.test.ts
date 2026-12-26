@@ -82,18 +82,19 @@ function view(b: Building, states: States, extra: Record<string, unknown> = {}) 
 }
 
 const has = (cards: Card[], rule: string) => cards.some((c) => c.rule === rule);
-const PAUSED = { ...BASE, "media_player.tv": { state: "paused", attributes: { device_class: "speaker", media_title: "News" } } };
+const OFF = { ...BASE, "switch.kettle": "off" };
+const ON: ShowRule = { match: "all", conditions: [{ type: "state", entity: THIS_ITEM, when: "state", state: "on" }] };
 
 test("a card open in the zoom view is never closed by its rule; it goes once the view closes (#541)", () => {
-  const { sync, el } = view(plan({ tv: PLAYING }), BASE);
-  const tv = sync().cards.find((c) => c.rule === "f:tv1")!;
-  el.zoomTo(tv);
-  assert.equal(el._zoom, "media|f:tv1", "the view knows the card by its kind and item, not its index");
-  assert.ok(has(sync(PAUSED).cards, "f:tv1"), "its rule says hide: it stays while the view is open");
-  assert.ok(has(sync(PAUSED).cards, "f:tv1"), "and on the next sync too");
+  const { sync, el } = view(plan({ plug: ON }), BASE);
+  const plug = sync().cards.find((c) => c.rule === "p:switch.kettle")!;
+  el.zoomTo(plug);
+  assert.equal(el._zoom, "device|p:switch.kettle", "the view knows the card by its kind and item, not its index");
+  assert.ok(has(sync(OFF).cards, "p:switch.kettle"), "its rule says hide: it stays while the view is open");
+  assert.ok(has(sync(OFF).cards, "p:switch.kettle"), "and on the next sync too");
   el.zoomTo(null);
   assert.equal(el._zoom, null);
-  assert.ok(!has(el._holos as Card[], "f:tv1"), "closed: the rule takes it at once");
+  assert.ok(!has(el._holos as Card[], "p:switch.kettle"), "closed: the rule takes it at once");
 });
 
 test("the hold of stage 2 and the zoom view share one place (cardKept) (#537, #541)", () => {
@@ -103,10 +104,16 @@ test("the hold of stage 2 and the zoom view share one place (cardKept) (#537, #5
   el.cardHeld = "f:tv1";
   assert.equal(el.cardKept("f:tv1"), true, "the touched card");
   el.cardHeld = null;
-  el.zoomTo((el._holos as Card[]).find((c) => c.rule === "f:tv1"));
-  assert.equal(el.cardKept("f:tv1"), true, "the zoomed card");
-  assert.equal(el.cardKept("p:switch.kettle"), false, "no other card");
+  el.zoomTo((el._holos as Card[]).find((c) => c.rule === "p:switch.kettle"));
+  assert.equal(el.cardKept("p:switch.kettle"), true, "the zoomed card");
+  assert.equal(el.cardKept("f:tv1"), false, "no other card");
   el.zoomTo(null);
+});
+
+test("the card of a speaker opens its large controls, not a second kind of large card (#833)", () => {
+  const { sync, el } = view(plan(), BASE);
+  el.zoomTo(sync().cards.find((c) => c.rule === "f:tv1"));
+  assert.deepEqual([el._zoom, el._menu?.entity], [null, "media_player.tv"]);
 });
 
 test("the zoom view closes when its card goes for another reason than its rule (#541)", () => {
@@ -126,7 +133,7 @@ test("the zoom view closes when its card goes for another reason than its rule (
 test("Back closes the zoom view: it is a back layer of the 3D view (#541)", () => {
   const src = readFileSync(new URL("./view3d.ts", import.meta.url), "utf8");
   assert.ok(src.includes(`row("_zoom", "zoom", !!this._zoom, () => this.zoomTo(null));`));
-  for (const kind of ["renderCarCard", "renderModuleCard", "renderMediaCard", "renderRackCard", "renderDeviceCard", "renderHoloCard"]) {
+  for (const kind of ["renderCarCard", "renderModuleCard", "renderRackCard", "renderDeviceCard", "renderHoloCard"]) {
     const at = src.indexOf(`private ${kind}(`);
     const next = src.indexOf("\n  private ", at + 10);
     assert.ok(src.slice(at, next).includes("this.head(card, "), `${kind} has the head with the card's buttons`);

@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyBuilding, newFloor, ROOF_SHAPES, type Room, type RoofSection, type Vec2 } from "./model.ts";
-import { onSection, sectionTurn, turnPoint, turnSectionAbout, coversIn, crossAsWing, cutHole, cutUnder, dormerHole, dormerHoles, dormerParent, sectionsCut, turnedDormer, floorOutline, lineOutside, sectionCovers, sectionEnds, sectionUV, wingJunction, wingSection, offsetPolygon, polygonBox, proposeDormer, ridgeHeight, roofRider, roofSectionsFromRooms, roofUnderAt, sectionFrame, sectionGeometry, sectionHeightAt, sectionOverhang, sectionPolygon, sectionProfile, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_DEFAULT, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "./roof-sections.ts";
+import { onSection, sectionTurn, turnPoint, turnSectionAbout, coversIn, crossAsWing, cutHole, cutUnder, dormerHole, dormerHoles, dormerParent, sectionsCut, turnedDormer, floorOutline, hangsFrom, lineOutside, sectionCovers, sectionEnds, sectionUV, wingJunction, wingSection, offsetPolygon, polygonBox, proposeDormer, ridgeHeight, roofRider, roofSectionsFromRooms, roofUnderAt, sectionFrame, sectionGeometry, sectionHeightAt, sectionOverhang, sectionPolygon, sectionProfile, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_DEFAULT, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "./roof-sections.ts";
 import { buildRoof } from "./viewer/roof.ts";
 import { roofFaces } from "./solar.ts";
+
+test("a lamp under a slope hangs from the slope, not in the air over the walls (#831)", () => {
+  const under = (x: number) => 1 + x;
+  assert.equal(hangsFrom(2.4, undefined, 0.4, 1), 2.4);
+  assert.equal(hangsFrom(2.4, under, 3, 1), 2.4, "where the slope is higher than the ceiling");
+  near(hangsFrom(2.4, under, 0.4, 1), 1.25);
+  assert.equal(hangsFrom(2.4, () => -1, 0.4, 1), 0.5);
+  assert.equal(hangsFrom(2.4, () => null, 0.4, 1), 2.4, "no roof there");
+});
 
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 const rect = (id: string, x0: number, z0: number, x1: number, z1: number): Room => ({ id, name: id, area_id: null, points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], floor_material: "wood" });

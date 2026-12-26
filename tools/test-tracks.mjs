@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 
-const require = createRequire("C:/git/h3d-wt/logo-9a/frontend/package.json");
+const require = createRequire("C:/git/home-3d/frontend/package.json");
 const puppeteer = require("puppeteer-core");
 const root = resolve(import.meta.dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain" };
@@ -209,7 +209,7 @@ for (const name of passes) {
       const deep = (root, out = []) => { for (const el of root.querySelectorAll("*")) { if (el.matches("button, input, a, select")) out.push(el); if (el.shadowRoot) deep(el.shadowRoot, out); } return out; };
       const hit = deep(document).find((el) => {
         const q = el.getBoundingClientRect();
-        return q.width && q.left < r && q.right > l && q.top < b && q.bottom > t && !el.closest(".fp3d-marker, .fp3d-holo, [hidden]") && el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
+        return q.width && q.left < r && q.right > l && q.top < b && q.bottom > t && !el.closest(".fp3d-marker, .fp3d-holo, .fp3d-sr-rooms:not(:focus-within), [hidden]") && el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
       });
       return hit ? (hit.getAttribute("aria-label") || hit.textContent).trim().slice(0, 60) : null;
     }, at);
@@ -218,7 +218,7 @@ for (const name of passes) {
     const STEPS = [
       ["Whole house", (p) => p.floor === "Whole house"],
       ["Ground floor", (p) => p.floor === "Ground floor"],
-      ["Lounge", (p) => p.room === "lounge" || (p.room && pass.src)],
+      ["Lounge", (p) => p.room === "lounge"],
       ["Whole house", (p) => p.floor === "Whole house" && !p.room],
       ["2D", (p) => p.plan2d],
       ["3D", (p) => !p.plan2d],
@@ -243,7 +243,8 @@ for (const name of passes) {
       if (label === "Lounge" && (await page.evaluate(() => getComputedStyle(document.querySelector(".live-fs")).visibility === "hidden"))) fail(`${name}/step ${label}: no Fullscreen button beside the open room`);
       await sleep(400);
     }
-    // what a visitor opens from More, with a finger or the mouse: the next track (a reset) must find its way back
+    // what a visitor opens from More and its two pages, Views and Change the house, with a finger or the mouse: the next
+    // track (a reset) must find its way back
     const inDemo = page.frames().find((f) => f.url().includes("/demo/index.html"));
     const press = (selector) => inDemo.evaluate(async (sel) => {
       const deep = (root, out = []) => { for (const el of root.querySelectorAll("*")) { if (el.matches(sel) && el.getBoundingClientRect().width) out.push(el); if (el.shadowRoot) deep(el.shadowRoot, out); } return out; };
@@ -254,34 +255,46 @@ for (const name of passes) {
       }
       return false;
     }, selector);
-    const tools = await (async () => {
-      if (!(await press(".say, .slot[data-id=more]"))) fail(`${name}: More did not open`);
+    /** The rows of the page of More that shows; with `n` also presses that one. */
+    const rows = (n = -1) => inDemo.evaluate((at) => {
+      const more = (function find(root) { for (const el of root.querySelectorAll("*")) { if (el.localName === "fp3d-view-more") return el; const hit = el.shadowRoot && find(el.shadowRoot); if (hit) return hit; } })(document);
+      const all = [...(more?.shadowRoot.querySelectorAll("button.row") ?? [])];
+      const names = all.map((el) => el.querySelector("span").textContent.trim());
+      all[at]?.click();
+      return names;
+    }, n);
+    /** More, or one of the pages behind it (the number of its row), is open. */
+    const openMore = async (under = -1) => {
+      if (!(await press(".line .more, .tab[data-id=more]"))) return false;
       await until((p) => p.more);
-      await sleep(600);
-      const list = await inDemo.evaluate(() => {
-        const more = (function find(root) { for (const el of root.querySelectorAll("*")) { if (el.localName === "fp3d-view-more") return el; const hit = el.shadowRoot && find(el.shadowRoot); if (hit) return hit; } })(document);
-        return [...more.shadowRoot.querySelectorAll(".tool")].map((el) => el.textContent.replace(/\s+/g, " ").trim());
-      });
-      save(`${name}-more.jpg`, await shot());
-      if (!(await scenario("reset")) || (await until((p) => !p.more))) fail(`${name}: a reset left More open`);
-      return list;
-    })();
-    console.log(`  in More: ${tools.join(", ")}`);
-    for (let i = 0; i < tools.length; i++) {
-      await press(".say, .slot[data-id=more]");
-      await until((p) => p.more);
-      await sleep(400);
-      if (!(await inDemo.evaluate((n) => {
-        const more = (function find(root) { for (const el of root.querySelectorAll("*")) { if (el.localName === "fp3d-view-more") return el; const hit = el.shadowRoot && find(el.shadowRoot); if (hit) return hit; } })(document);
-        const el = more?.shadowRoot.querySelectorAll(".tool")[n];
-        el?.click();
-        return !!el;
-      }, i))) { fail(`${name}: "${tools[i]}" is not in More`); continue; }
-      await sleep(2500);
-      save(`${name}-more-${i}.jpg`, await shot());
+      await sleep(500);
+      if (under >= 0) {
+        await rows(under);
+        await sleep(500);
+      }
+      return true;
+    };
+    if (!(await openMore())) fail(`${name}: More did not open`);
+    const first = await rows();
+    save(`${name}-more.jpg`, await shot());
+    if (!(await scenario("reset")) || (await until((p) => !p.more))) fail(`${name}: a reset left More open`);
+    // its page Views (3D or 2D, the walk, time travel, what shows) is the row with the layers: the second or third
+    const views = first.findIndex((n) => n === (pass.src?.includes("lang=de") ? "Ansichten" : "Views"));
+    if (views < 0) fail(`${name}: no Views in More: ${first.join(", ")}`);
+    await openMore(views);
+    const second = await rows();
+    await scenario("reset");
+    console.log(`  in More: ${first.join(", ")}; in Views: ${second.join(", ")}`);
+    if (second.length < 3) fail(`${name}: the page Views has ${second.length} rows`);
+    for (const [under, list] of [[-1, first], [views, second]]) for (let i = 0; i < list.length; i++) {
+      await openMore(under);
+      const now = await rows(i);
+      if (now[i] !== list[i]) { fail(`${name}: "${list[i]}" is not in More`); continue; }
+      await sleep(2000);
+      save(`${name}-more-${under < 0 ? "" : "views-"}${i}.jpg`, await shot());
       await scenario("reset");
-      const left = await until((p) => p.page === "view" && p.line && !p.more && !p.timeTravel && !p.cameraWall && !p.walk && !p.viewPanel && !p.covered && !p.plan2d && !p.room, 8000);
-      if (left) fail(`${name}: after "${tools[i]}" a reset did not bring the plain view back: ${left}`);
+      const left = await until((p) => p.page === "view" && p.line && !p.more && !p.timeTravel && !p.cameraWall && !p.walk && !p.covered && !p.plan2d && !p.room, 8000);
+      if (left) fail(`${name}: after "${list[i]}" a reset did not bring the plain view back: ${left}`);
     }
   }
 

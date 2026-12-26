@@ -15,8 +15,9 @@ export function barShown(ed: Fp3dEditor): boolean {
 
 /** The floating toolbar's tag, drawn again with every render of the editor (it follows the item); or nothing. */
 export function renderItemBar(ed: Fp3dEditor) {
-  // a pinch has the plan, a menu is open: the toolbar steps aside until they end
-  if (!barShown(ed) || ed._ctx || ed.pinch) return nothing;
+  // a pinch has the plan, a menu is open, the item is on its way (#834): the toolbar steps aside until they end
+  const d = ed.drag;
+  if (!barShown(ed) || ed._ctx || ed.pinch || ed.live.lifted || (d && "base" in d && d.moved)) return nothing;
   need(loadItemBar);
   return html`<fp3d-item-bar .host=${ed} .stamp=${{}}></fp3d-item-bar>`;
 }
@@ -41,5 +42,8 @@ export function refocusItemBar(ed: Fp3dEditor): void {
  */
 export function sideFreeze(ed: Fp3dEditor): object {
   const d = ed.drag;
-  return d && "base" in d && d.moved ? d : {};
+  if (d && "base" in d && d.moved) return d;
+  // the plan only moved or zoomed (#828): the panel shows nothing of the view, so it stays as it is
+  if (ed.live?.viewOnly && ed.live.sideKey) return ed.live.sideKey;
+  return ed.live ? (ed.live.sideKey = {}) : {};
 }

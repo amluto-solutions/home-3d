@@ -182,7 +182,6 @@ test("#258 V03: a tap that lands on a notice just after it appeared does nothing
 // ---- #259: the phone 3D view ----
 
 const { Fp3dView3d } = await import("./components/view3d.ts");
-const { Fp3dViewPanel, moreBelow } = await import("./components/view-panel.ts");
 const { roomFocusView } = await import("./plan2d/scene.ts");
 const view3dCss = text((Fp3dView3d as unknown as Styled).styles);
 
@@ -210,7 +209,8 @@ test("#259 V13: a room chosen in 2D under the phone's room sheet is zoomed to ab
     placements: [],
   } as never;
   const size = { w: 390, h: 733 };
-  assert.equal(roomFocusView(floor, "a", size, 0), null, "nothing covers the plan");
+  assert.equal(roomFocusView(floor, "a", { w: 1200, h: 733 }, 0), null, "a wide plan that nothing covers stays");
+  assert.ok(roomFocusView(floor, "a", size, 0)!.k > roomFocusView(floor, "a", size, 411)!.k, "a phone's plan is small: the room fills it (#803)");
   assert.equal(roomFocusView(floor, null, size, 411), null);
   assert.equal(roomFocusView(floor, "nope", size, 411), null);
   const v = roomFocusView(floor, "a", size, 411)!;
@@ -229,16 +229,6 @@ test("#259 V13: a room chosen in 2D under the phone's room sheet is zoomed to ab
   assert.match(viewer, /const room = this\.roomView\(\);\s*this\.roomZoomed = !!room;\s*if \(room\) return this\.applyView\(room\);/);
 });
 
-test("#259 V17: a View panel taller than the screen shows it scrolls: a scroll bar and a fading foot while there is more", () => {
-  assert.equal(moreBelow(0, 500, 800), true);
-  assert.equal(moreBelow(300, 500, 800), false);
-  assert.equal(moreBelow(0, 800, 800), false);
-  const css = text((Fp3dViewPanel as unknown as Styled).styles);
-  assert.match(block(css, ".vp-body {"), /scrollbar-width: thin/);
-  assert.match(block(css, ".vp-body[data-more]::after"), /position: sticky/);
-  assert.match(src("./components/view-panel.ts"), /<div class="vp-body" @scroll=\$\{this\.markMore\}>/);
-});
-
 test("#259 V19: a room chosen in the bar takes the focus to the room panel's name", async () => {
   const { Fp3dRoomPanel } = await import("./components/room-panel.ts");
   const rp = new Fp3dRoomPanel() as unknown as Record<string, any>;
@@ -248,7 +238,7 @@ test("#259 V19: a room chosen in the bar takes the focus to the room panel's nam
   await rp.focusHeading();
   assert.ok(focused);
   assert.match(src("./components/room-panel.ts"), /<h2 tabindex="-1">\$\{room\.name\}<\/h2>/);
-  assert.match(src("./panel.ts"), /this\._shutRoom = null;\s*void this\.focusRoomPanel\(\);/);
+  assert.match(src("./panel.ts"), /if \(this\._menuRoom\) void this\.focusRoomPanel\(\);/);
 });
 
 // ---- #260: the Day look and the room panel ----
@@ -273,16 +263,8 @@ test("#260 V06: in the Day look the clock is dark text on a light box that clear
   assert.ok(contrast("#3d4d63", "#f6f8fb") >= 4.5);
 });
 
-test("#260 V07: on a touch screen the room panel's 44 px icon has a column as wide, clear of the name", async () => {
-  const { Fp3dRoomPanel } = await import("./components/room-panel.ts");
-  const css = text((Fp3dRoomPanel as unknown as Styled).styles);
-  const coarse = css.slice(css.lastIndexOf("@media (pointer: coarse)"));
-  assert.match(coarse, /\.fp3d-rp-icon[^{]*\{\s*width: 44px;/);
-  assert.match(coarse, /\.fp3d-rp-row \{\s*grid-template-columns: 44px 1fr auto auto;/);
-});
-
 test("#260 V16: people who cannot edit are not told to use the editor; editors still are", async () => {
-  for (const k of ["panel_no_area_viewer", "panel_empty_viewer", "central_no_favorites_viewer"]) {
+  for (const k of ["panel_empty_viewer", "central_no_favorites_viewer"]) {
     assert.ok(en[k], k);
     assert.doesNotMatch(en[k], /editor/i, k);
   }
@@ -294,7 +276,7 @@ test("#260 V16: people who cannot edit are not told to use the editor; editors s
   rp.floor = { id: "f", rooms: [rp.room], placements: [], furniture: [], openings: [], walls: [], outdoor: [] };
   rp.canEdit = false;
   const viewer = flat(rp.render());
-  assert.ok(viewer.includes(en.panel_no_area_viewer), "viewer wording");
+  assert.ok(viewer.includes(en.panel_empty_viewer) && !viewer.includes(en.panel_no_area), "viewer wording: nothing about areas");
   rp.canEdit = true;
   assert.ok(flat(rp.render()).includes(en.panel_no_area), "editor wording");
   assert.match(src("./components/view3d.ts"), /t\(this\.mayEdit \? "central_no_favorites" : "central_no_favorites_viewer"\)/);

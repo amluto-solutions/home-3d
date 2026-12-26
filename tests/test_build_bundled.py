@@ -87,3 +87,10 @@ def test_a_dist_file_holds_the_files_of_a_folder(tmp_path: Path) -> None:
     assert build_bundled.write_dist(tmp_path / "dist", source) == 1
     dist = json.loads((tmp_path / "dist" / "amluto.workshop.json").read_bytes())
     assert dist == {"files": packs.read_folder(PACKS / "amluto.workshop")}
+
+
+def test_the_offered_languages_are_up_to_date() -> None:
+    made = build_bundled.languages_text()
+    assert build_bundled.LANGUAGES.read_bytes() == made, "run python tools/build_bundled.py"
+    # a few texts for each, nothing more: it is read at every start
+    assert len(made) < 20_000

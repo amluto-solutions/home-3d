@@ -340,7 +340,8 @@ async def test_a_rate_limit_says_try_again_later(
     aioclient_mock.get(API, exc=aiohttp.ClientConnectionError("no route to host"))
     result = await _install(client, f"https://github.com/{OWNER}/{REPO}")
     assert result["error"]["code"] == "fetch_failed"
-    assert "no route to host" in result["error"]["message"]
+    # the page says what to do, the technical words are for the log (#837)
+    assert result["error"]["message"].endswith(": no connection")
 
 
 async def test_only_editors_may_install(

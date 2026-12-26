@@ -64,7 +64,7 @@ test("without view only the same card asks and switches as before (#553)", async
   el.hass = hass;
   el.ask = async () => true;
   el.confirmSet = new Set(["light.sample"]);
-  assert.equal(await el.confirmFor("light.sample"), true);
+  assert.equal(await el.confirmFor("light.sample", "on"), true);
   el.runScene("scene.sample");
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(sent, ["scene.turn_on"]);

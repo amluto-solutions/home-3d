@@ -11,6 +11,8 @@
 
 import { setCustomStyles } from "../looks.ts";
 import { defineElement } from "../define.ts";
+import { devicePrefs } from "../device-prefs.ts";
+import { noteFar, PREFS_EVENT } from "../change-note.ts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { need, once } from "../lazy-part.ts";
 import { hoursToTime, timeToHours, uses12Hours } from "../time-of-day.ts";
@@ -22,8 +24,9 @@ import type { FurniturePack } from "../packs.ts";
 import type { HomeAssistant } from "../types.ts";
 import { colourReset } from "../colour-reset.ts";
 import { colourField } from "../colour-field-tag.ts";
-import { optionGroups, optionText } from "./view-settings.ts";
+import { MORE, openedMore, optionGroups, optionText } from "./view-settings.ts";
 import type { ExtensionEntry } from "./extensions-index.ts";
+import type { Found } from "./find.ts";
 import { controls, tokens } from "../styles.ts";
 import { modalFocus } from "../dialog-focus.ts";
 import { onVeil } from "../veil.ts";
@@ -61,6 +64,7 @@ const loadTimeField = once(() => import("./pickers.ts"));
 const loadEntityPicker = loadTimeField;
 // the Homes page is a chunk of its own too (#296), loaded when it is first drawn
 const loadHomes = once(() => import("./homes.ts"));
+const loadPoints = once(() => import("./restore-points.ts"));
 // the neighbourhood map's card (#464) is a chunk of its own too
 const loadSurroundings = once(() => import("./surroundings-card.ts"));
 // the card templates page (#495) is a chunk of its own too, with the preview and the card form loaded by the card
@@ -79,23 +83,7 @@ function icon(name: string, small = false) {
 }
 
 /** This browser's preferences, as the panel keeps them ("home3d.<key>"). */
-export const localPrefs: DevicePrefs = {
-  get(key) {
-    try {
-      return localStorage.getItem(`home3d.${key}`);
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      if (value === null) localStorage.removeItem(`home3d.${key}`);
-      else localStorage.setItem(`home3d.${key}`, value);
-    } catch {
-      // storage unavailable (a private window): not remembered
-    }
-  },
-};
+export const localPrefs: DevicePrefs = devicePrefs;
 
 /** Settings kept outside the plan: fetched when their section opens (by the setting's `loader`). */
 export type Loaders = Record<string, (hass: HomeAssistant) => Promise<unknown>>;
@@ -104,6 +92,11 @@ export type Loaders = Record<string, (hass: HomeAssistant) => Promise<unknown>>;
 const NARROW_PX = 760;
 /** Under this width the card templates' dialog has no room for the topics beside them: they are the choice on top. */
 const WIDE_PX = 1100;
+
+/** How long a row somebody was sent to is kept in view while its content loads. */
+const GROW_MS = 15_000;
+/** The line of the topic choice that leaves for the Extensions tab. */
+const EXTENSIONS = "+extensions";
 
 export class SettingsPage extends LitElement {
   static properties = {
@@ -174,6 +167,7 @@ export class SettingsPage extends LitElement {
   private _extIndex: typeof import("./extensions-index.ts") | null = null;
   /** How the hits are drawn: comes with the search words. */
   private _results: typeof import("./search-results.ts") | null = null;
+  private _find: typeof import("./find.ts") | null = null;
   /** The row a deep link points at, highlighted for a moment. */
   private declare _flash: string | null;
   private declare _remote: Record<string, unknown>;
@@ -217,7 +211,7 @@ export class SettingsPage extends LitElement {
   }
 
   private get env(): SettingsEnv {
-    return { building: this.building, hass: this.hass, prefs: localPrefs, lastView: this.lastView, remote: this._remote, version: this.version };
+    return { building: this.building, hass: this.hass, prefs: localPrefs, lastView: this.lastView, remote: this._remote, version: this.version, packs: this.packs, t: (k, v) => this.tr(k, v) };
   }
 
   private get viewer(): Viewer {
@@ -253,7 +247,9 @@ export class SettingsPage extends LitElement {
     this.askRemote();
   }
 
-  protected updated(): void {
+  protected updated(changed: PropertyValues): void {
+    // other words, other hits: from the first one on (#861)
+    if (changed.has("_query")) this.renderRoot.querySelector?.(".st-main")?.scrollTo?.({ top: 0 });
     if (this.cursorMoved) {
       this.cursorMoved = false;
       this.renderRoot.querySelector?.(".st-active")?.scrollIntoView?.({ block: "nearest" });
@@ -263,6 +259,20 @@ export class SettingsPage extends LitElement {
     if (row && !row.hasAttribute("data-seen")) {
       row.setAttribute("data-seen", "");
       row.scrollIntoView({ block: "center" });
+      // a row that is drawn by the editor (the plan check, #817) grows when its part has loaded, which takes a while the
+      // first time: its top comes into view then, unless somebody has begun to scroll or type
+      if (typeof ResizeObserver === "function") {
+        const height = row.clientHeight;
+        const grown = new ResizeObserver(() => row.clientHeight > height && row.scrollIntoView({ block: "start" }));
+        const by = ["wheel", "pointerdown", "keydown"] as const;
+        const stop = () => {
+          grown.disconnect();
+          for (const type of by) this.removeEventListener(type, stop);
+        };
+        for (const type of by) this.addEventListener(type, stop, { passive: true });
+        grown.observe(row);
+        setTimeout(stop, GROW_MS);
+      }
     }
   }
 
@@ -276,7 +286,7 @@ export class SettingsPage extends LitElement {
   private askRemote(): void {
     const hass = this.hass;
     if (!hass) return;
-    const wanted = new Set((this._query ? searchSettings(this._query, this.env, (k) => this.tr(k), this._words ?? undefined) : settingsIn(this._section, this.env)).map((s) => s.loader).filter((l): l is string => !!l));
+    const wanted = new Set((this._query ? this.hits(this._query) : settingsIn(this._section, this.env)).map((s) => s.loader).filter((l): l is string => !!l));
     for (const id of wanted) {
       if (this.remoteAsked.has(id) || !this.loadersNow[id]) continue;
       this.remoteAsked.add(id);
@@ -293,6 +303,13 @@ export class SettingsPage extends LitElement {
     } catch (err) {
       this._remote = { ...this._remote, [id]: { error: String((err as { message?: string })?.message ?? err) } };
     }
+    // what a person picked stays in a drop-down whatever its `selected` says: after a no, a failure or an Undo it shows what counts
+    void this.updateComplete?.then(() => {
+      for (const s of settingsIn(this._section, this.env)) {
+        const field = s.loader === id && s.control.kind === "select" ? this.renderRoot?.querySelector?.<HTMLSelectElement>(`[data-id="${s.id}"] select`) : null;
+        if (field) field.value = String(s.read(this.env));
+      }
+    });
   }
 
   // ------------------------------------------------------------------------------------------------ writing
@@ -300,6 +317,7 @@ export class SettingsPage extends LitElement {
   private write<V>(s: Setting<V>, value: V): void {
     if (!s.write || !mayChange(s, this.viewer)) return;
     if (s.scope === "house" && !this.building) return;
+    const old = s.scope === "install" ? s.read(this.env) : null;
     let result: WriteResult;
     try {
       result = s.write(this.env, value);
@@ -308,6 +326,24 @@ export class SettingsPage extends LitElement {
       return;
     }
     this.apply(s, result);
+    if (s.scope === "install" && result instanceof Promise) void result.then((done) => done !== null && done !== false && noteFar(s.id, old, value), () => undefined); // null: the person said no; false: no way back
+  }
+
+  /** Undo changed something (#835): this page shows it too. */
+  private readonly onPrefs = (): void => {
+    this.remoteAsked.clear();
+    // a change of its own: beside a new `hass` alone shouldUpdate() would leave the page as it was
+    this._remote = { ...this._remote };
+  };
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener(PREFS_EVENT, this.onPrefs);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener(PREFS_EVENT, this.onPrefs);
   }
 
   private apply(s: Setting, result: WriteResult): void {
@@ -392,8 +428,9 @@ export class SettingsPage extends LitElement {
     const shown = new Set(liveSections(env).filter((s) => !s.hidden).map((s) => s.id));
     const groups = TOPIC_GROUPS.map((g) => ({ title: g.title, list: g.sections.filter((id) => shown.has(id)).map((id) => sectionOf(id)!) })).filter((g) => g.list.length);
     const query = this._query.trim();
-    const hits = query ? this.hits(query) : null;
-    const ext = this.extHits(query);
+    const found = this.found(query);
+    const hits = query ? found.settings : null;
+    const ext = found.places;
     const n = (hits?.length ?? 0) + ext.length;
     const cursor = n ? Math.min(this._cursor, n - 1) : -1;
     // the card templates bring a list, a form and a preview of their own: the dialog's whole width (#496)
@@ -445,33 +482,54 @@ export class SettingsPage extends LitElement {
           )}
           ${this.viewer.editor ? html`<button class="st-nav-btn" @click=${() => this.toExtensions()}>${this.tr("ext_tab")} ›</button>` : nothing}
         </nav>
-        <select class="st-pick" aria-label=${this.tr("st_topics_pick")} @change=${(e: Event) => this.open((e.target as HTMLSelectElement).value as SectionId)}>
+        <div class="st-pickbar"><select class="st-pick" aria-label=${this.tr("st_topics_pick")} @change=${this.pickTopic}>
           ${groups.map(
             (g) => html`<optgroup label=${this.tr(g.title)}>${g.list.map((s) => html`<option value=${s.id} ?selected=${s.id === this._section}>${this.tr(s.title)}</option>`)}</optgroup>`,
           )}
-        </select>
-        <main class="st-main">${hits ? this.renderResults(query, hits, ext, cursor) : this.renderSection(sectionOf(this._section)!)}</main>
+          ${this.viewer.editor ? html`<option value=${EXTENSIONS}>${this.tr("ext_tab")} ›</option>` : nothing}
+        </select></div>
+        <main class="st-main">${hits ? this.renderResults(query, hits, ext, cursor, found.placesFirst) : this.renderSection(sectionOf(this._section)!)}</main>
       </div>
     </div>`;
   }
 
-  /** The search's hits in the order they show (by section): the arrow keys walk this list. */
-  private hits(query: string): Setting[] {
+  /** The choice of a topic on a phone; its last line leaves for the Extensions tab (#861). */
+  private readonly pickTopic = (e: Event): void => {
+    const pick = e.target as HTMLSelectElement;
+    if (pick.value !== EXTENSIONS) return this.open(pick.value as SectionId);
+    pick.value = this._section;
+    this.toExtensions();
+  };
+
+  /** What the words typed find, in the order it shows (#862, find.ts); the arrow keys walk these lists. Until that code is here: the settings that have every word. */
+  private found(query: string): Found {
+    if (this._find && this._extIndex) {
+      const at = this._extIndex;
+      // the Extensions tab and the editor are for editors, as they are elsewhere
+      const places = at.EXTENSION_ENTRIES.filter((e) => this.viewer.editor || e.at === "view");
+      return this._find.find(query, this.env, (k) => this.tr(k), this._words ?? {}, places, (g) => this.tr(at.PLACE_NAMES[g] as TextKey));
+    }
     const bySection = new Map<SectionId, Setting[]>();
     for (const s of searchSettings(query, this.env, (k) => this.tr(k), this._words ?? undefined)) bySection.set(s.section, [...(bySection.get(s.section) ?? []), s]);
-    return [...bySection.values()].flat();
+    return { settings: [...bySection.values()].flat(), places: [], placesFirst: false };
   }
 
-  /** What the search finds on the Extensions tab (#302): editors only, as the tab is; nothing until the index has loaded. */
-  private extHits(query: string): ExtensionEntry[] {
-    return this._extIndex && this.viewer.editor ? this._extIndex.searchExtensions(query, (k) => this.tr(k)) : [];
+  private hits(query: string): Setting[] {
+    return this.found(query).settings;
   }
+
+  /** To a place outside Settings that the search found; null: the Extensions tab. */
+  private readonly toPlace = (e: ExtensionEntry | null): void => {
+    if (!e?.at) return this.toExtensions(e?.anchor ?? null);
+    this.dispatchEvent(new CustomEvent("settings-action", { detail: { action: `${e.at}:${e.anchor}` }, bubbles: true, composed: true }));
+  };
 
   /** The search words (#286, search-words.ts) and the Extensions index (#302) and the list of hits are chunks of their own: loaded at the search box's first use; the page draws again when they arrive. */
   private readonly loadWords = (): void => {
     if (this._words) return;
     need(async () => {
-      const [words, ext, results] = await Promise.all([import("./search-words.ts"), import("./extensions-index.ts"), import("./search-results.ts")]);
+      const [words, ext, results, find] = await Promise.all([import("./search-words.ts"), import("./extensions-index.ts"), import("./search-results.ts"), import("./find.ts")]);
+      this._find ??= find;
       this._words ??= words.SEARCH_WORDS;
       this._extIndex ??= ext;
       this._results ??= results;
@@ -489,8 +547,7 @@ export class SettingsPage extends LitElement {
       return;
     }
     const q = this._query.trim();
-    const hits = q ? this.hits(q) : [];
-    const ext = this.extHits(q);
+    const { settings: hits, places: ext, placesFirst } = this.found(q);
     const total = hits.length + ext.length;
     if (!total) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -503,8 +560,10 @@ export class SettingsPage extends LitElement {
       const at = Math.min(this._cursor, total - 1);
       this._query = "";
       this._cursor = 0;
-      if (at >= hits.length) this.toExtensions(ext[at - hits.length].anchor);
-      else this.open(hits[at].section, hits[at].id);
+      const place = placesFirst ? ext[at] : ext[at - hits.length];
+      const hit = hits[placesFirst ? at - ext.length : at];
+      if (place) this.toPlace(place);
+      else this.open(hit.section, hit.id);
     }
   };
 
@@ -554,6 +613,8 @@ export class SettingsPage extends LitElement {
   /** Whose a row is, in words, when it differs from its page's sentence (or on a search hit, where there is no page). */
   private rule(s: Setting, hit: boolean, page: { side: Audience; install: boolean; admin: boolean }): TextKey | null {
     if (["note", "info"].includes(s.control.kind)) return null;
+    // a way to another page: there it says whom a change affects
+    if (s.control.kind === "action" && /^(sheet:|styles$)/.test(s.control.action)) return null;
     if (hit) return s.scope === "device" ? "st_row_device" : s.scope === "install" ? "st_row_install" : "st_row_home";
     if (s.scope === "device" && page.side !== "device") return "st_row_device";
     if (s.scope === "house" && page.side === "device") return "st_row_home";
@@ -562,7 +623,7 @@ export class SettingsPage extends LitElement {
     return null;
   }
 
-  private renderResults(query: string, hits: Setting[], ext: ExtensionEntry[], cursor: number) {
+  private renderResults(query: string, hits: Setting[], ext: ExtensionEntry[], cursor: number, placesFirst: boolean) {
     const none = undefined as never;
     return this._results?.searchResults(
       {
@@ -575,12 +636,13 @@ export class SettingsPage extends LitElement {
         extensionHits: this._extIndex?.extensionHits,
         back: () => (this._query = ""),
         open: (id) => this.open(id),
-        toExtensions: (a) => this.toExtensions(a),
+        toPlace: this.toPlace,
       },
       query,
       hits,
       ext,
       cursor,
+      placesFirst,
     );
   }
 
@@ -619,7 +681,7 @@ export class SettingsPage extends LitElement {
     // the start view's two buttons and its state line go under the label, so the label keeps its width (#246)
     // a segment of three or more choices and a select with long choices go under their label too, so the hint keeps its width (#256)
     const c = s.control;
-    const wide = (c.kind === "select" && c.options(this.env).some((o) => this.label(o).length > 24)) || (c.kind === "segment" && this.options(c).length > 2) || ["embed", "homes", "surroundings", "card_templates", "list", "checks", "entity", "spacemouse"].includes(c.kind) || (c.kind === "action" && c.action === "start_view");
+    const wide = (c.kind === "select" && c.options(this.env).some((o) => this.label(o).length > 24)) || (c.kind === "segment" && this.options(c).length > 2) || ["embed", "homes", "surroundings", "card_templates", "list", "checks", "entity", "spacemouse", "restore_points"].includes(c.kind) || (c.kind === "action" && c.action === "start_view");
     const rule = showRule ? this.rule(s, hit, page) : null;
     const more = planUnit(this.env) === "imperial" && s.hintImperial;
     return html`<div
@@ -627,7 +689,7 @@ export class SettingsPage extends LitElement {
       data-id=${s.id}
       id=${index >= 0 ? `st-hit-${index}` : nothing}
     >
-      ${s.id === "editors" ? nothing : html`<div class="st-lbl"><span class="st-name">${c.kind === "number" && c.length ? lengthLabel(this.env, this.tr(s.label)) : this.tr(s.label)}</span></div>`}
+      ${s.id === "editors" || (c.kind === "restore_points" && !hit) ? nothing : html`<div class="st-lbl"><span class="st-name">${c.kind === "number" && c.length ? lengthLabel(this.env, this.tr(s.label)) : this.tr(s.label)}</span></div>`}
       ${s.hint || rule ? html`<p class="st-hint">${s.hint ? this.tr(s.hint) : nothing}${more ? html` ${this.tr(more)}` : nothing}${rule ? html`<span class="st-rule">${this.tr(rule)}</span>` : nothing}</p>` : nothing}
       <div class="st-ctl">${this.renderControl(s, s.control, !may)}</div>
     </div>`;
@@ -711,11 +773,12 @@ export class SettingsPage extends LitElement {
           )}
         </div>`;
       case "select":
-        return html`<select class="st-select" aria-label=${aria} ?disabled=${disabled} @change=${(e: Event) => this.write(s as Setting<string>, (e.target as HTMLSelectElement).value)}>
-          ${optionGroups(c.options(env)).map(({ group, options }) => {
+        return html`<select class="st-select" aria-label=${aria} ?disabled=${disabled} @change=${(e: Event) => !openedMore(e, String(value), c.more) && this.write(s as Setting<string>, (e.target as HTMLSelectElement).value)}>
+          ${optionGroups(c.options(env)).map(({ group, raw, options }) => {
             const list = options.map((o) => html`<option value=${o.value} ?selected=${value === o.value}>${optionText(o, (k, v) => this.tr(k, v))}</option>`);
-            return group ? html`<optgroup label=${this.tr(group)}>${list}</optgroup>` : list;
+            return group ? html`<optgroup label=${raw ? group : this.tr(group)}>${list}</optgroup>` : list;
           })}
+          ${c.more && this.viewer.editor ? html`<option value=${MORE}>${this.tr(c.more === "style" ? "more_style" : "more_language")}</option>` : nothing}
         </select>`;
       case "entity":
         return this.renderEntity(s as Setting<string | null>, c, disabled);
@@ -778,6 +841,10 @@ export class SettingsPage extends LitElement {
         if (disabled) return html`<p class="st-sub">${icon("lock", true)}</p>`;
         need(loadHomes);
         return html`<fp3d-homes-page .hass=${this.hass} .home=${this.homeId} .t=${this.t}></fp3d-homes-page>`;
+      case "restore_points":
+        if (!this.viewer.editor) return html`<p class="st-sub">${icon("lock", true)}</p>`;
+        need(loadPoints);
+        return html`<fp3d-restore-points .hass=${this.hass} .home=${this.homeId} .limits=${this._remote.point_limits} .building=${this.building} .admin=${this.viewer.haAdmin} .t=${this.t}></fp3d-restore-points>`;
       case "surroundings":
         if (disabled) return html`<p class="st-sub">${icon("lock", true)}</p>`;
         need(loadSurroundings);
@@ -865,6 +932,7 @@ export class SettingsPage extends LitElement {
     return html`<fp3d-editor
       class="st-embed"
       .topic=${topic}
+      .home=${this.homeId ?? undefined}
       .hass=${this.hass}
       .building=${this.building}
       .canEdit=${this.canEdit}
@@ -1039,10 +1107,16 @@ export class SettingsPage extends LitElement {
         color: var(--fp3d-accent);
         font-weight: 600;
       }
-      .st-pick {
+      /* a part of the head: the rows go under its line, not under the drop-down itself (#861) */
+      .st-pickbar {
         grid-area: pick;
         display: none;
-        margin: 0 12px;
+        padding: 4px 12px 10px;
+        border-bottom: 1px solid var(--fp3d-line);
+        background: var(--fp3d-chrome);
+      }
+      .st-pick {
+        width: 100%;
         min-height: 40px;
         padding: 0 10px;
         border: 1px solid var(--fp3d-line);
@@ -1126,6 +1200,9 @@ export class SettingsPage extends LitElement {
         text-transform: inherit;
         min-height: 36px;
       }
+      .st-where {
+        cursor: default;
+      }
       .st-row {
         display: grid;
         grid-template-columns: 1fr auto;
@@ -1133,6 +1210,9 @@ export class SettingsPage extends LitElement {
         align-items: center;
         padding: 11px 16px;
         border-top: 1px solid var(--fp3d-line);
+      }
+      .st-row {
+        scroll-margin-top: 72px;
       }
       .st-card h3 + .st-row {
         border-top: 0;
@@ -1339,7 +1419,7 @@ export class SettingsPage extends LitElement {
         .st-wide .st-nav > :not(.st-search) {
           display: none;
         }
-        .st-wide .st-pick {
+        .st-wide .st-pickbar {
           display: block;
         }
         .st-fold {
@@ -1372,10 +1452,10 @@ export class SettingsPage extends LitElement {
         .st-nav > :not(.st-search) {
           display: none;
         }
-        .st-pick {
+        .st-pickbar {
           display: block;
         }
-        .st-query .st-pick {
+        .st-query .st-pickbar {
           display: none;
         }
         .st-back {
@@ -1404,6 +1484,9 @@ export class SettingsPage extends LitElement {
           grid-column: 1;
           grid-row: auto;
           justify-self: start;
+        }
+        .st-row.st-row-wide.st-k-restore_points .st-ctl {
+          justify-self: stretch;
         }
       }
       @media (prefers-reduced-motion: reduce) {

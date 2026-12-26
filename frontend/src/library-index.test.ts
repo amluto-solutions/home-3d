@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { basicTypes, buildIndex, cardsOf, classify, familyLabel, familyOf, filterEntries, KINDS, searchLibrary, singular, ROOMS, roomKindOf, sizeText, variantLabel, type LibraryEntry } from "./library-index.ts";
 import { furnitureName } from "./furniture-names.ts";
 import { translate } from "./i18n.ts";
-import { PACKS_DIR } from "./pack-source.ts";
+import { furnitureFolders, PACKS_DIR } from "./pack-source.ts";
 import type { HomeAssistant } from "./types.ts";
 import type { FurniturePack, PackItem } from "./packs.ts";
 
@@ -364,7 +364,7 @@ test("a lingering toggle chip still filters, but the matches it hides are counte
 test("everyday words find the items of every built-in pack, the thing itself first (#691)", () => {
   const root = PACKS_DIR;
   const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : n.endsWith(".json") && n !== "pack.json" ? [join(dir, n)] : []));
-  const packs = readdirSync(root).map((id) => ({ ...JSON.parse(readFileSync(join(root, id, "pack.json"), "utf8")), bundled: true, items: files(join(root, id)).map((f) => JSON.parse(readFileSync(f, "utf8"))) })) as FurniturePack[];
+  const packs = furnitureFolders().map((id) => ({ ...JSON.parse(readFileSync(join(root, id, "pack.json"), "utf8")), bundled: true, items: files(join(root, id)).map((f) => JSON.parse(readFileSync(f, "utf8"))) })) as FurniturePack[];
   const all = buildIndex({ packs, basics: [], language: "en", basicName: (t) => t, basicNameEn: (t) => t, kindName: (k) => k, size: () => [1, 1, 1] });
   assert.deepEqual(packs.flatMap((p) => p.items.filter((i) => !i.tags?.length).map((i) => i.id)), [], "every item has tags");
   const want: [string, RegExp][] = [

@@ -10,7 +10,8 @@ import { englishTable } from "./i18n.ts";
 // main bundle, the 3D bundle, the flat plan or the fun packs names must stay in the table every page carries (i18n.ts).
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SKIP = new Set(["i18n.ts", "i18n-late.ts", "i18n-core.ts", "i18n-borrowed.ts", "i18n-late-none.ts", "i18n-register-late.ts"]);
+// changes.ts comes with the first changed setting and waits for these texts, as the tiles' editor does (load-parts.ts)
+const SKIP = new Set(["i18n.ts", "i18n-late.ts", "i18n-core.ts", "i18n-borrowed.ts", "i18n-late-none.ts", "i18n-register-late.ts", "changes.ts", "components/tile-editor.ts"]);
 
 /** The source files an entry reaches by import statements and literal dynamic imports (type-only imports are not code). */
 function reach(entries: string[]): Map<string, string> {
@@ -53,6 +54,6 @@ test("a key built from a prefix in code every page loads stays in the main table
 
 test("the two tables hold every key once", () => {
   const table = englishTable() as Record<string, string>;
-  assert.equal(Object.keys(table).length, 1550 + Object.keys(lateEnglish).length);
+  assert.equal(Object.keys(table).length, 1879 + Object.keys(lateEnglish).length);
   assert.ok(table.no_building_admin);
 });

@@ -1,0 +1,1 @@
+import{a as e}from"./home-3d-editor-chunk-TX7BMDPN.js";var o="bd33fab4b1be",t=new URL(import.meta.url),d=new URL(`./home-3d-3d.js?v=${o}`,t).href,r;function i(){return r??=e(import(d)),r}export{i as a};

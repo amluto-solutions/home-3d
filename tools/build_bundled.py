@@ -1,14 +1,17 @@
-"""Build the furniture packs that ship inside Home 3D: one file per pack, from the folders in packs/; and the names of
-the items in the packs that do not ship (custom_components/home_3d/pack_names.json), for the library's search (#726).
+"""Build the furniture packs that ship inside Home 3D: one file per pack, from the folders in packs/; the names of the
+items in the packs that do not ship (custom_components/home_3d/pack_names.json), for the library's search (#726); the
+UniFi camera models (camera_shapes.json), which a placed Protect camera gets by itself (#728); and the texts that offer
+a language that does not ship, in that language (languages_left.json, #791).
 
     python tools/build_bundled.py                 write custom_components/home_3d/bundled_packs/<pack id>.json
-                                                  and pack_names.json
+                                                  pack_names.json, camera_shapes.json and languages_left.json
     python tools/build_bundled.py --check         write nothing, fail when those files are not up to date
     python tools/build_bundled.py --dist FOLDER   write FOLDER/<pack id>.json for every pack in packs/, shipped or
                                                   not: {"files": {path: text}}, what a folder import takes
 
 Run it after every change in packs/ and commit the result; tests/test_build_bundled.py fails until then. SHIPPED below
-is the only list of the packs that ship. To take a pack out of Home 3D, remove its line and run this again: the names
+is the only list of the furniture packs that ship (no style pack does; a language ships when its folder is in
+custom_components/home_3d/bundled_languages instead of packs/). To take a pack out of Home 3D, remove its line and run this again: the names
 list then has its items.
 
 A built file holds the pack as Home 3D's own check returns it (packs.verify_folder), with the defaults filled in, so
@@ -36,31 +39,26 @@ from pack_source import PACKS, ROOT  # noqa: E402
 # The packs that ship with Home 3D. Folders in packs/ that are not listed are published, but do not ship.
 SHIPPED = (
     "amluto.bedroom",
-    "amluto.celebrations",
     "amluto.decor",
     "amluto.devices",
-    "amluto.festive",
-    "amluto.games",
-    "amluto.halloween",
-    "amluto.hobby",
     "amluto.household",
-    "amluto.ikea-uk",
     "amluto.it",
     "amluto.kitchen-bath",
     "amluto.living",
-    "amluto.makers",
     "amluto.office",
     "amluto.outdoor",
-    "amluto.outdoor-hardscape",
-    "amluto.outdoor-plants",
-    "amluto.unifi",
-    "amluto.workshop",
 )
 # Packs that do not ship and that the search does not name: "Add pack" could not open them, as they are not in the
 # public pack list yet. Remove a line when its pack is published.
 UNPUBLISHED: tuple[str, ...] = ()
 OUT = ROOT / "custom_components" / "home_3d" / "bundled_packs"
 NAMES = ROOT / "custom_components" / "home_3d" / "pack_names.json"
+CAMERA_PACK = "amluto.unifi"
+CAMERA_TAG = "security camera"  # as in camera_looks.py
+SHAPES = ROOT / "custom_components" / "home_3d" / "camera_shapes.json"
+LANGUAGES = ROOT / "custom_components" / "home_3d" / "languages_left.json"
+# the texts of the message that offers a language (panel.ts): they show before the pack is there
+OFFER_TEXTS = ("lang_offer", "lang_offer_add", "left_title", "left_text", "left_text_one", "left_later")
 
 
 def _json(data: Any) -> str:
@@ -100,14 +98,35 @@ def _named(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def names_text(source: Path = PACKS, shipped: tuple[str, ...] = SHIPPED) -> bytes:
-    """The names list: the packs of `source` that are published but do not ship, one item per line."""
+    """The names list: the furniture packs of `source` that are published but do not ship, one item per line."""
     left = sorted(p.parent.name for p in source.glob("*/pack.json") if p.parent.name not in {*shipped, *UNPUBLISHED})
     packs = []
     for pack_id in left:
         pack = fp3dpack.check(source / pack_id)
+        if not fp3dpack.packs.holds_items(pack):
+            continue
         items = ",\n".join(_json(_named(item)) for item in pack["items"])
         packs.append(f'{{"id":{_json(pack_id)},"name":{_json(pack["name"])},"items":[\n{items}\n]}}')
     return ('{"packs":[' + ",\n".join(packs) + "]}\n").encode()
+
+
+def languages_text(source: Path = PACKS) -> bytes:
+    """The languages that are in `source`, so do not ship: their pack and OFFER_TEXTS in that language, one per line."""
+    lines = []
+    for folder in sorted(source.glob("*/strings.json")):
+        pack = fp3dpack.check(folder.parent)
+        if missing := [key for key in OFFER_TEXTS if key not in pack["strings"]]:
+            raise fp3dpack.packs.PackError("invalid_content", f"{pack['id']} needs the texts {', '.join(missing)}")
+        texts = {key: pack["strings"][key] for key in OFFER_TEXTS}
+        lines.append(f"{_json(pack['language'])}:{_json({'id': pack['id'], 'name': pack['name'], 'texts': texts})}")
+    return ('{"languages":{\n' + ",\n".join(lines) + "\n}}\n").encode()
+
+
+def shapes_text(source: Path = PACKS) -> bytes:
+    """The UniFi pack with its cameras alone."""
+    pack = fp3dpack.check(source / CAMERA_PACK)
+    cameras = [item for item in pack["items"] if CAMERA_TAG in item.get("tags", [])]
+    return built_text({key: pack[key] for key in ("id", "release")} | {"items": cameras}).encode()
 
 
 def out_of_date(built: dict[str, bytes], out: Path = OUT) -> list[str]:
@@ -134,14 +153,14 @@ def main() -> None:
         print(f"wrote {write_dist(args.dist)} packs to {args.dist}")
         return
     built = build()
-    names = names_text()
+    lists = {NAMES: names_text(), SHAPES: shapes_text(), LANGUAGES: languages_text()}
     changed = out_of_date(built)
-    names_changed = not NAMES.is_file() or NAMES.read_bytes() != names
+    lists_changed = [path.name for path, data in lists.items() if not path.is_file() or path.read_bytes() != data]
     if args.check:
-        if changed or names_changed:
-            listed = ", ".join(changed + [NAMES.name] * names_changed)
+        if changed or lists_changed:
+            listed = ", ".join(changed + lists_changed)
             sys.exit(f"out of date, run python tools/build_bundled.py: {listed}")
-        print(f"{len(built)} built packs and the names list are up to date")
+        print(f"{len(built)} built packs, the names list, the camera shapes and the offered languages are up to date")
         return
     if folders := [name for name in changed if (OUT / name).is_dir()]:
         # not removed: a branch from before the move may have brought new items there
@@ -152,7 +171,8 @@ def main() -> None:
             (OUT / name).write_bytes(built[name])
         else:
             (OUT / name).unlink()
-    NAMES.write_bytes(names)
+    for path, data in lists.items():
+        path.write_bytes(data)
     print(f"{len(built)} packs, {sum(map(len, built.values()))} bytes; changed: {', '.join(changed) or 'none'}")
 
 

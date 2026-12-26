@@ -16,6 +16,7 @@ import { COLOUR_ROLES, drawnColours, roleColour, type ColourRole, type RoleColou
 import { ROLE_NATURAL, ROLE_NEON } from "../look-surface.ts";
 import { naturalPalette, palette, paletteKey, trueColouring, WALL_TINT } from "./palette.ts";
 import { materialId, roleMaterial, type RoleMaterials } from "../role-materials.ts";
+import { itemKind } from "../item-kind.ts";
 import { binColors, binShape, householdCountry, mailboxShape, type BinShape, type MailboxShape } from "../household.ts";
 import type { Floor } from "../model.ts";
 import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushPrism, pushRings, pushSlab, shade, shadedTri, type Ring } from "./geo.ts";
@@ -1848,7 +1849,7 @@ function builtInScreen(f: Furniture, w: number, d: number, h: number, floor?: Fl
     const r = Math.min(w * 0.36, (h - 0.2) * 0.42) * 0.8;
     return { x0: -r, x1: r, y0: cy - r, y1: cy + r, z: d / 2 - 0.004 };
   }
-  if (f.type === "dishwasher") return { x0: -w / 2 + 0.06, x1: w / 2 - 0.06, y0: h - 0.16, y1: h - 0.08, z: d / 2 - 0.004 };
+  if (itemKind(f.type) === "dishwasher") return { x0: -w / 2 + 0.06, x1: w / 2 - 0.06, y0: h - 0.16, y1: h - 0.08, z: d / 2 - 0.004 };
   return null;
 }
 

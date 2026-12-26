@@ -16,6 +16,7 @@ import { uses12Hours } from "../../time-format.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { once } from "../../lazy-part.ts";
 import { intlLocales, MARK, presetOf, presetRule, ruleWords, SUN, whenPresetOf, whenPresetRule, whenWords, type Preset, type WhenPreset, type Words } from "./rule-words.ts";
+import { dateLanguage } from "../../time-format.ts";
 
 /** "Paste onto other items" (#540): its own chunk, loaded when the button is first pressed. */
 let picker: typeof import("./rule-paste.ts") | null = null;
@@ -63,7 +64,7 @@ function weekdays(lang: string | undefined, weekday: "short" | "long"): string[]
 
 /** The words the sentences need, in the user's language. */
 function words(host: Fp3dEditor): Words {
-  const lang = host.hass?.language || undefined;
+  const lang = dateLanguage(host.hass);
   const h12 = uses12Hours(host.hass?.locale, host.hass?.language);
   const list = (items: string[], or: boolean) => {
     try {
@@ -329,7 +330,7 @@ function renderTime(host: Fp3dEditor, b: RuleBlock, c: TimeCondition, i: number,
   const half = !!draft.start !== !!draft.end;
   const same = !!draft.start && draft.start === draft.end;
   const days = c.days ?? [];
-  const lang = host.hass?.language;
+  const lang = dateLanguage(host.hass);
   const short = weekdays(lang, "short");
   const long = weekdays(lang, "long");
   const toggle = (d: number) => {
@@ -413,18 +414,25 @@ function renderObjectOpen(host: Fp3dEditor, id: string, o: ObjectBlock, rule: Sh
   </div>`;
 }
 
+/** What the state menu writes: "While the entity is available" hides it while it is not (#817); a state keeps the item then, unless one says hide. */
+export function stateChoice(v: string): ShowWhen {
+  if (v === "any") return { when: null, unavailable: null };
+  return v ? { when: v as ShowWhen["when"], unavailable: null } : { when: null, unavailable: "hide" };
+}
+
 /** "Custom" on the Object row: the old section's fields, the entity and what it must be, then every interval. */
 function renderObjectCustom(host: Fp3dEditor, rule: ShowWhen, set: (patch: ShowWhen) => void) {
   const off = !host.isEditor;
   const list = rule.intervals ?? [];
   const entity = rule.entity && rule.entity !== "none" ? rule.entity : null;
   return html`<div class="fp3d-rule-cond fp3d-field">
-      ${host.entitySelect(host.t("show_when_entity"), entity, undefined, host.entityOptions(() => true), (v) => set({ entity: v === "none" ? null : v }))}
+      ${host.entitySelect(host.t("show_when_entity"), entity, undefined, host.entityOptions(() => true), (v) => set({ entity: v === "none" ? null : v, ...(v && v !== "none" && !rule.when && !rule.unavailable ? { when: "on" as const } : {}) }))}
       ${entity
         ? html`<label class="fp3d-field"
               >${host.t("show_when_state")}
-              <select ?disabled=${off} @change=${(e: Event) => set({ when: ((e.target as HTMLSelectElement).value || null) as ShowWhen["when"] })}>
-                <option value="" ?selected=${!rule.when}>${host.t("show_when_available")}</option>
+              <select ?disabled=${off} @change=${(e: Event) => set(stateChoice((e.target as HTMLSelectElement).value))}>
+                ${rule.when || rule.unavailable === "hide" ? nothing : html`<option value="any" selected>${host.t("show_when_any_state")}</option>`}
+                <option value="" ?selected=${!rule.when && rule.unavailable === "hide"}>${host.t("show_when_available")}</option>
                 <option value="on" ?selected=${rule.when === "on"}>${host.t("show_when_on")}</option>
                 <option value="off" ?selected=${rule.when === "off"}>${host.t("show_when_off")}</option>
                 <option value="state" ?selected=${rule.when === "state"}>${host.t("show_when_typed")}</option>

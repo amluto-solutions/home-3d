@@ -1,0 +1,40 @@
+{
+  "styles": [
+    {
+      "id": "golden_hour",
+      "name": {"en": "Golden hour", "de": "Goldene Stunde", "fr": "Heure dorée", "es": "Hora dorada", "nl": "Gouden uur", "it": "Ora d'oro", "pl": "Złota godzina", "pt": "Hora dourada", "sv": "Gyllene timmen", "da": "Den gyldne time"},
+      "base": "neon",
+      "natural": true,
+      "floors": 1,
+      "cutDark": false,
+      "dim": 0.4,
+      "signal": true,
+      "shadows": true,
+      "sun": 0.5,
+      "ao": 0.4,
+      "bg": ["#4b3a63", "#f0a26a"]
+    },
+    {
+      "id": "aurora",
+      "name": {"en": "Aurora", "de": "Polarlicht", "fr": "Aurore boréale", "es": "Aurora boreal", "nl": "Noorderlicht", "it": "Aurora boreale", "pl": "Zorza polarna", "pt": "Aurora boreal", "sv": "Norrsken", "da": "Nordlys"},
+      "base": "neon",
+      "palette": {"line": "#4dff9a", "dark": "#0d0728", "light": "#4b2f96", "hue": 0, "lift": 0.05, "contrast": 2.5},
+      "signal": true,
+      "shadows": false,
+      "sun": 0.2,
+      "ao": 0,
+      "bg": ["#050616", "#0d4a3a"]
+    },
+    {
+      "id": "ember",
+      "name": {"en": "Ember", "de": "Glut", "fr": "Braise", "es": "Brasas", "nl": "Gloed", "it": "Brace", "pl": "Żar", "pt": "Brasa", "sv": "Glöd", "da": "Gløder"},
+      "base": "neon",
+      "palette": {"line": "#ff7a2e", "dark": "#0c0605", "light": "#4a1d10", "hue": 0, "lift": 0.05, "contrast": 2.5},
+      "signal": false,
+      "shadows": false,
+      "sun": 0.2,
+      "ao": 0,
+      "bg": ["#050202", "#1f0a05"]
+    }
+  ]
+}

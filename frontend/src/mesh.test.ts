@@ -249,7 +249,7 @@ test("the switch is a device setting for Home Assistant admins only, off by defa
   assert.equal(row.permission, "ha_admin");
   assert.equal(row.visible?.(env(false) as never), false);
   assert.equal(row.visible?.(env(true) as never), true);
-  const rows = (admin: boolean, plan2d = false) => viewSections({ floors: 1, floorOpen: false, roof: false, plan2d, kiosk: false, admin }).find((s) => s.id === "show")!.rows.map((r) => r.id);
+  const rows = (admin: boolean, plan2d = false) => viewSections({ floors: 1, floorOpen: false, roof: false, plan2d, kiosk: false, admin }).find((s) => s.id === "extra")!.rows.map((r) => r.id);
   assert.ok(rows(true).includes("mesh"));
   assert.ok(!rows(false).includes("mesh"));
   assert.ok(!rows(true, true).includes("mesh"), "not on the 2D plan");

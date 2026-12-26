@@ -34,3 +34,12 @@ test("a detection this page saw still lingers for a while after the sensor drops
   assert.equal(el.detectionPins(hass("off", 30), cam).length, 1, "lingers");
   assert.equal(el.detectionPins(hass("off", 200), cam).length, 0, "gone after the linger time");
 });
+
+test("the symbols at cameras have a switch of their own, on at first (#853)", async () => {
+  const { viewSections, viewSetting } = await import("../settings/view-settings.ts");
+  assert.equal(new Fp3dView3d().motionPins, true);
+  const s = viewSetting("motion_pins")!;
+  assert.equal(s.default, true);
+  const at = { floors: 3, floorOpen: false, roof: true, plan2d: false, kiosk: false };
+  assert.ok(viewSections(at).some((x) => x.rows.some((r) => r.id === "motion_pins")), "in What shows");
+});

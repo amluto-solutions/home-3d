@@ -39,7 +39,7 @@ const server = createServer((req, res) => {
   else if (/^\/i18n\/\w+\.json$/.test(path)) {
     const l = path.slice(6, -5);
     return send(200, JSON.stringify({ lang: l === "en" ? "en-GB" : l, pack: PACK[l] ?? null, loading: "", failed: "failed" }), TYPES[".json"]);
-  } else if (/^\/lang\/\w+\.json$/.test(path)) file = join(comp, "bundled_languages", `amluto.lang-${path.slice(6, -5)}`, "strings.json");
+  } else if (/^\/lang\/\w+\.json$/.test(path)) file = [join(comp, "bundled_languages"), join(root, "packs")].map((dir) => join(dir, `amluto.lang-${path.slice(6, -5)}`, "strings.json")).find((f) => existsSync(f)); // four languages ship, the others are packs
   else file = join(root, "demo", path);
   if (!file || !existsSync(file) || !statSync(file).isFile()) return send(404, "nf");
   send(200, readFileSync(file), TYPES[extname(file)] ?? "application/octet-stream");

@@ -8,14 +8,14 @@ The packs, the custom items and the list of homes are shared.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import copy
 import json
 import logging
 import os
 import re
 import time
-from typing import Any
+from typing import Any, NamedTuple
 import uuid
 
 from homeassistant.core import HomeAssistant
@@ -25,8 +25,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import STORAGE_DIR, Store
 import voluptuous as vol
 
-from .camera_looks import PlanCameras, plan_cameras
+from .camera_looks import PlanCameras, camera_shapes, plan_cameras
 from .const import (
+    CONF_RESTORE_POINT_DAYS,
+    CONF_RESTORE_POINTS,
     DEFAULT_HOME_NAME,
     DEFAULT_RESTORE_PICTURE_DAYS,
     DOMAIN,
@@ -35,8 +37,11 @@ from .const import (
     HISTORY_MAX,
     KEPT_MAX,
     PLAN_VERSION,
+    RESTORE_POINT_DAYS_RANGE,
+    RESTORE_POINTS_RANGE,
     SIGNAL_BUILDING_UPDATED,
     SIGNAL_HOMES_UPDATED,
+    SIGNAL_STYLES_UPDATED,
     STORAGE_KEY_BUILDING,
     STORAGE_KEY_HISTORY,
     STORAGE_KEY_HOMES,
@@ -53,6 +58,7 @@ from .moves import Moves, load_moves, migrate_bases, migrate_building, moved_int
 from .off_loop import OFF_LOOP as _OFF_LOOP
 from .packs import (
     CHOSEN,
+    PackError,
     chosen_only,
     is_bundled,
     language_of,
@@ -60,12 +66,14 @@ from .packs import (
     load_bundled,
     load_languages,
     strings_hash,
+    styles_of,
     with_bundled,
     with_choice,
 )
 from .racks import RackError, new_rack_problems
 from .recipes import with_recipes
 from .schema import BUILDING_SCHEMA, MAX_IMAGES, MAX_IMAGES_CHARS, empty_building, image_ids
+from .sure_store import SureStore, check_room
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -305,12 +313,40 @@ def _corrupt_copy(files: list[str], key: str) -> str | None:
     return max((name for name in files if name.startswith(f"{key}.corrupt.")), default=None)
 
 
-def _rotated(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The restore points kept: the last HISTORY_MAX, and apart from them the last KEPT_MAX ones marked `kept` (#379:
-    a stored plan as it was before a repair), which the others never push out."""
-    kept = {id(p) for p in [p for p in history if p.get("kept")][-KEPT_MAX:]}
-    kept |= {id(p) for p in [p for p in history if not p.get("kept")][-HISTORY_MAX:]}
-    return [p for p in history if id(p) in kept]
+class PointLimits(NamedTuple):
+    """How many restore points a home keeps, and for how many days (0: whatever their age) (#845)."""
+
+    points: int = HISTORY_MAX
+    days: int = 0
+
+    @classmethod
+    def of(cls, options: Mapping[str, Any]) -> PointLimits:
+        """The limits an entry's options give; a value that is no number counts as not chosen."""
+
+        def number(key: str, default: int, limits: tuple[int, int]) -> int:
+            value = options.get(key, default)
+            return min(max(value, limits[0]), limits[1]) if type(value) is int else default
+
+        return cls(
+            number(CONF_RESTORE_POINTS, HISTORY_MAX, RESTORE_POINTS_RANGE),
+            number(CONF_RESTORE_POINT_DAYS, 0, RESTORE_POINT_DAYS_RANGE),
+        )
+
+
+DEFAULT_LIMITS = PointLimits()
+
+
+def _rotated(history: list[dict[str, Any]], limits: PointLimits = DEFAULT_LIMITS) -> list[dict[str, Any]]:
+    """The restore points kept: the last `limits.points`, none older than `limits.days`, but always the newest one
+    (#845). Apart from them all that a person marked (`pinned`), and the last KEPT_MAX ones marked `kept` alone (#379: a
+    stored plan as it was before a repair); the others never push these out."""
+    marked = [p for p in history if p.get("kept") and not p.get("pinned")]
+    others = [p for p in history if not p.get("kept") and not p.get("pinned")]
+    since = time.time() - limits.days * 86400 if limits.days else 0
+    # one without a time is not taken for an old one
+    recent = [p for p in others[-limits.points :] if p.get("saved_at", since) >= since]
+    keep = {id(p) for p in (*history[-1:], *marked[-KEPT_MAX:], *recent)}
+    return [p for p in history if p.get("pinned") or id(p) in keep]
 
 
 def _summary(building: dict[str, Any]) -> dict[str, int]:
@@ -337,15 +373,18 @@ class Home:
         packs: Callable[[], list[dict[str, Any]]],
         moves: Callable[[], Moves] = dict,
         picture_days: Callable[[], int] = lambda: DEFAULT_RESTORE_PICTURE_DAYS,
+        point_limits: Callable[[], PointLimits] = PointLimits,
     ) -> None:
         """Make the stores; `packs` gives the packs on offer (for the plan's recipe copies), `moves` the items that
-        moved between packs (#110), `picture_days` how long the pictures of restore points are kept (#154)."""
+        moved between packs (#110), `picture_days` how long the pictures of restore points are kept (#154),
+        `point_limits` how many restore points are kept and how long (#845)."""
         self.hass = hass
         self.id = home_id
         self.name = name
         self._packs = packs
         self._moves = moves
         self._picture_days = picture_days
+        self._point_limits = point_limits
         building_key, image_key, history_key = _home_keys(home_id)
         self._building_store = _BuildingStore(
             hass, STORAGE_VERSION, building_key, minor_version=STORAGE_MINOR_VERSION, **_OFF_LOOP
@@ -422,6 +461,9 @@ class Home:
                     "message": f"The stored plan could not be read; Home Assistant kept the damaged file as {damaged}",
                 }
                 _LOGGER.warning("Home %s: %s", self.id, self.problem["message"])
+            # what became too old while Home Assistant was off (#845), before the pictures only it used are looked for
+            if not self.read_only:
+                await self._async_put_points(_rotated(self._history, self._point_limits()))
             # pictures go only while the plan and the restore points are known (#379): never against no plan, an
             # empty one or lost restore points
             known = bool(stored) and bool(self.building.get("floors"))
@@ -545,6 +587,10 @@ class Home:
         if check_racks and (problems := new_rack_problems(self.building, building)):
             raise RackError(problems)
         if content is None:
+            # a change of the server's own that changes nothing is no save (#817): a new revision would make an open
+            # editor fail with a conflict
+            if building == self.building:
+                return self.revision
             content = _without_recipes(building) != _without_recipes(self.building)
         # written first (#167): when the write fails the home keeps the plan and the revision it has on disk, and the
         # error goes to the caller (an editor keeps its edits as a draft)
@@ -641,9 +687,55 @@ class Home:
                 **({"kept": True} if kept else {}),
             }
         )
-        self._history = _rotated(self._history)
+        self._history = _rotated(self._history, self._point_limits())
         # copies: the JSON is written in the executor while the loop may change the originals
         await self._history_store.async_save({"snapshots": list(self._history)})
+
+    async def _async_put_points(self, history: list[dict[str, Any]]) -> int:
+        """Keep only these restore points (the lock is held), written once and only when some go: how many went."""
+        gone = len(self._history) - len(history)
+        if gone:
+            await self._history_store.async_save({"snapshots": list(history)})
+            self._history = history
+            left = {p.get("id") for p in history}
+            self._sizes = {k: v for k, v in self._sizes.items() if k in left}
+        return gone
+
+    def points_over(self, limits: PointLimits) -> int:
+        """How many restore points would go with these limits (#845)."""
+        return 0 if self.read_only else len(self._history) - len(_rotated(self._history, limits))
+
+    async def async_purge_points(self) -> int:
+        """Remove the restore points beyond the limits (#845): how many went. A home whose plan cannot be read keeps
+        them all: they are the way back."""
+        async with self._lock:
+            if self.deleted or self.read_only:
+                return 0
+            return await self._async_put_points(_rotated(self._history, self._point_limits()))
+
+    async def async_delete_point(self, snapshot_id: str) -> bool:
+        """Remove one restore point (#845), whatever its mark: whether it was there."""
+        async with self._lock:
+            self._check_not_deleted()
+            return bool(await self._async_put_points([p for p in self._history if p.get("id") != snapshot_id]))
+
+    async def async_keep_point(self, snapshot_id: str, keep: bool) -> bool:
+        """Mark a restore point so that it never goes by itself, or take the mark away (#845): whether it is there.
+        `pinned` is the person's mark; `kept` beside it is what a Home 3D from before it goes by."""
+        async with self._lock:
+            self._check_not_deleted()
+            point = next((p for p in self._history if p.get("id") == snapshot_id), None)
+            if point is None:
+                return False
+            if bool(point.get("pinned")) != keep:
+                # a new object: the one there may be on its way to the disk
+                changed = {k: v for k, v in point.items() if k not in ("kept", "pinned")}
+                if keep:
+                    changed |= {"kept": True, "pinned": True}
+                history = [changed if p is point else p for p in self._history]
+                await self._history_store.async_save({"snapshots": list(history)})
+                self._history = history
+            return True
 
     def _images_in_use(self) -> set[str] | None:
         """The images the plan uses and those of the restore points made in the last `picture_days` days (#154) or
@@ -672,7 +764,7 @@ class Home:
     def history(self) -> list[dict[str, Any]]:
         """Restore points, newest first, without their buildings; `size`: the bytes of the saved plan (#240; the
         pictures are kept apart and shared); `missing_pictures`: how many of the pictures a restore point names are
-        gone (#154), so it restores without them."""
+        gone (#154), so it restores without them; `pinned`: a person marked it to stay (#845)."""
         return [
             {
                 "id": h["id"],
@@ -682,9 +774,16 @@ class Home:
                 "size": self._size(h),
                 "missing_pictures": len(self.missing_images(h["building"])),
                 **({"kept": True} if h.get("kept") else {}),
+                **({"pinned": True} if h.get("pinned") else {}),
             }
             for h in reversed(self._history)
         ]
+
+    async def async_history(self) -> list[dict[str, Any]]:
+        """`history()`, the sizes not known yet worked out in the executor first (#845: up to a hundred plans)."""
+        if points := [p for p in self._history if p["id"] not in self._sizes]:
+            await self.hass.async_add_executor_job(lambda: [self._size(p) for p in points])
+        return self.history()
 
     def _size(self, point: dict[str, Any]) -> int:
         """The size of a restore point's plan as stored, in bytes."""
@@ -757,16 +856,29 @@ class FloorplanData:
     the panel opens, cards show by default and voice, locating and time travel use.
     """
 
-    def __init__(self, hass: HomeAssistant, picture_days: int = DEFAULT_RESTORE_PICTURE_DAYS) -> None:
-        """Initialise the stores; `picture_days`: how long a picture only a restore point uses is kept (#154)."""
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        picture_days: int = DEFAULT_RESTORE_PICTURE_DAYS,
+        point_limits: PointLimits = DEFAULT_LIMITS,
+    ) -> None:
+        """Initialise the stores; `picture_days`: how long a picture only a restore point uses is kept (#154);
+        `point_limits`: how many restore points each home keeps and how long (#845)."""
         self.hass = hass
         self.picture_days = picture_days
-        self._pack_store: Store[Any] = Store(hass, STORAGE_VERSION, STORAGE_KEY_PACKS, **_OFF_LOOP)
+        self.point_limits = point_limits
+        # whether the panel stands in the sidebar as it was registered last
+        self.in_sidebar = True
+        # atomic: a write that fails leaves no half-written file on the full disk, and it is synced to it (#796)
+        self._pack_store = SureStore(hass, STORAGE_VERSION, STORAGE_KEY_PACKS, atomic_writes=True, **_OFF_LOOP)
         self._homes_store: Store[Any] = Store(hass, STORAGE_VERSION, STORAGE_KEY_HOMES)
         self.homes: dict[str, Home] = {}
         self.active_id = FIRST_HOME_ID
         # imported furniture packs (checked payloads, see packs.py)
         self.packs: list[dict[str, Any]] = []
+        # while added packs wait to be written (#796): the packs the file holds, and how much is waiting
+        self._packs_in_file: list[dict[str, Any]] | None = None
+        self._waiting_bytes = 0
         # the packs that ship with Home 3D (bundled_packs/, one file each; never stored or backed up)
         self.bundled: list[dict[str, Any]] = []
         # the household's own items (#13), offered as one more pack
@@ -788,6 +900,7 @@ class FloorplanData:
         self.bundled = await self.hass.async_add_executor_job(load_bundled)
         self.bundled += await self.hass.async_add_executor_job(load_languages)
         self.moves = await self.hass.async_add_executor_job(load_moves)
+        await self.hass.async_add_executor_job(camera_shapes)
         await self.custom.async_load()
         stored = await self._homes_store.async_load()
         listed = list((stored or {}).get("homes") or [])
@@ -813,7 +926,23 @@ class FloorplanData:
             await self._save_homes()
 
     def _new_home(self, home_id: str, name: str) -> Home:
-        return Home(self.hass, home_id, name, lambda: self.offered_packs, lambda: self.moves, lambda: self.picture_days)
+        return Home(
+            self.hass,
+            home_id,
+            name,
+            lambda: self.offered_packs,
+            lambda: self.moves,
+            lambda: self.picture_days,
+            lambda: self.point_limits,
+        )
+
+    def points_over(self, limits: PointLimits) -> list[int]:
+        """How many restore points would go with these limits (#845), for each home that would lose some."""
+        return [n for home in self.homes.values() if (n := home.points_over(limits))]
+
+    async def async_purge_points(self) -> int:
+        """Remove the restore points beyond the limits in every home (#845; once a day, and when the limits change)."""
+        return sum([await home.async_purge_points() for home in list(self.homes.values())])
 
     async def _save_homes(self) -> None:
         homes = [{"id": h.id, "name": h.name} for h in self.homes.values()]
@@ -1018,11 +1147,56 @@ class FloorplanData:
         self._library = kept
         return listed
 
-    def language(self, code: str) -> dict[str, Any]:
+    def language(self, code: str, without: str | None = None) -> dict[str, Any]:
         """A language's texts from the offered language packs (#196): the bundled one, then installed ones (a key in
-        a later pack wins), with their hash and the ids of the packs; no packs: no texts (English is in the page)."""
-        strings, ids = language_of(self.offered_packs, code)
+        a later pack wins), with their hash and the ids of the packs; no packs: no texts (English is in the page).
+        `without`: as if this pack were not here (#787: what a pack changes)."""
+        strings, ids = language_of([pack for pack in self.offered_packs if pack["id"] != without], code)
         return {"language": code, "packs": ids, "hash": strings_hash(strings), "strings": strings}
+
+    @property
+    def pack_styles(self) -> list[dict[str, Any]]:
+        """The styles of the installed style packs (#783), for every page: a wall tablet shows them too."""
+        return styles_of(with_bundled(self.bundled, self.packs))
+
+    async def _async_save_packs(self, packs: list[dict[str, Any]], *, sure: bool = False) -> None:
+        """Keep these imported packs; the open pages hear of it when that changes their styles (#783). `sure`: raises
+        PackError when they are not on the disk, and the packs are then those from before, as in the file (#796)."""
+        before, styles = self.packs, self.pack_styles
+        self.packs = packs
+        if sure:
+            try:
+                await self._pack_store.async_save_sure({"packs": packs})
+            except PackError:
+                if self.packs is packs:
+                    self.packs = before
+                raise
+        else:
+            await self._pack_store.async_save({"packs": packs})
+        self._packs_in_file, self._waiting_bytes = None, 0
+        if self.pack_styles != styles:
+            async_dispatcher_send(self.hass, SIGNAL_STYLES_UPDATED)
+
+    def _show_packs(self, packs: list[dict[str, Any]]) -> None:
+        """Offer these packs without writing them; the open pages hear of other styles."""
+        styles = self.pack_styles
+        self.packs = packs
+        if self.pack_styles != styles:
+            async_dispatcher_send(self.hass, SIGNAL_STYLES_UPDATED)
+
+    async def async_write_packs(self) -> bool:
+        """Write the packs that wait for it (async_add_packs); whether there were any. Raises PackError when they are
+        not on the disk: they are then gone here too."""
+        if (in_file := self._packs_in_file) is None:
+            return False
+        try:
+            await self._async_save_packs(self.packs, sure=True)
+        except PackError:
+            self._packs_in_file, self._waiting_bytes = None, 0
+            self._show_packs(in_file)
+            raise
+        await self._async_follow_cameras()
+        return True
 
     async def async_add_pack(self, payload: dict[str, Any], source: dict[str, Any] | None = None) -> None:
         """Keep an imported pack; a newer release of the same pack replaces the old one. Its source (the files of a
@@ -1030,19 +1204,30 @@ class FloorplanData:
         it again."""
         await self.async_add_packs([(payload, source)])
 
-    async def async_add_packs(self, packs: Sequence[tuple[dict[str, Any], dict[str, Any] | None]]) -> None:
-        """Keep several packs (async_add_pack), written once: the file holds every imported pack (#724)."""
+    async def async_add_packs(
+        self, packs: Sequence[tuple[dict[str, Any], dict[str, Any] | None]], *, later: bool = False
+    ) -> None:
+        """Keep several packs (async_add_pack), written once: the file holds every imported pack (#724). Raises
+        PackError("no_space") when the disk has no room for them (#796); then none of them is here. `later`: more
+        are coming, so they wait for async_write_packs, which writes the file once for all of them."""
         ids = {payload["id"] for payload, _source in packs}
         kept_at = {"imported_at": time.time()}
         added = [{**payload, **kept_at, **({"source": source} if source else {})} for payload, source in packs]
-        self.packs = [p for p in self.packs if p["id"] not in ids] + added
-        await self._pack_store.async_save({"packs": self.packs})
+        path, waiting = self._pack_store.path, self._waiting_bytes
+        size = await self.hass.async_add_executor_job(check_room, path, added, waiting)
+        packs_now = [p for p in self.packs if p["id"] not in ids] + added
+        if later:
+            if self._packs_in_file is None:
+                self._packs_in_file = self.packs
+            self._waiting_bytes += size
+            self._show_packs(packs_now)
+            return
+        await self._async_save_packs(packs_now, sure=True)
         await self._async_follow_cameras()
 
     async def async_choose(self, pack: dict[str, Any], chosen: set[str] | None) -> None:
         """Offer only these items of an imported pack (#777; None: all of them)."""
-        self.packs = [with_choice(p, chosen) if p is pack else p for p in self.packs]
-        await self._pack_store.async_save({"packs": self.packs})
+        await self._async_save_packs([with_choice(p, chosen) if p is pack else p for p in self.packs])
         await self._async_follow_cameras()
 
     async def _async_follow_cameras(self) -> None:
@@ -1052,14 +1237,12 @@ class FloorplanData:
 
     async def async_set_packs(self, packs: list[dict[str, Any]]) -> None:
         """Replace the imported packs (from a backup)."""
-        self.packs = packs
-        await self._pack_store.async_save({"packs": self.packs})
+        await self._async_save_packs(packs)
 
     async def async_remove_pack(self, pack_id: str) -> bool:
         """Remove a pack (furniture using it stays in the plan and keeps its recipe copy)."""
         kept = [p for p in self.packs if p["id"] != pack_id]
         if len(kept) == len(self.packs):
             return False
-        self.packs = kept
-        await self._pack_store.async_save({"packs": self.packs})
+        await self._async_save_packs(kept)
         return True

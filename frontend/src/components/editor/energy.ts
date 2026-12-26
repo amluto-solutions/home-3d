@@ -14,6 +14,7 @@ import { need, loadMultiSelect } from "./lazy.ts";
 import type { EntityOption } from "../../entity-options.ts";
 import { type I18nKey } from "../../i18n.ts";
 import { centroid, ENERGY_DEVICES, DEFAULT_HOLOGRAM, type HologramSettings, signedArea, pointInPolygon, uid, type Building, type EnergyChip, type EnergySystem, MAX_ENERGY_SYSTEMS, type Floor, type Furniture, type SolarField, type Room, type Vec2 } from "../../model.ts";
+import { itemKind } from "../../item-kind.ts";
 import { energyRole, furnitureSize, packInfo, packItemName } from "../../packs.ts";
 import { round, isEnergyDevice, numberish } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
@@ -395,7 +396,7 @@ export class EnergyPart {
     const areaName = (r: Room) => `${r.name} ${(r.area_id && this.hass?.areas?.[r.area_id]?.name) || ""} ${r.area_id ?? ""}`.toLowerCase();
     const rooms = floor.rooms.filter((r) => r.points.length >= 3);
     const find = (re: RegExp) => rooms.find((r) => re.test(areaName(r)));
-    const parked = rooms.find((r) => floor.furniture.some((m) => m.type === "parking" && pointInPolygon([m.x, m.z], r.points)));
+    const parked = rooms.find((r) => floor.furniture.some((m) => (m.type === "parking" || itemKind(m.type) === "car") && pointInPolygon([m.x, m.z], r.points)));
     const garage = find(/garage|carport/) ?? parked;
     const utility = find(/utility|basement|cellar|boiler|plant ?room/);
     const hall = find(/hall|entr|lobby/);

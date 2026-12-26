@@ -105,15 +105,11 @@ export const controls = css`
     line-height: 1.2;
   }
   /* buttons under a hint line or a form get room above them (#236) */
-  .fp3d-sub + .fp3d-actions,
-  .fp3d-sub + .fp3d-ext-actions {
+  .fp3d-sub + .fp3d-actions {
     margin-top: 12px;
   }
   .fp3d-form + .fp3d-actions {
     margin-top: 12px;
-  }
-  .fp3d-ext-actions .fp3d-btn {
-    padding: 8px 16px;
   }
   .fp3d-btn.fp3d-danger {
     color: var(--fp3d-danger);

@@ -69,5 +69,5 @@ test("a warning shows with its room, a house-wide one with every room, a quiet o
   assert.deepEqual(list(smoke(null, "u")), [0, 0, 1]);
   assert.deepEqual(list({ ...smoke("lounge", "g"), quiet: true }), [0, 0, 0]);
   const [g] = sceneSummary(hass, building, [smoke("lounge", "g")], null);
-  assert.match(roomSentence(hass, g.rooms[0]), /^Lounge: 1 of 2 lights on, 21\.5 °C, Lounge · /);
+  assert.match(roomSentence(hass, g.rooms[0]), /^Lounge: 1 of 2 lights on, 21\.5 °C, Smoke[^,]* in the lounge$/);
 });

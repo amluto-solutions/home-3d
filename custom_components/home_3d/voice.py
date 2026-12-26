@@ -58,7 +58,8 @@ ASK_SCHEMA = vol.Schema(
 # (empty: until a style is chosen anew)
 STYLE_SCHEMA = vol.Schema(
     {
-        vol.Required("style"): vol.All(cv.string, vol.Length(max=60)),
+        # a name, an id, or a pack's style as it is chosen: "<pack id>/<style id>@<base>" (#783), as long as in the plan
+        vol.Required("style"): vol.All(cv.string, vol.Length(max=64)),
         vol.Optional("screens", default=[]): vol.All(cv.ensure_list, [vol.All(cv.string, vol.Length(max=60))]),
         vol.Optional("minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=10080))),
     }

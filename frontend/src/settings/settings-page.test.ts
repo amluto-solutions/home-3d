@@ -99,7 +99,8 @@ test("every registered setting renders its own row, hidden ones included (their 
   for (const s of SETTINGS) {
     const text = flat(p.renderRow(s, false));
     assert.ok(text.includes(`data-id=${s.id}`) || text.includes(`data-id="${s.id}"`), `${s.id} row`);
-    assert.ok(s.id === "editors" || text.includes(tr(s.label)), `${s.id} label`);
+    // (the card of these two says it already)
+    assert.ok(["editors", "restore_points"].includes(s.id) || text.includes(tr(s.label)), `${s.id} label`);
     // no badge on every row any more (#248): the page says once who it affects
     assert.doesNotMatch(text, /st-scope/, `${s.id}: no scope badge`);
   }
@@ -146,4 +147,13 @@ test("an imperial plan's length rows are text boxes in feet and inches (#117)", 
   assert.ok(!text.includes("(ft)"), "no unit on a length that shows its own marks (#344)");
   const metric = sectionText(page(), "general");
   assert.doesNotMatch(metric, /st-len/);
+});
+
+test("a setting that Undo put back shows on the open page, also when new states come at the same moment (#835)", () => {
+  const p = page();
+  const changed = new Map<string, unknown>([["hass", hass(true)]]);
+  assert.equal(p.shouldUpdate(changed), false);
+  p.requestUpdate = (name?: string, old?: unknown) => void (name && changed.set(name, old));
+  p.onPrefs();
+  assert.equal(p.shouldUpdate(changed), true);
 });

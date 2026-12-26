@@ -4,7 +4,9 @@ import type { NamedPack } from "./away-packs.ts";
 import type { EditorUser } from "./editors.ts";
 import type { Building } from "./model.ts";
 import type { AddRequest } from "./pack-add.ts";
+import type { PacksLeft } from "./packs-left.ts";
 import type { PackPreview, PackUpdateSettings, PackUpdateStatus, PreviewItem } from "./pack-updates.ts";
+import type { PackStyles } from "./looks.ts";
 import type { FurniturePack, PackItem, PackOrigin, PlanRecipe } from "./packs.ts";
 import type { ScreenStyle } from "./style-override.ts";
 import type { ScreenShow } from "./saved-views.ts";
@@ -20,7 +22,7 @@ const at = (home?: string | null): { home_id?: string } => (home ? { home_id: ho
  * (BuildingController.speaks) instead of trying it and falling back. contract.test.ts checks every command and field
  * used here against tests/fixtures/contract/websocket.json.
  */
-export const PROTOCOL = 9;
+export const PROTOCOL = 14;
 
 /** `can_edit`: the user is on the editors list (missing from backends before #7). `home_id`: the home loaded (#53;
  * missing from older backends), the one to save back to. */
@@ -35,7 +37,7 @@ export interface PlanProblem {
 export async function fetchBuilding(
   hass: HomeAssistant,
   home?: string | null,
-): Promise<{ building: Building; revision: number; version?: string; protocol?: number; build?: string; can_edit?: boolean; home_id?: string; home_name?: string; problem?: PlanProblem }> {
+): Promise<{ building: Building; revision: number; version?: string; protocol?: number; build?: string; can_edit?: boolean; home_id?: string; home_name?: string; problem?: PlanProblem; packs_left?: PacksLeft; pack_styles?: readonly PackStyles[] }> {
   return hass.callWS({ type: "home_3d/building/get", ...at(home) });
 }
 
@@ -47,14 +49,15 @@ export async function fetchVersion(hass: HomeAssistant): Promise<{ version?: str
 /** Save the plan; the backend answers with its revision and the plan's recipe copies as stored (#2). */
 /** `recipeBases`: the hashes of the plan's recipe copies as this editor got them (#45), so the backend keeps a copy
  * changed on the server since instead of the older one sent back unchanged. `baseRevision` (#149): the revision the
- * plan started from; when someone else changed the plan since, the save is refused with the error code "conflict". */
+ * plan started from; when someone else changed the plan since, the save is refused with the error code "conflict".
+ * `missing` (#730): the types placed since the last save that nothing here can draw, as their pack is gone. */
 export async function saveBuilding(
   hass: HomeAssistant,
   building: Building,
   recipeBases?: Record<string, string>,
   home?: string | null,
   baseRevision?: number,
-): Promise<{ revision: number; recipes?: Record<string, PlanRecipe> }> {
+): Promise<{ revision: number; recipes?: Record<string, PlanRecipe>; missing?: string[] }> {
   const message = (staged?: string) => ({
     type: "home_3d/building/save",
     ...at(home),
@@ -65,16 +68,16 @@ export async function saveBuilding(
   let msg = message();
   // a plan too large for one message goes ahead in parts (#674)
   if (messageBytes(msg) > MESSAGE_ROOM) msg = message(await stagePlan(hass, building));
-  return hass.callWS<{ revision: number; recipes?: Record<string, PlanRecipe> }>(msg);
+  return hass.callWS<{ revision: number; recipes?: Record<string, PlanRecipe>; missing?: string[] }>(msg);
 }
 
 /** Follow a home's revision (#53: without a home, the active one; `home_id` says which home an event is about). */
 export function subscribeBuilding(
   hass: HomeAssistant,
-  callback: (revision: number, home?: string) => void,
+  callback: (revision: number, home?: string, packStyles?: readonly PackStyles[]) => void,
   home?: string | null,
 ): Promise<() => Promise<void>> {
-  return hass.connection.subscribeMessage<{ revision: number; home_id?: string }>((msg) => callback(msg.revision, msg.home_id), {
+  return hass.connection.subscribeMessage<{ revision: number; home_id?: string; pack_styles?: readonly PackStyles[] }>((msg) => callback(msg.revision, msg.home_id, msg.pack_styles), {
     type: "home_3d/building/subscribe",
     ...at(home),
   });
@@ -143,6 +146,8 @@ export interface Snapshot {
   size?: number;
   /** How many stored pictures it names are no longer kept (#154): it restores without them. */
   missing_pictures?: number;
+  /** Somebody marked it to stay (#845). */
+  pinned?: boolean;
 }
 
 export async function listHistory(hass: HomeAssistant, home?: string | null): Promise<Snapshot[]> {
@@ -157,6 +162,30 @@ export async function takeSnapshot(hass: HomeAssistant, home?: string | null): P
 /** Go back to a restore point; `missing_pictures` (#154): how many of its pictures were no longer kept. */
 export async function restoreSnapshot(hass: HomeAssistant, snapshotId: string, home?: string | null): Promise<{ revision: number; missing_pictures?: number }> {
   return hass.callWS<{ revision: number; missing_pictures?: number }>({ type: "home_3d/history/restore", ...at(home), snapshot_id: snapshotId });
+}
+
+/** Mark a restore point so that it never goes by itself, or take the mark away (#845; protocol 14, admins). */
+export async function keepSnapshot(hass: HomeAssistant, snapshotId: string, keep: boolean, home?: string | null): Promise<void> {
+  await hass.callWS({ type: "home_3d/history/keep", ...at(home), snapshot_id: snapshotId, keep });
+}
+
+export async function deleteSnapshot(hass: HomeAssistant, snapshotId: string, home?: string | null): Promise<void> {
+  await hass.callWS({ type: "home_3d/history/delete", ...at(home), snapshot_id: snapshotId });
+}
+
+/** How many restore points each home keeps, and for how many days (0: whatever their age) (#845): options of the integration. */
+export interface PointLimits {
+  points: number;
+  days: number;
+}
+
+export function getPointLimits(hass: HomeAssistant): Promise<PointLimits> {
+  return hass.callWS<PointLimits>({ type: "home_3d/history/limits" });
+}
+
+/** Changes them. `saved` false: restore points would go (`removes`, in so many `homes`), so it wants `confirm`. */
+export function setPointLimits(hass: HomeAssistant, change: Partial<PointLimits>, confirm = false): Promise<PointLimits & { removes: number; homes: number; saved: boolean }> {
+  return hass.callWS({ type: "home_3d/history/limits/set", ...change, confirm });
 }
 
 /** A home of the install (#53), as the switcher lists it. */
@@ -226,6 +255,12 @@ export async function fetchPackNames(hass: HomeAssistant): Promise<NamedPack[]> 
   return (await hass.callWS<{ packs: NamedPack[] }>({ type: "home_3d/packs/names" })).packs;
 }
 
+/** The message about the packs that no longer come with Home 3D, and the language it offered (#791), was answered (#729):
+ * it does not come back. */
+export async function packsLeftTold(hass: HomeAssistant, language?: string): Promise<void> {
+  await hass.callWS({ type: "home_3d/packs/left_told", ...(language ? { language } : {}) });
+}
+
 /** Every item of an installed pack by name, and the ids that were chosen when it is here in part (#777). */
 export async function fetchItemNames(hass: HomeAssistant, packId: string): Promise<{ items: PreviewItem[]; chosen?: string[] } | undefined> {
   return (await hass.callWS<{ packs: { items: PreviewItem[]; chosen?: string[] }[] }>({ type: "home_3d/packs/names", pack_id: packId })).packs[0];
@@ -257,10 +292,11 @@ export interface ImportedPack {
   /** The licence the pack declares; null for an old single-file pack. */
   licence: string | null;
   items: number;
-  /** A language pack (#196): its language and how many texts it has. */
-  kind?: "language";
+  /** A language pack (#196): its language and how many texts it has. A style pack (#783): how many styles. */
+  kind?: "language" | "style";
   language?: string;
   texts?: number;
+  styles?: number;
   /** The text keys of a language pack from files with a placeholder missing or one too many (#720). */
   placeholders?: string[];
 }
@@ -317,9 +353,17 @@ export interface AddResult {
   error?: { code: string; message: string };
 }
 
-/** Installs several previewed packs at once (#724); the results come in the same order, one failure stops no other. */
-export async function addPacks(hass: HomeAssistant, packs: AddRequest[]): Promise<AddResult[]> {
-  return (await hass.callWS<{ results: AddResult[] }>({ type: "home_3d/packs/install_many", packs })).results;
+/**
+ * Installs several previewed packs at once (#724); the results come in the same order, one failure stops no other.
+ * `later` (#796): more requests are coming, and `writePacks` after the last of them.
+ */
+export async function addPacks(hass: HomeAssistant, packs: AddRequest[], later = false): Promise<AddResult[]> {
+  return (await hass.callWS<{ results: AddResult[] }>({ type: "home_3d/packs/install_many", packs, ...(later ? { later } : {}) })).results;
+}
+
+/** Writes the packs added with `later` to the disk, once for all (#796); those of `packs` that are not there, and why. */
+export function writePacks(hass: HomeAssistant, packs: string[]): Promise<{ missing: string[]; error?: { code: string; message: string } }> {
+  return hass.callWS({ type: "home_3d/packs/write", packs });
 }
 
 /** What installing the pack at a GitHub URL (or updating to it) would change; nothing is installed (#189). */

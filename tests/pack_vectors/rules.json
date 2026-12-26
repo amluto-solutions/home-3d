@@ -1,5 +1,5 @@
 {
- "home3d": "1.25.0",
+ "home3d": "2.0.0",
  "limits": {
   "MAX_ITEMS": 1000,
   "MAX_FILE_SIZE": 50000,
@@ -15,6 +15,9 @@
   "MAX_KIT_PARAMS": 4000,
   "RACK_UNIT": 0.04445,
   "RACK_SLACK": 0.001,
+  "MAX_STYLES": 40,
+  "MAX_STYLE_NAMES": 10,
+  "MAX_STYLE_REF": 54,
   "MAX_FILE_BYTES": 200000,
   "MAX_STRINGS_BYTES": 1600000,
   "MAX_FILES": 1010
@@ -25,7 +28,8 @@
   "PACK_FORMAT_V2": "home3d-pack",
   "PACK_KINDS": [
    "furniture",
-   "language"
+   "language",
+   "style"
   ],
   "KIT_IDS": [
    "stairs",
@@ -193,7 +197,450 @@
    "\u0292": "3",
    "\u025c": "3"
   },
-  "IN_TEXTS": "\n\r\t\u00ad\u200e\u200f"
+  "IN_TEXTS": "\n\r\t\u00ad\u200e\u200f",
+  "STYLES_FILE": "styles.json",
+  "STYLE_BASES": [
+   "neon",
+   "day",
+   "blueprint",
+   "realistic"
+  ],
+  "STYLE_NAMES": [
+   "neon",
+   "standard",
+   "blueprint",
+   "high contrast",
+   "contrast",
+   "day",
+   "light",
+   "focus",
+   "night",
+   "dark",
+   "synthwave",
+   "synth",
+   "retro",
+   "party",
+   "realistic",
+   "real",
+   "photo",
+   "cozy",
+   "cosy",
+   "homely",
+   "evening",
+   "cozy evening",
+   "cosy evening",
+   "homely evening",
+   "winter",
+   "winter evening",
+   "christmas",
+   "model",
+   "architectural model",
+   "architect",
+   "white",
+   "pastel",
+   "colourful",
+   "colorful",
+   "kids",
+   "warm",
+   "wood",
+   "paper",
+   "wood and paper",
+   "auto",
+   "theme",
+   "house",
+   "reset"
+  ],
+  "STYLE_CONTRAST": {
+   "line": 1.5,
+   "faces": 1.2,
+   "background": 1.3
+  },
+  "PROTECTED_TEXTS": [
+   "action_confirm_default",
+   "action_confirm_ok",
+   "action_confirm_title",
+   "action_external_ask",
+   "add_added",
+   "add_adding",
+   "add_current",
+   "add_done_item",
+   "add_done_items",
+   "add_done_many",
+   "add_done_one",
+   "add_editors_only",
+   "add_failed_many",
+   "add_failed_one",
+   "add_hint",
+   "add_item",
+   "add_items",
+   "add_link_bad",
+   "add_link_from",
+   "add_link_many",
+   "add_loading",
+   "add_many",
+   "add_one",
+   "add_same",
+   "add_stray",
+   "add_title",
+   "add_unlisted",
+   "add_what",
+   "agent_dismiss",
+   "agent_dismiss_confirm",
+   "agent_line",
+   "agent_line_working",
+   "agent_review",
+   "alarm_all_closed",
+   "alarm_arm_as",
+   "alarm_blocks",
+   "alarm_code",
+   "alarm_code_back",
+   "alarm_code_clear",
+   "alarm_code_digits",
+   "alarm_disarm",
+   "alarm_failed",
+   "alarm_map",
+   "alarm_mode_away",
+   "alarm_mode_custom",
+   "alarm_mode_home",
+   "alarm_mode_night",
+   "alarm_mode_vacation",
+   "alarm_none",
+   "alarm_not_watched",
+   "alarm_open_n",
+   "alarm_panel",
+   "alarm_panel_auto",
+   "alarm_sensors",
+   "alarm_short",
+   "alarm_status_active",
+   "alarm_status_ok",
+   "alarm_status_open",
+   "alarm_status_triggered",
+   "alarm_status_unavailable",
+   "alarm_zone_add",
+   "alarm_zone_armed",
+   "alarm_zone_contacts",
+   "alarm_zone_delete",
+   "alarm_zone_downstairs",
+   "alarm_zone_edit",
+   "alarm_zone_house",
+   "alarm_zone_modes",
+   "alarm_zone_name",
+   "alarm_zone_new",
+   "alarm_zone_panel",
+   "alarm_zone_perimeter",
+   "alarm_zone_rooms",
+   "alarm_zone_rooms_n",
+   "alarm_zone_upstairs",
+   "alarm_zones",
+   "alarm_zones_none",
+   "alert_alarm",
+   "alert_alarm_pending",
+   "alert_dismiss",
+   "alert_dismiss_good",
+   "alert_dismiss_now",
+   "alert_dismiss_safety",
+   "alert_hand",
+   "alert_ignored",
+   "alert_more",
+   "alert_names",
+   "alert_names_hint",
+   "alert_restore",
+   "alert_say_alarm",
+   "alert_say_alarm_pending",
+   "alert_say_co",
+   "alert_say_contact_unavailable",
+   "alert_say_door_open_locked",
+   "alert_say_fridge_door",
+   "alert_say_gas",
+   "alert_say_in",
+   "alert_say_lock_jammed",
+   "alert_say_power_outage",
+   "alert_say_smoke",
+   "alert_say_water",
+   "alert_say_window_rain",
+   "alert_sensor",
+   "alert_sensor_add",
+   "alert_sensor_kind",
+   "alert_short_alarm",
+   "alert_short_alarm_pending",
+   "alert_short_co",
+   "alert_short_contact_unavailable",
+   "alert_short_door_open_locked",
+   "alert_short_fridge_door",
+   "alert_short_gas",
+   "alert_short_lock_jammed",
+   "alert_short_power_outage",
+   "alert_short_smoke",
+   "alert_short_water",
+   "alert_short_window_rain",
+   "alert_show_it",
+   "alert_unavailable",
+   "alert_unavailable_hint",
+   "alerts",
+   "ask_ok",
+   "background_remove",
+   "background_replace_confirm",
+   "backup_admin_only",
+   "backup_full_confirm",
+   "backup_import_confirm",
+   "backup_restore",
+   "backup_restore_confirm",
+   "backup_restore_missing",
+   "block_delete",
+   "block_delete_fixed",
+   "cancel",
+   "car_lock",
+   "car_lock_btn",
+   "car_unlock_btn",
+   "car_unlock_confirm",
+   "chg_since",
+   "chg_since_home",
+   "close",
+   "confirm_switch",
+   "copy_actions_dropped",
+   "cover_close",
+   "cover_open",
+   "cover_stop",
+   "delete",
+   "delete_floor",
+   "delete_floor_confirm",
+   "device_confirm",
+   "devices_place_all_confirm",
+   "door_lock_btn",
+   "door_unlock_btn",
+   "door_unlock_confirm",
+   "dots_admin_only",
+   "dots_privacy",
+   "draft_discard",
+   "draft_found",
+   "draft_found_newer",
+   "draft_found_old",
+   "draft_restore",
+   "draft_restore_conflict",
+   "draft_restore_newer",
+   "ds_ask",
+   "ds_ask_pause",
+   "ds_unlock",
+   "ds_which",
+   "editors_admin",
+   "editors_failed",
+   "editors_no_admin",
+   "editors_reset",
+   "editors_title",
+   "ext_check_failed",
+   "ext_checked",
+   "ext_checked_today",
+   "ext_from",
+   "ext_more",
+   "ext_never_checked",
+   "ext_up_to_date",
+   "ext_updates",
+   "ext_updates_one",
+   "faults_new_link",
+   "fixed_delete_confirm",
+   "home_delete",
+   "home_delete_mismatch",
+   "home_delete_type",
+   "home_locked",
+   "home_unlocked",
+   "ie_cancel",
+   "ie_delete",
+   "ie_delete_confirm",
+   "ie_discard",
+   "ie_discard_ok",
+   "ie_import_replace",
+   "ie_keep_both",
+   "ie_model_err_unauthorized",
+   "ie_replace",
+   "item_action_confirm",
+   "item_action_confirm_placeholder",
+   "item_action_confirm_text",
+   "item_action_perform_admin",
+   "kit_delete_placed",
+   "lang_offer",
+   "lang_offer_add",
+   "lang_pack_remove_confirm",
+   "lang_pack_texts",
+   "left_add",
+   "left_add_one",
+   "left_added",
+   "left_added_one",
+   "left_adding",
+   "left_all",
+   "left_failed",
+   "left_later",
+   "left_offline",
+   "left_text",
+   "left_text_one",
+   "left_title",
+   "loc_admins_only",
+   "loc_enabled",
+   "looks_remove_confirm",
+   "mic_start",
+   "mixed_delete",
+   "name_co_alarm",
+   "name_gas_alarm",
+   "name_smoke_alarm",
+   "no_connection",
+   "no_connection_at",
+   "now_calm",
+   "now_calm_detail",
+   "now_check",
+   "now_check_done",
+   "now_check_nothing",
+   "now_health",
+   "now_health_one",
+   "now_lock",
+   "now_open",
+   "now_open_one",
+   "now_unlocked",
+   "now_unlocked_one",
+   "now_window_hint",
+   "ocard_garage",
+   "opening_garage",
+   "own_button_admin",
+   "own_style_ask",
+   "own_style_deleted",
+   "pack_available",
+   "pack_by",
+   "pack_by_some",
+   "pack_check_error",
+   "pack_confirm_foreign_commit",
+   "pack_confirm_looks_like_ours",
+   "pack_confirm_older_release",
+   "pack_confirm_other_author",
+   "pack_confirm_pinned",
+   "pack_confirm_replaces_bundled",
+   "pack_confirm_replaces_official",
+   "pack_confirm_same_release",
+   "pack_error_bad_url",
+   "pack_error_changed_since_preview",
+   "pack_error_fetch_failed",
+   "pack_error_id_mismatch",
+   "pack_error_invalid_content",
+   "pack_error_needs_update",
+   "pack_error_no_licence",
+   "pack_error_no_pack",
+   "pack_error_no_space",
+   "pack_error_not_a_pack",
+   "pack_error_not_as_listed",
+   "pack_error_not_data",
+   "pack_error_not_found",
+   "pack_error_not_on_main",
+   "pack_error_other",
+   "pack_error_other_kind",
+   "pack_error_rate_limited",
+   "pack_error_reserved_id",
+   "pack_error_style_contrast",
+   "pack_error_style_name_taken",
+   "pack_error_too_large",
+   "pack_error_too_many_items",
+   "pack_error_twice",
+   "pack_error_unknown_items",
+   "pack_from",
+   "pack_install_url",
+   "pack_latest",
+   "pack_licence",
+   "pack_pin",
+   "pack_pin_hint",
+   "pack_remove",
+   "pack_remove_confirm",
+   "pack_remove_failed",
+   "pack_review_update",
+   "pack_rollback",
+   "pack_rollback_confirm",
+   "pack_unlisted",
+   "pb_bundled",
+   "pb_community",
+   "pb_on_github",
+   "pb_update",
+   "pet_delete_ask",
+   "pi_placed",
+   "plan_import_agent_off",
+   "points_ask",
+   "points_ask_homes",
+   "points_ask_one",
+   "points_delete_ask",
+   "pool_delete_confirm",
+   "pp_added",
+   "pp_changed",
+   "pp_commit",
+   "pp_do_install",
+   "pp_do_update",
+   "pp_empty",
+   "pp_from",
+   "pp_install",
+   "pp_nothing",
+   "pp_nothing_styles",
+   "pp_nothing_texts",
+   "pp_now",
+   "pp_placed_hint",
+   "pp_removed",
+   "pp_texts",
+   "pp_texts_left_out",
+   "pp_title",
+   "pp_unchanged",
+   "pp_unchanged_styles",
+   "pp_unchanged_texts",
+   "pp_update",
+   "pp_warn_bundled_publisher",
+   "pp_warn_foreign_commit",
+   "pp_warn_looks_like_ours",
+   "pp_warn_named_like_ours",
+   "pp_warn_older_release",
+   "pp_warn_other_author",
+   "pp_warn_pinned",
+   "pp_warn_placeholders",
+   "pp_warn_replaces_bundled",
+   "pp_warn_replaces_official",
+   "pp_warn_same_release",
+   "rack_status_warning",
+   "rain_warning",
+   "read_only",
+   "rest_unlocked",
+   "restore_failed",
+   "roof_regen_confirm",
+   "save_conflict",
+   "share_map_hint",
+   "st_admin_locked",
+   "st_card_warnings",
+   "st_homes_delete",
+   "st_locked",
+   "st_page_home_admin",
+   "st_page_install",
+   "st_reset_ask",
+   "st_row_admin",
+   "st_row_install",
+   "st_sec_warnings",
+   "state_closed",
+   "state_detected",
+   "state_locked",
+   "state_off",
+   "state_on",
+   "state_open",
+   "state_unlocked",
+   "tablet_users",
+   "tiles_admin",
+   "tpl_delete_ask",
+   "tt_ev_alarm",
+   "tt_ev_camera",
+   "tt_ev_co",
+   "tt_ev_door",
+   "tt_ev_garage",
+   "tt_ev_gas",
+   "tt_ev_lock",
+   "tt_ev_motion",
+   "tt_ev_outage",
+   "tt_ev_rain",
+   "tt_ev_smoke",
+   "tt_ev_water",
+   "tt_ev_window",
+   "upd_held_kind",
+   "upd_held_publisher",
+   "upd_held_removes_placed",
+   "view_delete_confirm",
+   "voice_denied"
+  ]
  },
  "patterns": {
   "ITEM_PATH": "\\A(?:[a-z0-9](?:[a-z0-9\\x{5f}\\x{2d}]){0,39}\\x{2f}){0,3}[a-z0-9](?:[a-z0-9\\x{5f}\\x{2e}\\x{2d}]){0,39}\\x{2e}json(?=\\n?\\z)",
@@ -219,6 +666,7 @@
   "_link_in": "43a29c55f856b872",
   "_new_item": "28bcf20cb125bcfe",
   "_new_kit_and_symbol": "f14f7b55cb4d50c2",
+  "_new_style_name": "8cc7ca11281de542",
   "_newer_field": "702910deac6414d2",
   "_no_half": "de36503b0f693496",
   "_nodes_need_model": "94bd4828cad49f85",
@@ -234,27 +682,34 @@
   "_skeleton": "ba753e17a22a991e",
   "_slots_fit": "bd0d02c31d8a8e23",
   "_spelt_once": "727cfe6c4f6a629b",
+  "_style_fits": "45be92c96ebf1951",
   "_unknown_value": "0b100c75a5bf45c7",
   "_verify_language": "67940f8c3530148b",
+  "_verify_style": "49d046c5263ad245",
   "_watts": "f992975f51d1e803",
   "_whole": "56f600c10f584d89",
   "data_paths": "3815db6a311002d2",
   "files_hash": "31e039d60660fc65",
   "folder_bytes": "acf36ba3aea15979",
   "is_reserved": "63ac5fd0fc8973ac",
+  "left_out_texts": "a568e692cbeae22d",
   "looks_like_us": "fd60c540e2c577a0",
   "looks_reserved": "368eb38ba14ae4af",
   "no_hidden": "84cac0239905a7dd",
   "no_links": "c04124281dc39dca",
   "no_model": "f98755b807b9e420",
   "official_only": "79bf6c230b2306f1",
-  "pack_hash": "1c49f20e968a54af",
+  "pack_hash": "0035fcc849a76ef4",
   "placeholder_faults": "3a775fa5cad3b1d7",
   "recipe_hash": "0691e7c9316bb8a4",
   "strings_hash": "2847d69e55f021b4",
-  "verify_folder": "f281bdf6f98327c1",
+  "style_contrast": "d67993c8753d6373",
+  "styles_hash": "d55f1fa3e40157eb",
+  "used_texts": "5b38fd3cbc52694c",
+  "verify_folder": "872c978284b8937c",
   "verify_pack_file": "3de2fc1eddfac355",
-  "verify_strings": "f4358763057e7aba"
+  "verify_strings": "f4358763057e7aba",
+  "verify_styles": "c2180557c0dba578"
  },
  "schemas": {
   "item": {
@@ -2366,7 +2821,8 @@
      "rule": {
       "in": [
        "furniture",
-       "language"
+       "language",
+       "style"
       ]
      }
     },
@@ -2381,6 +2837,296 @@
        }
       ]
      }
+    }
+   },
+   "others": []
+  },
+  "styles": {
+   "fields": {
+    "styles": {
+     "rule": {
+      "all": [
+       {
+        "list": {
+         "fields": {
+          "id": {
+           "rule": {
+            "all": [
+             {
+              "is": "str"
+             },
+             {
+              "match": "\\A(?:[a-z0-9\\x{5f}]){1,30}\\z"
+             }
+            ]
+           },
+           "required": true
+          },
+          "name": {
+           "rule": {
+            "all": [
+             {
+              "fields": {},
+              "others": [
+               [
+                {
+                 "all": [
+                  {
+                   "is": "str"
+                  },
+                  {
+                   "match": "\\A(?:[a-z]){2,3}(?:(\\x{2d}hant)){0,1}(?=\\n?\\z)"
+                  }
+                 ]
+                },
+                {
+                 "all": [
+                  {
+                   "is": "str"
+                  },
+                  {
+                   "length": [
+                    1,
+                    40
+                   ]
+                  },
+                  {
+                   "match": "\\A[^\\x{9}\\x{a}\\x{b}\\x{c}\\x{d}\\x{1c}\\x{1d}\\x{1e}\\x{1f}\\x{20}\\x{85}\\x{a0}\\x{1680}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{2028}\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{3c}\\x{3e}](?:[^\\x{3c}\\x{3e}]){0,}\\z"
+                  }
+                 ]
+                }
+               ]
+              ]
+             },
+             {
+              "length": [
+               1,
+               10
+              ]
+             }
+            ]
+           },
+           "required": true
+          },
+          "base": {
+           "rule": {
+            "in": [
+             "neon",
+             "day",
+             "blueprint",
+             "realistic"
+            ]
+           },
+           "required": true
+          },
+          "palette": {
+           "rule": {
+            "fields": {
+             "line": {
+              "rule": {
+               "all": [
+                {
+                 "is": "str"
+                },
+                {
+                 "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}\\z"
+                }
+               ]
+              },
+              "required": true
+             },
+             "dark": {
+              "rule": {
+               "all": [
+                {
+                 "is": "str"
+                },
+                {
+                 "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}\\z"
+                }
+               ]
+              },
+              "required": true
+             },
+             "light": {
+              "rule": {
+               "all": [
+                {
+                 "is": "str"
+                },
+                {
+                 "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}\\z"
+                }
+               ]
+              },
+              "required": true
+             },
+             "hue": {
+              "rule": {
+               "all": [
+                {
+                 "call": "_watts"
+                },
+                {
+                 "range": [
+                  0,
+                  1
+                 ]
+                }
+               ]
+              }
+             },
+             "lift": {
+              "rule": {
+               "all": [
+                {
+                 "call": "_watts"
+                },
+                {
+                 "range": [
+                  0,
+                  0.6
+                 ]
+                }
+               ]
+              }
+             },
+             "contrast": {
+              "rule": {
+               "all": [
+                {
+                 "call": "_watts"
+                },
+                {
+                 "range": [
+                  0.5,
+                  4
+                 ]
+                }
+               ]
+              }
+             }
+            },
+            "others": []
+           }
+          },
+          "natural": {
+           "rule": {
+            "is": "bool"
+           }
+          },
+          "signal": {
+           "rule": {
+            "is": "bool"
+           }
+          },
+          "shadows": {
+           "rule": {
+            "is": "bool"
+           }
+          },
+          "cutDark": {
+           "rule": {
+            "is": "bool"
+           }
+          },
+          "floors": {
+           "rule": {
+            "all": [
+             {
+              "call": "_watts"
+             },
+             {
+              "range": [
+               0,
+               1
+              ]
+             }
+            ]
+           }
+          },
+          "sun": {
+           "rule": {
+            "all": [
+             {
+              "call": "_watts"
+             },
+             {
+              "range": [
+               0,
+               0.7
+              ]
+             }
+            ]
+           }
+          },
+          "ao": {
+           "rule": {
+            "all": [
+             {
+              "call": "_watts"
+             },
+             {
+              "range": [
+               0,
+               0.7
+              ]
+             }
+            ]
+           }
+          },
+          "dim": {
+           "rule": {
+            "all": [
+             {
+              "call": "_watts"
+             },
+             {
+              "range": [
+               0,
+               0.9
+              ]
+             }
+            ]
+           }
+          },
+          "bg": {
+           "rule": {
+            "all": [
+             {
+              "list": {
+               "all": [
+                {
+                 "is": "str"
+                },
+                {
+                 "match": "\\A\\x{23}(?:[0-9a-fA-F]){6,6}\\z"
+                }
+               ]
+              }
+             },
+             {
+              "length": [
+               2,
+               2
+              ]
+             }
+            ]
+           }
+          }
+         },
+         "others": []
+        }
+       },
+       {
+        "length": [
+         1,
+         null
+        ]
+       }
+      ]
+     },
+     "required": true
     }
    },
    "others": []

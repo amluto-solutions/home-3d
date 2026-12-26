@@ -20,9 +20,9 @@ const roomOf = (ed: TestEditor): Room => ed._doc.floors[0].rooms[0];
 test("the selected room's name has a handle; dragging it moves the name as an offset, one undo step (#458)", async () => {
   const ed = await makeEditor([square("r", 0, 0, 4, 3)]);
   ed.history.adopt(ed._doc, ed.home);
-  assert.doesNotMatch(flat(ed.renderRooms(ed.floor)), /data-room-label/, "no handle while the room is not selected");
+  assert.doesNotMatch(flat(ed.renderRoomNames(ed.floor)), /data-room-label/, "no handle while the room is not selected");
   ed._roomId = "r";
-  assert.match(flat(ed.renderRooms(ed.floor)), /data-room-label/, "a handle beside the selected room's name");
+  assert.match(flat(ed.renderRoomNames(ed.floor)), /data-room-label/, "a handle beside the selected room's name");
   const [gx, gy] = ed.labelGrip(roomOf(ed));
   assert.equal(ed.labelGripAt([gx, gy])?.id, "r");
   assert.equal(ed.labelGripAt([gx + 40, gy]), null, "only the handle grabs");
@@ -67,7 +67,7 @@ test("a viewer without edit rights gets no handle; other tools get none either (
   assert.ok(ed.labelGripAt([gx, gy]));
   ed.canEdit = false;
   assert.equal(ed.labelGripAt([gx, gy]), null);
-  assert.doesNotMatch(flat(ed.renderRooms(ed.floor)), /data-room-label/);
+  assert.doesNotMatch(flat(ed.renderRoomNames(ed.floor)), /data-room-label/);
 });
 
 test("the Names switch beside the walls choice hides the room names in the 3D pane (#458)", async () => {
@@ -84,4 +84,16 @@ test("the Names switch beside the walls choice hides the room names in the 3D pa
   assert.equal(labels(), false);
   ed.setNames3d(true);
   assert.equal(labels(), true);
+});
+
+test("the 3D half wears the look of the page around it, without the holiday's greeting (#834)", async () => {
+  const ed = await makeEditor([square("r", 0, 0, 4, 3)]);
+  const given = (light: boolean, contrast: boolean) => {
+    ed.getRootNode = () => ({ host: { hasAttribute: (k: string) => (k === "light" ? light : contrast) } });
+    const t = ed.render3d() as { values: unknown[]; strings: readonly string[] };
+    const at = (name: string) => t.values[t.strings.findIndex((x) => x.trimEnd().endsWith(`.${name}=`))];
+    assert.equal(at("ghostOn"), false);
+    return at("chromeLook");
+  };
+  assert.deepEqual([given(false, false), given(true, false), given(false, true)], ["neon", "day", "blueprint"]);
 });

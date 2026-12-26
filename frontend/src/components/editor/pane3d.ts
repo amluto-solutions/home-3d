@@ -18,6 +18,12 @@ import { hasWallColours } from "../../viewer/palette.ts";
 import type { PlanChange } from "../../building-controller.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
+/** The look of the page's own buttons: the panel says it on its element (panel.ts), a view inside the editor follows. */
+export function pageLook(ed: Fp3dEditor): string {
+  const host = (ed.getRootNode?.() as ShadowRoot | undefined)?.host;
+  return host?.hasAttribute("light") ? "day" : host?.hasAttribute("contrast") ? "blueprint" : "neon";
+}
+
 /** Pane3dPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class Pane3dPart {
   /** Hand the draft to the 3D pane a moment after the last change (a drag changes it many times a second). */
@@ -178,7 +184,7 @@ export class Pane3dPart {
           }}
         />
       </label>`;
-      return html`<div class="fp3d-3d-bar">
+      return html`<div class="fp3d-3d-bar fp3d-3d-item">
         <span>${furnitureName(this.hass, f.type)}</span>
         ${num("w", this.t("size_short_w"))} ${num("d", this.t("size_short_d"))} ${num("h", this.t("size_short_h"))}
         ${wallItem
@@ -207,7 +213,7 @@ export class Pane3dPart {
       const kind = kindOf(d.entity_id);
       const light = kind === "light";
       const auto = kind ? defaultHeight(kind, this.floor?.height ?? 2.5, light ? (d.mount ?? "ceiling") : null) : 1;
-      return html`<div class="fp3d-3d-bar">
+      return html`<div class="fp3d-3d-bar fp3d-3d-device">
         <span>${entityName(this.hass, d.entity_id)}</span>
         ${light
           ? html`<select class="fp3d-3d-select" title=${this.t("lamp_mount")} @change=${(e: Event) => this.updateDevice({ mount: (e.target as HTMLSelectElement).value as LampMount, y: null })}>
@@ -318,10 +324,12 @@ export class Pane3dPart {
         .roomId=${null}
         .wallMode=${this.houseTool ? "auto" : this._wall3d}
         .explode=${false}
-        .keepRoof=${this._tool === "roof" || this._tool === "energy"}
+        .roofOpens=${this._tool === "roof" || this._tool === "energy" ? "1" : "normal"}
         .markerMode=${"important"}
         .heatMode=${"none"}
         .theme=${hasWallColours(this._doc3d) ? "cozy" : "neon"}
+        .chromeLook=${pageLook(this)}
+        .ghostOn=${false}
         .packs=${this.packs}
         .showEnergy=${false}
         .holograms=${this._tool === "energy" ? true : null}
@@ -334,7 +342,7 @@ export class Pane3dPart {
         .selectedDevice=${this._deviceId}
         .quality=${"auto"}
         .floorThumbs=${false}
-        .navButtons=${true}
+        .navButtons=${!(this._sheeted && this._sheet === "peek")}
         .roomLabels=${this._names3d}
         .floorStack=${this.houseTool ? "stacked" : "single"}
         .panelOpen=${false}

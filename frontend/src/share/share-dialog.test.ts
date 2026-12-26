@@ -12,7 +12,7 @@ g.requestAnimationFrame ??= () => 1;
 g.cancelAnimationFrame ??= () => undefined;
 Object.assign(g.window, { addEventListener: () => undefined, removeEventListener: () => undefined });
 
-const { looksOf, ShareDialog } = await import("./share-dialog.ts");
+const { ShareDialog } = await import("./share-dialog.ts");
 const { canShare, inCompanion, KEEP_MS, share } = await import("./hand-over.ts");
 
 const texts = { ...englishTable(), ...lateEnglish } as Record<string, string>;
@@ -40,18 +40,19 @@ function dialog(o: Record<string, unknown> = {}, stage: Record<string, unknown> 
   const log: string[] = [];
   const d = new (ShareDialog as any)();
   d.options = {
-    building: home(), explode: true, floorId: null, view: { theta: 1, phi: 0.2 }, hidden: new Set(), look: { style: { base: "neon" } }, kind: () => ({ vehicle: false, camera: false, ownModel: false }),
+    building: home(), seen: { floorId: null, roomId: null, explode: false, roof: false }, view: { theta: 1, phi: 0.2 }, outside: { sun: null, cloud: 0.5, sky: [1, 2, 3] }, lit: new Map(), festive: { snow: 0, lights: "off", outline: false }, spill: true, hidden: new Set(), look: { style: { base: "neon" } }, kind: () => ({ vehicle: false, camera: false, ownModel: false }),
     dress: async () => undefined, lamps: () => [], mapCredit: "© OpenStreetMap contributors", rest: (on: boolean) => log.push(on ? "rests" : "wakes"), t, ways: async () => [{ kind: "recorder", size: [720, 1280], mime: "video/webm", bitrate: 1 }], ...o,
   };
   Object.defineProperty(d, "isConnected", { value: true, writable: true });
   d.stage = {
-    theta: 1, phi: 1, held: false, credits: {}, redraw: () => undefined, now: () => undefined, fit: () => ({ target: [0, 0, 0], radius: 9 }), place: () => undefined, setShape: () => undefined,
+    theta: 1, phi: 1, held: false, credits: {}, redraw: () => undefined, now: () => undefined, fit: () => ({ target: [0, 0, 0], radius: 9 }), turn: () => () => ({ target: [0, 0, 0], radius: 9 }), best: (sides: { theta: number; phi: number }[]) => ({ theta: sides[0]!.theta, phi: sides[0]!.phi }), place: () => undefined, setShape: () => undefined,
     show: async () => true, settle: async () => true, thumbs: async () => undefined, film: async () => ({ toBlob: (done: (b: Blob) => void) => done(new Blob(["x"])) }),
     dispose: () => log.push("disposed"), viewer: { controls: { view: { radius: 9, target: { x: 0, y: 0, z: 0 } } } }, ...stage,
   };
   // the page's own parts: none of them is drawn here
   d.layout = d.glow = d.sway = d.kick = () => undefined;
-  d.looks = looksOf([{ id: "f1" }, { id: "f0" }], "evening");
+  const light = { kind: "floor", roomId: null, explode: false, roof: false, closed: false };
+  d.looks = [{ ...light, id: "now", kind: "now", light: "now", floorId: null }, { ...light, id: "outside|day", kind: "outside", light: "day", floorId: null, roof: true, closed: true }, { ...light, id: "floor|f1", light: "evening", floorId: "f1" }, { ...light, id: "room|r", kind: "room", light: "day", floorId: "f0", roomId: "r" }];
   d._look = d.looks[0];
   d._phase = "ready";
   return { d, log };
@@ -60,19 +61,82 @@ function dialog(o: Record<string, unknown> = {}, stage: Record<string, unknown> 
 const nav = (n: object) => Object.defineProperty(globalThis, "navigator", { value: n, configurable: true });
 const png = () => new File([new Uint8Array(1)], "home-3d-share.png", { type: "image/png" });
 
-test("the looks: the whole house, its floors apart and each floor, in the light of the 3D view first; one floor needs only the lights", () => {
-  assert.deepEqual(looksOf([{ id: "up" }, { id: "down" }], "evening").map((l) => l.id), ["all|evening", "all|day", "apart|evening", "apart|day", "up|evening", "up|day", "down|evening", "down|day"]);
-  assert.deepEqual(looksOf([{ id: "one" }], "day").map((l) => l.id), ["all|day", "all|evening"]);
+test("each picture says what it is, and stands in its own light", () => {
   const { d } = dialog();
-  assert.deepEqual(d.looks.slice(3, 5).map((l: unknown) => d.lookName(l)), ["Floors apart, Day", "Upper, Evening, lamps on"]);
-  assert.deepEqual([d.scene(d.looks[2]).explode, d.scene(d.looks[2]).floorId, d.scene(d.looks[4]).explode, d.scene(d.looks[4]).floorId], [true, null, false, "f1"]);
+  assert.deepEqual(d.looks.map((l: unknown) => d.lookName(l)), ["As on your screen", "From outside, Day", "Upper, Evening, lamps on", "Ada's room, Day"]);
+  const [now, day, floor, one] = d.looks.map((l: unknown) => d.scene(l));
+  assert.deepEqual([now.outside, now.closed, now.roof, now.asSeen], [d.options.outside, false, false, true], "the light and the walls of the screen");
+  assert.deepEqual([day.outside.sun.elevation > 20, day.closed, day.roof, day.asSeen], [true, true, true, false]);
+  assert.deepEqual([floor.outside.sun.elevation < 0, floor.floorId, floor.roof], [true, "f1", false]);
+  assert.deepEqual([one.floorId, one.roomId], ["f0", "r"]);
+});
+
+test("only the picture of the screen has the lamps as they are; in the others all are lit or all are dark", () => {
+  const glow = { color: [1, 0, 0], level: 0.3 };
+  const lamp = (id: string) => ({ furnitureId: id, id: "light.x", name: "Ada's lamp", floorId: "f0" });
+  const { d } = dialog({ lamps: () => [lamp("a"), lamp("b")], lit: new Map([["a", glow]]) });
+  const lit = (i: number) => d.scene(d.looks[i]).lamps.map((l: { glow: unknown }) => l.glow);
+  assert.deepEqual(lit(0), [glow, null]);
+  assert.deepEqual(lit(1), [null, null], "from outside by day");
+  for (const i of [2, 3]) assert.ok(lit(i).every((g: { level: number }) => g?.level === 0.8));
+  assert.doesNotMatch(JSON.stringify(d.scene(d.looks[0]).lamps), /light\.x|Ada/);
+});
+
+test("a floor, the roof, the light and the style can be chosen; the picture made so joins the row (#849)", () => {
+  const style = (id: string, base: string) => ({ style: { id, base }, name: `Style ${id}`, picture: "" });
+  const looks: unknown[] = [];
+  const { d } = dialog({ look: { style: { id: "neon", base: "neon" }, accent: "#f00", wallMode: "auto" }, building: home({ roof: { type: "gable" } }), styles: [style("neon", "neon"), style("day", "day")] }, { setLook: (l: unknown) => looks.push(l) });
+  const own = () => [d.looks.length, d._look.kind, d._look.floorId, d._look.light, d._look.roof];
+  d.wish({ floorId: "f0" });
+  assert.deepEqual(own(), [5, "floor", "f0", "evening", false], "a dark style: with the lamps on");
+  d.wish({ light: "day" });
+  assert.deepEqual(own(), [5, "floor", "f0", "day", false], "in place of the one before");
+  assert.equal(d.lookName(d._look), "Ground, Day");
+  d.wish({ floorId: null });
+  assert.deepEqual([d._look.id, d.looks.length], ["outside|day", 5], "one that is offered already");
+  d.wish({ roof: false });
+  assert.deepEqual([...own(), d.lookName(d._look)], [5, "floor", null, "day", false, "Whole house, Day"]);
+  d.pick(d.looks[3]);
+  d.wish({ light: "evening" });
+  assert.deepEqual([d._look.kind, d._look.roomId, d._look.light], ["room", "r", "evening"], "a room stays");
+  assert.match(flat(d.renderChoose()), /Style neon[\s\S]*Style day[\s\S]*Whole house[\s\S]*Upper|Ground/);
+  const key = d.lookKey;
+  d.pickStyle(d.options.styles[1]);
+  assert.notEqual(d.lookKey, key);
+  assert.deepEqual(d.stageLook, { style: { id: "day", base: "day" }, accent: null, wallMode: "auto" });
+  d.pickStyle(d.options.styles[0]);
+  assert.deepEqual([d._style, d.stageLook.accent], [null, "#f00"], "back to the screen's own");
+});
+
+test("a hand that turned the house wins until another picture or format is chosen", () => {
+  let asked = 0;
+  const { d } = dialog({}, { best: () => (asked++, { theta: 2, phi: 1 }) });
+  d.frame(d.stage, false);
+  assert.deepEqual([asked, d.theta], [1, 2]);
+  d.stage.theta = 0.3;
+  d.frame(d.stage, true, true);
+  assert.equal(asked, 1);
+  d._shape = "square";
+  d.frame(d.stage, true);
+  assert.equal(asked, 2, "another format may need another side");
+});
+
+test("the window changes while the page is open (a phone unfolds): picture and format stay", () => {
+  const { d } = dialog();
+  d._shape = "tall";
+  d.pick(d.looks[2]);
+  const { _look: look } = d;
+  delete d.layout;
+  d.renderRoot = { querySelector: () => null };
+  d.layout();
+  assert.deepEqual([d._look, d._shape], [look, "tall"]);
 });
 
 test("the switches: the map warns and is off, the line is on, own models only where the plan has some; what stays out is told", () => {
   const { d } = dialog();
   assert.match(flat(d.render()), /No names, people, cars or cameras/);
   const plain = flat(d.renderMore(true));
-  assert.match(plain, /Left out: names, labels, states, people, pets, cars, cameras and safes/);
+  assert.match(plain, /Left out: names, labels, readings, people, pets, cars, cameras and safes[\s\S]*Only the first picture shows which lamps are on/);
   assert.doesNotMatch(plain, /Show the surroundings|own 3D models/);
   assert.deepEqual([d._map, d._models, d._made], [false, false, true]);
   const { d: m } = dialog({ building: home({ surroundings: { on: true, lat: 1, lon: 1, buildings: [{}], ways: [], areas: [] } }) });
@@ -187,10 +251,10 @@ test("Escape closes More first and the page after", () => {
   let closed = 0;
   d.close = () => closed++;
   const key = { key: "Escape", stopPropagation: () => undefined };
-  d._more = true;
+  d._more = "more";
   Object.defineProperty(d, "updateComplete", { value: { then: () => undefined } });
   d.onKey(key);
-  assert.deepEqual([d._more, closed], [false, 0]);
+  assert.deepEqual([d._more, closed], ["", 0]);
   d.onKey(key);
   assert.equal(closed, 1);
 });
@@ -224,7 +288,7 @@ test("the Home Assistant apps are known by their bridge, and a download's addres
 });
 
 test("nothing of the share bundle reaches for Home Assistant, the network or the plan's own names", () => {
-  for (const f of ["entry", "formats", "hand-over", "make", "mp4", "private-plan", "share-dialog", "stage", "turn"]) {
+  for (const f of ["entry", "formats", "hand-over", "make", "mp4", "private-plan", "share-dialog", "shots", "stage", "turn"]) {
     const src = readFileSync(new URL(`./${f}.ts`, import.meta.url), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|callWS|callApi|sendBeacon|WebSocket|\bhass\b/, f);
   }

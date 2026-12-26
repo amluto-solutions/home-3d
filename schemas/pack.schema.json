@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/schemas/pack.schema.json",
+  "title": "pack.json of a Home 3D pack",
+  "type": "object",
+  "properties": {
+    "format": {
+      "description": "Always home3d-pack.",
+      "const": "home3d-pack"
+    },
+    "version": {
+      "description": "Always 2: the version of the pack format, not of your pack.",
+      "const": 2
+    },
+    "id": {
+      "description": "Your short name, a dot and a name for the pack, such as ada.harbour-looks. Keep it for every later release.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,29}\\.[a-z0-9][a-z0-9_-]{0,29}$"
+    },
+    "name": {
+      "description": "The name people see.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "publisher": {
+      "description": "Your name or nickname. Everybody can see it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "licence": {
+      "description": "The licence as a short name. The packs website takes MIT.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]{1,39}$"
+    },
+    "release": {
+      "description": "1 for the first one, then one more for each change. Homes get an update only when it goes up.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "description": {
+      "description": "What is in the pack, in a few sentences. No links.",
+      "type": "string",
+      "maxLength": 400
+    },
+    "release_note": {
+      "description": "What is new in this release, in one line.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "kind": {
+      "description": "What the pack holds: furniture (or left out), style or language.",
+      "enum": [
+        "furniture",
+        "language",
+        "style"
+      ]
+    },
+    "language": {
+      "description": "Only for a language pack: the code of the language, such as eo, or zh-hant.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-hant)?$"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "id",
+    "name",
+    "publisher",
+    "licence"
+  ],
+  "if": {
+    "properties": {
+      "kind": {
+        "const": "language"
+      }
+    },
+    "required": [
+      "kind"
+    ]
+  },
+  "then": {
+    "required": [
+      "language"
+    ]
+  },
+  "else": {
+    "properties": {
+      "language": false
+    }
+  }
+}

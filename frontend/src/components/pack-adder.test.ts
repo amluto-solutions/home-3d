@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { undoUse, useHere } from "../pack-use.ts";
 import { forgetPackIndex } from "../pack-index.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,7 +123,7 @@ test("one failure stops no other pack, and Try again adds the one that failed", 
   await el.add();
   assert.deepEqual(states(el), ["added", "failed"]);
   assert.match(text(el), /1 pack was added\. 1 pack was not added\./);
-  assert.match(text(el), /Could not fetch from GitHub: timeout/);
+  assert.match(text(el), /GitHub did not answer\. .*\(timeout\)/);
   await el.again(url("a.two"));
   assert.deepEqual(states(el), ["added", "added"]);
   assert.deepEqual(installs().map((c) => c.packs!.map((p) => p.pack_id)), [["a.one", "a.two"], ["a.two"]]);
@@ -237,5 +238,52 @@ test("a lost connection fails every ticked pack, and none is shown as added", as
   await el.add();
   assert.deepEqual(states(el), ["failed", "failed"]);
   assert.deepEqual(events, []);
+  el.disconnectedCallback();
+});
+
+test("a style or a language that was added can be used at once, and Undo goes back (#837)", async () => {
+  const kept = new Map<string, string>();
+  (globalThis as Record<string, unknown>).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+  const { setChosenLanguage } = await import("../i18n-core.ts");
+  try {
+    const { el, events } = await adder(["acme.look", "acme.words"]);
+    const about = [{ kind: "style", styles: 1 }, { kind: "language", language: "sv", texts: 5 }];
+    el._rows = el._rows.map((r: Record<string, any>, i: number) => ({ ...r, preview: { ...r.preview, pack: { ...r.preview.pack, ...about[i] }, ...(i ? {} : { styles: [{ id: "sunny", name: { en: "Sunny" }, base: "day" }] }) } }));
+    assert.doesNotMatch(text(el), /Use it/);
+    await el.add();
+    assert.match(text(el), /Use it: Sunny.*Use it: Pack acme\.words/);
+    await useHere(el as never, { kind: "style", id: "acme.look/sunny@day" });
+    assert.equal(kept.get("home3d.theme"), "acme.look/sunny@day");
+    assert.match(text(el), /✓ In use.*Undo: Sunny/);
+    await undoUse(el as never);
+    assert.equal(kept.has("home3d.theme"), false);
+    await useHere(el as never, { kind: "language", id: "sv" });
+    assert.equal(kept.get("home3d.language"), "sv");
+    assert.equal(events.filter((e) => e === "view-change").length, 3);
+  } finally {
+    setChosenLanguage(null);
+  }
+});
+
+test("a pack that is removed again further down the page is no longer Added, and can be added again (#857)", async () => {
+  const { el, calls, installs } = await adder(["a.one", "a.two"]);
+  const props = (keys: string[]) => new Map(keys.map((k) => [k, undefined]));
+  el.packs = [];
+  el.willUpdate(props(["packs"]));
+  await el.add();
+  assert.deepEqual(states(el), ["added", "added"]);
+  // the page's packs come a moment later: that takes nothing back
+  el.willUpdate(props(["packs"]));
+  assert.deepEqual(states(el), ["added", "added"]);
+  el.packs = [{ id: "a.one" }, { id: "a.two" }];
+  el.willUpdate(props(["packs"]));
+  const asked = calls.length;
+  el.packs = [{ id: "a.two" }];
+  el.willUpdate(props(["packs"]));
+  await settled();
+  assert.deepEqual(states(el), ["ready", "added"]);
+  assert.equal(calls.length, asked + 1, "only the removed one is looked at again");
+  await el.add();
+  assert.deepEqual(installs().at(-1)!.packs!.map((p) => p.pack_id), ["a.one"]);
   el.disconnectedCallback();
 });

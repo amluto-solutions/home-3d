@@ -2,9 +2,11 @@
 
     python tools/publish_packs.py PACKS_CHECKOUT [--source PACKS_FOLDER]
 
-Every pack folder in packs/, whether it ships with Home 3D or not, is checked first with the same schema and limits
-Home Assistant uses on import (tools/fp3dpack.py), and a pack whose content differs from its copy in the checkout must
-have a higher `release` than that copy: the update check compares releases only. If any pack fails, nothing is written.
+Every pack folder in packs/, whether it ships with Home 3D or not, and the language packs that ship
+(custom_components/home_3d/bundled_languages) are published: furniture, styles and languages. Each is checked first
+with the same schema and limits Home Assistant uses on import (tools/fp3dpack.py), and a pack whose content differs
+from its copy in the checkout must have a higher `release` than that copy: the update check compares releases only. If
+any pack fails, nothing is written.
 Otherwise each pack folder is copied into the checkout (files that are gone from the pack are removed from its copy),
 and README.md (readme() below: change its text there), NOTICE and LICENSE at the top of the checkout are written again.
 CONTRIBUTING.md and community.json are written by hand in that repository. Git data and folders of other packs
@@ -16,7 +18,7 @@ folder (#723), its one-file packs are made again too. Commit, push and tag the c
 Every field that older Home 3D versions refuse (HELD_FIELDS and the other HELD_ tables) has the version that first
 reads it. The packs repository supports MIN_HOME3D_VERSION and later only, so a pack is held back only when it uses a
 field newer than that: it is then left out of the checkout, README and index until the constant is raised, and
-listed as held. Today `reel` and `rim` (1.16.0) are newer: the makers pack is held.
+listed as held. Today no field is newer, so every pack is published.
 """
 
 from __future__ import annotations
@@ -40,6 +42,8 @@ BRANCH = "main"
 SITE = "https://packs.home3d.amluto.com"
 # the packs that come with Home 3D are the built files here (tools/build_bundled.py)
 BUNDLED = ROOT / "custom_components" / "home_3d" / "bundled_packs"
+# the language packs that come with it are pack folders there; the other languages are in packs/ (#791)
+BUNDLED_LANGUAGES = ROOT / "custom_components" / "home_3d" / "bundled_languages"
 # pictures at the top of the README, from the public Home 3D repository: pack, file in docs/images, what it shows
 PICTURE_ROOT = "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/docs/images"
 PICTURES = (
@@ -47,11 +51,23 @@ PICTURES = (
     ("amluto.hobby", "readme-gym.jpg", "A home gym with a rower, a treadmill and a climbing wall"),
     ("amluto.festive", "release-1170-christmas.jpg", "A lounge with three Christmas trees, presents and a Santa Claus"),
 )
+# a style pack's picture in the README, in the packs repository (amluto.style-cozy: images/style-cozy.jpg): the same
+# house in each of its styles, in their order. Made by hand; a pack without one has only the names
+STYLE_PICTURE = "images/{name}.jpg"
+STYLE_PICTURE_WIDTH = 170  # for each style in it
+# the English names of our languages, for the README; another language shows its code
+LANGUAGE_NAMES = {
+    **{"cs": "Czech", "da": "Danish", "de": "German", "es": "Spanish", "fi": "Finnish", "fr": "French"},
+    **{"hu": "Hungarian", "it": "Italian", "nb": "Norwegian Bokmål", "nl": "Dutch", "nn": "Norwegian Nynorsk"},
+    **{"pl": "Polish", "pt": "Portuguese", "ro": "Romanian", "sl": "Slovenian", "sv": "Swedish"},
+    **{"zh": "Chinese (Simplified)", "zh-hant": "Chinese (Traditional)"},
+}
 # the pack whose licence text becomes the licence of the whole repository (else the first pack that has one)
 LICENCE_PACK = "amluto.living"
-# The oldest Home 3D version the packs repository supports (the owner's decision, 10 Dec 2026): a pack in it must load
-# in this version and later ones. Raise it when support for an older version ends.
-MIN_HOME3D_VERSION = "1.13.0"
+# The oldest Home 3D version the packs repository supports (the owner's decision, 23 Dec 2026): a pack in it must load
+# in this version and later ones. 2.0.0 is the first one that reads style packs. Raise it when support for an older
+# version ends.
+MIN_HOME3D_VERSION = "2.0.0"
 # Item fields older Home 3D versions do not read, each with the Home 3D version that first reads it: an older version's
 # item check refuses an unknown field (or asks for an update), so an update to a pack with one would fail there. A pack
 # is held back only when it uses a field newer than MIN_HOME3D_VERSION, so adding a field with a newer version holds
@@ -110,9 +126,10 @@ class PublishError(Exception):
 
 
 def _pack_folders(source: Path) -> list[Path]:
-    return sorted(
-        p for p in source.iterdir() if p.is_dir() and not p.name.startswith(".") and (p / "pack.json").exists()
-    )
+    """The pack folders in `source`, by name; with our own packs also the languages that ship."""
+    places = [source, BUNDLED_LANGUAGES] if source == PACKS else [source]
+    found = [p for place in places for p in place.iterdir() if p.is_dir() and not p.name.startswith(".")]
+    return sorted((p for p in found if (p / "pack.json").exists()), key=lambda p: p.name)
 
 
 def _checked(source: Path) -> list[tuple[Path, dict]]:
@@ -167,8 +184,22 @@ def _plural(count: int, word: str) -> str:
 
 
 def bundled_ids(folder: Path = BUNDLED) -> set[str]:
-    """The ids of the packs that come with Home 3D, one built file each."""
-    return {file.stem for file in folder.glob("*.json")}
+    """The ids of the packs that come with Home 3D: one built file each, and the folders of its languages."""
+    return {file.stem for file in folder.glob("*.json")} | {file.parent.name for file in _shipped_languages()}
+
+
+def _shipped_languages() -> list[Path]:
+    return sorted(BUNDLED_LANGUAGES.glob("*/pack.json"))
+
+
+def _total(packs: list[dict]) -> str:
+    """The first words of the README: what all packs together hold."""
+    items = sum(len(pack.get("items", ())) for pack in packs)
+    styles = sum(len(pack.get("styles", ())) for pack in packs)
+    languages = sum("strings" in pack for pack in packs)
+    parts = [f"{items:,} free {'item' if items == 1 else 'items'}"] if items or not (styles or languages) else []
+    parts += [_plural(count, word) for count, word in ((styles, "style"), (languages, "language")) if count]
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
 
 
 def _picture_row(packs: list[dict]) -> list[str]:
@@ -187,59 +218,108 @@ def _picture_row(packs: list[dict]) -> list[str]:
     ]
 
 
-def readme(packs: list[dict], bundled: set[str] | None = None) -> str:
-    """The front page of the packs repository. `bundled`: the packs that come with Home 3D (default: the built ones)."""
+def _cells(pack: dict) -> tuple[str, str]:
+    """A pack's page on the site and its folder here, the first and the last cell of its row."""
+    name = pack["name"].replace("|", "\\|")
+    url = f"https://github.com/{REPO}/tree/{BRANCH}/{pack['id']}"
+    return f"[{name}]({SITE}/packs/{pack['id']})", f"[`{pack['id']}`]({url})"
+
+
+def _furniture_table(packs: list[dict], bundled: set[str]) -> list[str]:
+    lines = ["| Pack | Items | Comes with Home 3D | Files |", "|---|---:|:---:|---|"]
+    # what there is to install comes first
+    for pack in sorted(packs, key=lambda pack: (pack["id"] in bundled, pack["name"].casefold())):
+        page, files = _cells(pack)
+        lines.append(f"| {page} | {len(pack['items'])} | {'Yes' if pack['id'] in bundled else 'No'} | {files} |")
+    return lines
+
+
+def _style_table(packs: list[dict], pictures: Path | None) -> list[str]:
+    """The style packs with the names of their styles, and their picture when the checkout has it."""
+    lines = ["| Pack | Styles | Files |", "|---|---|---|"]
+    for pack in sorted(packs, key=lambda pack: pack["name"].casefold()):
+        page, files = _cells(pack)
+        names = ", ".join(style["name"].get("en", style["id"]).replace("|", "\\|") for style in pack["styles"])
+        picture = STYLE_PICTURE.format(name=pack["id"].split(".")[-1])
+        if pictures is not None and (pictures / picture).is_file():
+            width = STYLE_PICTURE_WIDTH * len(pack["styles"])
+            names += f'<br><img src="{picture}" width="{width}" alt="The same house in {names}">'
+        lines.append(f"| {page} | {names} | {files} |")
+    return lines
+
+
+def _language_table(packs: list[dict], bundled: set[str]) -> list[str]:
+    lines = ["| Pack | Language | Comes with Home 3D | Files |", "|---|---|:---:|---|"]
+    named = [(LANGUAGE_NAMES.get(pack["language"], pack["language"]), pack) for pack in packs]
+    for name, pack in sorted(named, key=lambda one: (one[1]["id"] in bundled, one[0])):
+        page, files = _cells(pack)
+        lines.append(f"| {page} | {name} | {'Yes' if pack['id'] in bundled else 'No'} | {files} |")
+    return lines
+
+
+def _ships(count: int, total: int) -> list[str]:
+    """How many packs of a table come with Home 3D."""
+    return [f"{count} of the {total} come with Home 3D.", ""] if count else []
+
+
+def readme(packs: list[dict], bundled: set[str] | None = None, pictures: Path | None = None) -> str:
+    """The front page of the packs repository. `bundled`: the packs that come with Home 3D (default: the built ones);
+    `pictures`: the checkout, for the pictures of the styles."""
     bundled = bundled_ids() if bundled is None else bundled
-    items = sum(len(pack["items"]) for pack in packs)
-    ours = sum(pack["id"] in bundled for pack in packs)
+    furniture = [pack for pack in packs if "styles" not in pack and "strings" not in pack]
+    styles = [pack for pack in packs if "styles" in pack]
+    languages = [pack for pack in packs if "strings" in pack]
     lines = [
         "# Home 3D packs",
         "",
-        f"{items:,} free {'item' if items == 1 else 'items'} in {_plural(len(packs), 'pack')} for",
+        f"{_total(packs)} in {_plural(len(packs), 'pack')} for",
         "[Home 3D](https://github.com/amluto-solutions/home-3d), the 3D plan of your house in Home Assistant.",
         "",
-        f"**[See every item and install packs on packs.home3d.amluto.com]({SITE})**",
+        f"**[See every pack and install it on packs.home3d.amluto.com]({SITE})**",
         "",
         *_picture_row(packs),
-        "The site shows each item with a picture and its size. This repository holds the files.",
-        "",
         "## Install a pack",
         "",
-    ]
-    if ours:
-        lines += [
-            f"{ours} of these packs {'comes' if ours == 1 else 'come'} with Home 3D. Install only the others.",
-            "",
-        ]
-    lines += [
         f"1. Open the pack on [the site]({SITE}/packs) and press **Install**. The first time, the site asks for the",
         "   address of your Home Assistant, which stays in your browser.",
         "2. Home 3D opens with a preview. Press **Add**.",
         "",
-        "The button needs Home 3D 1.24 or newer. By hand it works from Home 3D 1.13 on: copy the link of a",
-        "pack in the last column below, open **Extensions** in Home 3D, paste it and press **Install from GitHub**.",
+        f"You need Home 3D {MIN_HOME3D_VERSION.removesuffix('.0')} or newer."
+        " To install by hand, copy the link in the Files column below, open",
+        "**Extensions** in Home 3D, paste it and press **Install from GitHub**.",
         f"[Install help]({SITE}/help/install)",
-        "",
-        "## Packs",
-        "",
-        "| Pack | Items | Comes with Home 3D | Files |",
-        "|---|---:|:---:|---|",
     ]
-    # what there is to install comes first
-    for pack in sorted(packs, key=lambda pack: (pack["id"] in bundled, pack["name"].casefold())):
-        url = f"https://github.com/{REPO}/tree/{BRANCH}/{pack['id']}"
-        name = pack["name"].replace("|", "\\|")
-        here = "Yes" if pack["id"] in bundled else "No"
-        page, files = f"[{name}]({SITE}/packs/{pack['id']})", f"[`{pack['id']}`]({url})"
-        lines.append(f"| {page} | {len(pack['items'])} | {here} | {files} |")
+    if furniture:
+        ours = sum(pack["id"] in bundled for pack in furniture)
+        lines += ["", "## Furniture", "", *_ships(ours, len(furniture)), *_furniture_table(furniture, bundled)]
+    if styles:
+        lines += [
+            "",
+            "## Styles",
+            "",
+            "A style changes how the whole house looks. Neon, Day, Realistic and High contrast come with Home 3D.",
+            "",
+            *_style_table(styles, pictures),
+        ]
+    if languages:
+        lines += [
+            "",
+            "## Languages",
+            "",
+            "Home 3D speaks the language of your Home Assistant. English is built in.",
+            "",
+            *_language_table(languages, bundled),
+        ]
     lines += [
         "",
         "## Share your own pack",
         "",
-        "Share it on the site, not with a pull request here.",
+        "Furniture, styles and languages are all welcome. Share them on the site, not with a pull request here.",
         "",
-        "1. Make a folder with a `pack.json` and one file for each item. Put it in a public GitHub repository,",
+        "1. Make a folder with a `pack.json` and your items, styles or texts. Put it in a public GitHub repository,",
         f"   under the MIT licence. [Make a pack]({SITE}/help/authors) shows each step.",
+        "   Home 3D makes the folder for a [style](https://github.com/amluto-solutions/home-3d/blob/main/docs/styles.md) or a",
+        "   [language](https://github.com/amluto-solutions/home-3d/blob/main/docs/languages.md) for you, in about 10 minutes.",
         f"2. Paste its address on [Add your pack]({SITE}/add).",
         "",
         "We look at the first pack of every author ourselves, usually within 3 days.",
@@ -266,7 +346,7 @@ def readme(packs: list[dict], bundled: set[str] | None = None) -> str:
 def notice(packs: list[dict]) -> str:
     text = (
         "Home 3D packs\nCopyright (c) 2026 Amluto Solutions Ltd\n\n"
-        "The furniture packs in this repository are original work, published under the MIT License (LICENSE).\n"
+        "The packs in this repository are original work, published under the MIT License (LICENSE).\n"
     )
     if any(p["id"] == IKEA_PACK for p in packs):
         text += "\n" + IKEA_NOTICE + "\n"
@@ -348,7 +428,7 @@ def publish(target: Path, source: Path = PACKS, moves_file: Path | None = None) 
     # a held pack that is already in the checkout stays there in its older version
     older = [target / folder.name for folder, pack in every if held_back(pack) and (target / folder.name).is_dir()]
     listed = sorted([*packs, *(fp3dpack.check(folder) for folder in older)], key=lambda pack: pack["id"])
-    (target / "README.md").write_text(readme(listed), encoding="utf-8", newline="\n")
+    (target / "README.md").write_text(readme(listed, pictures=target), encoding="utf-8", newline="\n")
     (target / "NOTICE").write_text(notice(listed), encoding="utf-8", newline="\n")
     licences = [
         f / "LICENSE" for f, p in sorted(checked, key=lambda c: c[1]["id"] != LICENCE_PACK) if (f / "LICENSE").exists()

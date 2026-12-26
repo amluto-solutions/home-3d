@@ -2,20 +2,17 @@
 
 import { html, nothing, svg } from "lit";
 import { live } from "lit/directives/live.js";
-import { modalFocus } from "../../dialog-focus.ts";
 import { released } from "../../features.ts";
 import type { I18nKey } from "../../i18n.ts";
 import type { Floor } from "../../model.ts";
 import { activeCard, TOOL_CARDS, type ToolGroup } from "../../tool-cards.ts";
-import { ISSUES_URL, LEGEND, SHORTCUTS } from "../../help.ts";
 import { hintKey, touchOnly, touchWording, type Tool } from "../../editor-hint.ts";
 import { uiIcon, type UiIcon } from "../../ui-icons.ts";
 import { startChecklist, type StartStep } from "../../start-checklist.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import type { ToolPanel } from "../tool-panel.ts";
-import { loadToolPanel, need } from "./lazy.ts";
+import { drawHelp, loadToolPanel, need } from "./lazy.ts";
 import type { Fp3dEditor } from "../editor.ts";
-import { onVeil } from "../../veil.ts";
 
 /** Select several: two items in a dashed frame, drawn like the toolbar's icons (ui-icons.ts). */
 const MULTI_ICON = svg`<svg class="fp3d-ui-icon" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-0.2em"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/></svg>`;
@@ -70,7 +67,8 @@ export class ToolbarPart {
       if (tool === "roof" || tool === "energy") this._roomId = null;
     }
     this._tool = tool;
-    if (tool !== "select" && tool !== "furniture") this.cancelPlacing();
+    // an armed library card ends with every change of tool, Select and Done too (#834)
+    if (tool !== "furniture") this.cancelPlacing();
     this._draft = [];
     this._cursor = null;
     this._notice = null;
@@ -322,6 +320,11 @@ export class ToolbarPart {
   renderHint(this: Fp3dEditor) {
     const start = this.renderStart();
     if (start) return start;
+    const note = this.planNote();
+    if (note)
+      return html`<div class="fp3d-hint fp3d-say" role="status" aria-live="polite">
+        <span class="fp3d-hint-text">${note.text}</span>${note.acts.map(([label, run]) => html`<button class="fp3d-say-btn" @click=${run}>${label}</button>`)}
+      </div>`;
     // a phone (#250): one line, only while nothing is chosen and the sheet is down (a tool's hint is in the sheet's
     // title row); ✕ hides it for good, Help in More brings it back
     if (this._phone && !this.showsPhoneHint()) return nothing;
@@ -341,45 +344,6 @@ export class ToolbarPart {
 
   /** The '?' help (#95): the shortcuts and the plan's marks, both from the tables in help.ts. */
   renderHelp(this: Fp3dEditor) {
-    if (!this._help) return nothing;
-    const close = () => (this._help = false);
-    const mark = (m: (typeof LEGEND)[number]["mark"]) => {
-      const shape =
-        m === "swing"
-          ? svg`<path class="fp3d-help-swing" d="M4 22L4 4A18 18 0 0 1 22 22" />`
-          : m === "track"
-            ? svg`<path class="fp3d-help-track" d="M4 20L4 4M22 20L22 4" />`
-            : m === "guide"
-              ? svg`<line class="fp3d-guide" x1="2" y1="13" x2="24" y2="13" />`
-              : m === "snap"
-                ? svg`<circle class="fp3d-snap" cx="13" cy="13" r="8" />`
-                : m === "ghost"
-                  ? svg`<rect class="fp3d-ghost" x="3" y="5" width="20" height="16" />`
-                  : svg`<rect class="fp3d-help-sel" x="3" y="5" width="20" height="16" rx="2" />`;
-      return html`<svg class="fp3d-help-mark" viewBox="0 0 26 26" aria-hidden="true">${shape}</svg>`;
-    };
-    return html`<div class="fp3d-dialog-veil" @click=${(e: Event) => onVeil(e) && close()}>
-      <div class="fp3d-dialog fp3d-help-overlay" role="dialog" aria-modal="true" aria-label=${this.t("help_overlay_title")} tabindex="-1" ${modalFocus()}>
-        <div class="fp3d-dialog-head">
-          <h3>${this.t("help_overlay_title")}</h3>
-          <button class="fp3d-btn" aria-label=${this.t("close")} @click=${close}>✕</button>
-        </div>
-        <div class="fp3d-dialog-body">
-          ${touchOnly()
-            ? nothing
-            : html`<h4>${this.t("help_shortcuts")}</h4>
-                <dl class="fp3d-help-keys">
-                  ${SHORTCUTS.map((k) => html`<dt>${k.keys.map((key, i) => html`${i ? " / " : ""}<kbd>${key}</kbd>`)}</dt><dd>${this.t(k.text)}</dd>`)}
-                </dl>`}
-          <h4>${this.t("help_legend")}</h4>
-          <ul class="fp3d-help-legend">
-            ${LEGEND.map((l) => html`<li>${mark(l.mark)}<span>${this.t(l.text)}</span></li>`)}
-          </ul>
-          <h4>${this.t("help_title")}</h4>
-          <p class="fp3d-sub">${this.t("help_hint")}</p>
-          <a class="fp3d-btn" href=${ISSUES_URL} target="_blank" rel="noopener">🐞 ${this.t("help_issue")}</a>
-        </div>
-      </div>
-    </div>`;
+    return (this._help && drawHelp(this)) || nothing;
   }
 }

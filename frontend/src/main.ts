@@ -5,6 +5,8 @@ import "./polyfills.ts";
 import { registerFonts } from "./fonts.ts";
 import "./panel.ts";
 import "./card.ts";
+import { gate } from "./change-note.ts";
+import "./select-list.ts";
 import { installChunkReloadGuard, reloadForCurrentBuild } from "./chunk-reload.ts";
 import { mayDefine, OWN_BUILD } from "./define.ts";
 import { micProbeAsked } from "./load-voice.ts";
@@ -12,6 +14,8 @@ import { micProbeAsked } from "./load-voice.ts";
 if (mayDefine()) {
   installChunkReloadGuard();
   registerFonts();
+  // a changed setting is named and can be taken back (#835)
+  gate.load = () => import("./changes.ts");
   // note "?fp3d_mic=1" before Home Assistant forwards the address to a dashboard and drops it
   micProbeAsked();
 } else {

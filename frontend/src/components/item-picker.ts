@@ -4,6 +4,7 @@
 // in the DOM) and the pictures are drawn lazily for those rows, two at a time, and kept (thumbs.ts, the library's cache).
 // Fires "pick" {type} and "close". Lives in the editor's lazy chunk (editor/lazy-parts.ts).
 
+import { backPane } from "../back-pane.ts";
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing, svg } from "lit";
 import { KINDS, searchLibrary, sizeText, type LibraryEntry } from "../library-index.ts";
@@ -307,7 +308,7 @@ export class ItemPicker extends LitElement {
     const sel = this.selected;
     const title = this.heading || t("item_picker_title");
     return html`<div class="ip-back" @click=${(e: Event) => onVeil(e) && this.close()}>
-      <div class="ip-dialog" role="dialog" aria-modal="true" aria-label=${title}>
+      <div class="ip-dialog" role="dialog" aria-modal="true" aria-label=${title} ${backPane("item-picker", () => this.close())}>
         <header>
           <h3>${title}</h3>
           <button class="fp3d-btn" @click=${() => this.close()}>${t("cancel")}</button>

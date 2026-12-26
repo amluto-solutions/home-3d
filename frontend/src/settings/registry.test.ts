@@ -41,7 +41,7 @@ function memoryPrefs(): DevicePrefs & { map: Map<string, string> } {
 }
 
 function env(prefs = memoryPrefs()): SettingsEnv {
-  return { building: sampleBuilding(), hass: sampleHass(), prefs, lastView: { theta: 1, phi: 0.9, radius: 12 }, remote: {} };
+  return { building: sampleBuilding(), hass: sampleHass(), prefs, lastView: { theta: 1, phi: 0.9, radius: 12 }, remote: {}, t: text };
 }
 
 /** A value for a setting's control that differs from what it reads now (null: the control writes nothing testable). */
@@ -100,7 +100,11 @@ test("every setting has a unique id, a known section and card, and its texts in 
     }
     if (s.permission === "everyone") assert.equal(s.scope, "device", `${s.id}: only device rows are open to everyone`);
   }
-  for (const sec of SECTIONS) for (const key of [sec.title, sec.hint, ...sec.cards.map((c) => c.title)]) assert.ok(SETTINGS_EN[key] && SETTINGS_DE[key], key);
+  // a title is a settings text (st_) or, where the page shows what the app names elsewhere too, that main text
+  for (const sec of SECTIONS)
+    for (const key of [sec.title, sec.hint, ...sec.cards.map((c) => c.title)])
+      if (key.startsWith("st_")) assert.ok(SETTINGS_EN[key] && SETTINGS_DE[key], key);
+      else assert.ok(en[key] && (de as Record<string, string>)[key], `main text ${key}`);
 });
 
 test("the page's own texts are complete in German, with the same placeholders", () => {
@@ -296,8 +300,8 @@ test("Screen and controls holds the old View menu's Controls row and FPS, Appear
   assert.deepEqual(
     screen.map((s) => s.id).filter((id) => id !== "director_here" && id !== "reset_device"),
     // the floor bar's wrap switch went with the room chips (#249, Rooms picker option B); the floor pictures panel's
-    // switch came (#250); the phone view's switch (#493) went again: every phone has the view bar (#754); the SpaceMouse came (#766)
-    ["stats", "controls", "keep_view", "angle_lock", "floor_pictures", "tap_in_room", "spacemouse"],
+    // switch came (#250); the phone view's switch (#493) went again: every phone has the view bar (#754); the SpaceMouse came (#766), the rest state (#815)
+    ["stats", "keep_view", "angle_lock", "tap_in_room", "phone_solo", "rest", "rest_after", "rest_night", "rest_dark", "rest_words", "rest_drift", "spacemouse"],
   );
   // Quality sits on Appearance, as drawn (#248)
   assert.equal(settingById("quality")!.section, "look");
@@ -312,15 +316,14 @@ test("Screen and controls holds the old View menu's Controls row and FPS, Appear
   assert.equal(settingById("director_here")!.section, "screen");
   assert.equal(settingById("reset_device")!.section, "screen");
   // full labels, no glyphs
-  assert.equal(text(settingById("controls")!.label), "On-screen buttons");
   assert.equal(text(settingById("keep_view")!.label), "Keep the camera when changing floor");
   assert.equal(text(settingById("angle_lock")!.label), "Lock the viewing angle");
   assert.equal(text(settingById("stats")!.label), "Show the frame rate (FPS)");
   assert.equal(text(settingById("quality")!.label), "Quality");
   for (const s of screen) assert.ok(!/[◧◨⌖🔒📌]/u.test(text(s.label)), s.id);
   // and nowhere else any more
-  for (const id of ["quality", "stats", "controls", "keep_view", "angle_lock"]) assert.equal(SETTINGS.filter((s) => s.id === id).length, 1);
-  assert.ok(!SETTINGS.some((s) => s.section === "look" && ["controls", "keep_view", "angle_lock"].includes(s.id)));
+  for (const id of ["quality", "stats", "keep_view", "angle_lock"]) assert.equal(SETTINGS.filter((s) => s.id === id).length, 1);
+  assert.ok(!SETTINGS.some((s) => s.section === "look" && ["keep_view", "angle_lock"].includes(s.id)));
   assert.ok(!SETTINGS.some((s) => s.section === "advanced" && s.id === "stats"));
 });
 
@@ -343,6 +346,8 @@ test("Start view is a labelled row for the whole home: house scope, editors only
 test("no This home page holds a device setting; only link rows point to where one moved (#295)", () => {
   for (const s of SETTINGS) {
     if (audienceOf(SECTIONS.find((x) => x.id === s.section)!) !== "home" || s.scope !== "device") continue;
+    // a way to a page of the 3D view's menu keeps nothing itself (#862)
+    if (s.control.kind === "action" && s.control.action.startsWith("sheet:")) continue;
     assert.ok(s.control.kind === "action" && s.control.action.startsWith("goto:"), `${s.id} is a device row on a This home page`);
     const [section, id] = s.control.action.slice(5).split(":");
     assert.equal(audienceOf(SECTIONS.find((x) => x.id === section)!), "device", `${s.id} points to a This device page`);
@@ -383,7 +388,7 @@ test("the room climate setting says what each choice does on the view (#331)", (
   assert.equal(s.control.kind, "select");
   const labels = (s.control as { options(e: unknown): { value: string; label: string }[] }).options(env()).map((o) => en[o.label]);
   assert.deepEqual(labels, [
-    "Nothing",
+    "Off",
     "Floor colour: temperature",
     "Floor colour: humidity",
     "Floor colour: CO₂",

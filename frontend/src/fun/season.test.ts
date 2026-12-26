@@ -144,3 +144,10 @@ test("the greeting drops below controls it would cover and stays put when they a
   assert.equal(pillTop(pill, []), 12);
   assert.equal(pillTop(pill, [energy, { left: 400, right: 500, top: 58, bottom: 90 }]), 98, "and clear of a second control under the first");
 });
+
+test("the sleigh flies under the greeting, not through it", async () => {
+  const { sleighTop } = await import("./season.ts");
+  assert.equal(sleighTop(800, 48), 96, "room enough: near the top");
+  // its swing is 8 px, half its height 16
+  for (const end of [70, 120, 200]) assert.ok(sleighTop(800, end) - 8 - 16 > end);
+});

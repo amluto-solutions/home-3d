@@ -1,6 +1,5 @@
-// The View panel element (#247): a non-modal dialog, its sections from view-settings.ts, its rows written where the
-// Settings page writes them, a radio group for each segmented choice, and the read-only quality line with the ways on
-// to Settings.
+// "What shows" (#247, #824): one page of the menu, its groups from view-settings.ts, its rows written where the Settings page
+// writes them.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -50,141 +49,60 @@ function viewPanel(o: Record<string, unknown> = {}): any {
   return el;
 }
 
-test("a non-modal dialog named View, saying who it is saved for (#247)", () => {
+test("the groups in the order one needs them, short words, no window of its own (#824)", () => {
   store.clear();
   const out = flat(viewPanel().render());
-  assert.match(out, /role="dialog" aria-modal="false" aria-labelledby="vp-title"/);
-  assert.match(out, /<h2 id="vp-title">View<\/h2>/);
-  assert.ok(out.includes("Saved for this device"));
-});
-
-test("wide screens: Appearance, What the 3D shows, Device icons and Clock, then the footer", () => {
-  store.clear();
-  const out = flat(viewPanel().render());
-  const order = ["Appearance", "What the 3D view shows", "Device icons", "Clock", "Quality: Auto", "More view settings ›", "Sun, window light and warnings are home settings"];
+  assert.doesNotMatch(out, /role="dialog"|<h2/, "the menu has the heading, Back and the X");
   let at = 0;
-  for (const text of order) {
+  for (const text of ["House", "Room climate", "Walls", "Floors", "Roof opens", "Weather outside", "Objects", "Device icons", "Show icons", "Clock", "Place", "Extras", "Power flow", "Motion trail", "Navigation buttons", "More view settings"]) {
     const i = out.indexOf(text, at);
     assert.ok(i >= at, `${text} after the one before`);
     at = i;
   }
-  assert.ok(out.includes(`<optgroup label=Automatic>`) && out.includes(`<optgroup label=Neon and classic>`));
-  assert.ok(out.includes("Follow Home Assistant (now Neon)"));
-  assert.ok(out.includes("Important: devices with no 3D model"));
-  for (const label of ["Show room climate as", "Keep the roof on when zooming in", "Motion trail (last 30 minutes)", "Weather outside", "Display what", "11 object types selected"]) assert.ok(out.includes(label), label);
+  for (const gone of ["Appearance", "Accent", "Floating cards"]) assert.ok(!out.includes(`>${gone}`), `${gone} has a page of its own`);
 });
 
-test("a change is written under the setting's own key and the panel is told; the panel stays open", () => {
+test("a change is written under the setting's own key and the panel is told; the page stays open", () => {
   store.clear();
   const el = viewPanel();
   el.write(viewSetting("walls"), "cut");
   el.write(viewSetting("markers"), "all");
-  el.write(viewSetting("theme"), "auto");
   assert.equal(store.get("home3d.walls"), "cut");
   assert.equal(store.get("home3d.markers"), "all");
-  assert.equal(store.get("home3d.theme"), "auto");
-  assert.deepEqual(
-    el.events.map((e: { type: string }) => e.type),
-    ["view-change", "view-change", "view-change"],
-  );
-  assert.ok(!el.events.some((e: { type: string }) => e.type === "view-close"));
-  // the accent's reset removes the key (back to the default)
-  el.write(viewSetting("accent"), "#ff7a59");
-  assert.equal(store.get("home3d.accent"), "#ff7a59");
-  el.write(viewSetting("accent"), null);
-  assert.equal(store.has("home3d.accent"), false);
+  assert.deepEqual(el.events, [{ type: "view-change", detail: { id: "walls" } }, { type: "view-change", detail: { id: "markers" } }]);
 });
 
-test("segmented choices are radio groups with a tick on the chosen one; the arrow keys move the choice", () => {
-  store.clear();
+test("the last row leads to all settings of the 3D view", () => {
   const el = viewPanel();
-  const tpl = el.renderSegment(viewSetting("walls"), "Walls", false);
-  const out = flat(tpl);
-  assert.match(out, /role="radiogroup" aria-label=Walls/);
-  assert.match(out, /role="radio" aria-checked=true tabindex=0/);
-  assert.match(out, /role="radio" aria-checked=false tabindex=-1/);
-  assert.ok(out.includes(`class="vp-tick"`));
-  const onKey = (tpl.values as unknown[]).find((v) => typeof v === "function") as (e: unknown) => void;
-  onKey({ key: "ArrowRight", preventDefault: () => undefined });
-  assert.equal(store.get("home3d.walls"), "cut");
+  const last = handlers(el.render(), /class="row" @click=$/).at(-1)!;
+  last();
+  assert.deepEqual(el.events, [{ type: "open-settings", detail: { section: "view3d", id: null } }]);
 });
 
-test("the footer: Quality is read-only and opens Appearance; the links open Settings (#246, #247, #248)", () => {
-  store.clear();
-  store.set("home3d.quality", "low");
-  const el = viewPanel();
-  const foot = el.renderFooter();
-  assert.ok(flat(foot).includes("Quality: Tablet"));
-  for (const h of handlers(foot, /@click=$/)) h();
-  assert.deepEqual(
-    el.events.filter((e: { type: string }) => e.type === "open-settings").map((e: { detail: unknown }) => e.detail),
-    [
-      { section: "look", id: "quality" },
-      { section: "view3d", id: null },
-      { section: "scene", id: null },
-    ],
-  );
-});
-
-test("the X in the header tells the panel to close (it owns the open state) (#265)", () => {
-  store.clear();
-  const el = viewPanel();
-  const tpl = el.render();
-  assert.match(flat(tpl), /class="vp-close" title=Close aria-label=Close @click=<fn>>✕</);
-  handlers(tpl, /@click=$/)[0]!();
-  assert.deepEqual(
-    el.events.map((e: { type: string }) => e.type),
-    ["view-close"],
-  );
-});
-
-test("a press outside the panel closes it, a press inside or on the View button does not (#265)", () => {
-  store.clear();
-  const el = viewPanel();
-  const press = (path: unknown[]) => el.onOutside({ composedPath: () => path });
-  press([el]);
-  assert.equal(el.events.length, 0, "inside");
-  press([{ classList: { contains: (c: string) => c === "fp3d-view-btn" } }]);
-  assert.equal(el.events.length, 0, "on the View button");
-  press([{ classList: { contains: () => false } }, {}]);
-  assert.deepEqual(el.events.map((e: { type: string; detail: unknown }) => [e.type, e.detail]), [["view-close", { outside: true }]]);
-});
-
-test("a wall tablet gets What the 3D shows only, no footer (#92)", () => {
+test("a wall tablet gets what the 3D shows only, no way to the settings (#92)", () => {
   store.clear();
   const out = flat(viewPanel({ kiosk: true }).render());
-  assert.ok(out.includes("What the 3D view shows"));
-  for (const text of ["Device icons", "Quality:", "More view settings", "<optgroup"]) assert.ok(!out.includes(text), text);
+  assert.ok(out.includes("House"));
+  for (const text of ["Device icons", "More view settings"]) assert.ok(!out.includes(text), text);
 });
 
-test("phones: a bottom sheet whose Appearance and Device icons start open, the rest folded with a summary", () => {
+test("the kinds of objects are folded with their number; each is a switch (#268, #824)", () => {
   store.clear();
   const el = viewPanel();
-  el._phone = true;
-  const out = flat(el.render());
-  assert.match(out, /<details class="vp-sec vp-look" \?open=true>/);
-  assert.match(out, /<details class="vp-sec vp-markers" \?open=true>/);
-  assert.match(out, /<details class="vp-sec vp-show" \?open=false>/);
-  assert.match(out, /<details class="vp-sec vp-clock" \?open=false>/);
-  // What the 3D shows sums up its rows: the walls, and the switches that are on
-  assert.ok(out.includes("Tall walls · Weather outside"));
+  assert.match(flat(el.row("display")), /aria-expanded=false .*?<span>Objects<\/span><small>\d+\/\d+<\/small>/);
+  assert.doesNotMatch(flat(el.row("display")), /role="switch"/);
+  el._open = true;
+  const row = el.row("display");
+  assert.match(flat(row), /role="switch" aria-checked=true/);
+  handlers(row, /aria-checked=$|title=$|@click=$/).at(-1)!();
+  assert.match(flat(el.row("display")), /role="switch" aria-checked=false/);
 });
 
-test("the sheet respects reduced motion, keeps the safe area, and every control is 44 px on touch", () => {
-  const css = (Fp3dViewPanel as unknown as { styles: { cssText: string }[] }).styles.map((s) => s.cssText).join("\n");
-  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.vp\s*\{\s*animation: none;/);
-  assert.match(css, /env\(safe-area-inset-bottom, 0px\)\), 16px/);
-});
-
-test("Display what has no search field (#306), and the Furniture switch is gone: its Furniture option does the hiding (#269, #306)", async () => {
+test("the Furniture switch is gone: the kind Furniture does the hiding (#269, #306)", async () => {
   store.clear();
   const { itemHidden, parseHidden } = await import("../object-types.ts");
-  const el = viewPanel();
-  const shownBy = viewSetting("display")!;
-  const out = flat(el.renderDisplay(shownBy, (shownBy.control as { options: { value: string; label: string }[] }).options, "Display what"));
-  assert.match(out, /\.noSearch=true/);
   const rowIds = viewSections({ floors: 2, floorOpen: false, roof: true, plan2d: false, kiosk: false }).flatMap((s) => s.rows.map((r) => r.id));
-  assert.ok(!rowIds.includes("furniture"), "no Furniture switch in the View panel");
+  assert.ok(!rowIds.includes("furniture"), "no Furniture switch");
   // the Display what Furniture option hides plain furniture; the lamp stays
   const sofa = { id: "s", type: "sofa", x: 0, z: 0, w: 2, d: 1, h: 1, rotation: 0, variant: null, entity: null } as any;
   const lamp = { id: "l", type: "lamp_ceiling", x: 0, z: 0, w: 1, d: 1, h: 1, rotation: 0, variant: null, entity: null } as any;
@@ -217,12 +135,12 @@ test("Navigation buttons: a View switch, off by default, kept on this device (#3
   assert.equal(store.get("home3d.nav"), "1");
 });
 
-test("Power flow and Floating cards: View switches on this device, flows off and cards on by default, under the old keys (#315)", () => {
+test("Power flow and Floating cards: kept on this device, flows off and cards on by default, under the old keys (#315)", () => {
   store.clear();
   const ctx = { floors: 1, floorOpen: false, roof: false, plan2d: false, kiosk: false };
   for (const kiosk of [false, true]) {
     const ids = viewSections({ ...ctx, kiosk }).flatMap((sec) => sec.rows.map((r) => r.id));
-    assert.ok(ids.includes("flows") && ids.includes("holos"), `kiosk ${kiosk}`);
+    assert.ok(ids.includes("flows") && !ids.includes("holos"), `kiosk ${kiosk}`);
   }
   const env = { building: null, hass: undefined, prefs: { get: (k: string) => store.get(`home3d.${k}`) ?? null, set: (k: string, v: string | null) => void (v === null ? store.delete(`home3d.${k}`) : store.set(`home3d.${k}`, v)) } } as never;
   const flows = viewSetting("flows")!;
@@ -234,7 +152,7 @@ test("Power flow and Floating cards: View switches on this device, flows off and
   assert.equal(store.get("home3d.flows"), "1", "the key the energy row's own button used");
   assert.equal(store.get("home3d.holos"), "0");
   const out = flat(viewPanel().render());
-  assert.ok(out.includes("Power flow") && out.includes("Floating cards"));
+  assert.ok(out.includes("Power flow"));
 });
 
 test("Sun path height: a device choice, over the roof by default, on the Settings page (#319)", () => {

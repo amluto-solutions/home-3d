@@ -55,7 +55,6 @@ function viewer(prefs: Record<string, unknown>, opts: { soc?: number | null } = 
 const card = (el: Record<string, any>) => flat(el.renderHoloCard(MAIN, 0, el._energy));
 const cls = (el: Record<string, any>) => card(el).match(/class="(fp3d-holo [^"]*)"/)![1];
 const size = (el: Record<string, any>) => el.cardSizes.of("main", "main|");
-const settle = () => new Promise((r) => setTimeout(r, 0));
 
 const FULL = {
   energy_sources: [
@@ -64,18 +63,16 @@ const FULL = {
   ],
 };
 
-test("a click takes the solar card round its three sizes, and the last one stays (#144, #763)", async () => {
+test("the solar card in the house is small or of the usual size; its large view is the one a click opens (#144, #799)", () => {
   const { el } = viewer(FULL);
   assert.equal(size(el), 1);
-  await el.sizeStep(MAIN);
-  assert.equal(size(el), 2);
-  assert.match(cls(el), /fp3d-holo-grown/);
-  await el.sizeStep(MAIN);
+  el.sizeStep(MAIN);
   assert.equal(size(el), 0);
   assert.match(cls(el), /fp3d-holo-min/);
-  assert.doesNotMatch(cls(el), /fp3d-holo-grown/);
-  await el.sizeStep(MAIN);
+  el.sizeStep(MAIN);
   assert.equal(size(el), 1);
+  el.zoomDraw = true;
+  assert.match(cls(el), /fp3d-holo-grown/);
 });
 
 test("without a forecast the solar card has two sizes: no click shows nothing (#760)", async () => {
@@ -86,30 +83,28 @@ test("without a forecast the solar card has two sizes: no click shows nothing (#
   assert.equal(size(el), 1);
 });
 
-test("the grown card shows the forecast, tomorrow and self-use against export; fetched only when it grows, once (#144)", async () => {
+test("the grown card shows the forecast, tomorrow and self-use against export; fetched only when it opens large, once (#144)", async () => {
   const { el, calls } = viewer(FULL);
   card(el);
   assert.deepEqual(calls, [], "nothing is fetched for the small card");
-  await el.sizeStep(MAIN);
+  await el.loadSolarMore();
+  el.zoomDraw = true;
   const out = card(el);
   assert.match(out, /Forecast tomorrow<\/span><b>5(\.0)? kWh/);
   assert.match(out, /Used at home today<\/span><b>6(\.0)? kWh/);
   assert.match(out, /Exported today<\/span><b>2(\.0)? kWh/);
   assert.match(out, /fp3d-holo-fc/, "the forecast curve");
   assert.deepEqual(calls.sort(), ["energy/get_prefs", "energy/solar_forecast", "recorder/statistics_during_period"]);
-  // shrink and grow again: the cached figures are used
-  for (let i = 0; i < 3; i++) await el.sizeStep(MAIN);
-  assert.equal(size(el), 2);
+  // opened again: the cached figures are used
+  await el.loadSolarMore();
   card(el);
   assert.equal(calls.length, 3);
 });
 
 test("without a forecast integration or an export meter those rows are left out, never placeholders (#144)", async () => {
   const { el, calls } = viewer({ energy_sources: [{ type: "solar", stat_energy_from: "sensor.pv", config_entry_solar_forecast: null }] });
-  el.cardSizes.set("main", "main|", 2);
-  card(el);
-  await settle();
-  await settle();
+  await el.loadSolarMore();
+  el.zoomDraw = true;
   const out = card(el);
   assert.doesNotMatch(out, /Forecast/);
   assert.doesNotMatch(out, /Used at home|Exported today/);
@@ -120,10 +115,10 @@ test("without a forecast integration or an export meter those rows are left out,
 
 test("the grown card shows the battery's charge when there is a battery, and none without (#144)", () => {
   const withBat = viewer(FULL, { soc: 64 }).el;
-  withBat.cardSizes.set("main", "main|", 2);
+  withBat.zoomDraw = true;
   assert.match(card(withBat), /fp3d-holo-bat[\s\S]*64 %/);
   const without = viewer(FULL).el;
-  without.cardSizes.set("main", "main|", 2);
+  without.zoomDraw = true;
   assert.doesNotMatch(card(without), /fp3d-holo-bat/);
 });
 

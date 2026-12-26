@@ -8,17 +8,19 @@ import { announce } from "../../announce.ts";
 import { syncCameraLooks } from "../../model.ts";
 import { touchOnly } from "../../editor-hint.ts";
 import type { I18nKey } from "../../i18n.ts";
-import { furnitureName } from "../../furniture-names.ts";
-import { bounds, centroid, labelPoint, polygonArea, type Building, type Floor, type Vec2 } from "../../model.ts";
+import { bounds, centroid, labelPoint, pointInPolygon, polygonArea, type Building, type Floor, type OutdoorArea, type Vec2 } from "../../model.ts";
 import { atGroundLevel, mapCorners, ownOutline, surroundFloorId } from "../../surroundings.ts";
 import { BODY_FONT, clearLabels, itemRank, roomRank, textWidth, TITLE_FONT, type LabelBox } from "../../viewer/label-clear.ts";
-import { type Guides, SNAP_PX, round } from "./helpers.ts";
+import { distToSegment, type Guides, SNAP_PX, round } from "./helpers.ts";
 import { surroundPlanSvg } from "../../surround-plan.ts";
 import { OSM_ATTRIBUTION, OSM_COPYRIGHT } from "../../surroundings.ts";
+import { MAX_SCALE, MIN_SCALE } from "./live-view.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** The names the plan last showed, and what they were worked out for (#341). */
 const labelMemo = new WeakMap<Fp3dEditor, { key: unknown[]; shown: ReadonlySet<string> }>();
+
+const areaSpots = new WeakMap<OutdoorArea, { rooms: Floor["rooms"]; at: Vec2 }>();
 
 /** PlanViewPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class PlanViewPart {
@@ -44,21 +46,52 @@ export class PlanViewPart {
       const [x, y] = this.toScreen(labelPoint(r));
       add(`r:${r.id}`, [x, y + 2], Math.max(textWidth(r.name, `600 13px ${TITLE_FONT}`), textWidth(this.area(polygonArea(r.points)), `500 11.5px ${BODY_FONT}`)), 30, roomRank(r), r.id === this._roomId);
     }
+    // three pieces of one kind of paving need one name: the largest one's (#834)
+    const largest = new Map<string, OutdoorArea>();
+    for (const a of floor.outdoor) if (!largest.has(a.type) || Math.abs(polygonArea(a.points)) > Math.abs(polygonArea(largest.get(a.type)!.points))) largest.set(a.type, a);
     for (const a of floor.outdoor) {
+      if (a.id !== this._outdoorId && largest.get(a.type) !== a) continue;
       const b = bounds(a.points);
       // a fence is a line round the plot: its middle is somewhere in the house, so it is named only when selected
       if (a.id !== this._outdoorId && (a.type === "fence" || Math.min(b.x1 - b.x0, b.z1 - b.z0) * k <= 40)) continue;
-      add(`o:${a.id}`, this.toScreen(centroid(a.points)), textWidth(this.t(`out_${a.type}` as I18nKey), `11px ${BODY_FONT}`), 14, Math.abs(polygonArea(a.points)) + 1e6, a.id === this._outdoorId);
+      add(`o:${a.id}`, this.toScreen(this.outdoorLabelAt(floor, a)), textWidth(this.t(`out_${a.type}` as I18nKey), `11px ${BODY_FONT}`), 14, Math.abs(polygonArea(a.points)) + 1e6, a.id === this._outdoorId);
     }
     for (const f of floor.furniture) {
       if (this._hiddenItems.includes(f.id) || (f.id !== this._furnitureId && Math.min(f.w, f.d) * k <= 44)) continue;
       const [x, y] = this.toScreen([f.x, f.z]);
-      add(`f:${f.id}`, [x, this.itemLabelY(f, y) - 4], textWidth(furnitureName(this.hass, f.type), `11px ${BODY_FONT}`), 14, itemRank(f.w, f.d), f.id === this._furnitureId);
+      const wide = textWidth(this.itemTitle(f), `11px ${BODY_FONT}`);
+      // a name wider than its item lies over the neighbours (#834); it shows under the pointer and when chosen
+      const a = (f.rotation * Math.PI) / 180;
+      if (f.id !== this._furnitureId && wide > (Math.abs(f.w * Math.cos(a)) + Math.abs(f.d * Math.sin(a))) * k) continue;
+      add(`f:${f.id}`, [x, this.itemLabelY(f, y) - 4], wide, 14, itemRank(f.w, f.d), f.id === this._furnitureId);
     }
     const keep = clearLabels(boxes);
     const shown = new Set(ids.filter((_, i) => keep[i]));
     labelMemo.set(this, { key, shown });
     return shown;
+  }
+
+  /** Where an outdoor area's name sits (plan metres): in its middle, or where it has most space when the house stands there (#834). */
+  outdoorLabelAt(this: Fp3dEditor, floor: Floor, a: OutdoorArea): Vec2 {
+    const known = areaSpots.get(a);
+    if (known?.rooms === floor.rooms) return known.at;
+    const mid = centroid(a.points);
+    const free = (p: Vec2) => pointInPolygon(p, a.points) && !floor.rooms.some((r) => pointInPolygon(p, r.points));
+    let at = mid;
+    if (!free(mid)) {
+      const b = bounds(a.points);
+      const edges = [a.points, ...floor.rooms.map((r) => r.points)].flatMap((pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]] as const));
+      let best = 0;
+      for (let i = 1; i < 12; i++)
+        for (let j = 1; j < 12; j++) {
+          const p: Vec2 = [b.x0 + ((b.x1 - b.x0) * i) / 12, b.z0 + ((b.z1 - b.z0) * j) / 12];
+          if (!free(p)) continue;
+          const room = Math.min(...edges.map(([q, r]) => distToSegment(p, q, r)));
+          if (room > best) [best, at] = [room, p];
+        }
+    }
+    areaSpots.set(a, { rooms: floor.rooms, at });
+    return at;
   }
 
   /** Where an item's name sits (its baseline, px): in its middle, or below it when it is too small to hold it. */
@@ -90,18 +123,22 @@ export class PlanViewPart {
   /**
    * A change of the current floor alone, made on every pointer move of a drag (#130): only that floor is copied; the
    * other floors, the settings and the recipe copies (most of a big plan) are shared with `base`, which nothing edits
-   * in place. No history step (the drag records one when it ends).
+   * in place. No history step (the drag records one when it ends). `items`: only these pieces of furniture and devices
+   * change; the rest of the floor is shared too, for copying a few hundred items took most of a step (#834).
    */
-  changeFloor(this: Fp3dEditor, mutate: (floor: Floor) => void, base: Building): void {
+  changeFloor(this: Fp3dEditor, mutate: (floor: Floor) => void, base: Building, items?: readonly string[]): void {
     const i = base.floors.findIndex((f) => f.id === this._floorId);
     if (i < 0) return;
-    const floor = structuredClone(base.floors[i]);
+    const from = base.floors[i];
+    // (a camera's look moves with its camera)
+    const floor = items ? { ...from, furniture: from.furniture.map((f) => (f.look_of || items.includes(f.id) ? structuredClone(f) : f)), placements: structuredClone(from.placements) } : structuredClone(from);
     mutate(floor);
     const floors = base.floors.slice();
     floors[i] = floor;
     // camera looks follow their camera on this floor; the shared floors are not touched
     syncCameraLooks({ ...base, floors: [floor] }, base);
-    this.setDoc({ ...base, floors }, null);
+    const next = { ...base, floors };
+    if (!this.showHeld(next)) this.setDoc(next, null);
   }
 
   undo(this: Fp3dEditor): void {
@@ -162,45 +199,16 @@ export class PlanViewPart {
   }
 
   localPoint(this: Fp3dEditor, e: PointerEvent | WheelEvent): [number, number] {
+    // a move on its way takes the plan's box with it (panLive): the point in the box as it stood
+    if (this.panShift && this.live.box) return [e.clientX - this.live.box[0], e.clientY - this.live.box[1]];
     // the plan, not the first svg: the toolbar icons come first since #249 (#253)
     const rect = (this.renderRoot.querySelector("svg.fp3d-plan") as SVGSVGElement).getBoundingClientRect();
-    // a pan on its way moves the plan's box with it (panLive): the point in the box as it stands
-    const [sx, sy] = this.panShift ?? [0, 0];
-    return [e.clientX - rect.left + sx, e.clientY - rect.top + sy];
-  }
-
-  /**
-   * A pan of the plan (#387): the drawn plan moves at once with the pointer (a transform of its box, nothing drawn
-   * anew), and the view takes the move when the pointer rests or lets go – drawing a large plan anew on every pointer
-   * move made a pan lag far behind the hand.
-   */
-  panLive(this: Fp3dEditor, dx: number, dy: number): void {
-    // the first move draws the grid wider once, for the whole pan (renderGrid)
-    if (!this.panShift) this.requestUpdate();
-    const s = (this.panShift ??= [0, 0]);
-    s[0] += dx;
-    s[1] += dy;
-    const el = this.renderRoot.querySelector<SVGSVGElement>("svg.fp3d-plan");
-    if (el?.style) el.style.transform = `translate(${s[0]}px,${s[1]}px)`;
-    clearTimeout(this.panTimer);
-    this.panTimer = setTimeout(() => this.commitPan(), 180);
-  }
-
-  /**
-   * The pan so far goes into the view. The transform goes at once: the plan is drawn anew with the update this starts,
-   * before the next frame is painted.
-   */
-  commitPan(this: Fp3dEditor): void {
-    clearTimeout(this.panTimer);
-    const s = this.panShift;
-    if (!s) return;
-    this.panShift = null;
-    this.renderRoot?.querySelector<SVGSVGElement>("svg.fp3d-plan")?.style?.removeProperty("transform");
-    this._view = { ...this._view, ox: this._view.ox + s[0], oy: this._view.oy + s[1] };
+    return [e.clientX - rect.left, e.clientY - rect.top];
   }
 
   /** "Whole plan": the floor's rooms; `all` ("Fit everything", #91): the plot, items and devices in the garden too. */
   fit(this: Fp3dEditor, all = false): void {
+    this.commitPan();
     const pts = this.floor?.rooms.flatMap((r) => r.points) ?? [];
     // the garden too with the outdoor tools, the Outside panel or the list of outdoor areas open (#401); from upstairs the
     // garden of the floors below, drawn faintly
@@ -234,6 +242,7 @@ export class PlanViewPart {
 
   /** Bring a plan point to the middle of the plan, zoomed in enough to see a small item there. */
   showPoint(this: Fp3dEditor, x: number, z: number): void {
+    this.commitPan();
     // already in view (with a margin): the plan stays where it is (#75)
     const [sx, sy] = this.toScreen([x, z]);
     const m = 32;
@@ -245,7 +254,7 @@ export class PlanViewPart {
   zoomAt(this: Fp3dEditor, factor: number, sx: number, sy: number): void {
     this.commitPan();
     const { scale, ox, oy } = this._view;
-    const next = Math.max(8, Math.min(600, scale * factor));
+    const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * factor));
     const k = next / scale;
     this._view = { scale: next, ox: sx - (sx - ox) * k, oy: sy - (sy - oy) * k };
   }
@@ -257,6 +266,7 @@ export class PlanViewPart {
 
   /** Move the view by (dx, dy) screen pixels: the plan follows (arrow keys without a selection, #234). */
   panBy(this: Fp3dEditor, dx: number, dy: number): void {
+    this.commitPan();
     this._view = { ...this._view, ox: this._view.ox + dx, oy: this._view.oy + dy };
   }
 
@@ -384,24 +394,20 @@ export class PlanViewPart {
 
   renderGrid(this: Fp3dEditor) {
     const { scale } = this._view;
-    const { w, h } = this._size;
     const minor = scale >= 90 ? 0.1 : scale >= 30 ? 0.5 : 1;
     const major = scale >= 20 ? 1 : 5;
-    // while a pan moves the drawn plan (panLive) the grid reaches a box further on each side, so it shows no edge
-    const mx = this.panShift ? w : 0;
-    const my = this.panShift ? h : 0;
-    const [x0, z0] = this.toWorld(-mx, -my);
-    const [x1, z1] = this.toWorld(w + mx, h + my);
+    // as far as the plan is drawn (drawnBox), so a pan shows no edge
+    const b = this.drawnBox();
+    const [x0, z0] = this.toWorld(b.x0, b.y0);
+    const [x1, z1] = this.toWorld(b.x1, b.y1);
+    // one path for the upright lines and one for the level ones: a few hundred lines were as many elements (#828)
     const lines: ReturnType<typeof svg>[] = [];
     const push = (step: number, cls: string) => {
-      for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
-        const sx = this.toScreen([x, 0])[0];
-        lines.push(svg`<line class=${cls} x1=${sx} y1=${-my} x2=${sx} y2=${h + my} />`);
-      }
-      for (let z = Math.ceil(z0 / step) * step; z <= z1; z += step) {
-        const sy = this.toScreen([0, z])[1];
-        lines.push(svg`<line class=${cls} x1=${-mx} y1=${sy} x2=${w + mx} y2=${sy} />`);
-      }
+      let up = "";
+      let level = "";
+      for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) up += `M${this.toScreen([x, 0])[0]} ${b.y0}V${b.y1}`;
+      for (let z = Math.ceil(z0 / step) * step; z <= z1; z += step) level += `M${b.x0} ${this.toScreen([0, z])[1]}H${b.x1}`;
+      lines.push(svg`<path class=${cls} d=${up} /><path class=${cls} d=${level} />`);
     };
     if (minor < major) push(minor, "fp3d-grid-minor");
     push(major, "fp3d-grid-major");

@@ -5,13 +5,17 @@ import { css, html, LitElement } from "lit";
 import { defineElement } from "../define.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { tokens } from "../styles.ts";
+import type { CardWhen } from "../card-rests.ts";
 import type { HomeAssistant } from "../types.ts";
+import { cardWhenRow, menuCss } from "./menu-css.ts";
 
 export interface CardRow {
   key: string;
   name: string;
   icon: string;
   on: boolean;
+  /** Chosen for this device; null: by itself (#842). */
+  when: CardWhen;
 }
 
 export class Fp3dCardsMenu extends LitElement {
@@ -36,31 +40,29 @@ export class Fp3dCardsMenu extends LitElement {
   protected render() {
     const t = (k: I18nKey) => translate(this.hass, k);
     const on = this.cards.filter((c) => c.on).length;
-    return html`<div class="box" role="dialog" aria-label=${t("holos")}>
-      <div class="head"><b>${t("holos")}</b><button class="x" aria-label=${t("close")} title=${t("close")} @click=${() => this.send("cards-close")}>✕</button></div>
+    return html`<div class="box" role="dialog" aria-label=${t("cards_pick")}>
+      <div class="head"><b>${t("cards_pick")}</b><button class="x" aria-label=${t("close")} title=${t("close")} @click=${() => this.send("cards-close")}>✕</button></div>
       <div class="all">
         <button ?disabled=${on === this.cards.length} @click=${() => this.send("cards-all", true)}>${t("cards_show_all")}</button>
         <button ?disabled=${!on} @click=${() => this.send("cards-all", false)}>${t("cards_hide_all")}</button>
       </div>
+      <p>${t("cards_when_hint")}</p>
       <div class="list">
-        ${this.cards.map(
-          (c) => html`<button class="row" role="switch" aria-checked=${c.on ? "true" : "false"} @click=${() => this.send("card-toggle", { key: c.key, on: !c.on })}>
-            <span class="ic" aria-hidden="true">${c.icon}</span><span class="name">${c.name}</span><i class="sw" aria-hidden="true"></i>
-          </button>`,
-        )}
+        ${this.cards.map((c) => cardWhenRow(c, t, (when) => this.send("card-when", { key: c.key, when })))}
       </div>
     </div>`;
   }
 
   static styles = [
     tokens,
+    menuCss,
     css`
       :host {
         position: absolute;
         left: 50%;
         transform: translateX(-50%);
         bottom: calc(60px + var(--fp3d-bottom-inset, 0px));
-        width: min(320px, calc(100% - 24px));
+        width: min(380px, calc(100% - 24px));
         z-index: 6;
       }
       .box {
@@ -78,11 +80,14 @@ export class Fp3dCardsMenu extends LitElement {
         font-size: 14px;
       }
       .head,
-      .all,
-      .row {
+      .all {
         display: flex;
         align-items: center;
         gap: 8px;
+      }
+      p {
+        margin: 0;
+        color: var(--fp3d-muted);
       }
       .head b {
         flex: 1;
@@ -115,52 +120,15 @@ export class Fp3dCardsMenu extends LitElement {
         overflow-y: auto;
         min-height: 0;
       }
-      .row {
-        width: 100%;
-        padding: 4px 8px;
-        text-align: left;
+      .list .row {
+        min-height: 48px;
+        padding: 2px 4px;
+        font-size: 14px;
       }
       @media (hover: hover) {
         button:not(:disabled):hover {
           background: color-mix(in srgb, var(--fp3d-accent) 14%, transparent);
         }
-      }
-      .ic {
-        width: 20px;
-        text-align: center;
-      }
-      .name {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .sw {
-        flex: none;
-        width: 34px;
-        height: 20px;
-        border-radius: 10px;
-        background: color-mix(in srgb, var(--fp3d-muted) 55%, transparent);
-        position: relative;
-        transition: background 0.15s;
-      }
-      .sw::after {
-        content: "";
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: #fff;
-        transition: transform 0.15s;
-      }
-      .row[aria-checked="true"] .sw {
-        background: var(--fp3d-primary);
-      }
-      .row[aria-checked="true"] .sw::after {
-        transform: translateX(14px);
       }
       @media (pointer: coarse) {
         button {

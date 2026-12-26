@@ -2,18 +2,23 @@
 // one button that adds the ticked ones. Nothing is installed before that button is pressed. The Library's Browse tab
 // shows it for a set of the pack list, the Extensions page for an install link (#725). Each pack is fetched, checked
 // and installed on its own, so one that fails stops no other and can be tried again. The rules are in pack-add.ts.
-// A chunk of its own (editor/lazy.ts). Fires "packs-changed" after packs were added, and "adder-close".
+// A chunk of its own (editor/lazy.ts). Fires "packs-changed" after packs were added, "view-change"
+// when this screen takes a new style or language, and "adder-close".
 
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { addPacks, previewPackFromUrl, type AddResult } from "../api.ts";
 import { defineElement } from "../define.ts";
 import { languageCode, loadLanguage, translate, type I18nKey } from "../i18n.ts";
-import { MAX_ADDED, canTick, hasWork, isCurrent, itemCount, itemsOnly, nextStep, onlyAlone, parseAddLink, parseOnly, pick, requestOf, sameAs, stillAsked, strayOnly, tick, toAdd, withPreview, type AddRow, type WantedPack } from "../pack-add.ts";
+import { MAX_ADDED, canTick, hasWork, isCurrent, itemCount, itemsOnly, nextStep, parseAddLink, parseOnly, pick, requestOf, sameAs, stillAsked, strayOnly, tick, toAdd, withPreview, type AddRow, type WantedPack } from "../pack-add.ts";
 import { packErrorText } from "../pack-error.ts";
 import { need } from "../lazy-part.ts";
 import { loadPackIndex, type IndexPack } from "../pack-index.ts";
+import { renderUse, type Used } from "../pack-use.ts";
 import { itemChoices } from "../pack-items.ts";
-import { previewName, shortCommit, warningVars, type PackPreview } from "../pack-updates.ts";
+import { packMeta, previewName, shortCommit, textsLines, warningVars, type PackPreview } from "../pack-updates.ts";
+import { packStyle } from "../looks.ts";
+import type { FurniturePack } from "../packs.ts";
+import { packSwatch, swatchCss } from "../style-swatch.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
 import { loadItemTicks } from "./editor/lazy.ts";
@@ -31,11 +36,13 @@ export class PackAdder extends LitElement {
     wanted: { attribute: false },
     link: { attribute: false },
     heading: { attribute: false },
+    packs: { attribute: false },
     _rows: { state: true },
     _refused: { state: true },
     _armed: { state: true },
     _done: { state: true },
     _stray: { state: true },
+    _used: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -45,6 +52,8 @@ export class PackAdder extends LitElement {
   declare link: string | null;
   /** The title; unset: "Add packs". */
   declare heading: string | null;
+  /** The packs that are here, where the page around it can also remove them. */
+  declare packs: FurniturePack[] | undefined;
   private declare _rows: AddRow[];
   /** Why the link is refused. */
   private declare _refused: "many" | "bad" | null;
@@ -53,6 +62,8 @@ export class PackAdder extends LitElement {
   private declare _done: boolean;
   /** Packs the link names items of while none of its packs is that one (#777). */
   private declare _stray: string[];
+  /** What "Use it" changed last: "Undo" goes back (#837). */
+  declare _used: Used | null;
   /** The items the link names, by pack. */
   private only: ReadonlyMap<string, readonly string[]> = new Map();
   private arming: ReturnType<typeof setTimeout> | null = null;
@@ -73,11 +84,13 @@ export class PackAdder extends LitElement {
     this._armed = false;
     this._done = false;
     this._stray = [];
+    this._used = null;
   }
 
   private shownFor: WantedPack[] | string | null = null;
 
-  protected willUpdate(): void {
+  protected willUpdate(changed?: PropertyValues): void {
+    if (changed?.has("packs")) this.noteRemoved();
     const from = this.link ?? this.wanted;
     if (!this.hass || !from || from === this.shownFor) return;
     this.shownFor = from;
@@ -91,6 +104,20 @@ export class PackAdder extends LitElement {
     this.only = only === "bad" ? new Map() : only;
     this._rows = typeof packs === "string" ? [] : packs.map((p) => ({ ...p, state: "waiting", ticked: false }));
     void this.begin();
+  }
+
+  /** The packs that were here when this looked last. */
+  private had: ReadonlySet<string> | null = null;
+
+  /** An added pack was taken out again further down the page (#857): it is not "Added" any more, and can be again. */
+  private noteRemoved(): void {
+    const here = new Set((this.packs ?? []).filter((p) => !p.bundled).map((p) => p.id));
+    const gone = this._rows.filter((r) => r.state === "added" && r.preview && this.had?.has(r.preview.pack.id) && !here.has(r.preview.pack.id)).map((r) => r.url);
+    this.had = here;
+    if (!gone.length) return;
+    for (const url of gone) this.set(url, (r) => ({ ...r, state: "loading", asked: undefined }));
+    this._done = this._rows.some((r) => r.state === "added");
+    void this.look(gone);
   }
 
   protected firstUpdated(): void {
@@ -328,7 +355,8 @@ export class PackAdder extends LitElement {
   private renderAbout(row: AddRow, p: PackPreview) {
     const lang = this.hass?.language ?? "en";
     const o = p.origin;
-    const meta = p.pack.kind === "language" ? this.t("pb_meta_texts", { n: p.pack.texts ?? 0, release: p.pack.release, licence: p.pack.licence }) : this.t("pb_meta", { n: p.pack.items, release: p.pack.release, licence: p.pack.licence });
+    const [key, n] = packMeta(p.pack);
+    const meta = this.t(key, { n, release: p.pack.release, licence: p.pack.licence });
     const names = (label: I18nKey, items: PackPreview["changes"]["added"]) =>
       items.length
         ? html`<li>
@@ -336,17 +364,20 @@ export class PackAdder extends LitElement {
           </li>`
         : nothing;
     const c = p.changes;
+    const here = row.state === "added" || (row.state === "ready" && isCurrent(p));
     const open = row.state === "ready" && !isCurrent(p);
-    const choices = open && !onlyAlone(p) ? itemChoices(p) : [];
+    const choices = open ? itemChoices(p) : [];
     if (choices.length) need(loadItemTicks);
-    const added = choices.length ? [] : c.added;
+    const added = choices.length || (p.styles && !p.installed) ? [] : c.added;
     return html`<span class="pa-sub">${p.pack.publisher} · ${meta}</span>
       <span class="pa-sub">
         <a href=${o.url} target="_blank" rel="noreferrer noopener">github.com/${o.owner}/${o.repo}</a>
         · ${this.t("pp_commit")} ${shortCommit(o.commit)}${p.official === false && p.listed === false ? html` · <b>${this.t("add_unlisted")}</b>` : nothing}
       </span>
       ${p.installed && open ? html`<span class="pa-sub">${this.t("pp_now")} v${p.installed.release}${p.installed.whole === false ? ` · ${this.t("pi_some", { n: p.installed.items?.length ?? 0, total: p.pack.items })}` : ""}</span>` : nothing}
-      ${open && onlyAlone(p) ? html`<span class="pa-bad">${this.t("pack_error_language_alone")}</span>` : nothing}
+      ${open ? textsLines(p).map(([key, n]) => html`<span class="pa-sub">${this.t(key, { n })}</span>`) : nothing}
+      ${p.styles ? html`<span class="pa-styles">${p.styles.slice(0, NAMES).map((s) => html`<span class="pa-sub">${packSwatch(p.pack, s)}${previewName(s, lang)}${here ? renderUse(this, { kind: "style", id: packStyle(p.pack, s).id }, previewName(s, lang)) : nothing}</span>`)}</span>` : nothing}
+      ${here && p.pack.language ? html`<span class="pa-use">${renderUse(this, { kind: "language", id: p.pack.language }, p.pack.name)}</span>` : nothing}
       ${open ? p.warnings.map((w) => html`<span class="pa-bad">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</span>`) : nothing}
       ${choices.length
         ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${row.picks ?? new Set()} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._rows = pick(this._rows, row.url, e.detail.picks))}></fp3d-item-ticks>`
@@ -364,19 +395,21 @@ export class PackAdder extends LitElement {
   static styles = [
     tokens,
     controls,
+    swatchCss,
     css`
       :host {
         display: block;
       }
       .fp3d-btn {
         font: inherit;
-        font-size: 13px;
-        min-height: 36px;
-        padding: 0 14px;
+        font-size: 1rem;
+        font-weight: 600;
+        min-height: 48px;
+        padding: 6px 18px;
         color: var(--fp3d-text);
-        background: rgba(255, 255, 255, 0.05);
+        background: color-mix(in srgb, var(--fp3d-text) 8%, transparent);
         border: 1px solid var(--fp3d-line);
-        border-radius: 8px;
+        border-radius: 15px;
         cursor: pointer;
       }
       .fp3d-btn:disabled {
@@ -390,7 +423,7 @@ export class PackAdder extends LitElement {
       }
       h3 {
         margin: 0 0 4px;
-        font-size: 16px;
+        font-size: 1.125rem;
       }
       h3:focus {
         outline: none;
@@ -434,11 +467,11 @@ export class PackAdder extends LitElement {
       .pa-state {
         flex: none;
         max-width: 50%;
-        font-size: 12px;
+        font-size: 0.875rem;
         color: var(--fp3d-muted);
       }
       .pa-ok .pa-state {
-        color: var(--fp3d-accent);
+        color: var(--fp3d-success);
       }
       .pa-about {
         display: flex;
@@ -449,17 +482,43 @@ export class PackAdder extends LitElement {
       }
       .pa-sub {
         color: var(--fp3d-muted);
-        font-size: 12px;
+        font-size: 0.875rem;
+      }
+      .pa-styles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 6px;
+        margin: 4px 0;
+      }
+      .pa-styles > .pa-sub {
+        display: grid;
+        align-content: start;
+        gap: 6px;
+      }
+      .state {
+        color: var(--fp3d-muted);
+        font-size: 0.9375rem;
+      }
+      .go {
+        border-color: currentColor;
+        color: var(--fp3d-accent);
+      }
+      .pa-use {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        margin-top: 8px;
       }
       .pa-bad {
         color: var(--fp3d-danger, #ff6b6b);
-        font-size: 13px;
+        font-size: 0.9375rem;
       }
       .pa-again {
         margin: 6px 0 0 30px;
       }
       .pa-result {
-        font-size: 14px;
+        font-size: 1rem;
         font-weight: 600;
       }
       .pa-result:empty {
@@ -473,13 +532,16 @@ export class PackAdder extends LitElement {
         flex-wrap: wrap;
         gap: 8px;
         padding: 8px 0;
-        background: var(--fp3d-chrome-solid);
+        background: var(--pa-under, var(--fp3d-chrome-solid));
       }
       details ul {
         margin: 2px 0;
         padding-inline-start: 18px;
       }
       summary {
+        min-height: 44px;
+        padding: 11px 0;
+        box-sizing: border-box;
         cursor: pointer;
         padding: 4px 0;
       }

@@ -21,6 +21,8 @@ export interface Scheme {
   accentText: string;
   /** Raised surface inside a menu or card: hover, the track of a segmented control. */
   panel: string;
+  /** The track of a switch that is off, 3:1 on a light card (#780); its knob is light. */
+  switchOff: string;
   /** Fill of main buttons and chosen controls; `primaryText` on it. */
   primary: string;
   primaryText: string;
@@ -45,6 +47,7 @@ export const DARK: Scheme = {
   accent: "#48cdeb",
   accentText: "#041018",
   panel: "#1e293b",
+  switchOff: "rgba(255, 255, 255, 0.1)",
   primary: "#1e6ebc",
   primaryText: "#ffffff",
   link: "#5d97cf",
@@ -69,6 +72,7 @@ export const LIGHT: Scheme = {
   accent: "#1c67b1",
   accentText: "#ffffff",
   panel: "#e2e8f0",
+  switchOff: "#75849a",
   primary: "#1e6ebc",
   primaryText: "#ffffff",
   link: "#1c67b1",
@@ -96,6 +100,7 @@ export const HIGH: Scheme = {
   accent: "#ffe14d",
   accentText: "#000000",
   panel: "#111111",
+  switchOff: "#6b7280",
   primary: "#ffe14d",
   primaryText: "#000000",
   link: "#9db4ff",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from datetime import datetime, timedelta
 from functools import lru_cache, partial
 import hashlib
 import logging
@@ -16,6 +17,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.typing import ConfigType
 
@@ -53,7 +55,7 @@ from .locate.service import DATA_LOCATE, SIGNAL_LOCATE, LocateService
 from .models import ModelFileView, ModelUploadView
 from .pack_updates import PackUpdates
 from .pets import PetRoutines
-from .storage import FloorplanData
+from .storage import FloorplanData, PointLimits
 from .voice import async_remove_sentences, async_setup_voice, async_unload_voice
 from .websocket import async_register_commands
 
@@ -194,11 +196,20 @@ async def _async_register_panel(hass: HomeAssistant, entry: ConfigEntry, url: st
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Show or hide the sidebar entry without a restart: replace the panel under the same URL. How long the pictures
-    of restore points are kept (#154) counts from the next clean-up, at the next start."""
+    of restore points are kept (#154) counts from the next clean-up, at the next start; how many restore points are kept
+    and how long (#845) counts at once."""
+    show = entry.options.get(CONF_SHOW_IN_SIDEBAR, DEFAULT_SHOW_IN_SIDEBAR)
+    same_panel = False
     if (data := hass.data.get(DOMAIN)) is not None:
         data.picture_days = entry.options.get(CONF_RESTORE_PICTURE_DAYS, DEFAULT_RESTORE_PICTURE_DAYS)
+        same_panel, data.in_sidebar = data.in_sidebar is show, show
+        data.point_limits = PointLimits.of(entry.options)
+        await data.async_purge_points()
     # whether AI agents may connect (#697) is read from the options at each request; the open editors hear of it
     async_options_changed(hass)
+    # the panel stays when its entry does: replacing it would disturb whoever changes an option in it (#845)
+    if same_panel:
+        return
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
     await _async_register_panel(hass, entry, _bundle_urls()[0])
 
@@ -208,10 +219,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Everything started here registers its own clean-up with the entry as it starts (#190): when a later step fails,
     # or the entry is unloaded or reloaded, the same callbacks stop the timers and listeners and drop the data, so
     # setup and unload cannot drift apart. (A failed setup runs them too.)
-    data = FloorplanData(hass, entry.options.get(CONF_RESTORE_PICTURE_DAYS, DEFAULT_RESTORE_PICTURE_DAYS))
+    data = FloorplanData(
+        hass,
+        entry.options.get(CONF_RESTORE_PICTURE_DAYS, DEFAULT_RESTORE_PICTURE_DAYS),
+        PointLimits.of(entry.options),
+    )
+    data.in_sidebar = entry.options.get(CONF_SHOW_IN_SIDEBAR, DEFAULT_SHOW_IN_SIDEBAR)
     await data.async_load()
     hass.data[DOMAIN] = data
     entry.async_on_unload(partial(_forget, hass, DOMAIN))
+
+    # restore points that became too old go once a day (#845), as at the start
+    async def purge_points(_now: datetime) -> None:
+        await data.async_purge_points()
+
+    entry.async_on_unload(async_track_time_interval(hass, purge_points, timedelta(days=1), cancel_on_shutdown=True))
     # own 3D models (#633) no item or plan uses, uploaded more than a day ago and never saved with an item
     await data.async_prune_models()
 
@@ -219,6 +241,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # newer bundled pack is applied to placed items now when auto-update is on
     updates = PackUpdates(hass, data)
     entry.async_on_unload(updates.stop)
+    # packs that were just added and not written yet (#796)
+    entry.async_on_unload(updates.async_unload)
     entry.async_on_unload(partial(_forget, hass, DATA_PACK_UPDATES))
     await updates.async_load()
     hass.data[DATA_PACK_UPDATES] = updates

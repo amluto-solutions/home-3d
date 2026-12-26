@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/brand/home-3d-icon.svg" alt="Home 3D" width="96">
+<img src="docs/brand/home-3d-icon.svg" alt="Home 3D" width="88">
 
 # Home 3D
 
 ### Draw your home. Control it in 3D.
 
-A floor plan editor and a live 3D house inside Home Assistant. Free, open source and local.
+A floor plan editor and a live 3D house inside Home Assistant.<br>Free, open source and local.
 
 [![Open your Home Assistant instance and open the Home 3D repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=amluto-solutions&repository=home-3d&category=integration)
 
@@ -17,111 +17,61 @@ A floor plan editor and a live 3D house inside Home Assistant. Free, open source
 
 **[▶️ Live demo](https://home3d.amluto.com)** · **[🛋️ Packs](https://packs.home3d.amluto.com)** · **[📖 Guide](docs/guide.md)** · **[💬 Discussions](https://github.com/amluto-solutions/home-3d/discussions)** · **[🆕 Releases](https://github.com/amluto-solutions/home-3d/releases)**
 
-[![The sample house in 3D with one line of controls below it: it turns, opens the ground floor, switches its lights off and on and closes again](docs/images/readme-hero.webp)](https://home3d.amluto.com)
+[![The sample house on a computer, step by step: the ground floor in the evening, the lounge, its menu, the TV with its remote, and the same floor in two other styles](docs/images/readme-hero.webp)](https://home3d.amluto.com)
 
 </div>
 
-## See it
+## Your house, at a glance
 
-| The house fills the screen<br>Floors, rooms and one line below it, everything else under **More** | Tap a room, control everything in it |
+Lamps glow where they stand. Below the house, one line says if all is well, and a row of tiles holds what you use most. Choose the tiles yourself: a light, a sensor, a scene, the car, the front door.
+
+![The whole house in 3D on a computer, with the rooms at the left, the row of tiles and the line that says all is well](docs/images/view-desktop-house.jpg)
+
+| Tap a room to open it, tap again for its menu | See what is on TV, with the remote beside it |
 |:---:|:---:|
-| ![The ground floor in 3D with its rooms, the floors and the line below](docs/images/view-desktop-floor.jpg) | ![The main bedroom in 3D with its TV, lights and heating beside it](docs/images/readme-room.jpg) |
-| **Your TV, with its remote** | **Walk through your home**<br>Switch a lamp or open the TV on the way |
-| ![The TV view: a film on the left, the remote on the right](docs/images/readme-tv.jpg) | ![The kitchen at eye height on a walk, with a lamp above the table and an open door](docs/images/readme-walk.jpg) |
-| **Energy and solar at a glance** | **Draw on the plan, watch the house grow** |
-| ![The house with a floating card for solar, battery and grid](docs/images/readme-energy.jpg) | ![The editor with the plan on the left and the 3D house beside it](docs/images/readme-editor.jpg) |
-| **Watch your 3D printers** | **See which filament is in each AMS slot** |
-| ![3D printers with their cards: progress, time left, the job picture, temperatures and the camera](docs/images/readme-printer-card.jpg) | ![The card of a printer shown large, with the slots of its two AMS units and the details of the orange reel](docs/images/readme-ams.jpg) |
-| **Every Bambu Lab printer, AMS on top** | **Bring your own 3D models** |
-| ![Bambu Lab printers from the A1 mini to the H3C, each with its filament unit](docs/images/readme-printers-range.jpg) | ![A lounge with an imported sofa, chair and toy car in their own colours](docs/images/readme-models.jpg) |
-| **Windows for every gable**<br>Slanted tops, peaks and triangles, under the slope of the roof | **Underfloor heating you can see**<br>Orange while a room is heated, blue while it is cooled |
-| ![A loft with a glass front between two sloped windows](docs/images/readme-windows.jpg) | ![A lounge and a kitchen with warm orange floors and an office with a blue floor](docs/images/readme-heating.jpg) |
-| **Choose which cards float over the house**<br>A click opens one large, one button hides them all | **Plan on one screen, house on the other**<br>The 3D view follows each change you draw |
-| ![The sample house with a solar card and the list of floating cards with a switch for each](docs/images/readme-cards.jpg) | ![The plan editor and the 3D house, each in its own window](docs/images/readme-window.jpg) |
-| **Show off your home**<br>A picture or a short video, without names, states or the map | **Turn a picture into rooms**<br>Home 3D proposes the rooms it sees, you choose which to keep |
-| ![The house in the evening with its floors apart, as the picture that Share makes](docs/images/readme-share.jpg) | ![A floor plan picture in the editor with eight rooms found, numbered, and a switch for each](docs/images/readme-rooms.jpg) |
-| **Build a games room**<br>Pool, air hockey, table football, arcade machines and darts | **Plan a home gym**<br>Treadmills, racks, punch bags and a climbing wall |
-| ![A games room with a pool table, shuffleboard, air hockey, table football, pinball and arcade machines](docs/images/readme-games.jpg) | ![A home gym with a rower, a treadmill, a bench with a barbell and a climbing wall](docs/images/readme-gym.jpg) |
+| ![The lounge in 3D with its menu: one slider for the lights, three scenes, the TV and the radiator](docs/images/readme-room.jpg) | ![The sheet of a TV: the picture of the film, how far it is, and a remote](docs/images/readme-tv.jpg) |
+| **The weather, hour by hour** | **Your power, and what uses it now** |
+| ![The weather page: now, the next hours as a curve, and the days ahead](docs/images/readme-weather.jpg) | ![The energy page beside the house: solar, battery, grid and the largest users](docs/images/readme-energy.jpg) |
+
+## In your pocket and on the wall
+
+| Is all well? | Your own tiles | One sheet for every device |
+|:---:|:---:|:---:|
+| [<img src="docs/images/view-phone-floor.jpg" width="250" alt="The first screen of a phone: the state of the house, the 3D house, four tiles, the power and the tabs">](docs/phone-view.md) | [<img src="docs/images/view-phone-tiles.jpg" width="250" alt="The page that arranges the tiles of the first screen">](docs/phone-view.md#your-own-tiles) | [<img src="docs/images/view-phone-sheet.jpg" width="250" alt="The sheet of a bedside lamp: brightness, five light colours and a button to turn it off">](docs/phone-view.md#a-room-and-its-devices) |
+
+A wall tablet rests after five quiet minutes. It then shows the house, a large clock and what matters now.
+
+![A wall tablet at rest: a large clock, the date, the temperature outside and the house in the evening](docs/images/view-wall-rest.jpg)
 
 ## One house, many looks
 
-![The same house in the Neon, Cozy, Day, Synthwave, Winter evening and Architectural model styles](docs/images/readme-styles.jpg)
+![The same floor in six styles: Neon, Winter evening, Cozy, Terracotta, Golden hour and Aurora](docs/images/readme-styles.jpg)
 
-Pick a style for each screen, change it by time of day, voice or automation, or [make your own](docs/guide.md#looks-and-styles).
-
-## Packs: furniture, styles and languages
-
-Home 3D comes with 3,982 items in 20 packs. The [packs site](https://packs.home3d.amluto.com) shows each of them with a picture and its size, and it has more. Every pack is free.
-
-| Find a pack, or a single item | See what is in it, then install |
+| Make a style of your own in a few taps | Share a picture or a short video |
 |:---:|:---:|
-| [![The packs site with its search field and packs of furniture](docs/images/readme-packs-site.jpg)](https://packs.home3d.amluto.com/packs) | [![The page of the Easter pack with its items and the Install button](docs/images/readme-packs-pack.jpg)](https://packs.home3d.amluto.com/packs/amluto.easter) |
+| ![Your own style: a name, dark or light, and sliders for the colours, with the house in sight](docs/images/readme-own-style.jpg) | ![The Share page with the styles, the floors, and day or evening](docs/images/readme-share.jpg) |
 
-- **Install with one button.** The site opens your Home 3D with a preview, and you press **Add**. Take a whole pack, several packs, or only the one lamp you want. You need no account. ([Install help](https://packs.home3d.amluto.com/help/install))
-- **Share your own.** Put your pack in a public GitHub repository and [add its address](https://packs.home3d.amluto.com/add). The site explains [how to make one](https://packs.home3d.amluto.com/help/authors).
-- **Rate and collect.** With a free account you can review packs and make [collections](https://packs.home3d.amluto.com/collections) for others to install.
-- **Checked before it is listed.** A pack holds only data, no programs, and your Home Assistant checks it again when you install. ([How safety works](https://packs.home3d.amluto.com/safety))
+Each screen can have its own style, and the style can follow the time of day. A shared picture leaves out names, people, cars and cameras. [More about styles](docs/guide.md#looks-and-styles)
 
-## Let an AI build your home
+## Draw it, then walk through it
 
-You do not need to know anything about AI for this. If you can send a photo in a chat, you can do it. The AI does the drawing, and Home 3D checks its work before anything changes.
+| The 3D house grows while you draw the plan | Walk at eye height and switch lamps on the way |
+|:---:|:---:|
+| ![The editor with the plan on the left and the 3D house beside it](docs/images/readme-editor.jpg) | ![The kitchen and the dining table at eye height on a walk](docs/images/readme-walk.jpg) |
 
-| 1. Copy the prompt | 2. Paste the answer and check it | 3. Your home in 3D |
-|:---:|:---:|:---:|
-| ![The Import a plan window, With an AI tab: copy the prompt, paste the answer, check the plan](docs/images/readme-ai-steps.jpg) | ![The check: two things to look at again, a drawing of the plan with numbered marks, and the device links](docs/images/readme-ai-check.jpg) | ![The imported house in 3D with its two floors, roof, terrace and garden](docs/images/readme-ai-house.jpg) |
+## New in 2.0
 
-**What you need**
+The largest release so far. The house is calmer, and everything on it is closer to your finger.
 
-- An account with ChatGPT, Claude or Gemini. A free account works, but some free plans limit how many pictures you can send in a day.
-- A picture of your floor plan. The one from the estate agent or the builder is best. A clear photo of a hand sketch also works.
-- A few photos of each room. Two photos from opposite corners show nearly every wall. Add photos of the outside of the house if you want the roof and the garden.
+- **Tiles you arrange yourself**, on every screen.
+- **One sheet for every device**, with **Undo** after each tap.
+- **What is on TV**, with its title and poster from Plex, Jellyfin or Emby.
+- **The weather as a page**, and **Share** in any style.
+- **An editor that suits a finger**, and a layout for opened foldables.
+- **Undo for settings too**, and up to 100 restore points.
+- **A smaller start:** styles, languages and furniture packs are added with one tap.
 
-**How to do it**
-
-1. In Home 3D, choose **More → Edit**, then **Import a plan**. You find it under *Start your home*, or in the floor menu.
-2. Choose the tab **With an AI** and press **Copy the prompt for an AI**. The prompt tells the AI exactly what Home 3D needs.
-3. Open a new chat with your AI. Paste the prompt (Ctrl+V, or tap and hold on a phone), attach the floor plan and your photos, and send.
-4. Wait for the answer. It can take a minute or two. Then copy the whole answer: most chats have a copy button under the answer.
-5. Back in Home 3D, paste it into the box **Paste the answer** and press **Check the plan**. The text around the plan does not matter.
-6. Home 3D draws the plan and lists anything that looks wrong, for example a sofa in front of a door. Press **Copy the check for the AI**, paste it into the same chat, and paste the new answer into Home 3D. Repeat until you are happy with the list.
-7. Look at the links to your devices. Tick the ones that are right: a room linked to its area, a door linked to its sensor. Nothing is linked until you tick it.
-8. Press **Import**. If you do not like the result, press **Undo** and nothing has changed.
-
-After the import, the plan is yours to change. Drag a wall, move a sofa or swap an item from the library, as with a plan you drew yourself.
-
-**Good to know**
-
-- Your pictures go to the AI service you choose, under its terms. Home 3D never receives them.
-- The AI gets the shape of the house right more often than the furniture. Expect to move a few things by hand.
-- Already use an AI agent such as Claude Code? It can connect to Home 3D directly and prepare the plan for you to review. This is off until you switch it on. See [AI agents](docs/agents.md).
-
-More detail, and the full prompt: [Let an AI draw your home](docs/ai-import.md).
-
-## In your pocket
-
-| Every floor and room one tap away | Everything else under More | One room, all its devices |
-|:---:|:---:|:---:|
-| [<img src="docs/images/view-phone-floor.jpg" width="240" alt="A floor on a phone, with its rooms, the floors and four buttons below">](docs/phone-view.md) | [<img src="docs/images/view-phone-more.jpg" width="240" alt="More on a phone: search, what is going on, the energy, the styles and the tools">](docs/phone-view.md) | [<img src="docs/images/view-phone-room.jpg" width="240" alt="The lounge on a phone with its lights and heating">](docs/phone-view.md) |
-
-## What you get
-
-| | |
-|---|---|
-| 🤖 **AI drawing** | [Let an AI build your home](#let-an-ai-build-your-home) from your floor plan and photos. Home 3D checks the plan before you import it |
-| ✏️ **Plan editor** | Floors, rooms, walls, doors, windows (sloped and triangular too), stairs, roofs, the garden and solar fields; import plans from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps. Open the 3D view in its own window on a second screen |
-| 🖼️ **Trace a picture** | Paste or drop a floor plan picture on the plan and draw over it. Home 3D straightens a photo taken at an angle, sets the scale from one known length, corrects a stretched scan and proposes the rooms it finds ([how](docs/guide.md#trace-a-floor-plan-picture)) |
-| 💡 **Live 3D** | Lights glow in their colours, covers move, doors open, cameras show their picture. On a full floor only what is on or open shows an icon |
-| 📺 **TV remote** | Click a TV to see what is on, with a [remote](docs/guide.md#the-tv-view) for Android TV, Samsung, LG, Sony, Philips, Vizio, Roku, Apple TV and Fire TV |
-| 🚶 **Walk** | Go through the house at eye height with keys, mouse or touch, use your devices and change floors ([how](docs/guide.md#walk-through-the-house)) |
-| 🖨️ **3D printers** | Progress ring, chamber light and a card with the job picture, time left, temperatures and camera. A Bambu Lab AMS shows the real reel in each slot ([printers](docs/printers.md)) |
-| 🌡️ **Room effects** | A leak turns the floor red, motion lights the room, radiators shade by temperature, underfloor heating glows while it runs |
-| 🗺️ **2D plan** | The same house as a flat plan for wall tablets, with the same tap actions |
-| 🛋️ **Furniture** | 3,982 items in 20 built-in packs, found by everyday UK and US words, plus more on the [packs site](https://packs.home3d.amluto.com), whole or item by item, where you can [share your own](https://packs.home3d.amluto.com/help/authors), and your own 3D models (glTF, up to 100 MB), each with a light version for wall tablets |
-| 👁️ **Show and hide** | [Rules](docs/show-and-hide.md) decide when an icon or a card shows. Close any floating card, or switch cards on and off from one list |
-| 📸 **Share** | **More → Share** makes a clean picture or a short video of your home, on your own device, with names, states and the map left out ([how](docs/guide.md#share-the-house)) |
-| 🧩 **Dashboard card** | The whole house or one room, with [templates](docs/card-options.md) for many screens |
-| 🎙️ **Voice** | "Style cozy", or ask the house a question |
-| 💾 **Backups** | Restore points, and a full backup of plan, pictures, packs and your own 3D models |
+**[See 2.0 in pictures](docs/releases/2.0.0.md)** · [What moved, if you update](docs/releases/2.0.0.md#if-you-update) · [Every change](CHANGELOG.md)
 
 ## Install
 
@@ -129,9 +79,9 @@ More detail, and the full prompt: [Let an AI draw your home](docs/ai-import.md).
 
 1. Press the button, or open *Settings → Marketplace → Add from link* and paste `https://github.com/amluto-solutions/home-3d`. Install **Home 3D**. The first time, the Marketplace asks you to connect GitHub.
 2. Add it in *Settings → Devices & services → Add integration → Home 3D*.
-3. Open **Home 3D** in the sidebar. To look around first, choose **Load the sample home** in the home menu, at the end of **More**.
+3. Open **Home 3D** in the sidebar. To look around first, choose **Load the sample home** on the empty first screen.
 
-On Home Assistant before 2026.11 the button opens HACS: add the link as a custom repository of type **Integration**, install and restart. See [your first 10 minutes](docs/guide.md#your-first-10-minutes) and [updates and install by hand](docs/guide.md#updates-install-by-hand-and-the-sidebar).
+On Home Assistant before 2026.11 the button opens HACS: add the link as a custom repository of type **Integration**, install and restart. Then see [your first 10 minutes](docs/guide.md#your-first-10-minutes), or [updates and install by hand](docs/guide.md#updates-install-by-hand-and-the-sidebar).
 
 The dashboard card registers itself:
 
@@ -144,9 +94,56 @@ height: 420
 
 Home Assistant 2025.1.0 or newer, and a browser with WebGL 2 for the 3D view. The 2D plan works without it. [More on tablets and phones](docs/guide.md#tablets-and-phones).
 
+## Let an AI build your home
+
+Do you have a floor plan and a few photos? An AI can draw the first version for you, and Home 3D checks it before anything changes.
+
+| 1. Copy the prompt | 2. Paste the answer and check it | 3. Your home in 3D |
+|:---:|:---:|:---:|
+| ![The Import a plan window, With an AI tab: copy the prompt, paste the answer, check the plan](docs/images/readme-ai-steps.jpg) | ![The check: two things to look at again, a drawing of the plan with numbered marks, and the device links](docs/images/readme-ai-check.jpg) | ![The imported house in 3D with its two floors, roof, terrace and garden](docs/images/readme-ai-house.jpg) |
+
+You need an account with ChatGPT, Claude or Gemini; a free one works. If you can send a photo in a chat, you can do this. **[Step by step](docs/ai-import.md)**
+
+Your pictures go to the AI service you choose, under its terms. Home 3D never receives them.
+
+## Packs: furniture, styles and languages
+
+Home 3D comes with nine furniture packs: 1,898 items for every room, the garden and the driveway, with smart-home devices and network gear. They work without internet.
+
+13 more packs are free and one tap away: IKEA UK models, UniFi, garden plants, a games room, a gym, a workshop, 3D printers, Christmas and others. The [packs site](https://packs.home3d.amluto.com) shows all 4,028 items with a picture and their size.
+
+| | Comes with Home 3D | Free to add |
+|---|:---:|:---:|
+| 🛋️ **Furniture and devices** | 9 packs | 13 packs |
+| 🎨 **Styles** | 4 | 14 in five packs |
+| 🌍 **Languages** | English, German, French, Spanish, Dutch | 14 |
+
+| Add a style, a language or furniture without leaving Home 3D | Or choose on the packs site, and install with one button |
+|:---:|:---:|
+| ![Get more packs, with five packs of styles and an Add button beside each](docs/images/view-get-packs.jpg) | [![The packs site with its search field and packs of furniture](docs/images/readme-packs-site.jpg)](https://packs.home3d.amluto.com/packs) |
+
+Take a whole pack or only the one lamp you want. You need no account. Anybody can [make a style](docs/styles.md), [translate Home 3D](docs/languages.md) or [build furniture](https://packs.home3d.amluto.com/help/authors), and [share it](https://packs.home3d.amluto.com/add). A pack holds only data, no programs ([how safety works](https://packs.home3d.amluto.com/safety)).
+
+## And there is more
+
+| Watch your 3D printers | See which filament is in each AMS slot |
+|:---:|:---:|
+| [![3D printers with their cards: progress, time left, the job picture, temperatures and the camera](docs/images/readme-printer-card.jpg)](docs/printers.md) | [![The card of a printer shown large, with the slots of its two AMS units and the details of the orange reel](docs/images/readme-ams.jpg)](docs/printers.md) |
+
+- **Import a plan** from Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps, or [trace a picture](docs/guide.md#trace-a-floor-plan-picture) of your floor plan.
+- **Real shapes:** sloped and triangular windows, stairs, roofs, the garden and solar fields. [Your own 3D models](docs/guide.md#your-own-3d-models) too (glTF).
+- **TV remote** for Android TV, Samsung, LG, Sony, Philips, Vizio, Roku, Apple TV and Fire TV ([how](docs/guide.md#the-tv-and-its-remote)).
+- **Search** finds a room, a device or a command, says how it is and lets you switch it.
+- **Cameras** on one page, the front door first.
+- **Warnings** where they happen: a leak turns the floor red. [Bins glow](docs/guide.md#bins) from the day before their collection.
+- **Quiet by default:** from afar, only what needs you has an icon. [Rules](docs/show-and-hide.md) decide the rest.
+- **On your dashboard:** the whole house or one room as a [card](docs/card-options.md), with templates for many screens.
+- **By voice and automation:** "Style realistic", or fly every screen to the front door when the bell rings ([how](docs/guide.md#showing-a-place-from-an-automation)).
+- **Safe to try:** Undo, restore points, a check that finds broken links, and a full backup.
+
 ## Privacy
 
-Your plan stays in Home Assistant. No account, no licence check, no shop and no usage reporting. The only outside connections are furniture packs from GitHub (with a daily update check for packs you installed from there, which you can turn off), the neighbourhood map from OpenStreetMap when an admin asks for it, and addresses you enter yourself. [The full detail](docs/guide.md#privacy).
+Your plan stays in Home Assistant. No account, no licence check, no shop and no usage reporting. The only outside connections are packs from GitHub (with a daily update check for packs you installed from there, which you can turn off), the neighbourhood map from OpenStreetMap when an admin asks for it, and addresses you enter yourself. [The full detail](docs/guide.md#privacy).
 
 ## Documentation
 
@@ -154,10 +151,10 @@ Your plan stays in Home Assistant. No account, no licence check, no shop and no 
 |---|---|
 | [Guide](docs/guide.md) | [Furniture packs](docs/packs.md) |
 | [Phone view](docs/phone-view.md) | [Language packs](docs/languages.md) |
-| [Card options](docs/card-options.md) | [Themes](docs/THEMES.md) |
-| [Settings](docs/settings.md) | [Plan format](docs/plan-format.md) |
-| [Let an AI draw your home](docs/ai-import.md) | [AI agents](docs/agents.md) |
-| [Show and hide](docs/show-and-hide.md) | |
+| [Card options](docs/card-options.md) | [Style packs](docs/styles.md) |
+| [Settings](docs/settings.md) | [Themes](docs/THEMES.md) |
+| [Let an AI draw your home](docs/ai-import.md) | [Plan format](docs/plan-format.md) |
+| [Show and hide](docs/show-and-hide.md) | [AI agents](docs/agents.md) |
 | [Racks and network gear](docs/racks.md) | [Development](docs/guide.md#development) |
 | [3D printers](docs/printers.md) | |
 

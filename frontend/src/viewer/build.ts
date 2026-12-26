@@ -24,10 +24,10 @@ import { fitParts } from "../pack-scale.ts";
 import { pushOutdoor } from "./outdoor.ts";
 import { pushModules } from "./roof.ts";
 import type { RoofFace } from "../solar.ts";
-import { cutAbove, cutLinesAbove, FURN_OFFSET, ALWAYS, CAP_OFFSET, CUT_OFFSET, EDGE_BASE, EDGE_CUT, EDGE_SOFT, EDGE_TOP, GeoBuffer, LineBuffer, type GeoSlice, type LineSlice, LOWER_OFFSET, pushPrism, triangulate } from "./geo.ts";
+import { cutAbove, cutLinesAbove, FURN_OFFSET, HUNG, ALWAYS, CAP_OFFSET, CUT_OFFSET, EDGE_BASE, EDGE_CUT, EDGE_SOFT, EDGE_TOP, GeoBuffer, LineBuffer, type GeoSlice, type LineSlice, LOWER_OFFSET, pushPrism, triangulate } from "./geo.ts";
 import { runAll } from "./slices.ts";
 import type { StoredFloor } from "./piece-store.ts";
-import { cutTopColor, facadeColor, FLOOR_MARK, hexColor, naturalPalette, palette, paletteKey, WALL_TINT, wallTinting } from "./palette.ts";
+import { cutTopColor, facadeColor, FLOOR_MARK, hexColor, naturalPalette, palette, paletteKey, signColor, WALL_TINT, wallTinting } from "./palette.ts";
 import { FACADE_COLOURS, facadeOf, FLOOR_REAL, PATTERN_FLOORS } from "../surface-materials.ts";
 
 export { FLOOR_REAL } from "../surface-materials.ts";
@@ -84,9 +84,10 @@ const MOTION_LIGHT = new Color(1, 0.84, 0.5);
 /**
  * The colour a room's floor top is drawn in: its own or its material's, under the heatmap's tint, the light of motion and
  * the selection. The heatmap covers own colours (its scale must read alike in every room); so does the selection in
- * Realistic, whose highlight is made from the neon colours. Otherwise an own colour keeps its mark.
+ * Realistic, whose highlight is made from the neon colours. Otherwise an own colour keeps its mark. `sign`: the tint is a
+ * warning's, which every style shows as it is (palette.ts SIGN_MARK).
  */
-export function roomTopColor(top: RoomTop, s: { tint?: readonly [number, number, number]; glow?: boolean; active?: boolean } = {}): Color {
+export function roomTopColor(top: RoomTop, s: { tint?: readonly [number, number, number]; sign?: boolean; glow?: boolean; active?: boolean } = {}): Color {
   const own = top.own && !s.tint && (!s.active || top.own.natural) ? top.own : null;
   const c = new Color(own ? own.color : top.color);
   // heatmap: a clear, saturated floor colour (the room light is dimmed meanwhile)
@@ -94,6 +95,7 @@ export function roomTopColor(top: RoomTop, s: { tint?: readonly [number, number,
   // motion lights the room: a warm light on its floor (a warning's colour wins)
   else if (s.glow) c.lerp(MOTION_LIGHT, 0.6);
   if (s.active) c.lerp(ACTIVE_FLOOR, s.tint ? 0.3 : 0.75);
+  if (s.tint && s.sign) return signColor(c);
   const up = own ? own.mark * WALL_TINT : 0;
   return c.setRGB(c.r + up, c.g + up, c.b + up);
 }
@@ -870,6 +872,10 @@ export function* floorGeometrySteps(
       if (base + f.h > cut + 0.05 && !packItem(f.type)?.vehicle && !f.uncut) {
         cutAbove(wallBuf, t0, cut, FURN_OFFSET);
         cutLinesAbove(lines, l0, cut, FURN_OFFSET);
+      }
+      if (base > 0.3 && Math.min(f.w, f.d) <= 0.16 && !f.entity && packItem(f.type)?.mount !== "surface") {
+        for (let i = t0 * 3; i < wallBuf.f.length; i++) wallBuf.f[i]! += HUNG;
+        for (let i = l0 * 2; i < lines.f.length; i++) lines.f[i]! += HUNG;
       }
       cacheStats.misses++;
       pieces.set(key, { solid: wallBuf.slice(t0), lines: lines.slice(l0 * 2), shadow: shadow.slice(s0) });

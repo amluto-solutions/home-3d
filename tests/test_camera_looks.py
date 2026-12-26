@@ -6,6 +6,7 @@ import copy
 import json
 from pathlib import Path
 
+import build_bundled
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -13,10 +14,11 @@ from pack_source import PACKS
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.home_3d import packs
-from custom_components.home_3d.camera_looks import is_camera, match_model
+from custom_components.home_3d import packs, recipes
+from custom_components.home_3d.camera_looks import PlanCameras, camera_shapes, is_camera, match_model
 from custom_components.home_3d.const import DOMAIN
 from custom_components.home_3d.pack_updates import pending_items
+from tests.all_packs import left_packs
 from tests.test_recipes import CHAIR_TYPE, PACK_JSON, _building, _call, _client, _files, _furniture
 
 MODELS = json.loads((Path(__file__).parent / "fixtures" / "camera-models.json").read_text(encoding="utf-8"))
@@ -54,8 +56,14 @@ async def _recipes(client) -> dict:
     return (await _call(client, type="home_3d/building/get"))["building"]["recipes"]
 
 
+def _with_unifi(hass: HomeAssistant) -> None:
+    """The UniFi pack added, or the Home 3D of 1.x that shipped it."""
+    data = hass.data[DOMAIN]
+    data.bundled = [*data.bundled, *left_packs("amluto.unifi")]
+
+
 def _without(hass: HomeAssistant, *ids: str) -> None:
-    """Home 3D without some of the packs that ship."""
+    """Home 3D without some of its packs."""
     data = hass.data[DOMAIN]
     data.bundled = [p for p in data.bundled if p["id"] not in ids]
 
@@ -84,6 +92,7 @@ def test_every_camera_of_our_packs_is_found_by_its_name_alone_among_the_plans_co
 
 async def test_a_protect_camera_keeps_its_shape_without_the_pack(hass: HomeAssistant, hass_ws_client) -> None:
     client = await _client(hass, hass_ws_client)
+    _with_unifi(hass)
     drive = _camera(hass, "drive", "G5 Turret")
     other = _camera(hass, "other", "G4 Pro", platform="generic")
     plan = _plan(drive, other)
@@ -110,6 +119,7 @@ async def test_a_protect_camera_keeps_its_shape_without_the_pack(hass: HomeAssis
 
 async def test_a_plan_from_before_gets_the_shape_when_it_loads(hass: HomeAssistant, hass_ws_client) -> None:
     client = await _client(hass, hass_ws_client)
+    _with_unifi(hass)
     home = hass.data[DOMAIN].active
     await _call(client, type="home_3d/building/save", building=_plan("camera.drive"))
     assert home.building["recipes"] == {}
@@ -121,9 +131,39 @@ async def test_a_plan_from_before_gets_the_shape_when_it_loads(hass: HomeAssista
     assert home.revision == revision and home.building["floors"] == floors
 
 
+async def test_a_camera_has_its_shape_without_the_pack_and_without_a_copy(hass: HomeAssistant, hass_ws_client) -> None:
+    """Straight from 1.21.0 or older to 2.0.0 (#728): no plan had a copy then, and the UniFi pack is gone. The shape is
+    the one the pack has."""
+    client = await _client(hass, hass_ws_client)
+    drive = _camera(hass, "drive", "UVC G5 Turret")
+    door = _camera(hass, "door", "Some new model")
+    await _call(client, type="home_3d/building/save", building=_plan(drive, door))
+    shape = await _recipes(client)
+    assert list(shape) == [TURRET]
+    _with_unifi(hass)
+    await _call(client, type="home_3d/building/save", building=_plan(drive, door))
+    assert await _recipes(client) == shape
+
+
+def test_the_shapes_that_come_with_home_3d_are_the_cameras_of_the_unifi_pack() -> None:
+    [unifi] = left_packs("amluto.unifi")
+    assert camera_shapes()["items"] == [item for item in unifi["items"] if is_camera(item)]
+    assert build_bundled.SHAPES.read_bytes() == build_bundled.shapes_text(), "run python tools/build_bundled.py"
+
+
+def test_the_plans_own_copy_goes_before_the_shape_that_comes_with_home_3d() -> None:
+    """A copy of an older or newer pack release is what the home shows: it stays as it is."""
+    [turret] = [item for item in camera_shapes()["items"] if item["id"] == TURRET.rsplit(":", 1)[1]]
+    mine = recipes.recipe_copy({"id": "amluto.unifi", "release": 99}, {**turret, "size": [0.2, 0.2, 0.2]})
+    plan = {**_plan("camera.drive"), "recipes": {TURRET: mine}}
+    cameras = PlanCameras(frozenset({"G5 Turret"}))
+    assert recipes.with_recipes(plan, None, packs.load_bundled(), cameras=cameras)["recipes"] == {TURRET: mine}
+
+
 async def test_the_copy_stays_while_the_camera_is_not_known(hass: HomeAssistant, hass_ws_client) -> None:
     """The UniFi integration taken out and set up again, with no pack to take the shape from."""
     client = await _client(hass, hass_ws_client)
+    _with_unifi(hass)
     drive = _camera(hass, "drive", "G5 Turret")
     plan = _plan(drive)
     await _call(client, type="home_3d/building/save", building=plan)

@@ -2,6 +2,7 @@
 // well at home?". It is built only from what the 3D view has already worked out (warnings, openings, locks, people,
 // the household card, lights, energy, cars): nothing extra is asked from Home Assistant. Pure code, no DOM.
 
+import { sortAlerts } from "./alert-line.ts";
 import { iso } from "./text-direction.ts";
 
 /** Where a tap on a line goes: an entity of the plan, a room, or a window or door of the plan. */
@@ -23,13 +24,20 @@ export interface NowAction {
 
 export interface NowInput {
   /** The house's warnings, as the 3D view words them. */
-  alerts: (NowTarget & { text: string })[];
+  alerts: (NowTarget & {
+    text: string;
+    /** The kind of warning (alerts.ts) and the device behind it: the state row's colour and second line (alert-line.ts). */
+    kind?: string;
+    detail?: string;
+  })[];
+  /** No connection to Home Assistant since then (ms): the values are from that moment. */
+  lost?: number | null;
   /** Doors and windows with a contact or a cover; several entities of one opening share its id. */
   openings: (NowTarget & { id: string; kind: "door" | "window" | "garage" | "roof_window"; name?: string; room: string; open: boolean; tilted: boolean })[];
   /** Locks that are not locked. */
   unlocked: (NowTarget & { name: string })[];
   /** Home Assistant's persons: home or not, with the room where the plan knows it. */
-  people: (NowTarget & { name: string; home: boolean; room: string | null })[];
+  people: (NowTarget & { name: string; home: boolean; /** False: Home Assistant does not know now. */ known?: boolean; room: string | null })[];
   /** The household card's lines. */
   household: { text: string; entity: string | null; hot: boolean }[];
   /** Lights on, per room (`on`: their entities). */
@@ -67,6 +75,7 @@ export interface NowWords {
   home: string;
   away: string;
   nobodyHome: string;
+  notKnown?: string;
   lights(n: number): string;
   /** "1 event just now" / "{n} events just now" (#622). */
   events?(n: number): string;
@@ -102,11 +111,11 @@ const openLabel = (o: NowInput["openings"][number], w: NowWords, sep: string) =>
 /**
  * The list, most urgent first: warnings; open windows and doors and unlocked locks; the household's jobs that are due;
  * then people, the other household lines, lights, cars and energy. Away from home, the people line comes right after
- * the warnings. With nothing that needs a look, one "all is well" line leads.
+ * the warnings. With nothing that needs a look, one "all is well" line leads and says who is home or out as well.
  */
 export function nowItems(i: NowInput, w: NowWords): NowItem[] {
   const out: NowItem[] = [];
-  for (const a of i.alerts) out.push({ kind: "alert", level: 2, title: a.text, detail: "", targets: [a] });
+  for (const a of sortAlerts(i.alerts)) out.push({ kind: "alert", level: 2, title: a.text, detail: a.detail ?? "", targets: [a] });
 
   const openings = openNow(i);
   if (openings.length) {
@@ -127,10 +136,13 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
 
   if (i.people.length) {
     const home = i.people.filter((p) => p.home);
-    const gone = i.people.filter((p) => !p.home);
-    const title = home.length ? `${w.home}: ${join(home.map((p) => (p.room ? `${iso(p.name)} (${iso(p.room)})` : p.name)))}` : w.nobodyHome;
+    const gone = i.people.filter((p) => !p.home && p.known !== false);
+    const dark = i.people.filter((p) => !p.home && p.known === false);
+    const names = (word: string, list: typeof gone) => (list.length ? `${word}: ${join(list.map((p) => p.name))}` : "");
+    // "nobody is home" only if it is known of everybody
+    const parts = [home.length ? `${w.home}: ${join(home.map((p) => (p.room ? `${iso(p.name)} (${iso(p.room)})` : p.name)))}` : dark.length ? "" : w.nobodyHome, names(w.away, gone), names(w.notKnown ?? w.away, dark)].filter(Boolean);
     const targets = home.filter((p) => p.roomId).map((p) => ({ floorId: p.floorId, roomId: p.roomId, label: `${iso(p.name)} · ${iso(p.room ?? "")}` }));
-    out.push({ kind: "people", level: 0, title, detail: gone.length ? `${w.away}: ${join(gone.map((p) => p.name))}` : "", targets });
+    out.push({ kind: "people", level: 0, title: parts[0]!, detail: parts.slice(1).join(" · "), targets });
   }
 
   for (const h of i.household.filter((x) => x.hot)) out.push({ kind: "household", level: 1, title: h.text, detail: "", targets: h.entity ? [{ entity: h.entity }] : [] });
@@ -192,8 +204,12 @@ export function nowItems(i: NowInput, w: NowWords): NowItem[] {
     .map((it, n) => ({ it, n }))
     .sort((a, b) => rank(a.it) - rank(b.it) || a.n - b.n)
     .map((x) => x.it);
-  if (!sorted.some((it) => it.level > 0)) sorted.unshift({ kind: "calm", level: 0, title: w.calm, detail: w.calmDetail, targets: [] });
-  return sorted;
+  if (sorted.some((it) => it.level > 0)) return sorted;
+  // all is well: who is home belongs to that line, a second one would say the same again (#855)
+  const people = sorted.find((it) => it.kind === "people");
+  // "nobody is home" tells it all, without the names of who is out
+  const who = people ? [people.title, people.title === w.nobodyHome ? "" : people.detail].filter(Boolean).join(" · ") : "";
+  return [{ kind: "calm", level: 0, title: w.calm, detail: who || w.calmDetail, targets: people?.targets ?? [] }, ...sorted.filter((it) => it !== people)];
 }
 
 /**

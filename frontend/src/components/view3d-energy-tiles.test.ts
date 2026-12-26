@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 for (const k of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN", "VOICE", "TIMETRAVEL", "CARD_EDITOR"]) (globalThis as Record<string, unknown>)[`__FP3D_${k}_HASH__`] = "test";
 (globalThis as Record<string, unknown>).__FP3D_VERSION__ = "test";
+const { Fp3dHeatScale } = await import("./heat-scale.ts");
 const { Fp3dView3d } = (await import("./view3d.ts")) as unknown as { Fp3dView3d: { new (): Record<string, any>; styles: unknown } };
 
 /** Every string and value of a lit template, flattened into one text. */
@@ -84,19 +85,30 @@ test("the energy tiles stay while the glass cards are shown (#309)", () => {
   assert.match(out, /fp3d-energy-tile fp3d-energy-total/);
 });
 
-test("the heat legend is a button that folds to a slim bar and back (#310)", () => {
+test("the scale of the floor colours stands only while floors have that colour, and says what it is (#822)", () => {
   const el = viewer();
   el.heatMode = "temperature";
   el.heatValues = new Map([["r", 20]]);
-  el._legendMin = false;
-  let out = flat(el.renderLegend());
-  assert.match(out, /<button type="button" class="fp3d-legend" aria-expanded=true/);
-  el.toggleLegend();
-  out = flat(el.renderLegend());
-  assert.match(out, /class="fp3d-legend fp3d-legend-min" aria-expanded=false/);
-  assert.match(out, /class=fp3d-sr-only>Temperature/);
-  el.toggleLegend();
-  assert.equal(el._legendMin, false);
+  assert.match(flat(el.renderLegend()), /<fp3d-heat-scale/);
+  el.roomId = "other";
+  assert.doesNotMatch(flat(el.renderLegend()), /fp3d-heat-scale/, "the open room has no such sensor");
+  el.roomId = null;
+  el.heatMode = "none";
+  assert.doesNotMatch(flat(el.renderLegend()), /fp3d-heat-scale/);
+  const scale = new (Fp3dHeatScale as any)();
+  Object.assign(scale, { hass: el.hass, mode: "temperature", stops: [17, 21, 25.5], unit: "°C", gradient: "red", off: true });
+  let out = flat(scale.render());
+  assert.match(out, /<b>Temperature<small>°C<\/small><\/b>/);
+  assert.match(out, /aria-expanded=true/);
+  assert.match(out, />17<[^]*>21<[^]*>25.5</);
+  assert.match(out, /aria-label=Turn off the floor colours[^>]*>Off</);
+  scale.fold();
+  out = flat(scale.render());
+  assert.match(out, /aria-expanded=false/);
+  assert.match(out, /Temperature/, "folded it still says what it is");
+  assert.doesNotMatch(out, />21</);
+  scale.off = false;
+  assert.doesNotMatch(flat(scale.render()), />Off</, "a card has its own setting");
 });
 
 test("with existing sensors today's cost shows as a tile of its own; net when earnings are taken off (#323)", () => {

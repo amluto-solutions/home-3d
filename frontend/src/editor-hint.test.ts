@@ -65,5 +65,5 @@ test("touch hints drop keyboard parts and click / Enter sentences; desktop text 
   }
   assert.equal(touchWording(false, "hint_select", t), t("hint_select"));
   assert.match(touchWording(false, "hint_select", t), /arrow keys nudge · Del deletes/);
-  assert.equal(touchWording(true, "hint_select", t), "Tap a room to select · drag corners · “+” on an edge inserts a corner");
+  assert.equal(touchWording(true, "hint_select", t), "One finger moves the plan · two fingers zoom · tap a thing to choose it");
 });

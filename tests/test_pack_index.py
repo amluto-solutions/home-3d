@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from unittest.mock import patch
 
 import aiohttp
@@ -200,6 +201,21 @@ async def test_without_internet_the_index_fails_quietly(
     # the bundled packs are still offered
     listed = await _send(client, type="home_3d/packs/list")
     assert listed["success"] and listed["result"]["packs"]
+
+
+@pytest.mark.parametrize("status", [403, 429])
+async def test_a_rate_limit_of_the_index_says_until_when(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker, status: int
+) -> None:
+    """#796: the page said "No connection" although GitHub named the time to ask again."""
+    aioclient_mock.get(DEFAULT_INDEX_URL, status=status, headers={"Retry-After": "900"})
+    client = await _client(hass, hass_ws_client)
+    now = time.time()
+    first = await _send(client, type="home_3d/packs/index")
+    again = await _send(client, type="home_3d/packs/index", refresh=True)
+    assert first["error"]["code"] == "rate_limited" and first["error"] == again["error"]
+    assert 890 < int(first["error"]["message"]) - now < 910
+    assert aioclient_mock.call_count == 1, "GitHub is not asked again before that"
 
 
 async def test_a_failed_refresh_keeps_the_copy_it_has(

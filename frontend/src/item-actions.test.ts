@@ -48,6 +48,8 @@ test("navigate opens a dashboard path and url opens an address; without one noth
   assert.equal(await runItemAction({ action: "navigate", target: "/lovelace/garden" }, "light.desk", env), true);
   assert.equal(await runItemAction({ action: "url", target: "https://example.org/manual" }, "light.desk", env), true);
   assert.equal(await runItemAction({ action: "navigate", target: " " }, "light.desk", env), false);
+  // a text that is no path goes nowhere (#817)
+  for (const target of ["google.com", "https://example.com", "//example.com", "garden"]) assert.equal(await runItemAction({ action: "navigate", target }, "light.desk", env), false, target);
   assert.equal(await runItemAction({ action: "url" }, "light.desk", env), false);
   assert.deepEqual(done, [
     ["navigate", "/lovelace/garden"],

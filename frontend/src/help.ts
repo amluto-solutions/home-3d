@@ -42,8 +42,3 @@ export const LEGEND: { mark: "swing" | "track" | "guide" | "snap" | "ghost" | "s
   { mark: "ghost", text: "help_legend_ghost" },
   { mark: "selected", text: "help_legend_selected" },
 ];
-
-/** The key that opens the help: '?' (Shift+/ on most layouts), never with Ctrl, Cmd or Alt. */
-export function isHelpKey(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">): boolean {
-  return e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey;
-}

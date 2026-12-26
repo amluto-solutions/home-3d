@@ -6,11 +6,14 @@ import { translate, type I18nKey } from "../i18n.ts";
 import { zonesOf, uid, type Building, type StartView } from "../model.ts";
 import { freeViewName, MAX_VIEWS, newView, removeView, renameView, viewsOf, type SavedView, type ViewLayers } from "../saved-views.ts";
 import type { HomeAssistant } from "../types.ts";
+import { offerUndo } from "../undo-bar.ts";
 
 /** What the tools need of the 3D view. */
 export interface ViewToolsHost {
   hass: HomeAssistant | undefined;
   building: Building | null;
+  /** The view: the message takes its colours. */
+  from?: Element;
   /** What the screen shows now (null: no camera yet). */
   now(): { camera: StartView; floorId: string | null; roomId: string | null; style: string | null; layers: ViewLayers } | null;
   /** Changes the plan and saves it (the view's own way, as for every other change of the plan). */
@@ -30,10 +33,12 @@ export async function saveView(h: ViewToolsHost): Promise<void> {
   const suggested = freeViewName(viewsOf(b), room?.name ?? (b.floors.length > 1 ? floor?.name : undefined) ?? tr(h, "view_default_name"));
   const name = await askText(tr(h, "view_save_ask"), suggested, { ok: tr(h, "view_save_ok"), cancel: tr(h, "cancel") });
   if (!name) return;
+  const free = freeViewName(viewsOf(b), name);
   h.change((next) => {
     const views = viewsOf(next);
     if (views.length < MAX_VIEWS) next.settings.views = [...views, newView(uid("view"), freeViewName(views, name), now)];
   });
+  offerUndo({ text: tr(h, "view_kept", { name: free }), from: h.from });
 }
 
 /** Renames a view (a name taken by another view gets a number). */

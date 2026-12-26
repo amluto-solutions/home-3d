@@ -17,7 +17,7 @@ function flat(v: unknown): string {
   if (Array.isArray(v)) return v.map(flat).join("");
   const r = v as { strings?: string[]; values?: unknown[] } | null;
   if (r && Array.isArray(r.strings)) return r.strings.reduce((out, str, i) => out + str + (i < r.values!.length ? `\u0001${flat(r.values![i])}\u0002` : ""), "");
-  return typeof v === "string" ? v : typeof v === "boolean" ? String(v) : "";
+  return typeof v === "string" ? v : typeof v === "boolean" || typeof v === "number" ? String(v) : "";
 }
 
 function panel(readOnly: boolean) {
@@ -56,25 +56,25 @@ test("in the present the fieldset is not disabled and has no tooltip (#210)", ()
 });
 
 test("in time travel 'Look through the camera' is gone and the camera picture is no button (#210)", () => {
-  const past = flat(panel(true).render());
+  const open = (readOnly: boolean) => Object.assign(panel(readOnly), { _folds: new Set(["rest"]) });
+  const past = flat(open(true).render());
   assert.doesNotMatch(past, /fp3d-rp-look/);
-  assert.match(past, /fp3d-rp-camera fp3d-rp-camera-still/);
-  const now = flat(panel(false).render());
+  assert.match(past, /class="whole \u0001?fp3d-rp-camera/);
+  assert.doesNotMatch(past, /class="open"/);
+  const now = flat(open(false).render());
   assert.match(now, /fp3d-rp-look/);
-  assert.doesNotMatch(now, /fp3d-rp-camera-still/);
+  assert.match(now, /<button class="open"/);
 });
 
-test("the All on / All off buttons are inside the disabled fieldset (#210)", () => {
+test("the dimmer of all lights and its button are inside the disabled fieldset (#210)", () => {
   const html = flat(panel(true).render());
-  const open = html.indexOf("<fieldset");
-  const close = html.indexOf("</fieldset>");
-  const inside = html.slice(open, close);
-  for (const key of ["panel_all_on", "panel_all_off"]) assert.ok(inside.includes(key === "panel_all_on" ? "All on" : "All off"), key);
+  const inside = html.slice(html.indexOf("<fieldset"), html.indexOf("</fieldset>"));
+  assert.match(inside, /All lights: Off|\u0001All lights\u0002: \u0001Off\u0002/);
 });
 
 // ---------------------------------------------------------------- editors arrange the list (#229)
 
-test("an editor gets 'Edit list' in the header; a viewer, time travel and a room without area do not (#229)", () => {
+test("an editor gets 'Edit list' under the list; a viewer, time travel and a room without area do not (#229)", () => {
   const editor = panel(false);
   editor.canEdit = true;
   assert.match(flat(editor.render()), /fp3d-rp-edit/);
@@ -88,23 +88,24 @@ test("an editor gets 'Edit list' in the header; a viewer, time travel and a room
   assert.doesNotMatch(flat(noArea.render()), /fp3d-rp-edit/, "no area");
 });
 
-test("the panel shows pinned rows on top and the groups in the chosen order, for everyone (#229)", () => {
+test("the sheet shows what is pinned on top and the groups in the chosen order, for everyone (#229)", () => {
   const el = panel(false);
   el.room = { ...el.room, panel_layout: { pinned: ["light.sample_b"], groups: ["cameras", "lights"] } };
   const html = flat(el.render());
-  const pinned = html.indexOf("Pinned");
-  const cameras = html.indexOf("Cameras");
-  const lights = html.indexOf("Lights");
-  assert.ok(pinned > 0 && pinned < cameras && cameras < lights, "Pinned, then Cameras, then Lights");
-  assert.ok(html.slice(pinned, cameras).includes("B"), "the pinned light is in Pinned");
-  assert.ok(!html.slice(lights).includes("\u0001B\u0002"), "and not again under Lights");
-  // "All off" still switches every light that is on, the pinned one too
-  assert.match(html.slice(lights), /All off/);
+  const pinned = html.indexOf("\u0001B\u0002");
+  const camera = html.indexOf("<figure");
+  const lights = html.indexOf('class="fp3d-rp-lights"');
+  assert.ok(pinned > 0 && pinned < camera && camera < lights, "the pinned lamp, then the camera, then the lights");
+  el._folds = new Set(["lights"]);
+  const open = flat(el.render());
+  assert.ok(!open.slice(open.indexOf("<details")).includes("\u0001B\u0002"), "the pinned lamp is not in the list again");
 });
 
 test("hidden entities stay out of the panel, but 'Edit list' lists them to show them again (#229)", () => {
   const el = panel(false);
   el.canEdit = true;
+  el._folds = new Set(["lights"]);
+  assert.ok(flat(el.render()).includes("\u0001B\u0002"));
   el.room = { ...el.room, hidden: ["light.sample_b"] };
   const html = flat(el.render());
   assert.ok(!html.includes("\u0001B\u0002"), "B is hidden");
@@ -206,7 +207,7 @@ test("the room panel's slats slider turns the tilt round for a window set to \"I
   const el = panel(false);
   el.hass.states["cover.sample_blind"] = { entity_id: "cover.sample_blind", state: "open", attributes: { friendly_name: "Blind", supported_features: 128, device_class: "blind", current_tilt_position: 30 } };
   assert.match(flat(el.coverRow(el.hass.states["cover.sample_blind"])), /\.value=\u000130\u0002/);
-  el.building = { floors: [{ openings: [{ id: "w", cover: "cover.sample_blind", slat_invert: true }] }] };
+  el.building = { floors: [{ placements: [], furniture: [], openings: [{ id: "w", cover: "cover.sample_blind", slat_invert: true }] }] };
   assert.match(flat(el.coverRow(el.hass.states["cover.sample_blind"])), /\.value=\u000170\u0002/);
 });
 
@@ -224,12 +225,13 @@ function withTv(readOnly = false) {
   return el;
 }
 
-test("the room's TV has one row, the first; none of its players has another (#774)", () => {
+test("the room's TV has one tile; none of its players has another entry (#774)", () => {
   const el = withTv();
   el._showAll = true;
+  el._folds = new Set(["rest"]);
   const html = flat(el.render());
   assert.equal(html.match(/fp3d-rp-tv/g)?.length, 1);
-  assert.match(html, /Big screen[^]*Off[^]*<fieldset/, "above the list, so it opens in time travel too");
+  assert.match(flat(withTv(true).render()), /Big screen[^]*Off[^]*<fieldset/, "above the fieldset in time travel, so it still opens");
   assert.doesNotMatch(html, /Player (tv|queue|app)/);
   const sent: unknown[] = [];
   el.dispatchEvent = (e: CustomEvent) => sent.push([e.type, e.detail]);
@@ -237,26 +239,238 @@ test("the room's TV has one row, the first; none of its players has another (#77
   assert.deepEqual(sent, [["tv-open", { id: "media_player.tv" }]]);
 });
 
-test("a TV an editor took off the list has no row", () => {
+test("a TV on its way says so in its tile, and its button waits; the way back stays while it is offered (#833)", () => {
+  const el = withTv();
+  const tv = { ...el.tvs(null, "r1")[0], text: "Turning off …", on: true, turning: "off" };
+  el.tvs = () => [tv];
+  let html = flat(el.render());
+  assert.match(html, /Turning off …/);
+  assert.match(html, /aria-busy=\u0001?true/);
+  el._undo = { key: "media_player.tv", id: 1 };
+  html = flat(el.render());
+  assert.match(html, /Undo/);
+  assert.doesNotMatch(html, /aria-busy=\u0001?true/);
+});
+
+test("a TV an editor took off the list has no tile", () => {
   const el = withTv();
   el.room = { ...el.room, hidden: ["media_player.tv", "media_player.queue"] };
   assert.doesNotMatch(flat(el.render()), /fp3d-rp-tv/);
 });
 
-test("a folded sheet has no height to set: a pull upwards opens it (#776)", () => {
+test("a pull down: held still it stays at that height, a short flick springs back, and a short list has no height to set", () => {
   const el = panel(false);
-  const folds: unknown[] = [];
-  el.dispatchEvent = (e: CustomEvent) => folds.push([e.type, e.detail]);
-  let sized = 0;
-  el.sheetSizer = { begin: () => sized++, end: () => undefined };
-  el.compact = true;
-  const at = (clientY: number) => ({ clientY, pointerId: 1, currentTarget: {} });
-  el.grab(at(700));
-  el.letGo(at(695));
-  assert.equal(el.compact, true);
-  el.grab(at(700));
-  el.letGo(at(600));
-  assert.deepEqual([el.compact, sized, folds], [false, 0, [["fold", false]]]);
-  el.grab(at(600));
-  assert.equal(sized, 1);
+  const kept: unknown[] = [];
+  let short = false;
+  let height = 400;
+  let least = 0;
+  el.sheetSizer = { settle: (h: number) => (kept.push(h), (height = Math.max(h, least))) };
+  Object.defineProperty(el, "shortList", { get: () => short });
+  Object.defineProperty(el, "offsetHeight", { get: () => height });
+  el.pulledOpen = false;
+  assert.equal(el.pullRest(400, 300, true), true);
+  height = least = 400;
+  assert.equal(el.pullRest(400, 300, true), false, "as low as the stylesheet lets it be: it springs back");
+  assert.equal(el.pullRest(400, 385, true), false, "a few pixels are no choice");
+  assert.equal(el.pullRest(400, 300, false), false);
+  short = true;
+  assert.equal(el.pullRest(400, 300, true), false);
+  assert.deepEqual(kept, [300, 300, 400]);
+});
+
+// ---------------------------------------------------------------- the sheet (#805)
+
+type Tpl = { strings: string[]; values: unknown[] };
+/** Presses the button whose accessible name is this. */
+function press(v: unknown, name: string): void {
+  const seen: string[] = [];
+  const find = (x: unknown): Tpl | null => {
+    if (Array.isArray(x)) return x.reduce<Tpl | null>((got, y) => got ?? find(y), null);
+    const r = x as Tpl | null;
+    if (!r || !Array.isArray(r.strings)) return null;
+    for (const y of r.values) {
+      const got = find(y);
+      if (got) return got;
+    }
+    if (!/^\s*<button/.test(r.strings[0]!)) return null;
+    const label = flat(r).replace(/[\u0001\u0002]/g, "").match(/aria-label="?([^">]*?)"?(?: |>|$)(?:[?@a-z.-]+=|>|$)/)?.[1] ?? "";
+    seen.push(label);
+    return label === name ? r : null;
+  };
+  const button = find(v);
+  assert.ok(button, `no button "${name}" in: ${seen.join(" | ")}`);
+  (button.values.find((x) => typeof x === "function") as () => void)();
+}
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+function live() {
+  const el = panel(false);
+  const sent: [string, Record<string, unknown>][] = [];
+  el.hass.callService = async (d: string, s: string, data: Record<string, unknown>) => void sent.push([`${d}.${s}`, data]);
+  el.requestUpdate = () => undefined;
+  el.dispatchEvent = () => true;
+  const lamp = (id: string, state: string, more = {}) => ({ entity_id: id, state, attributes: { friendly_name: id.slice(-1).toUpperCase(), supported_color_modes: ["brightness"], color_mode: "brightness", ...more } });
+  el.hass.states["light.sample_a"] = lamp("light.sample_a", "on", { brightness: 90 });
+  el.hass.states["light.sample_b"] = lamp("light.sample_b", "off");
+  return { el, sent };
+}
+
+test("lights off in one tap; the same button is Undo and brings each lamp back as it was (#805)", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const { el, sent } = live();
+  press(el.render(), "All lights: Off");
+  await settle();
+  assert.deepEqual(sent, [["light.turn_off", { entity_id: ["light.sample_a"] }]]);
+  // the second half of a double tap does nothing
+  press(el.render(), "All lights: Undo");
+  await settle();
+  assert.equal(sent.length, 1);
+  t.mock.timers.tick(1000);
+  press(el.render(), "All lights: Undo");
+  await settle();
+  assert.deepEqual(sent[1], ["light.turn_on", { entity_id: "light.sample_a", brightness: 90 }]);
+  el.forget();
+});
+
+test("the dimmer moves the lamps that are on, not the others (#805)", async () => {
+  const { el, sent } = live();
+  const bar = (v: unknown): Tpl | null => {
+    if (Array.isArray(v)) return v.reduce<Tpl | null>((got, y) => got ?? bar(y), null);
+    const r = v as Tpl | null;
+    if (!r || !Array.isArray(r.strings)) return null;
+    return r.strings.some((x) => x.includes("<fp3d-dim-bar")) && r.strings[0]!.includes("fp3d-dim-bar") ? r : bar(r.values);
+  };
+  const send = bar(el.render())!.values.filter((x) => typeof x === "function").at(-1) as (e: unknown) => void;
+  send({ detail: { value: 30 } });
+  await settle();
+  assert.deepEqual(sent, [["light.turn_on", { entity_id: ["light.sample_a"], brightness_pct: 30 }]]);
+  el.forget();
+});
+
+test("the bedroom to 20 degrees: the heating's button, then the number; a heating that is off comes on (#805)", async () => {
+  const { el, sent } = live();
+  el.hass.states["climate.sample_v"] = { entity_id: "climate.sample_v", state: "off", attributes: { friendly_name: "Valve", temperature: 17, current_temperature: 18.5, min_temp: 5, max_temp: 30, hvac_modes: ["off", "heat"] } };
+  el.floor.placements.push({ entity_id: "climate.sample_v", x: 1, z: 1 });
+  press(el.render(), "Valve: Target 17 °C");
+  press(el.render(), "20 °C");
+  await settle();
+  assert.deepEqual(sent, [["climate.set_temperature", { entity_id: "climate.sample_v", temperature: 20, hvac_mode: "heat" }]]);
+  el.forget();
+});
+
+test("a lock is opened only after a question, however the plan has it (#805)", async () => {
+  const { setAskHost } = await import("../ask.ts");
+  const asked: string[] = [];
+  setAskHost({ ask: async (r: { text: string }) => (asked.push(r.text), { ok: false, value: "" }) } as never);
+  const { el, sent } = live();
+  el.hass.states["lock.sample_l"] = { entity_id: "lock.sample_l", state: "locked", attributes: { friendly_name: "Gate lock" } };
+  el.floor.placements.push({ entity_id: "lock.sample_l", x: 1, z: 1 });
+  press(el.render(), "Gate lock: Unlock");
+  await settle();
+  assert.equal(asked.length, 1);
+  assert.deepEqual(sent, []);
+});
+
+test("nothing that cannot be reached stands among the lamps or tiles; it is counted in the last line (#805)", () => {
+  const { el } = live();
+  el.hass.states["light.sample_b"].state = "unavailable";
+  const html = flat(el.render()).replace(/[\u0001\u0002]/g, "");
+  assert.match(html, /<summary><span>Camera · 1 not reachable<\/span>/);
+  assert.doesNotMatch(html, /Unavailable/);
+});
+
+test("every target of the sheet is 44 px or more, with a mouse too (#805)", () => {
+  const css = String((Fp3dRoomPanel as unknown as { styles: { cssText: string }[] }).styles.at(-1)!.cssText);
+  const size = (sel: string) => {
+    const at = css.indexOf(`\n      ${sel} {`);
+    assert.ok(at > 0, sel);
+    return Math.max(...[...css.slice(at, css.indexOf("}", at)).matchAll(/(?:min-)?height: (\d+)px/g)].map((m) => Number(m[1])));
+  };
+  for (const sel of [".fp3d-rp-close", ".fp3d-rp .fp3d-rp-act", ".fp3d-rp .fp3d-rp-scene", ".fp3d-rp-line", ".fp3d-switch", "summary", ".fp3d-rp .fp3d-rp-swatch", ".fp3d-rp .fp3d-rp-small", ".fp3d-rp .fp3d-rp-sheet", ".fp3d-rp .fp3d-rp-chips .fp3d-chip", ".fp3d-rp .fp3d-rp-quiet", ".fp3d-rp .fp3d-rp-look", ".fp3d-rp-warmth"]) assert.ok(size(sel) >= 44, sel);
+});
+
+test("'Edit list' is never wider than the panel, and its handle moves a row by the arrow keys (#805)", async () => {
+  const { Fp3dRoomListEdit } = await import("./listedit.ts");
+  assert.match(String((Fp3dRoomListEdit as unknown as { styles: { cssText: string }[] }).styles.at(-1)!.cssText), /grid-template-columns: minmax\(0, 1fr\)/);
+  const el = new Fp3dRoomListEdit() as unknown as Record<string, any>;
+  el.arranged = { pinned: [], groups: [{ group: "lights", ids: ["light.a", "light.b"] }] };
+  el.renderRoot = { querySelectorAll: () => [] };
+  const moves: unknown[] = [];
+  el.move = (...a: unknown[]) => moves.push(a);
+  const key = (k: string, i: number) => el.key({ key: k, preventDefault: () => undefined }, "lights", i);
+  key("ArrowDown", 0);
+  key("ArrowDown", 1);
+  key("ArrowUp", 0);
+  key("Tab", 0);
+  assert.deepEqual(moves, [["lights", 0, 1]]);
+});
+
+test("a plug that must stay on has no switch in the sheet; a machine at work neither (#805)", () => {
+  const { el } = live();
+  const add = (id: string, name: string) => {
+    el.hass.states[id] = { entity_id: id, state: "on", attributes: { friendly_name: name } };
+    el.floor.placements.push({ entity_id: id, x: 1, z: 1 });
+  };
+  add("switch.sample_net", "Network rack");
+  add("switch.sample_lamp", "Heater");
+  const html = flat(el.render()).replace(/[\u0001\u0002]/g, "");
+  assert.match(html, /Heater: Off/);
+  assert.match(html, /Network rack/);
+  assert.doesNotMatch(html, /Network rack: Off/);
+});
+
+test("a row does what the plan says a tap on that lamp does: its group, not the one bulb (#805)", async () => {
+  const { el, sent } = live();
+  el.floor.placements[0].actions = { tap: { action: "toggle", target: "light.sample_group" } };
+  el.render();
+  await el.flip("light.sample_a", true, () => assert.fail("the bulb alone"));
+  assert.deepEqual(sent, [["homeassistant.toggle", { entity_id: "light.sample_group" }]]);
+  el.forget();
+});
+
+test("'not linked to an area' is for an editor with an empty list only (#805)", () => {
+  const { el } = live();
+  el.canEdit = true;
+  el.room = { ...el.room, area_id: null };
+  assert.doesNotMatch(flat(el.render()), /not linked/);
+  el.floor = { ...el.floor, placements: [], furniture: [] };
+  assert.match(flat(el.render()), /not linked/);
+  el.canEdit = false;
+  assert.doesNotMatch(flat(el.render()), /not linked/);
+});
+
+test("a tap on a name offers the device to the view first; only when nobody takes it Home Assistant's details open (#805)", () => {
+  const { el } = live();
+  const seen: string[] = [];
+  let taken = true;
+  el.dispatchEvent = (e: CustomEvent) => (seen.push(e.type), !(taken && e.type === "device-open"));
+  el.openDevice("light.sample_a");
+  taken = false;
+  el.openDevice("light.sample_a");
+  assert.deepEqual(seen, ["device-open", "device-open", "hass-more-info"]);
+});
+
+test("a blind that only tilts has its one button too (#805)", async () => {
+  const { el, sent } = live();
+  const st = { entity_id: "cover.sample", state: "open", attributes: { friendly_name: "Slats", supported_features: 240 } };
+  el.hass.states["cover.sample"] = st;
+  press(el.blindButton(st, "Slats"), "Slats: Close");
+  await settle();
+  assert.deepEqual(sent, [["cover.close_cover_tilt", { entity_id: "cover.sample" }]]);
+});
+
+test("a scene that nobody used yet can be tapped; one that is unavailable cannot (#805)", () => {
+  const { el } = live();
+  const at = (state: string) => flat(el.sceneButton({ entity_id: "scene.sample", state, attributes: { friendly_name: "Evening" } }));
+  assert.notEqual(at("unknown"), at("unavailable"));
+  assert.equal(at("unknown"), at("2026-01-01T00:00:00+00:00"));
+});
+
+test("opened from the icon for many lamps it shows the dimmer and each lamp, nothing else (#802)", () => {
+  const el = Object.assign(panel(false), { lightsOnly: true, canEdit: true });
+  const html = flat(el.render());
+  assert.match(html, /fp3d-rp-lights/);
+  assert.equal(html.split("fp3d-rp-item").length - 1, 2, "a row for each lamp");
+  assert.doesNotMatch(html, /<details|fp3d-rp-edit|Cam/);
+  assert.match(flat(panel(false).render()), /<details/);
 });

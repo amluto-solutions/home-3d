@@ -50,6 +50,14 @@ test("the room sensors are only watched for the heatmap or the room values; a ch
   assert.ok(!ids.includes("weather.a"));
 });
 
+test("a room's chosen sensor is watched for its number, also while Home Assistant does not know it yet (#810)", () => {
+  const { hass, b, openings, furniture } = setup();
+  b.floors[0].rooms[0]!.climate = { temperature: "sensor.comes_later", humidity: "none" };
+  const ids = watchedEntities(hass, b, { openings, furniture, heat: true, warnings: [], weatherEntityId: null });
+  assert.ok(ids.includes("sensor.comes_later"));
+  assert.ok(!ids.includes("none"));
+});
+
 test("the entity an item follows is watched, so it hides or comes back when that entity does (#15)", () => {
   const { hass, b, openings, furniture } = setup();
   b.floors[0].furniture = [{ id: "tree", type: "plant", x: 1, z: 1, rotation: 0, w: 1, d: 1, h: 2, variant: null, show_when: { entity: "switch.tree_lights" } }];

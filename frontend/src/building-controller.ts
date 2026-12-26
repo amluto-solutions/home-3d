@@ -1,11 +1,14 @@
 // Loads the building, follows changes made elsewhere and saves edits (debounced).
 
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { fetchBuilding, fetchVersion, listPacks, saveBuilding, subscribeBuilding, takeSnapshot, type PlanProblem } from "./api.ts";
+import { gate, noteHome, type ChangeHost } from "./change-note.ts";
+import { fetchBuilding, fetchPackNames, fetchVersion, listPacks, packsLeftTold, saveBuilding, subscribeBuilding, takeSnapshot, type PlanProblem } from "./api.ts";
+import { endLanguageOffer } from "./i18n-core.ts";
 import { normalizeBuilding, type Building } from "./model.ts";
 import { freshReload, refreshBundles } from "./fresh-reload.ts";
 import { saveAutomaticOpeningLinks } from "./opening-links.ts";
-import { setCustomStyles } from "./looks.ts";
+import { setCustomStyles, setPackStyles } from "./looks.ts";
+import { packOf, type PacksLeft } from "./packs-left.ts";
 import { recipeHashes, setPacks, setPlanRecipes, type FurniturePack, type PlanRecipe } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
 
@@ -150,7 +153,7 @@ function keptOf(hass: HomeAssistant): Map<string, KeptPlan> | null {
   return map;
 }
 
-export class BuildingController implements ReactiveController {
+export class BuildingController implements ReactiveController, ChangeHost {
   building: Building | null = null;
   error: string | null = null;
   /** The websocket protocol the backend speaks (#166): 0 for one from before protocols, null before it answered. */
@@ -189,6 +192,10 @@ export class BuildingController implements ReactiveController {
   homeId: string | null = null;
   /** Its name, for the panel's home switcher. */
   homeName: string | null = null;
+  /** The packs that no longer come with Home 3D (#729), while an editor is still to be told; null: told, or no editor. */
+  packsLeft: PacksLeft | null = null;
+  /** The packs, by name, of items placed on this page that nothing here can draw (#730): they went meanwhile. */
+  missing: string[] = [];
   private libraryLoading: Promise<void> | null = null;
 
   private readonly host: ReactiveControllerHost;
@@ -282,8 +289,20 @@ export class BuildingController implements ReactiveController {
     if (first && this.connected) void this.start();
   }
 
+  get changeHass(): HomeAssistant | null {
+    return this.hass;
+  }
+
+  get element(): Element | null {
+    return typeof Element === "function" && this.host instanceof Element ? this.host : null;
+  }
+
+  /** How a change is taken back (#835, changes.ts); the panel sets its own way, which its undo steps know of. */
+  putBack: (change: PlanChange) => void = (change) => this.update(change);
+
   hostConnected(): void {
     this.connected = true;
+    gate.hosts.add(this);
     globalThis.addEventListener?.("pagehide", this.onHide);
     globalThis.document?.addEventListener?.("visibilitychange", this.onHide);
     if (this.hass) void this.start();
@@ -291,6 +310,7 @@ export class BuildingController implements ReactiveController {
 
   hostDisconnected(): void {
     this.connected = false;
+    gate.hosts.delete(this);
     clearTimeout(this.packTimer);
     globalThis.removeEventListener?.("pagehide", this.onHide);
     globalThis.document?.removeEventListener?.("visibilitychange", this.onHide);
@@ -393,8 +413,9 @@ export class BuildingController implements ReactiveController {
     }
   }
 
-  /** Local edit: shown immediately, saved after a short pause. */
-  edit(building: Building): void {
+  /** Local edit: shown immediately, saved after a short pause. `rooms`: it came from the 3D view (#835, change-note.ts). */
+  edit(building: Building, rooms = false): void {
+    noteHome(this, this.building, building, rooms);
     this.building = building;
     setPlanRecipes(building.recipes);
     setCustomStyles(building.settings?.styles_custom);
@@ -418,7 +439,7 @@ export class BuildingController implements ReactiveController {
     const before = this.pending ? this.changes : this.failed ? this.failed.changes : [];
     const next = structuredClone(this.building);
     change(next);
-    this.edit(next);
+    this.edit(next, true);
     this.changes = before ? [...before, change] : null;
     void this.flush();
   }
@@ -427,6 +448,23 @@ export class BuildingController implements ReactiveController {
    * command on, instead of trying it and falling back. */
   speaks(protocol: number): boolean {
     return (this.backendProtocol ?? 0) >= protocol;
+  }
+
+  /** The packs of these types by name, for the notice; the id while no name is known. */
+  private async nameMissing(types: string[]): Promise<void> {
+    const named = await fetchPackNames(this.hass!).catch(() => []);
+    this.missing = [...new Set([...this.missing, ...types.map(packOf).map((id) => named.find((p) => p.id === id)?.name ?? id)])];
+    this.host.requestUpdate();
+  }
+
+  /** The message about the packs that left Home 3D is answered (#729), here at once and for everybody; also for the
+   * language it offered (#791). */
+  async leftTold(language?: string): Promise<void> {
+    this.packsLeft = null;
+    endLanguageOffer();
+    this.host.requestUpdate();
+    // not saved (no connection): it comes once more
+    if (this.hass) await packsLeftTold(this.hass, language).catch(() => undefined);
   }
 
   /** This frontend's version, for notices. */
@@ -529,7 +567,13 @@ export class BuildingController implements ReactiveController {
       removeDraft(key, draftIdentity(draft));
     }
     this.oneOffWaiting = false;
-    this.edit(normalizeBuilding(draft.building));
+    // work of an earlier session comes back: no setting was changed now
+    gate.quiet++;
+    try {
+      this.edit(normalizeBuilding(draft.building));
+    } finally {
+      gate.quiet--;
+    }
   }
 
   /** The draft on offer would replace a newer plan than the one it was made on (#378): kept from a refused save
@@ -617,7 +661,7 @@ export class BuildingController implements ReactiveController {
       try {
         const base = here && this.revision >= 0 ? this.revision : undefined;
         this.sentBase = base;
-        const { revision, recipes } = await saveBuilding(this.hass!, building, bases, home, base);
+        const { revision, recipes, missing } = await saveBuilding(this.hass!, building, bases, home, base);
         // the copies the backend made for items placed now: the plan keeps them, also when their pack goes (#2);
         // and the ones it changed meanwhile (an update, a rollback, #45) replace the copies this plan started from
         if (recipes) adoptRecipes(building, recipes, bases);
@@ -631,6 +675,7 @@ export class BuildingController implements ReactiveController {
             }
             this.recipeBases = recipeHashes(recipes);
           }
+          if (missing?.length) void this.nameMissing(missing);
           // the own revisions long past are let go of; the rest go when their event comes (#378)
           for (const r of this.ownRevisions) if (r < this.revision - 20) this.ownRevisions.delete(r);
           this.ownRevisions.add(revision);
@@ -772,7 +817,12 @@ export class BuildingController implements ReactiveController {
     try {
       const unsubscribe = await subscribeBuilding(
         hass,
-        (revision, home) => {
+        (revision, home, packStyles) => {
+          // a style pack was added, updated or removed (#783): that is all this event is about
+          if (packStyles) {
+            setPackStyles(packStyles);
+            return this.host.requestUpdate();
+          }
           // another home became active (#53): shown once this view's own edits are saved to the home they belong to
           if (home && this.homeId && home !== this.homeId) {
             void this.flush().then(() => this.reload());
@@ -906,6 +956,7 @@ export class BuildingController implements ReactiveController {
   /** Take over a loaded home: its name, the versions and rights it reports, and, with `plan`, its plan, revision and
    * recipe bases. */
   private show(res: Awaited<ReturnType<typeof fetchBuilding>>, plan: boolean): void {
+    setPackStyles(res.pack_styles);
     this.homeId = res.home_id ?? null;
     this.homeName = res.home_name ?? null;
     this.backendVersion = res.version ?? null;
@@ -914,6 +965,7 @@ export class BuildingController implements ReactiveController {
     this.refreshOnGap();
     this.canEdit = res.can_edit ?? !!this.hass?.user?.is_admin;
     this.planProblem = res.problem ?? null;
+    this.packsLeft = this.canEdit ? (res.packs_left ?? null) : null;
     if (!plan) return;
     this.building = normalizeBuilding(res.building);
     setPlanRecipes(this.building.recipes);

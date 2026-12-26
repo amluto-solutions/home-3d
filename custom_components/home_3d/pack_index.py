@@ -30,7 +30,18 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
 from .pack_github import GitHubPackUrl, RateLimited, _get, names_commit, parse_url
-from .packs import LANGUAGE_CODE, OFFICIAL_OWNER, PackError, no_hidden, verify_item
+from .packs import (
+    LANGUAGE_CODE,
+    LANGUAGE_KIND,
+    MAX_STYLES,
+    OFFICIAL_OWNER,
+    PACK_KINDS,
+    STYLE_KIND,
+    PackError,
+    no_hidden,
+    verify_item,
+    verify_style,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,15 +78,17 @@ _ENTRY_FIELDS: dict[Any, Any] = {
     vol.Required("release"): vol.All(int, vol.Range(min=1, max=100000)),
     vol.Optional("description", default=""): vol.All(str, vol.Length(max=400)),
     vol.Optional("release_note"): vol.All(str, vol.Length(max=200)),
-    vol.Optional("kind", default="furniture"): vol.In(["furniture", "language"]),
+    vol.Optional("kind", default="furniture"): vol.In(PACK_KINDS),
     vol.Optional("language"): vol.All(str, vol.Match(LANGUAGE_CODE)),
     vol.Optional("items", default=0): _COUNT,
     vol.Optional("texts"): _COUNT,
+    # how many styles a style pack has (#783)
+    vol.Optional("styles"): vol.All(int, vol.Range(min=1, max=MAX_STYLES)),
     # item group -> how many items of it (the Browse tab's categories)
     vol.Optional("categories", default={}): vol.All({vol.All(str, vol.Match(r"^[a-z0-9][a-z0-9_.-]{0,39}$")): _COUNT}),
     # the item whose picture stands for the pack (one of the previews)
     vol.Optional("thumbnail"): vol.All(str, vol.Length(max=40)),
-    # a few whole items, drawn as the pack's pictures before it is installed (checked one by one below)
+    # a few whole items, or styles, drawn as the pack's pictures before it is installed (checked one by one below)
     vol.Optional("previews", default=[]): list,
 }
 ENTRY_SCHEMA = vol.Schema(
@@ -189,10 +202,10 @@ def _entry(raw: Any, official: bool, version: int = 1) -> dict[str, Any] | None:
         entry["trusted"] = official
     elif not ours:
         entry["source"] = "community"
-    previews = []
-    for item in entry["previews"][:MAX_PREVIEWS]:
+    previews: list[dict[str, Any]] = []
+    for item in [] if entry["kind"] == LANGUAGE_KIND else entry["previews"][:MAX_PREVIEWS]:
         try:
-            previews.append(verify_item(item))
+            previews.append(verify_style(item, entry["id"]) if entry["kind"] == STYLE_KIND else verify_item(item))
         except (PackError, KeyError, TypeError, ValueError, OverflowError):
             continue
     entry["previews"] = previews
@@ -286,7 +299,7 @@ class PackIndex:
     async def _fetch(self, url: str, official: bool, refresh: bool) -> dict[str, Any]:
         until, why = self._failed.get(url, (0.0, None))
         if why is not None and time.time() < until and (not refresh or isinstance(why, RateLimited)):
-            raise PackError(why.code, why.detail)
+            raise why.with_traceback(None)
         self._failed = {u: failed for u, failed in self._failed.items() if u != url and failed[0] > time.time()}
         try:
             body = await _get(async_get_clientsession(self.hass), url, MAX_INDEX_BYTES, "the pack index")
@@ -313,7 +326,8 @@ class PackIndex:
 
     async def async_get(self, url: str, *, refresh: bool = False) -> dict[str, Any]:
         """The index at `url`: from memory while it is fresh (unless `refresh`), else fetched. A failed fetch gives
-        the copy kept for this URL with `stale` and the error; with none kept it raises PackError("offline")."""
+        the copy kept for this URL with `stale` and the error; with none kept it raises PackError("offline"), or
+        RateLimited with the time to ask again (#796)."""
         async with self._lock:
             return await self._async_get(url, refresh)
 
@@ -326,6 +340,8 @@ class PackIndex:
         except PackError as err:
             if kept is not None:
                 return {**self._answer(url), "stale": True, "error": err.code}
+            if isinstance(err, RateLimited):
+                raise
             raise PackError("offline", f"{err.code}: {err.detail}" if err.detail else err.code) from err
         # the default list and one more: a list no longer asked for goes
         self._kept = {u: k for u, k in self._kept.items() if u == DEFAULT_INDEX_URL}

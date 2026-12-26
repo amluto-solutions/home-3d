@@ -227,7 +227,7 @@ export interface AlarmReport {
   phase: AlarmPhase;
   mode: ArmMode | null;
   sensors: AlarmSensor[];
-  /** Per arm mode, the sensors that would stop it (open or unavailable and counting in it); for the arm buttons. */
+  /** Per arm mode, the sensors that would stop it (open, or a contact without a state, and counting in it); for the arm buttons. */
   blocking: Partial<Record<ArmMode, string[]>>;
   /** The sensor that set it off (triggered only). */
   trigger: string | null;
@@ -272,7 +272,8 @@ export function alarmReport(hass: HomeAssistant, panelId: string | null, spots: 
   });
   const blocking: Partial<Record<ArmMode, string[]>> = {};
   for (const m of supportedModes(panel)) {
-    blocking[m] = sensors.filter((s) => s.status !== "ok" && s.status !== "triggered" && !(s.kind === "motion" && s.status === "active") && counts(found.find((f) => f.entity === s.entity)!, m)).map((s) => s.entity);
+    // what looks for motion stops nothing: neither while it sees somebody nor while it is switched off (#864)
+    blocking[m] = sensors.filter((s) => s.status !== "ok" && s.status !== "triggered" && s.kind !== "motion" && counts(found.find((f) => f.entity === s.entity)!, m)).map((s) => s.entity);
   }
   return { panel: panelId, state, phase, mode, sensors, blocking, trigger, watched: [...(panelId ? [panelId] : []), ...zonePanels(zones), ...found.map((f) => f.entity)] };
 }

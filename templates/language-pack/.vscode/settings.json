@@ -1,0 +1,22 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "pack.json"
+      ],
+      "url": "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/schemas/pack.schema.json"
+    },
+    {
+      "fileMatch": [
+        "styles.json"
+      ],
+      "url": "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/schemas/styles.schema.json"
+    },
+    {
+      "fileMatch": [
+        "strings.json"
+      ],
+      "url": "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/schemas/strings.schema.json"
+    }
+  ]
+}

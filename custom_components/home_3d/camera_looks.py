@@ -5,7 +5,9 @@ that model, so the plan keeps its recipe copy because of the camera: the views f
 (frontend markers.ts), with or without the pack it comes from, in the editor and on a tablet that never loads the
 library. Home 3D 1.21.0 and older read such a plan and drop the copies nobody placed.
 
-The shape follows the installed pack, as it always did; the copy stays when the pack is gone.
+The shape follows the installed pack, as it always did; the copy stays when the pack is gone. Since 2.0.0 the UniFi pack
+does not come with Home 3D: its camera models still do (camera_shapes.json, built by tools/build_bundled.py), for a plan
+that has no copy yet: one last opened by 1.21.0 or older, or a home without the pack.
 
 This module only depends on the standard library: Home Assistant's registries come as arguments.
 """
@@ -13,6 +15,10 @@ This module only depends on the standard library: Home Assistant's registries co
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from functools import lru_cache
+import json
+import logging
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -22,7 +28,9 @@ if TYPE_CHECKING:
 
 # the tag that makes a pack item a camera model (frontend camera-models.ts)
 CAMERA_TAG = "security camera"
+SHAPES_FILE = Path(__file__).parent / "camera_shapes.json"
 _PLATFORM = "unifiprotect"
+_LOGGER = logging.getLogger(__name__)
 
 
 class PlanCameras(NamedTuple):
@@ -60,6 +68,18 @@ def plan_cameras(entities: EntityRegistry, devices: DeviceRegistry, building: An
         else:
             unknown = True
     return PlanCameras(frozenset(models), unknown)
+
+
+@lru_cache(maxsize=1)
+def camera_shapes() -> dict[str, Any]:
+    """The UniFi pack with its cameras alone, as it was when this Home 3D was built (it reads a file: the first call is
+    in the executor). Without the file there are none."""
+    try:
+        pack = json.loads(SHAPES_FILE.read_bytes())
+        return pack if isinstance(pack["items"], list) else {"id": "", "items": []}
+    except (OSError, ValueError, KeyError, TypeError):
+        _LOGGER.exception("The camera shapes cannot be read")
+        return {"id": "", "items": []}
 
 
 def _plain(model: str) -> str:

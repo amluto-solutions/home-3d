@@ -1,7 +1,7 @@
 // The 12 / 24 hour setting every time goes through (#318).
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { setTimeFormat, timeFormatPref, uses12Hours } from "./time-format.ts";
+import { dateLanguage, setTimeFormat, timeFormatPref, uses12Hours } from "./time-format.ts";
 import { formatDateTime, formatTime, timeStyleOf } from "./time-text.ts";
 import { TimeField } from "./components/time-field.ts";
 import { settingById } from "./settings/registry.ts";
@@ -76,4 +76,17 @@ test("Time format is a device setting in the Look section, with a hint", () => {
 test("a missing or broken time reads as a dash instead of throwing", () => {
   assert.equal(formatTime(NaN, { h12: false }), "–");
   assert.equal(formatDateTime(new Date("nope"), { h12: true }), "–");
+});
+
+test("dates take the country of the home when the language has no region", () => {
+  const day = new Date(2026, 11, 24, 12);
+  const long = (language: string, country?: string | null) => day.toLocaleDateString(dateLanguage({ language, config: { country } }), { weekday: "long", day: "numeric", month: "long" });
+  assert.equal(long("en", "GB").replace(",", ""), "Thursday 24 December");
+  assert.equal(long("en", "US"), "Thursday, December 24");
+  assert.equal(long("en-US", "GB"), "Thursday, December 24", "a region of its own stays");
+  assert.equal(long("de", "DE"), "Donnerstag, 24. Dezember");
+  assert.equal(long("en", null), "Thursday, December 24");
+  assert.equal(dateLanguage({ language: "zh-Hant", config: { country: "TW" } }), "zh-Hant-TW");
+  assert.equal(dateLanguage({ language: "en", config: { country: "?" } }), "en");
+  assert.equal(dateLanguage(undefined), undefined);
 });

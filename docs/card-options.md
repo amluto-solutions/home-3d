@@ -11,7 +11,7 @@ options that came with Home 3D 1.8.0. The older options are in the [guide](guide
 | `rooms: [kitchen, lounge]` | Shows only these rooms and outdoor areas, by id. See [Rooms on their own](#rooms-on-their-own). |
 | `phone: true` | Uses the [phone view](phone-view.md) on this card. |
 | `phone_hide`, `phone_start`, `phone_places` | Parts of the phone bar. See [Phone view](phone-view.md#places-of-your-own). |
-| `phone_solo: true` | A room you jump into stands alone in the picture. See below. |
+| `phone_solo: false` | A room you jump into shows with the rest of the house. Without this option it stands alone in the picture. See below. |
 | `template: <id>` | Takes the options from a card template. See [Card templates](#card-templates). |
 | `view_buttons: true` / `[names]` | Shows the home's [saved views](guide.md#saved-views) as buttons under the 3D view. `true` shows all of them, and an editor can also save and manage views there. A list shows only the views named, in that order. The card form has the switch **Saved view buttons**. |
 | `start_saved_view: <name>` | The card opens with this [saved view](guide.md#saved-views) (name or id) instead of the home's own start view. |
@@ -33,7 +33,7 @@ Which icons and floating cards show is not a card option: it is a rule of the it
 | `none` | Nothing happens. | |
 | `default` | Puts the plan's own action aside for this card and does what the device does by its kind. | |
 | `toggle` | Switches the device. | Another entity, else the device itself. |
-| `more_info` | Opens Home Assistant's details window. | Another entity, else the device itself. |
+| `more_info` | Opens the device's sheet. For another entity, or one that is not placed in the plan, it opens Home Assistant's details window. | Another entity, else the device itself. |
 | `camera` | Opens the camera menu. | Another camera, else the device itself. |
 | `navigate` | Opens a dashboard path. | The path (required). |
 | `url` | Opens a link: a path on this Home Assistant, or an `https://` address (another host asks first). | The link (required). |
@@ -68,7 +68,7 @@ How it works:
 
 With `view_only: true` (in the card form: **View only**) the card shows the house with its states, turns, zooms, opens
 rooms and follows links, but a touch switches nothing. The card sends no service call and saves nothing in the plan.
-The room panel shows its controls locked, and the quick menus, the all-off button, scenes, swipe dimming and the
+The room panel shows its controls locked, and the device sheets, the all-off button, scenes, swipe dimming and the
 microphone are left out. Home Assistant's own details window is not part of the card: a long press still opens it, and
 you can switch there. It is a guard against a touch by accident, not a permission: for that, use a Home Assistant user
 with fewer rights.
@@ -82,8 +82,8 @@ so counts and warnings stay right. When the list holds one room, the card opens 
 A wall that a hidden room shares keeps the thickness of an inner wall, and the door of the neighbour stays in it. Our flat
 and gable roofs have no frame that keeps the whole footprint, so the roof is left out while rooms stand alone.
 
-On a phone, **More → Room on its own** does the same for the room you jump into. Each device chooses for itself. Until a
-device has chosen, the card option `phone_solo: true` decides. The card form has the switch in its phone section.
+On a phone, **More → Views → Room on its own** does the same for the room you jump into. Each device chooses for itself. It is on until a
+device or the card switches it off (`phone_solo: false`). The card form has the switch in its phone section.
 
 ## Card templates
 

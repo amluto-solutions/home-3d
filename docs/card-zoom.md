@@ -2,14 +2,14 @@
 
 The floating cards in the 3D view are small, so that the house stays in sight. Since Home 3D 1.9.0 you can open one
 near full screen, for example to read the solar forecast on a wall tablet or to use a speaker's buttons on a phone.
-A TV opens its [own view with a remote](guide.md#the-tv-view) instead.
+A TV opens its [sheet with a remote](guide.md#the-tv-and-its-remote) instead.
 
 ## Open it
 
-- **Click or tap the card.** This is the same for devices, plants, speakers, 3D printers, cars, racks and modules.
-  With the keyboard, go to the card's name and press Enter.
-- **The solar card:** a click changes its size in the house. Its ⤢ button opens it near full screen. On a phone a tap
-  does.
+- **Click or tap the card** anywhere but on its buttons. This is the same for solar, devices, plants, speakers,
+  3D printers, cars, racks and modules. With the keyboard, go to the card's name and press Enter.
+- **On a phone** no card floats over the house. Tap the device, or open the room's menu.
+- **Small in the house**, a button under the large card, keeps only its main figure over the house.
 
 Bin tags and "Today in the household" have no larger view.
 

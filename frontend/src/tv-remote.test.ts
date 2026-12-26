@@ -3,9 +3,10 @@
 // several devices); every name is invented.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { emptyBuilding, newFloor, type Building, type Furniture, type Placement } from "./model.ts";
-import { findRemote, REMOTE_KEYS, remoteKeys, TV_KEYS, tvEntities, tvInfo, tvName, tvPlace, type TvInfo } from "./tv-remote.ts";
+import { tvAct } from "./media-play.ts";
+import { findRemote, REMOTE_KEYS, remoteKeys, TV_KEYS, tvEntities, tvInfo, tvName, tvPlace, tvPresses, tvText, tvWatched, PRESS_MS, type TvInfo } from "./tv-remote.ts";
 import type { HomeAssistant } from "./types.ts";
 
 type Row = [id: string, platform: string, device: string, state: string, attributes?: Record<string, unknown>];
@@ -87,7 +88,7 @@ test("a Samsung Frame: its own remote with Samsung's keys, never the one whose c
   assert.equal(sent(tv.calls.volume_up), "remote.send_command remote.den_frame KEY_VOLUP");
   assert.equal(sent(tv.calls.play_pause), "media_player.media_play_pause media_player.den_frame", "Samsung lists no key that switches between play and pause");
   assert.equal(tv.volume, 12, "the level comes from the player that knows it");
-  assert.deepEqual(tv.source, { entity: "media_player.den_frame", list: ["TV", "HDMI"], now: "" });
+  assert.deepEqual(tv.source, { list: ["TV", "HDMI"].map((name) => ({ name, entity: "media_player.den_frame", source: name })), now: "" });
 });
 
 test("a Samsung Frame's power: its own integration's turn on and off, also from the card of its SmartThings twin", () => {
@@ -133,6 +134,32 @@ test("what is on comes from the player that says most; an app's package name is 
   assert.deepEqual(tv.progress, { pos: 90, dur: 1200, running: true });
   assert.equal(sent(tv.calls.play_pause), "media_player.media_pause media_player.snug_tv_cast");
   assert.equal(info(philips({ atv: ["on", { app_name: "com.example.films" }] }), "media_player.snug_tv").app, "");
+});
+
+test("the picture (#843): artwork of what plays, else a screenshot, else the sign of the app; none while off", () => {
+  const shot = { entity_picture: "/api/media_player_proxy/media_player.snug_tv_adb?cache=1", app_id: "com.example.films" };
+  const at = (more: Parameters<typeof philips>[0], past = false) => {
+    const h = philips({ adb: ["playing", shot], ...more });
+    const tv = tvInfo(h, tvPlace(h, null, null, "media_player.snug_tv"), T0, past);
+    return [tv.picture, tv.shows, tv.spare];
+  };
+  assert.deepEqual(at({ cast: ["playing", { media_title: "The Lighthouse", entity_picture: "/art.jpg" }] }), ["/art.jpg", "art", null]);
+  assert.deepEqual(at({}), [shot.entity_picture, "screen", null]);
+  assert.deepEqual(at({ dlna: ["on", { entity_picture: "/old.jpg" }], cast: ["idle", { entity_picture: "/left.jpg" }] }), [shot.entity_picture, "screen", "/old.jpg"], "a player that plays nothing comes after it");
+  assert.deepEqual(at({ atv: ["off"], js: ["off"] }), [null, null, null]);
+  assert.deepEqual(at({}, true), [null, null, null], "the past has no screenshot");
+  const sign = home([["media_player.attic", "philips_js", "a", "on", { device_class: "tv", entity_picture: "/logo.png" }], ["remote.attic", "philips_js", "a", "on"]]);
+  assert.deepEqual([info(sign, "media_player.attic").picture, info(sign, "media_player.attic").shows], ["/logo.png", "sign"]);
+});
+
+test("a TV on its home screen says so; one that is off knows its buttons and has no level", () => {
+  const at = (app: string) => philips({ atv: ["on", { app_id: app }], js: ["on"] });
+  const tv = info(at("com.google.android.apps.tv.launcherx"), "media_player.snug_tv");
+  assert.deepEqual([tv.home, tv.app, tvText(at("com.google.android.apps.tv.launcherx"), tv)], [true, "", "Home screen"]);
+  assert.equal(info(at("com.example.films"), "media_player.snug_tv").home, false);
+  const off = info(philips({ atv: ["off", { volume_level: 0.3, is_volume_muted: true }], js: ["off"] }), "media_player.snug_tv");
+  assert.ok(off.calls.up && off.calls.volume_up && off.calls.play_pause);
+  assert.deepEqual([off.home, off.volume, off.muted], [false, null, false]);
 });
 
 test("the remote says whether the TV is on: a Cast player that was left idle does not", () => {
@@ -247,4 +274,206 @@ test("one entry with two devices: a player and a remote are one TV, two players 
   );
   assert.deepEqual(tvEntities(h, ["media_player.a"]), ["media_player.a", "remote.a"]);
   assert.deepEqual(tvEntities(h, ["media_player.c"]), ["media_player.c"]);
+});
+
+// --- after a press on power, the sources, what is on (a Philips told by three integrations) ---
+
+const SCREEN = 1 | 128 | 256 | 2048 | 16384;
+const ANDROID = ["Plex", "com.android.systemui", "com.google.android.tv.remote.service", "org.droidtv.ambihue"];
+/** `at`: when each last changed. The TV's own player is asked every half minute, its remote says all at once. */
+const snug = (remote: string, own: string, { at = {} as Record<string, string>, film = "off", adb = {} as Record<string, unknown>, tv = {} as Record<string, unknown>, twoRemotes = false } = {}) => {
+  const h = home(
+    [
+      ["media_player.snug", "androidtv_remote", "p1", remote, { friendly_name: "Snug TV", device_class: "tv", supported_features: 1 | 128 | 256 | 16384, app_id: "com.plexapp.android" }],
+      ["remote.snug", "androidtv_remote", "p1", remote, { friendly_name: "Snug TV" }],
+      ["media_player.snug_own", "philips_js", "p1", own, { friendly_name: "Snug TV", device_class: "tv", supported_features: SCREEN, ...tv }],
+      ...(twoRemotes ? [["remote.snug_own", "philips_js", "p1", own, { friendly_name: "Snug TV" }] as [string, string, string, string, Record<string, unknown>]] : []),
+      ["media_player.snug_adb", "androidtv", "p1", own, { friendly_name: "Snug TV", supported_features: SCREEN, ...adb }],
+      ["media_player.snug_film", "plex", "p1", film, { friendly_name: "Snug TV", supported_features: 1 | 16384, media_title: film === "off" ? undefined : "Sample Film" }],
+    ],
+    { p1: {} },
+  );
+  for (const [id, t] of Object.entries(at)) h.states[id]!.last_changed = t;
+  return h;
+};
+const [T1, T2, T3] = ["2026-12-01T20:00:01Z", "2026-12-01T20:00:03Z", "2026-12-01T20:00:09Z"];
+
+test("after a press the TV is on its way until its remote or the player that got the command says so; a slow player counts no more", () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"], now: T0 });
+  let told = 0;
+  const hear = () => void told++;
+  tvPresses.add(hear);
+  try {
+    const id = "media_player.snug";
+    const now = (h: HomeAssistant) => (({ turning, on, state }) => [turning, on, state])(info(h, id));
+    const before = snug("on", "on", { at: { "remote.snug": T1 } });
+    info(before, id).pressed();
+    assert.equal(told, 1, "whoever shows the TV hears of it at once");
+    assert.deepEqual(now(before), ["off", true, "on"]);
+    assert.equal(tvText(before, info(before, id)), "Turning off …");
+    assert.equal(sent(info(before, id).power)?.includes("turn_on"), true, "a press now is for the way back");
+    const answered = snug("off", "on", { at: { "remote.snug": T2 } });
+    assert.deepEqual(now(answered), [null, false, "off"], "the TV's own player still says on");
+    assert.equal(tvText(answered, info(answered, id)), "Off");
+    assert.deepEqual(now(before), [null, false, "off"], "an older picture of the states changes nothing");
+    assert.deepEqual(now(snug("on", "on", { at: { "remote.snug": T3 } })), [null, true, "on"], "switched on again by its own remote");
+    const past = tvInfo(before, { ...tvPlace(before, null, null, id), binds: {} }, T0, true);
+    assert.deepEqual([past.turning, past.on], [null, true], "the past knows nothing of it");
+    mock.timers.tick(PRESS_MS + 1);
+    assert.equal(told, 2);
+    assert.deepEqual(now(before), [null, true, "on"], "nobody answered: as the players say");
+  } finally {
+    tvPresses.delete(hear);
+    mock.timers.reset();
+  }
+});
+
+test("a TV with two remotes, a slow one and a quick one: the quick one's word is enough", () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"], now: T0 });
+  try {
+    const id = "media_player.snug";
+    const before = snug("on", "on", { twoRemotes: true });
+    info(before, id).pressed();
+    assert.equal(info(before, id).turning, "off");
+    const answered = info(snug("off", "on", { twoRemotes: true, at: { "remote.snug": T2 } }), id);
+    assert.deepEqual([answered.turning, answered.on, answered.state], [null, false, "off"]);
+    const again = info(snug("on", "on", { twoRemotes: true, at: { "remote.snug": T3 } }), id);
+    assert.deepEqual([again.turning, again.on], [null, true]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("on its way on: a TV that is gone for a moment is still on its way; a command that failed is forgotten", () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"], now: T0 });
+  try {
+    const id = "media_player.snug";
+    const off = snug("off", "off", { at: { "remote.snug": T1 } });
+    const failed = info(off, id).pressed();
+    assert.deepEqual([info(off, id).turning, info(off, id).on], ["on", false]);
+    assert.equal(info(snug("unavailable", "off", { at: { "remote.snug": T2 } }), id).turning, "on");
+    const on = info(snug("on", "off", { at: { "remote.snug": T3 } }), id);
+    assert.deepEqual([on.turning, on.on, sent(on.power)?.includes("turn_off")], [null, true, true]);
+    failed();
+    assert.deepEqual([info(off, id).turning, info(off, id).on], [null, false]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("the card, the row and the large controls: the player that says most, not the one that only says on", () => {
+  const h = snug("on", "on", { film: "paused" });
+  const tv = info(h, "media_player.snug");
+  assert.deepEqual([tv.title, tv.state, tvAct(tv), tvText(h, tv)], ["Sample Film", "paused", "play", "Paused · Sample Film"]);
+  assert.equal(sent(tv.calls.play_pause), "media_player.media_play media_player.snug_film");
+  const plays = info(snug("on", "on", { film: "playing" }), "media_player.snug");
+  assert.deepEqual([tvAct(plays), tvAct(plays, "paused")], ["pause", "play"], "and after the button was pressed");
+  assert.equal(tvAct(info(snug("on", "on"), "media_player.snug")), "off", "an app, and nothing known to play");
+  assert.equal(tvAct(info(snug("off", "off"), "media_player.snug")), "on");
+});
+
+test("the inputs and apps: by names, the best list, whichever came first; the app that is on stays in front", () => {
+  const names = (h: HomeAssistant) => info(h, "media_player.snug").source;
+  const early = names(snug("on", "on", { adb: { source_list: ANDROID } }));
+  assert.deepEqual([early?.list.map((s) => s.name), early?.now], [["Plex"], "Plex"], "no ids of packages");
+  const list = ["Watch TV", "HDMI 1", "HDMI 2"];
+  const later = names(snug("on", "on", { adb: { source_list: ANDROID }, tv: { source_list: list } }));
+  assert.deepEqual([later?.list.map((s) => s.name), later?.now], [["Plex", ...list], "Plex"], "the button under the finger is where it was");
+  assert.deepEqual(later?.list.map((s) => s.entity.replace("media_player.snug_", "")), ["adb", "own", "own", "own"]);
+  // more apps that run are no better list than the inputs, and a known id has its app's name
+  const many = names(snug("on", "on", { adb: { source_list: ["com.netflix.ninja", "Plex", "YouTube", "Kodi", "Disney+"] }, tv: { source_list: list } }));
+  assert.deepEqual(many?.list.map((s) => s.name), ["Plex", ...list]);
+  const known = names(snug("on", "on", { adb: { source_list: ["com.netflix.ninja", "com.example.thing"] } }));
+  assert.deepEqual(known?.list, [{ name: "Netflix", entity: "media_player.snug_adb", source: "com.netflix.ninja" }]);
+});
+
+// ------------------------------------------------------------------ what else knows a TV (#850)
+
+test("an entity chosen for on or off decides, in its own words; without an answer the players do", () => {
+  const at = (player: string, word: string) => {
+    const h = frame(player);
+    h.states["sensor.den_power"] = { entity_id: "sensor.den_power", state: word, attributes: {}, last_changed: "", last_updated: "" } as never;
+    const tv = info(h, "media_player.den_frame", { tv_state: "sensor.den_power" });
+    return [tv.on, tv.state, tv.said, sent(tv.power)];
+  };
+  // the TV lets Home Assistant in no more and says "off" while it is on: the button is to switch it off
+  assert.deepEqual(at("off", "on"), [true, "on", true, "media_player.turn_off media_player.den_frame"]);
+  assert.deepEqual(at("on", "standby"), [false, "off", true, "media_player.turn_on media_player.den_frame"]);
+  assert.deepEqual(at("on", "offline").slice(0, 3), [false, "off", true]);
+  for (const nothing of ["unavailable", "unknown", "21.5", "HDMI 1"]) assert.deepEqual([at("on", nothing)[0], at("off", nothing)[0], at("on", nothing)[2]], [true, false, false], nothing);
+});
+
+test("a TV that answers nowhere is not away while its socket says on, and a press waits for the socket", () => {
+  const h = frame("unavailable");
+  const socket = (state: string, last_changed = "") => (h.states["switch.den_socket"] = { entity_id: "switch.den_socket", state, attributes: {}, last_changed, last_updated: "" } as never);
+  socket("on");
+  const binds = { tv_state: "switch.den_socket", tv_power: "switch.den_socket" };
+  const tv = info(h, "media_player.den_frame", binds);
+  assert.deepEqual([tv.on, tv.away], [true, false]);
+  const end = tv.pressed();
+  assert.equal(info(h, "media_player.den_frame", binds).turning, "off");
+  socket("off", "2026-12-01T20:00:02Z");
+  assert.deepEqual([info(h, "media_player.den_frame", binds).turning, info(h, "media_player.den_frame", binds).on], [null, false]);
+  end();
+});
+
+const LITEFIN = { device_class: "tv", app_id: "org.litefin.app", app_name: "org.litefin.app" };
+const OLD = { app_name: "SmartTube", media_title: "A cartoon from last night", volume_level: 0 };
+
+test("a Cast session paused in another app is not what is on the screen", () => {
+  const h = philips({ atv: ["on", LITEFIN], adb: ["paused", LITEFIN], cast: ["paused", OLD] });
+  const tv = info(h, "media_player.snug_tv");
+  assert.deepEqual([tv.title, tv.app], ["", "Litefin"]);
+  assert.doesNotMatch(tvText(h, tv), /cartoon/);
+  // on its home screen neither
+  const home1 = info(philips({ atv: ["on", { app_id: "com.google.android.tvlauncher" }], cast: ["paused", OLD] }), "media_player.snug_tv");
+  assert.deepEqual([home1.title, home1.home], ["", true]);
+});
+
+test("without a title the player that knows how far the film is speaks for the TV", () => {
+  const film = { app_name: "Litefin", media_duration: 3600, media_position: 240 };
+  const tv = info(philips({ atv: ["on", LITEFIN], adb: ["playing", LITEFIN], cast: ["playing", film] }), "media_player.snug_tv");
+  assert.deepEqual([tv.app, tv.state, tv.progress], ["Litefin", "playing", { pos: 240, dur: 3600, running: true }]);
+});
+
+test("the same app, an app nobody can name, or one that still plays keeps its title", () => {
+  const cast = (state: string, app: string) => info(philips({ atv: ["on", { app_id: app }], cast: [state, OLD] }), "media_player.snug_tv").title;
+  assert.equal(cast("paused", "com.teamsmart.videomanager.tv"), OLD.media_title);
+  assert.equal(cast("paused", "com.google.android.apps.mediashell"), OLD.media_title);
+  assert.equal(cast("playing", "org.litefin.app"), OLD.media_title);
+});
+
+/** The Philips with a film server's players: one in its room, one elsewhere. */
+const cinema = (front: Record<string, unknown>, here: string, second = "unavailable") => {
+  const h = philips({ atv: ["on", front] });
+  const add = (id: string, state: string, title: string, area_id: string) => {
+    h.states[id] = { entity_id: id, state, attributes: { friendly_name: `Jellyfin ${title}`, media_title: title, entity_picture: `/api/${title}`, supported_features: 1 | 4 | 16384, volume_level: 1 }, last_changed: "", last_updated: "" } as never;
+    (h.entities as Record<string, unknown>)[id] = { entity_id: id, platform: "jellyfin", device_id: id, area_id };
+  };
+  add("media_player.jf_box", here, "A film", "snug");
+  add("media_player.jf_box_2", second, "Another film", "snug");
+  add("media_player.jf_phone", "playing", "A series", "study");
+  (h.entities as Record<string, { area_id?: string }>)["media_player.snug_tv"]!.area_id = "snug";
+  return h;
+};
+
+test("the film server's player in the TV's room gives title and poster while its app is in front", () => {
+  const h = cinema(LITEFIN, "playing");
+  const tv = info(h, "media_player.snug_tv");
+  assert.deepEqual([tv.title, tv.app, tv.state, tv.picture, tv.shows], ["A film", "Litefin", "playing", "/api/A film", "art"]);
+  assert.equal(sent(tv.calls.play_pause), "media_player.media_pause media_player.jf_box");
+  assert.ok(tvWatched(h, { ...tvPlace(h, null, null, "media_player.snug_tv"), binds: {} }).includes("media_player.jf_box"));
+  // another app in front, two that play there, nothing playing, or "none": nobody guesses
+  assert.equal(info(cinema({ app_id: "com.netflix.ninja" }, "playing"), "media_player.snug_tv").title, "");
+  assert.equal(info(cinema(LITEFIN, "playing", "paused"), "media_player.snug_tv").title, "");
+  assert.equal(info(cinema(LITEFIN, "idle"), "media_player.snug_tv").title, "");
+  assert.equal(info(h, "media_player.snug_tv", { tv_plays: "none" }).title, "");
+});
+
+test("a player chosen by hand counts wherever it stands, and never while the TV is off", () => {
+  const h = cinema({ app_id: "com.netflix.ninja" }, "idle");
+  assert.equal(info(h, "media_player.snug_tv", { tv_plays: "media_player.jf_phone" }).title, "A series");
+  h.states["remote.snug_tv"]!.state = "off";
+  const off = info(h, "media_player.snug_tv", { tv_plays: "media_player.jf_phone" });
+  assert.deepEqual([off.on, off.title, off.picture], [false, "", null]);
 });

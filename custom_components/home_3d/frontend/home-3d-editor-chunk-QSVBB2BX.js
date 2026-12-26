@@ -1,0 +1,1 @@
+var l=null;typeof document<"u"&&document.addEventListener("pointerdown",e=>l=e.composedPath()[0]??null,!0);function o(e,n,t){return e===n&&(t===null||t===n)}function u(e){let n=o(e.target,e.currentTarget,l);return n&&globalThis.__fp3dQuiet?.(),n}export{u as a};

@@ -1,6 +1,7 @@
 // The locating setup assistant: scanners into rooms, devices to track, the calibration walk, and a live check.
 // Lab only for now. The texts are the main English table's loc_* keys and the language packs' (#217).
 
+import { backPane } from "../back-pane.ts";
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing } from "lit";
 import { translate, type I18nKey } from "../i18n.ts";
@@ -315,7 +316,7 @@ export class LocateSetup extends LitElement {
       ["walk", t.s_walk],
       ["live", t.s_live],
     ];
-    return html`<div class="box" role="dialog" aria-label=${t.title}>
+    return html`<div class="box" role="dialog" aria-label=${t.title} ${backPane("locate", () => this.remove())}>
       <header>
         <b>📡 ${t.title}</b>
         <button class="x" @click=${() => this.remove()} aria-label=${t.close}>✕</button>

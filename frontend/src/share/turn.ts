@@ -156,10 +156,21 @@ export interface FitOptions {
   theta?: number;
 }
 
+/** The house takes 86 % of the picture's width or 84 % of its height, whichever is full first (#829). */
+const MARGIN = { x: 0.07, top: 0.075, bottom: 0.085 };
+
+/** How much of the picture's width and height the points take from one side. */
+export function spread(points: readonly Point[], f: Framing, o: { aspect: number; fov: number; theta: number; phi: number }): [number, number] {
+  if (!points.length) return [0, 0];
+  const [left, right, foot, top] = edges(points, f.target, f.radius, [o.theta], o.phi);
+  const tan = Math.tan((o.fov * DEG) / 2);
+  return [(right - left) / (2 * tan * o.aspect), (top - foot) / (2 * tan)];
+}
+
 /** Where the camera looks and how far away it stands, so that the house fits from the side(s) asked for. */
 export function frame(points: readonly Point[], o: FitOptions): Framing {
   if (!points.length) return { target: [0, 1, 0], radius: 12 };
-  const m = o.margin ?? { x: 0.05, top: 0.06, bottom: 0.09 };
+  const m = o.margin ?? MARGIN;
   const tan = Math.tan((o.fov * DEG) / 2);
   const free: Free = { side: tan * o.aspect * (1 - 2 * m.x), up: tan * (1 - 2 * m.top), down: tan * (1 - 2 * m.bottom) };
   const one = o.theta !== undefined;
@@ -188,6 +199,29 @@ export function frame(points: readonly Point[], o: FitOptions): Framing {
     radius = distance(points, target, angles, o.phi, free);
   }
   return { target, radius: Math.max(2, radius) };
+}
+
+/**
+ * The framing for each side of a turn: the camera goes round the middle of the house and comes a little nearer where the
+ * house is narrow, so that it stays large; the way in and out is as slow as the turn.
+ */
+export function turnFraming(points: readonly Point[], o: Omit<FitOptions, "theta">): (theta: number) => Framing {
+  const whole = frame(points, o);
+  const n = 72;
+  const m = o.margin ?? MARGIN;
+  const tan = Math.tan((o.fov * DEG) / 2);
+  const free: Free = { side: tan * o.aspect * (1 - 2 * m.x), up: tan * (1 - 2 * m.top), down: tan * (1 - 2 * m.bottom) };
+  const need = Array.from({ length: n }, (_, i) => distance(points, whole.target, [(2 * Math.PI * i) / n], o.phi, free));
+  // the farthest of the sides near by, then the mean of those: never nearer than a side needs, and smooth
+  const w = 4;
+  const near = (list: readonly number[], i: number) => Array.from({ length: 2 * w + 1 }, (_, k) => list[(i + k - w + n) % n]!);
+  const top = need.map((_, i) => Math.max(...near(need, i)));
+  const smooth = top.map((_, i) => near(top, i).reduce((s, v) => s + v, 0) / (2 * w + 1));
+  return (theta) => {
+    const at = ((((theta / (2 * Math.PI)) % 1) + 1) % 1) * n;
+    const i = Math.floor(at) % n;
+    return { target: whole.target, radius: points.length ? smooth[i]! + (smooth[(i + 1) % n]! - smooth[i]!) * (at - Math.floor(at)) : whole.radius };
+  };
 }
 
 /** Where a point lies in the picture: -1 to 1 across and up. */

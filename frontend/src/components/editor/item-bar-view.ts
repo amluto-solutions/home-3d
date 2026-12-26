@@ -30,14 +30,15 @@ const EDGE = 4;
 
 /**
  * Where the toolbar goes (its top left corner, px in the plan): centred above the item, below it when there is no room
- * above, always inside the plan. Null when the item is out of view (no toolbar then).
+ * above, always inside the plan. Null when the item is out of view (no toolbar then). `top`: the height at the top that
+ * the plan's own buttons and messages use; the toolbar goes there only when it fits nowhere else (#834).
  */
-export function barPlace(item: ScreenBox, plan: { w: number; h: number }, bar: { w: number; h: number }): { x: number; y: number; below: boolean } | null {
+export function barPlace(item: ScreenBox, plan: { w: number; h: number }, bar: { w: number; h: number }, top = 0): { x: number; y: number; below: boolean } | null {
   if (item.x1 < 0 || item.y1 < 0 || item.x0 > plan.w || item.y0 > plan.h) return null;
   const x = Math.max(EDGE, Math.min((item.x0 + item.x1) / 2 - bar.w / 2, plan.w - bar.w - EDGE));
   const above = item.y0 - GAP - bar.h;
-  const below = above < EDGE;
-  const y = below ? Math.min(item.y1 + GAP, plan.h - bar.h - EDGE) : above;
+  const below = above < EDGE || (above < top && item.y1 + GAP + bar.h <= plan.h - EDGE);
+  const y = below ? Math.min(Math.max(item.y1 + GAP, top), plan.h - bar.h - EDGE) : above;
   return { x: Math.round(x), y: Math.round(Math.max(EDGE, y)), below };
 }
 
@@ -98,7 +99,7 @@ function renderBar(ed: Fp3dEditor) {
   const shown = keys.map((key) => acts.find((a) => a.key === key)).filter((a) => !!a);
   const size = barSize(shown.length + 1, touch);
   const box = itemScreenBox(ed);
-  const at = box ? barPlace(box, ed._size, size) : null;
+  const at = box ? barPlace(box, ed._size, size, touch ? (ed._sheeted ? 146 : 72) : 0) : null;
   if (!at) return nothing;
   const focus = Math.min(focusAt.get(ed) ?? 0, shown.length);
   const sep = html`<span class="fp3d-itembar-sep" aria-hidden="true"></span>`;

@@ -1,5 +1,5 @@
 {
-  "protocol": 9,
+  "protocol": 14,
   "plan_version": 10,
   "commands": {
     "home_3d/agent/clear": {
@@ -87,6 +87,35 @@
         "editors"
       ],
       "optional": []
+    },
+    "home_3d/history/delete": {
+      "required": [
+        "snapshot_id"
+      ],
+      "optional": [
+        "home_id"
+      ]
+    },
+    "home_3d/history/keep": {
+      "required": [
+        "keep",
+        "snapshot_id"
+      ],
+      "optional": [
+        "home_id"
+      ]
+    },
+    "home_3d/history/limits": {
+      "required": [],
+      "optional": []
+    },
+    "home_3d/history/limits/set": {
+      "required": [],
+      "optional": [
+        "confirm",
+        "days",
+        "points"
+      ]
     },
     "home_3d/history/list": {
       "required": [],
@@ -192,7 +221,8 @@
         "language"
       ],
       "optional": [
-        "hash"
+        "hash",
+        "without"
       ]
     },
     "home_3d/locate/ask": {
@@ -285,7 +315,9 @@
       "required": [
         "packs"
       ],
-      "optional": []
+      "optional": [
+        "later"
+      ]
     },
     "home_3d/packs/install_url": {
       "required": [
@@ -304,6 +336,12 @@
       ],
       "optional": [
         "items"
+      ]
+    },
+    "home_3d/packs/left_told": {
+      "required": [],
+      "optional": [
+        "language"
       ]
     },
     "home_3d/packs/list": {
@@ -362,6 +400,12 @@
         "time",
         "weekday"
       ]
+    },
+    "home_3d/packs/write": {
+      "required": [
+        "packs"
+      ],
+      "optional": []
     },
     "home_3d/pets/subscribe": {
       "required": [],

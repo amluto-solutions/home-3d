@@ -145,8 +145,17 @@ export interface ShareLamp {
 
 const LAMP = ["floorId", "x", "z", "y", "lamp", "rotation", "mirror", "colors", "materials", "roll", "upright", "rise", "size", "base", "top", "furnitureId", "pack", "lightY", "variant"] as const;
 
-/** A lamp for the picture: its model and place, lit or not by the dialog's choice, never by its state. */
-export function shareLamp(m: ShareLamp, n: number, lit: boolean): Record<string, unknown> {
+/** The light of a lamp: its colour and how bright, nothing of what it is or how it is reached. */
+export interface Glow {
+  color: [number, number, number];
+  level: number;
+}
+
+const WARM: Glow = { color: [1, 0.8, 0.55], level: 0.8 };
+
+/** A lamp for the picture: its model and place, lit in a warm white, dark, or (the picture of what was on the screen) with the light it gave there. */
+export function shareLamp(m: ShareLamp, n: number, light: boolean | Glow | null): Record<string, unknown> {
+  const glow = light === true ? WARM : light || null;
   return {
     ...keep(m as Record<string, unknown>, LAMP),
     id: `lamp:${n}`,
@@ -154,10 +163,10 @@ export function shareLamp(m: ShareLamp, n: number, lit: boolean): Record<string,
     icon: "",
     name: "",
     text: "",
-    active: lit,
+    active: !!glow,
     unavailable: false,
     pickable: false,
     fanSpeed: 0,
-    glow: lit ? { color: [1, 0.8, 0.55], level: 0.8 } : null,
+    glow: glow && { color: [...glow.color], level: glow.level },
   };
 }

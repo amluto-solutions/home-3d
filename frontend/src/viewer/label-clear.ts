@@ -36,20 +36,6 @@ export function clearLabels(boxes: readonly LabelBox[]): boolean[] {
   return out;
 }
 
-/** How far an icon may step from its place (px). */
-const REACH = 130;
-
-/** Icons of one open room that would cover each other stand one below the other (#775); one with no free place near stays. */
-export function stackIcons<T extends { x: number; y: number; w: number; h: number }>(icons: readonly T[]): void {
-  const done: T[] = [];
-  for (const b of [...icons].sort((p, q) => p.y - q.y)) {
-    const from = b.y;
-    for (let s; (s = done.find((s) => Math.abs(s.x - b.x) * 2 < s.w + b.w + GAP * 2 && Math.abs(s.y - b.y) * 2 < s.h + b.h + GAP * 2)); ) b.y = s.y + (s.h + b.h) / 2 + GAP + 1;
-    if (b.y - from > REACH) b.y = from;
-    done.push(b);
-  }
-}
-
 /**
  * A room name's box, estimated from its text (the pin's 12.5 px semibold title font, 10 px padding each side, the
  * values line in 11 px below it when there is one).

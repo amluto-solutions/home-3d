@@ -14,52 +14,34 @@ import { bounds, centroid, DEFAULT_HOLOGRAM, isAxisRect, labelPoint, resizeFurni
 import { movePet, placeOfRef } from "../../pet-place.ts";
 import { insertCorner } from "../../geometry/room-corners.ts";
 import { type FixKind, EDIT_DRAGS, wallPeers, SNAP_PX, round, patchItem, distToSegment } from "./helpers.ts";
+import { heldView } from "./lazy.ts";
 import { addPoint, pointOf, removePoint } from "./points.ts";
 import { areasInFrame, moveAreas } from "./area-select.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
-/** Whether a long press (touch) on what this drag holds starts Select several (#263): an item, outside Select several. */
-export function holdStartsMulti(drag: { kind: string } | null, multiMode: boolean, editor: boolean): boolean {
-  return editor && !multiMode && (drag?.kind === "furniture" || drag?.kind === "furnset");
-}
+/** The drags that move a whole thing; the others change its size, its turn or its outline. */
+const MOVES: ReadonlySet<string> = new Set(["furniture", "furnset", "device", "pet", "opening", "outdoor", "room", "wallmove"]);
 
 /** PointerPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class PointerPart {
   // ------------------------------------------------------------------ pointer input
 
   onPointerDown(this: Fp3dEditor, e: PointerEvent): void {
-    this.commitPan();
+    if (e.pointerType === "touch") {
+      // a finger may be a tap, a pull or half of a zoom: touch.ts waits until that is clear
+      if (this.touchDown(e)) return;
+    } else this.live.finger = false;
+    this.pressDown(e);
+  }
+
+  pressDown(this: Fp3dEditor, e: PointerEvent): void {
+    // the second finger of a zoom: the plan goes on moving, nothing is drawn for it
+    if (!this.pointers.size) this.commitPan();
     this._ctx = null;
     this._fixedHint = false;
     this.fixedPan = false;
-    // a press that places an armed library card (#76) is no long press for the item menu
-    const placing = !!this._placing;
     this.pointerDown(e);
-    if (this.pointers.size !== 1) {
-      clearTimeout(this.pressTimer);
-      return;
-    }
-    this.guardFixed(this.localPoint(e));
-    clearTimeout(this.pressTimer);
-    this.pressStart = null;
-    if (e.pointerType === "touch" && !placing && (this._tool === "select" || this._tool === "furniture" || pointOf(e.target as Element, this._roomId))) {
-      const at = this.localPoint(e);
-      const target = e.target as Element;
-      this.pressStart = at;
-      this.pressTimer = window.setTimeout(() => {
-        const d = this.drag;
-        if (d && "moved" in d && d.moved) return;
-        this.drag = null;
-        // a long press on an item starts Select several with it (#263; touch has no Shift): the item stays chosen and
-        // the next taps add items. Held in Select several, or on anything else, it opens the menu as before
-        if (holdStartsMulti(d, this._multiMode, this.isEditor)) {
-          this._multiMode = true;
-          navigator.vibrate?.(15);
-          return;
-        }
-        this.openContext(target, at, "touch");
-      }, 550);
-    }
+    if (this.pointers.size === 1) this.guardFixed(this.localPoint(e));
   }
 
   /** A drag that would move a fixed item pans the view instead (the item stays selected). */
@@ -92,10 +74,10 @@ export class PointerPart {
   dropPlanGestures(this: Fp3dEditor): void {
     if (this.drag && "base" in this.drag) {
       this.drag = null;
+      this.dropHeld();
       this._guides = {};
-      // a long press on the item dropped opens no menu on it
-      clearTimeout(this.pressTimer);
-      this.pressStart = null;
+      // letting go of the item dropped opens no menu on it
+      this.live.lifted = null;
     }
     this.runDrag = null;
     this.fitDrag = null;
@@ -114,6 +96,12 @@ export class PointerPart {
       // second finger: cancel the current gesture and pinch instead
       if (this.drag && EDIT_DRAGS.has(this.drag.kind) && "moved" in this.drag && this.drag.moved && "base" in this.drag) this.restoreLive(this.drag.base);
       this.drag = null;
+      this.dropHeld();
+      // nothing of what the first finger did stays: what was chosen before it is chosen again (#828, #834)
+      const before = this.live.before;
+      if (before?.doc === this._doc) Object.assign(this, before.picked);
+      this.live.before = null;
+      this.live.lifted = null;
       this.pinch = this.pinchState();
       return;
     }
@@ -378,7 +366,7 @@ export class PointerPart {
       // a press on an existing opening selects it (and drags it along its wall) before anything is added (#62)
       const openingEl = target.closest("[data-opening]");
       if (openingEl) this.pressOpening(openingEl.getAttribute("data-opening")!, local);
-      else if (!this.placeOpening(this._openingPreset, local, this.snapOff(e))) this.drag = { kind: "pan", last: local };
+      else if (!this.placeOpening(this._openingPreset, local, this.snapOff(e), e.ctrlKey || e.metaKey)) this.drag = { kind: "pan", last: local };
       return;
     }
     if (this._placing && this.isEditor && (this._tool === "select" || this._tool === "furniture")) {
@@ -388,12 +376,18 @@ export class PointerPart {
       this.drag = null;
       return;
     }
-    if (this.isEditor && (this._tool === "select" || this._tool === "furniture") && (e.shiftKey || this._multiMode)) {
+    // how a finger pressed (touch.ts; a mouse: null), and the items under the press with the chosen ones among them
+    const how = this.live.how;
+    const pulls = how === "pull" || how === "lift";
+    const hits = this.itemHits(target, world, e.pointerType);
+    const chosen = this.selection();
+    const onChosen = hits.some((id) => chosen.includes(id));
+    if (this.isEditor && (this._tool === "select" || this._tool === "furniture") && (e.shiftKey || (this._multiMode && !(pulls && onChosen)))) {
       // several furniture items: shift-click (or the multi mode on touch) adds or removes one, a drag draws a frame
-      const fEl = target.closest("[data-furniture]");
-      const outEl = fEl ? null : target.closest("[data-outdoor]");
-      if (fEl) {
-        this.toggleMulti(fEl.getAttribute("data-furniture")!);
+      const item = how === "tap" ? this.pickItem(target, world, e.pointerType) : how ? null : (target.closest("[data-furniture]")?.getAttribute("data-furniture") ?? null);
+      const outEl = item || pulls ? null : target.closest("[data-outdoor]");
+      if (item) {
+        this.toggleMulti(item);
         this.drag = null;
       } else if (outEl && !target.closest("[data-room]") && !this.roomAt(world)) {
         // an outdoor area joins or leaves the selection too (#400)
@@ -415,21 +409,23 @@ export class PointerPart {
       this.drag = { kind: "roomlabel", roomId: labelRoom.id, grab: [world[0] - lx, world[1] - lz], base: this._doc, moved: false };
       return;
     }
+    // a finger pulls what is chosen, not what else lies there
+    const free = (name: string, id: string | null | undefined) => how !== "pull" || target.closest(`[data-${name}]`)?.getAttribute(`data-${name}`) === id;
     const petEl = target.closest("[data-pet]");
-    if (petEl && this.isEditor) {
+    if (petEl && this.isEditor && free("pet", this._petId)) {
       // a pet's spot (#17, #337: or its trigger's place): dragged there; a tap opens the pet's panel
       this.drag = { kind: "pet", id: petEl.getAttribute("data-pet")!, ref: petEl.getAttribute("data-pet-ref") ?? undefined, start: world, startScreen: local, base: this._doc, moved: false };
       return;
     }
     const deviceEl = target.closest("[data-device]");
-    if (deviceEl && this.isEditor) {
+    if (deviceEl && this.isEditor && free("device", this._deviceId)) {
       this.drag = { kind: "device", entityId: deviceEl.getAttribute("data-device")!, start: world, startScreen: local, base: this._doc, moved: false };
       return;
     }
     const openingEl = target.closest("[data-opening]");
     // a door's or window's wide invisible tap band gives way to an item pressed on its shape: a radiator under the
     // window, 2 px deep on screen, was out of reach (#132); the opening's drawn gap still wins
-    if (openingEl && !(target.getAttribute("class") === "fp3d-open-hit" && this.firmItemAt(world, e.pointerType))) {
+    if (openingEl && free("opening", this._openingId) && !(target.getAttribute("class") === "fp3d-open-hit" && this.firmItemAt(world, e.pointerType))) {
       this.pressOpening(openingEl.getAttribute("data-opening")!, local);
       return;
     }
@@ -445,8 +441,11 @@ export class PointerPart {
       return;
     }
     // an item under the press, its drawn shape grown to a minimum target (#72): it wins over the room under it. With
-    // Alt held a press on the selected item grabs it (Alt-drag = move freely) and a click goes through the stack (#125)
-    const alt = e.altKey ? altPick(this.itemHits(target, world, e.pointerType), this.selection(), this._furnitureId) : null;
+    // Alt held a press on the selected item grabs it (Alt-drag = move freely) and a click goes through the stack (#125);
+    // so do a finger that pulls or lifts the chosen one of a stack, and a second click at the same place (#834)
+    const spot = this.live.spot;
+    const again = !!spot && !pulls && performance.now() - spot.t > 400 && Math.hypot(local[0] - spot.at[0], local[1] - spot.at[1]) <= (e.pointerType === "touch" ? 22 : 6);
+    const alt = e.altKey || (onChosen && (pulls || again)) ? altPick(hits, chosen, this._furnitureId) : null;
     const pickedId = alt ? (alt.grab ?? this.pickItem(target, world, e.pointerType)) : this.pickItem(target, world, e.pointerType);
     if (pickedId) {
       const id = pickedId;
@@ -484,6 +483,8 @@ export class PointerPart {
       this.drag = { kind: "vertex", roomId: this.room.id, index: this._vertex, base: this._doc, moved: false };
       return;
     }
+    // a finger that pulls at the "+" means the wall it sits on; a tap adds the corner (#834)
+    if (midEl && this.room && this.isEditor && how === "pull" && this.startWall(Number(midEl.getAttribute("data-mid")), local, world)) return;
     if (midEl && this.room && this.isEditor) {
       const i = Number(midEl.getAttribute("data-mid"));
       const pts = this.room.points;
@@ -535,13 +536,15 @@ export class PointerPart {
     if (outdoorEl && !target.closest("[data-room]") && !this.roomAt(world)) {
       // the drawn element is the topmost area; a smaller one under the point (a pool in the lawn) wins
       const id = this.outdoorAt(world) ?? outdoorEl.getAttribute("data-outdoor")!;
+      // a lawn fills the screen as a room does: a finger that rests on it lifts it only once it is chosen
+      const moves = this.isEditor && (how !== "lift" || id === this._outdoorId);
       if (this.isEditor && this._multiOut.includes(id)) {
         // one of several chosen areas (with items or not): the whole selection moves (#400)
         this.drag = { kind: "furnset", ids: this._furnitureId ? this.selection() : [], start: world, startScreen: local, base: this._doc, moved: false, areas: [...this._multiOut] };
         return;
       }
       this.selectItem("outdoor", id);
-      this.drag = this.isEditor ? { kind: "outdoor", id, start: world, startScreen: local, base: this._doc, moved: false } : { kind: "pan", last: local };
+      this.drag = moves ? { kind: "outdoor", id, start: world, startScreen: local, base: this._doc, moved: false } : { kind: "pan", last: local };
       return;
     }
     const ghostEl = target.closest("[data-out-ghost]");
@@ -552,47 +555,52 @@ export class PointerPart {
       this.drag = { kind: "tap", startScreen: local, last: local, panning: false, ghost: { floor: v.slice(0, at), id: v.slice(at + 1) } };
       return;
     }
-    const roomId = target.closest("[data-room]")?.getAttribute("data-room") ?? this.roomAt(world);
+    // a pull at the wall of the room chosen alone is meant for the wall, also from the room behind it: it never takes the whole room out of the house (#834)
+    const under = target.closest("[data-room]")?.getAttribute("data-room") ?? this.roomAt(world);
+    const wall = this.isEditor && this._tool !== "furniture" && (how === "pull" || (!how && under === this._roomId)) ? this.roomWallAt(local, e.pointerType) : null;
+    const roomId = wall ? this._roomId : under;
     if (roomId) {
       if (roomId !== this._roomId) this._vertex = null;
       // the body moves the room only once the room alone is selected (#72); the first press selects it and pans
-      const selectedAlone = roomId === this._roomId && !this._furnitureId && !this._openingId && !this._deviceId && !this._outdoorId && !this._wallId && !this._multi.length;
+      const alone = this.isEditor && this._tool !== "furniture" && roomId === this._roomId && this.roomAlone();
       this.selectItem("room", roomId);
-      this.drag =
-        this.isEditor && this._tool !== "furniture" && selectedAlone
-        ? { kind: "room", roomId, start: world, startScreen: local, base: this._doc, moved: false }
-        : { kind: "pan", last: local };
+      if (wall && !this.isFixedItem("room", roomId) && this.startWall(wall.index, local, world)) return;
+      this.drag = alone && !wall ? { kind: "room", roomId, start: world, startScreen: local, base: this._doc, moved: false } : { kind: "pan", last: local };
+      if (wall && this.isFixedItem("room", roomId)) this.fixedPan = true;
       return;
     }
     this.selectItem("room", null);
     this.drag = { kind: "pan", last: local };
   }
 
+  /** Wall `edge` of the chosen room follows the pointer from here on (#834); false when it cannot. */
+  startWall(this: Fp3dEditor, edge: number, local: [number, number], world: Vec2): boolean {
+    const pull = this.room && this.floor ? heldView()?.pullWall(this.floor, this.room.id, edge) : null;
+    if (!pull) return false;
+    this.drag = { kind: "edge", roomId: this.room!.id, pull, start: world, startScreen: local, base: this._doc, moved: false };
+    return true;
+  }
+
   onPointerMove(this: Fp3dEditor, e: PointerEvent): void {
+    if (this.touchMoves(e)) return;
     if (this.rightPress && !this.rightPress.moved) {
       const p = this.localPoint(e);
       if (Math.hypot(p[0] - this.rightPress.at[0], p[1] - this.rightPress.at[1]) > 5) this.rightPress.moved = true;
     }
-    if (this.pressStart) {
-      const p = this.localPoint(e);
-      if (Math.hypot(p[0] - this.pressStart[0], p[1] - this.pressStart[1]) > 8) {
-        clearTimeout(this.pressTimer);
-        this.pressStart = null;
-        if (this.fixedPan) this._fixedHint = true;
-      }
-    } else if (this.fixedPan && !this._fixedHint && this.drag?.kind === "pan") this._fixedHint = true;
+    if (this.fixedPan && !this._fixedHint && this.drag?.kind === "pan") this._fixedHint = true;
     const local = this.localPoint(e);
     if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, local);
     if (this.pinch) {
       const now = this.pinchState();
       if (now) {
-        this.zoomAt(now.dist / Math.max(1, this.pinch.dist), ...now.mid);
-        this._view = { ...this._view, ox: this._view.ox + now.mid[0] - this.pinch.mid[0], oy: this._view.oy + now.mid[1] - this.pinch.mid[1] };
+        // the picture follows the fingers, nothing is drawn for a move (live-view.ts)
+        this.panLive(now.mid[0] - this.pinch.mid[0], now.mid[1] - this.pinch.mid[1]);
+        this.zoomLive(now.dist / Math.max(1, this.pinch.dist), ...now.mid);
         this.pinch = now;
       }
       return;
     }
-    const world = this.toWorld(...local);
+    const world = this.toWorld(...this.heldAt(local));
     this.planPointer = e.pointerType === "mouse" ? world : null;
     const drag = this.drag;
     if (!drag) {
@@ -657,6 +665,17 @@ export class PointerPart {
           drag.from ?? drag.base,
           false,
         );
+        break;
+      }
+      case "edge": {
+        if (!drag.moved && Math.hypot(local[0] - drag.startScreen[0], local[1] - drag.startScreen[1]) < 5) return;
+        const { normal, step, snap } = drag.pull;
+        const raw = (world[0] - drag.start[0]) * normal[0] + (world[1] - drag.start[1]) * normal[1];
+        const next = step(e.altKey ? round(raw) : snap(raw, this._doc.settings.grid, 8 / this._view.scale));
+        if (!next) return;
+        drag.moved = true;
+        drag.stopped = Math.abs(raw - next.s) > 0.1;
+        this.changeFloor((floor) => void Object.assign(floor, { rooms: next.rooms, openings: next.openings }, floor.walls && { walls: next.walls }), drag.base);
         break;
       }
       case "room": {
@@ -1057,7 +1076,7 @@ export class PointerPart {
         }
         // a wall that pulled the item off a guide drops that guide
         this.showGuides(aligned?.guides.length ? aligned.guides.filter((q) => Math.abs(q.axis === "x" ? x - aligned.p[0] : z - aligned.p[1]) < 0.002) : []);
-        this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), { x, z, rotation }), drag.base);
+        this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), { x, z, rotation }), drag.base, [drag.id]);
         break;
       }
       case "furnset": {
@@ -1072,7 +1091,7 @@ export class PointerPart {
         this.changeFloor((floor) => {
           for (const m of floor.furniture) if (ids.has(m.id)) Object.assign(m, { x: round(m.x + dx), z: round(m.z + dz) });
           if (baseFloor) moveAreas(floor, baseFloor, drag.areas!, dx, dz);
-        }, drag.base);
+        }, drag.base, drag.areas ? undefined : drag.ids);
         break;
       }
       case "marquee":
@@ -1104,7 +1123,7 @@ export class PointerPart {
         const f = drag.base.floors.find((x) => x.id === this._floorId)?.furniture.find((x) => x.id === drag.id);
         if (!f) return;
         const size = resizeFurniture(f, drag.corner, world, e.altKey ? 0.01 : this._doc.settings.grid);
-        this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), size), drag.base);
+        this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), size), drag.base, [drag.id]);
         break;
       }
       case "rotate": {
@@ -1115,7 +1134,7 @@ export class PointerPart {
         let a = (Math.atan2(-(world[0] - f.x), world[1] - f.z) * 180) / Math.PI;
         const step = e.altKey ? 1 : 15;
         a = ((Math.round(a / step) * step) % 360 + 360) % 360;
-        this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), { rotation: a }), drag.base);
+        this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), { rotation: a }), drag.base, [drag.id]);
         break;
       }
       case "device": {
@@ -1126,7 +1145,7 @@ export class PointerPart {
         const g = e.altKey ? 0.01 : this._doc.settings.grid;
         const x = round(Math.round((pl.x + world[0] - drag.start[0]) / g) * g);
         const z = round(Math.round((pl.z + world[1] - drag.start[1]) / g) * g);
-        this.changeFloor((floor) => patchItem(floor.placements.find((q) => q.entity_id === drag.entityId), { x, z }), drag.base);
+        this.changeFloor((floor) => patchItem(floor.placements.find((q) => q.entity_id === drag.entityId), { x, z }), drag.base, []);
         break;
       }
       case "pet": {
@@ -1143,7 +1162,12 @@ export class PointerPart {
   }
 
   onPointerUp(this: Fp3dEditor, e: PointerEvent): void {
-    this.commitPan();
+    if (this.live.held?.e.pointerId === e.pointerId) {
+      if (e.type === "pointercancel") return this.dropTouch();
+      this.pressTouch("tap");
+    }
+    // one finger of a zoom lifts: the other one goes on moving the plan
+    if (!this.pinch) this.commitPan();
     const right = this.rightPress;
     this.rightPress = null;
     if (right && e.button === 2) {
@@ -1151,20 +1175,29 @@ export class PointerPart {
       this.rightUp = performance.now();
       if (!right.moved && e.type !== "pointercancel" && (this._tool === "select" || this._tool === "furniture" || pointOf(right.target, this._roomId))) this.openContext(right.target, right.at);
     }
-    clearTimeout(this.pressTimer);
-    this.pressStart = null;
     this.fixedPan = false;
     this.pointers.delete(e.pointerId);
+    this.live.before = null;
     if (this.pinch) {
-      if (this.pointers.size < 2) this.pinch = null;
+      const [last] = this.pointers.values();
+      if (this.pointers.size < 2) {
+        this.pinch = null;
+        this.drag = last ? { kind: "pan", last } : null;
+      } else this.pinch = this.pinchState();
       return;
     }
+    if (e.type !== "pointercancel" && this.dropLifted()) return;
+    this.live.lifted = null;
     const drag = this.drag;
+    // what the finger held goes into the plan with one drawing (#834)
+    if (this.live.next && e.type !== "pointercancel") this.setDoc(this.live.next, null);
+    this.live.next = null;
     this.drag = null;
     this.panCursor(false);
     if (drag?.kind === "opening" || drag?.kind === "furniture") this._guides = {};
     if (!drag || e.type === "pointercancel") {
       if (drag && EDIT_DRAGS.has(drag.kind) && "moved" in drag && drag.moved && "base" in drag) this.restoreLive(drag.base);
+      this.requestUpdate();
       return;
     }
     const local = this.localPoint(e);
@@ -1236,8 +1269,9 @@ export class PointerPart {
       case "pipept":
       case "poolport":
       case "pooljoint":
+        if (!drag.moved && (drag.kind === "furniture" || drag.kind === "furnset")) this.live.spot = { at: local, t: performance.now(), ids: this.itemsHere(drag.start, e.pointerType) };
         if (drag.moved) this.pushHistory(drag.base);
-        // Alt+click without moving: the next item in the stack (#75, #125)
+        // Alt+click without moving, or a second click: the next item in the stack (#75, #125, #834)
         else if ((drag.kind === "furniture" || drag.kind === "furnset") && drag.pick) this.selectItem("furniture", drag.pick);
         // a tap on a port or a joint opens its card
         else if (drag.kind === "poolport" || drag.kind === "pooljoint") this.openCard(drag.pool, `${drag.kind === "poolport" ? "port" : "joint"}:${drag.id}`);
@@ -1262,25 +1296,40 @@ export class PointerPart {
         break;
       case "device":
         if (drag.moved) this.pushHistory(drag.base);
-        // a tap on a device selects it (and the room it stands in)
-        else this.selectItem("device", drag.entityId);
+        // a tap on a device selects it (and the room it stands in), on the chosen one of a pile the next (#834)
+        else {
+          const pile = drag.entityId === this._deviceId && this.floor ? (this.devicePiles(this.floor.placements).get(drag.entityId) ?? []) : [];
+          this.selectItem("device", pile[(pile.indexOf(drag.entityId) + 1) % pile.length] ?? drag.entityId);
+        }
         break;
       case "vertex":
+      case "edge":
       case "room":
         // the drag already changed the document without history; record the state before the drag
         if (drag.moved) this.pushHistory(drag.base);
-        if (drag.moved && drag.kind === "vertex") this.noteResize(drag.roomId, drag.base);
+        if (drag.moved && drag.kind !== "room") this.noteResize(drag.roomId, drag.base);
         this._guides = {};
         break;
       default:
         break;
     }
+    if (!EDIT_DRAGS.has(drag.kind) || !("moved" in drag) || !drag.moved) return;
+    // the toolbar and the marks of the chosen thing come back
+    this.requestUpdate();
+    if (drag.kind === "edge" && drag.stopped) this.sayChange("note_wall_stop");
+    else if (e.pointerType === "touch") this.sayChange(MOVES.has(drag.kind) ? "note_moved" : "note_changed");
   }
 
   onWheel(this: Fp3dEditor, e: WheelEvent): void {
     e.preventDefault();
+    // two fingers on a touchpad move the plan, a pinch there (it comes with Ctrl) and a wheel zoom (#834). A pad shows
+    // itself by a sideways scroll in small steps; a wheel by a full step
+    const px = e.deltaMode === 0;
+    if (px && e.deltaX && Math.abs(e.deltaX) < 60) this.live.pad = true;
+    else if (!px || (!e.deltaX && Math.abs(e.deltaY) >= 100)) this.live.pad = false;
+    if (this.live.pad && !e.ctrlKey) return this.panLive(-e.deltaX, -e.deltaY);
     const [sx, sy] = this.localPoint(e);
-    this.zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), sx, sy);
+    this.zoomLive(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), sx, sy);
   }
 
   pinchState(this: Fp3dEditor): { dist: number; mid: [number, number] } | null {
@@ -1337,6 +1386,8 @@ export class PointerPart {
     e.preventDefault();
     // a mouse's right button is handled on its release (drag = move the plan); this is a long press on a tablet
     if (this.rightPress || performance.now() - this.rightUp < 600) return;
+    // a finger's long press is touch.ts's: the browser's own event comes later, over the thing already lifted
+    if ((e as PointerEvent).pointerType === "touch") return;
     if (this._tool !== "select" && this._tool !== "furniture" && !pointOf(e.target as Element, this._roomId)) return;
     this.drag = null;
     this.openContext(e.target as Element, this.localPoint(e as PointerEvent));

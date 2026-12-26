@@ -57,12 +57,12 @@ test("smoke and water raise room warnings, a triggered alarm a house-wide one", 
     alerts.map((a) => [a.kind, a.roomId]),
     [["smoke", "k"], ["water", "b"], ["alarm", null]],
   );
-  assert.equal(alertText(hass, b, alerts[0]), "Kitchen · Smoke: Smoke alarm");
-  assert.equal(alertText(hass, b, alerts[2]), "Alarm triggered");
+  assert.equal(alertText(hass, b, alerts[0]), "Smoke in the kitchen");
+  assert.equal(alertText(hass, b, alerts[2]), "The alarm went off");
   // without device names only the room and the kind remain; a warning without a room keeps its text (#374)
   b.settings.alert_names = false;
-  assert.equal(alertText(hass, b, alerts[0]), "Kitchen · Smoke");
-  assert.equal(alertText(hass, b, alerts[2]), "Alarm triggered");
+  assert.equal(alertText(hass, b, alerts[0]), "Smoke in the kitchen");
+  assert.equal(alertText(hass, b, alerts[2]), "The alarm went off");
   delete b.settings.alert_names;
   hass.states["alarm_control_panel.house"].state = "pending";
   assert.equal(findAlerts(hass, b, src, links).at(-1)?.kind, "alarm_pending");
@@ -124,7 +124,7 @@ test("a power outage: grid sensors off, helpers on, a UPS on battery, a low main
   assert.deepEqual(alertEntities(sources), ["binary_sensor.grid"]);
   const alerts = findAlerts(hass, b, sources, new Map());
   assert.deepEqual(alerts.map((a) => a.kind), ["power_outage"]);
-  assert.equal(alertText(hass, b, alerts[0]), "Power outage: Grid");
+  assert.equal(alertText(hass, b, alerts[0]), "Power cut");
 });
 
 test("the household feature (built in) warns when a fridge door stands open too long", async () => {
@@ -145,7 +145,7 @@ test("the household feature (built in) warns when a fridge door stands open too 
   assert.ok(alertEntities(sources).includes("binary_sensor.fridge_door"));
   const alerts = findAlerts(hass, b, sources, new Map());
   assert.deepEqual(alerts.map((a) => [a.kind, a.roomId]), [["fridge_door", "k"]]);
-  assert.equal(alertText(hass, b, alerts[0]), "Kitchen · Fridge open: Fridge door");
+  assert.equal(alertText(hass, b, alerts[0]), "The fridge is open in the kitchen");
   setPacks([]);
 });
 

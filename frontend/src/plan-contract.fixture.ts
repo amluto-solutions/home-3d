@@ -831,7 +831,27 @@ export const PLAN_CONTRACT = {
         "icon": "text",
         "action": "navigate",
         "target": "text",
-        "data": {}
+        "data": {},
+        "confirm": true
+      }
+    ],
+    "home_tiles": [
+      "light.sample",
+      {
+        "ref": "sensor.sample",
+        "name": "text",
+        "icon": "text",
+        "show": "both",
+        "value": "sensor.other",
+        "attribute": "text",
+        "tap": {
+          "action": "service",
+          "target": "script.turn_on",
+          "data": {}
+        },
+        "confirm": true,
+        "button": false,
+        "wide": true
       }
     ],
     "favorites": [
@@ -1039,6 +1059,12 @@ export const PLAN_CONTRACT = {
         "kind": "text",
         "entity": "text",
         "at": 0
+      }
+    ],
+    "alert_sensors": [
+      {
+        "entity": "text",
+        "kind": "smoke"
       }
     ],
     "alert_ignored": [
@@ -1332,6 +1358,7 @@ export const PLAN_CONTRACT = {
   ],
   "recipes": {},
   "opening_links_saved": true,
+  "opening_links_new": ["text"],
   "card_templates": [
     {
       "id": "text",

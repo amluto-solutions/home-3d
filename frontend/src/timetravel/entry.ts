@@ -6,6 +6,8 @@
 import { deviceSensors, type DeviceSensors } from "../energy.ts";
 import type { HomeAssistant } from "../types.ts";
 import "../components/time-bar.ts";
+import { PREFS_EVENT } from "../change-note.ts";
+import { writeKey } from "../device-prefs.ts";
 import { appliancePower, eventRoles, historyRequest, type Role } from "./classify.ts";
 import { findEvents, IMPORTANT, MINOR, type TTEvent } from "./events.ts";
 import { LiveLog } from "./live.ts";
@@ -39,7 +41,7 @@ export type SessionState = "loading" | "ready" | "error";
 /** Viewer settings of the time travel, kept in this browser only. */
 function pref(key: string, value?: string): string | null {
   try {
-    if (value !== undefined) localStorage.setItem(`fp3d-tt-${key}`, value);
+    if (value !== undefined) writeKey(`fp3d-tt-${key}`, value);
     return localStorage.getItem(`fp3d-tt-${key}`);
   } catch {
     return null;
@@ -126,6 +128,7 @@ export class Session implements TimeTravelSession {
     this.quality = opts.quality;
     this.low = opts.spec.low;
     this.t = opts.t;
+    globalThis.window?.addEventListener?.(PREFS_EVENT, this.onPrefs);
     setZone(zoneOf(opts.live));
     this.end = Date.now();
     this.range = opts.range === "7d" ? "7d" : "24h";
@@ -681,7 +684,15 @@ export class Session implements TimeTravelSession {
     this.opts.onExit();
   }
 
+  /** Undo put one of the two switches back (#835). */
+  private readonly onPrefs = (): void => {
+    this.follow = pref("follow") === "1";
+    this.stopImportant = pref("stop") !== "0";
+    this.notify();
+  };
+
   dispose(): void {
+    globalThis.window?.removeEventListener?.(PREFS_EVENT, this.onPrefs);
     if (!this.disposed && this.state === "ready") pref("closed", String(Date.now()));
     this.disposed = true;
     clearTimeout(this.timer);

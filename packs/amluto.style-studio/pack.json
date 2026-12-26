@@ -1,0 +1,11 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "style",
+  "id": "amluto.style-studio",
+  "name": "Studio looks",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Three bright looks from the drawing table: a white architectural model, soft pastels, and wood and paper. They came with Home 3D before version 2.0.0 and look the same."
+}

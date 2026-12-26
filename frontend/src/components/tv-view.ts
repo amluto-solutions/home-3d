@@ -1,24 +1,32 @@
-// The TV view (#764): what is on, large, and the TV's remote. A chunk of its own (view3d.ts loads it with the first tap on
+// The TV view (#764): what is on, large, and the TV's remote. The picture is the artwork of what plays, else a screenshot
+// where the TV gives one (#843); it follows the player's own address of it, so nothing is asked here that Home Assistant
+// did not take by itself. A TV that is off shows the same remote, resting, over "Turn on". A chunk of its own (view3d.ts loads it with the first tap on
 // a TV or its card). The logic (which entities, which commands) is tv-remote.ts's; here is the picture, the buttons, the
-// keys and holding one down. It closes with ✕, a tap outside, Escape, Back (the 3D view's back layer) and, when this
-// device set a time for larger cards, by itself.
+// keys and holding one down. It closes with ✕, pulled down, with a tap on the house, Escape, Back (the 3D view's back
+// layer) and, when this device set a time for larger cards, by itself.
 //
-// Few buttons, no labels: every button has its name for a screen reader and as a tooltip. A phone gets a full-height
-// sheet with the remote at the thumb, a wider screen a panel with the picture beside the remote.
+// It has the frame of every other device's sheet (sheet-frame.ts, #809): over the tab bar on a phone, at the side on a
+// wide window. In it the remote as one holds it: the sound at the left of the arrows, back and home at their right.
+// Every button without a word has its name for a screen reader and as a tooltip.
 
 import { css, html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
 import { askConfirm } from "../ask.ts";
 import { devicePref, ZOOM_CLOSE_KEY, zoomCloseMs } from "../card-times.ts";
 import { defineElement } from "../define.ts";
+import { iconPath } from "../icons.ts";
 import { modalFocus } from "../dialog-focus.ts";
+import { openMoreInfo } from "../markers.ts";
+import { frameCss, frameHead, type GrowFrom, SheetFrame } from "../sheet-frame.ts";
 import { stillUrl } from "../device-popup-model.ts";
+import { planOf } from "../device-sheet-model.ts";
 import { errorText, showFailure } from "../failure.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { liveCamera, type LiveCamera } from "../live-camera.ts";
 import type { Building } from "../model.ts";
 import { tokens } from "../styles.ts";
-import { tvInfo, tvPlace, type Call, type TvInfo } from "../tv-remote.ts";
+import { TURNING, tvInfo, tvPlace, type Call, type Source, type TvInfo } from "../tv-remote.ts";
 import type { HomeAssistant } from "../types.ts";
+import { tvArt, whole, wholeCss } from "../whole-picture.ts";
 import "./ask-dialog.ts";
 
 type Button = keyof TvInfo["calls"];
@@ -36,6 +44,12 @@ export interface TvArgs {
   past: boolean;
   /** The moment shown (ms). */
   now: number;
+  /** Where the player stands. */
+  at?: { floorId: string; roomId: string | null } | null;
+  /** What stands over the picture (view3d.ts overView). */
+  over?: (() => Iterable<Element | null | undefined>) | null;
+  /** The card it grows out of. */
+  from?: GrowFrom | null;
 }
 
 /** Whose own tap action counts for this player's TV: the player's, then those of the other players of the same TV. */
@@ -46,7 +60,7 @@ export function tvOwners(a: TvArgs, id: string): string[] {
 
 const info = (a: TvArgs, id: string): TvInfo => {
   const place = tvPlace(a.hass!, a.building, a.links, id);
-  const tv = tvInfo(a.hass!, place, a.now);
+  const tv = tvInfo(a.hass!, place, a.now, a.past);
   const asks = [...place.players, String(tv.power?.data.entity_id)].some((e) => a.asks.has(e));
   return { ...tv, camera: a.past ? null : tv.camera, ask: tv.ask || asks };
 };
@@ -62,11 +76,13 @@ async function send(hass: HomeAssistant, call: Call): Promise<boolean> {
   }
 }
 
-/** Turns the TV on or off, asking first where it is marked so. False: nothing was sent. */
-async function power(hass: HomeAssistant, tv: TvInfo): Promise<boolean> {
-  if (!tv.power) return false;
-  if (tv.ask && !(await askConfirm(translate(hass, "confirm_switch", { name: tv.name }), { ok: translate(hass, "action_confirm_ok"), cancel: translate(hass, "cancel") }))) return false;
-  return send(hass, tv.power);
+/** Turns the TV on or off, asking first where it is marked so. It says that it is on its way until the TV has done it (tv-remote.ts). */
+async function power(hass: HomeAssistant, tv: TvInfo): Promise<void> {
+  // a second press meanwhile, or a double click, would undo the first
+  if (!tv.power || tv.turning) return;
+  if (tv.ask && !(await askConfirm(translate(hass, "ds_ask", { verb: translate(hass, tv.on ? "tv_off" : "tv_on"), name: tv.name }), { ok: translate(hass, tv.on ? "tv_off" : "tv_on"), cancel: translate(hass, "cancel") }))) return;
+  const failed = tv.pressed();
+  if (!(await send(hass, tv.power))) failed();
 }
 
 /** The power button of the TV's card: the same as the one in the view. */
@@ -78,7 +94,7 @@ export function pressPower(a: TvArgs, id: string): void {
 export function renderTv(a: TvArgs, id: string, close: () => void) {
   if (!a.hass) return nothing;
   const tv = info(a, id);
-  return html`<fp3d-tv-view .hass=${a.hass} .tv=${tv} .locked=${a.locked} .cameraState=${tv.camera ? a.hass.states[tv.camera] : undefined} @close=${close}></fp3d-tv-view>`;
+  return html`<fp3d-tv-view .hass=${a.hass} .tv=${tv} .locked=${a.locked} .cameraState=${tv.camera ? a.hass.states[tv.camera] : undefined} .player=${id} .room=${(a.building && planOf(a.building, id, a.at ?? null).room) || ""} .over=${a.over ?? null} .from=${a.from ?? null} @close=${close}></fp3d-tv-view>`;
 }
 
 const icon = (d: TemplateResult, size = 24) =>
@@ -86,6 +102,7 @@ const icon = (d: TemplateResult, size = 24) =>
 const POWER = svg`<path d="M12 3.5v8M7 6.5a8 8 0 1 0 10 0"/>`;
 const PAUSED = svg`<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="2.6"/>`;
 
+const SCREEN = svg`<rect x="3" y="5" width="18" height="12" rx="1.6"/><path d="M8 20.5h8"/>`;
 const MUTED = svg`<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>`;
 
 const BUTTONS: Record<Button, [I18nKey, TemplateResult]> = {
@@ -129,9 +146,13 @@ export class Fp3dTvView extends LitElement {
     tv: { attribute: false },
     locked: { attribute: false },
     cameraState: { attribute: false },
-    _waiting: { state: true },
+    player: { attribute: false },
+    room: { attribute: false },
+    over: { attribute: false },
+    from: { attribute: false },
     _live: { state: true },
     _broken: { state: true },
+    _shown: { state: true },
     _tick: { state: true },
   };
 
@@ -140,41 +161,48 @@ export class Fp3dTvView extends LitElement {
   declare locked: boolean;
   /** The state of the camera, for its still. */
   declare cameraState: HomeAssistant["states"][string] | undefined;
-  /** The power button was pressed and the TV has not answered yet. */
-  private declare _waiting: boolean;
+  /** Whose details "All settings" opens. */
+  declare player: string;
+  /** The room it stands in. */
+  declare room: string;
+  /** What stands over the picture (sheet-frame.ts). */
+  declare over: (() => Iterable<Element | null | undefined>) | null;
+  /** The card it grows out of (sheet-frame.ts). */
+  declare from: GrowFrom | null;
   private declare _live: LiveCamera | null;
   /** The picture that did not load. */
   private declare _broken: string | null;
+  /** The last picture that has loaded: until there is one its place has the sign of a TV. */
+  private declare _shown: string | null;
   private declare _tick: number;
   private liveOf: string | null = null;
   /** When `tv` came (for the running progress). */
   private since = 0;
   private sending = 0;
   private lastSent = 0;
-  /** When the power button was pressed. */
-  private pressed = 0;
+  /** The question before the power button is open. */
+  private asking = false;
   private hold: { timer: ReturnType<typeof setTimeout>; from: number } | null = null;
-  /** The source list was opened with a pointer. */
-  private picked = false;
   /** Until when a click belongs to a press that acted already (it follows the lifted finger, or never comes). */
   private acted = 0;
-  private waitTimer: ReturnType<typeof setTimeout> | undefined;
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
   private ticker: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
     super();
     this.locked = false;
-    this._waiting = false;
+    this.player = this.room = "";
+    this.over = this.from = null;
+    new SheetFrame(this, () => this.close());
     this._live = null;
-    this._broken = null;
+    this._broken = this._shown = null;
     this._tick = 0;
     for (const type of ["pointerdown", "keydown"]) this.addEventListener(type, () => this.arm(), { passive: true });
   }
 
   connectedCallback(): void {
     super.connectedCallback();
-    // the house behind stays still: a drag on the view is its own (viewer/controls.ts)
+    // a drag on the sheet is its own, not the house's (viewer/controls.ts)
     this.setAttribute("data-own-pointer", "");
     addEventListener("keydown", this.onKey, true);
     addEventListener("blur", this.letGo);
@@ -191,7 +219,6 @@ export class Fp3dTvView extends LitElement {
     removeEventListener("blur", this.letGo);
     this.letGo();
     clearInterval(this.ticker);
-    clearTimeout(this.waitTimer);
     clearTimeout(this.closeTimer);
     // the stream ends with the view
     this._live = null;
@@ -201,8 +228,7 @@ export class Fp3dTvView extends LitElement {
   protected willUpdate(changed: PropertyValues<this>): void {
     if (!changed.has("tv")) return;
     this.since = Date.now();
-    const was = changed.get("tv") as TvInfo | undefined;
-    if (was && was.on !== this.tv.on && this._waiting) this.free(1500 - (Date.now() - this.pressed));
+    if (!this.tv.picture) this._shown = null;
     // a button that went from under the finger is no longer held
     if (!this.tv.on) this.letGo();
   }
@@ -239,7 +265,7 @@ export class Fp3dTvView extends LitElement {
 
   private async press(key: Button): Promise<void> {
     const call = this.tv.calls[key];
-    if (!call || this.locked) return;
+    if (!call || this.locked || !this.tv.on) return;
     this.lastSent = Date.now();
     this.sending++;
     const ok = await send(this.hass, call);
@@ -293,7 +319,7 @@ export class Fp3dTvView extends LitElement {
     e.stopPropagation();
     this.arm();
     const key = KEYBOARD[e.key];
-    if (!key || !this.tv.on || !this.tv.calls[key] || this.locked || at.matches?.("select")) return;
+    if (!key || !this.tv.on || !this.tv.calls[key] || this.locked) return;
     // Enter on a button that was reached with Tab presses that button
     if (key === "ok" && at.matches?.("button")) return;
     e.preventDefault();
@@ -302,38 +328,16 @@ export class Fp3dTvView extends LitElement {
   };
 
   private async onPower(): Promise<void> {
-    if (this._waiting) return;
-    this._waiting = true;
-    this.pressed = Date.now();
-    // a TV takes its time; a second press meanwhile (or a double click) would undo the first
-    this.free(8000);
-    if (!(await power(this.hass, this.tv))) this.free(0);
-  }
-
-  private free(ms: number): void {
-    clearTimeout(this.waitTimer);
-    if (ms <= 0) this._waiting = false;
-    else this.waitTimer = setTimeout(() => (this._waiting = false), ms);
+    if (this.asking) return;
+    this.asking = true;
+    await power(this.hass, this.tv);
+    this.asking = false;
   }
 
   /** A mouse press moves no focus: Enter and the arrows go on meaning the TV's, not the button pressed last. */
   private readonly noFocus = (e: Event): void => {
-    if ((e.composedPath()[0] as Element).matches("select")) return;
     e.preventDefault();
-    if (this.shadowRoot?.activeElement?.matches("select")) this.toBox();
   };
-
-  private toBox(): void {
-    this.renderRoot.querySelector<HTMLElement>(".box")?.focus();
-  }
-
-  private onSource(e: Event): void {
-    // chosen with a finger or the mouse: the arrow keys are the TV's again
-    if (this.picked) this.toBox();
-    this.picked = false;
-    const source = this.tv.source;
-    if (source) void send(this.hass, { domain: "media_player", service: "select_source", data: { entity_id: source.entity, source: (e.target as HTMLSelectElement).value } });
-  }
 
   // --- drawing ---
 
@@ -347,6 +351,7 @@ export class Fp3dTvView extends LitElement {
       title=${label}
       aria-label=${label}
       aria-pressed=${pressed ?? nothing}
+      ?disabled=${!this.tv.on}
       @pointerdown=${(e: PointerEvent) => this.down(key, e)}
       @pointerup=${this.letGo}
       @pointercancel=${this.letGo}
@@ -361,145 +366,115 @@ export class Fp3dTvView extends LitElement {
     return keys.some((k) => this.tv.calls[k]) ? html`<div class="row ${cls}">${keys.map((k) => this.key(k))}</div>` : nothing;
   }
 
-  private powerButton(big: boolean) {
+  /** The main button, at the place of every other device's. */
+  private powerButton() {
     if (!this.tv.power || this.locked) return nothing;
-    const label = this.t(this.tv.on ? "tv_off" : "tv_on");
-    return html`<button class=${big ? "power big" : "power"} title=${label} aria-label=${label} aria-busy=${this._waiting} @click=${() => void this.onPower()}>${icon(POWER, big ? 40 : 24)}</button>`;
+    const { on, turning } = this.tv;
+    const label = this.t(turning ? TURNING[turning] : on ? "tv_off" : "tv_on");
+    return html`<button class="power big ${on || turning ? "" : "strong"}" aria-label=${label} aria-busy=${!!turning} aria-disabled=${turning ? "true" : nothing} @click=${() => void this.onPower()}>${icon(POWER)}${label}</button>`;
   }
 
-  /** The TV's screen: the camera that sees it, else the picture of what is on, else the app's or the title's name. */
-  private screen() {
-    const tv = this.tv;
-    const still = stillUrl(this.cameraState, this._tick);
-    if (this._live || still) return html`<div class="screen">${this._live ?? html`<img src=${still!} alt="" />`}</div>`;
-    if (!tv.on) return html`<div class="screen dark">${this.powerButton(true)}<span>${this.t(tv.away ? "state_unavailable" : "state_off")}</span></div>`;
-    if (tv.picture && tv.picture !== this._broken) return html`<div class="screen"><img src=${tv.picture} alt="" @error=${() => (this._broken = tv.picture)} /></div>`;
-    return html`<div class="screen name"><b>${tv.app || tv.title || this.t("state_on")}</b></div>`;
+  /** The picture that is on show; null: there is none, or nothing is on it. */
+  private art(): string | null {
+    const art = tvArt(this.tv);
+    return art !== this._broken ? art : null;
   }
 
+  /** The TV's screen: the picture, else the name of the app or what little is known. */
+  private screen(art: string | null) {
+    const { title, app, home, picture, shows } = this.tv;
+    const here = !!art && !!this._shown;
+    if (art)
+      return whole({
+        src: art,
+        cls: "screen",
+        done: (ok) => (ok ? (this._shown = art) : (this._broken = art)),
+        inner: here ? (shows === "screen" && art === picture ? html`<small class="tag">${this.t("tv_screenshot")}</small>` : nothing) : html`<span class="wait">${icon(SCREEN, 40)}</span>`,
+      });
+    const black = !!picture && !tvArt(this.tv);
+    if (title && !black) return nothing;
+    return html`<div class="screen none">${icon(SCREEN, 30)}<b>${app || this.t(home ? "tv_key_home" : "state_on")}</b>${black ? html`<span>${this.t("tv_screen_black")}</span>` : nothing}</div>`;
+  }
+
+  /** What is on: the camera that sees the TV, else its own picture, then the title and how far it is. */
   private nowOn() {
-    const { title, sub, app, picture, camera, progress, on } = this.tv;
-    if (!on) return nothing;
+    const { title, sub, app, progress, on, camera } = this.tv;
+    const still = stillUrl(this.cameraState, this._tick);
+    const seen =
+      this._live || still
+        ? whole({
+            src: still,
+            cls: "screen",
+            live: this._live,
+            inner: camera && !this.locked ? html`<button class="open" aria-label=${this.t("camera_live")} title=${this.t("camera_live")} @click=${() => openMoreInfo(this, camera)}></button>` : nothing,
+          })
+        : nothing;
+    if (!on) return seen;
     const pos = progress ? Math.min(progress.dur, progress.pos + (progress.running ? (Date.now() - this.since) / 1000 : 0)) : 0;
-    // without a title and a picture the screen itself names the app
-    const line = [sub, (title || picture || camera) && app].filter(Boolean).join(" · ");
-    return html`${title || line ? html`<div class="now">${title ? html`<h3>${title}</h3>` : nothing}${line ? html`<p>${line}</p>` : nothing}</div>` : nothing}
+    // the app stands under the name of the TV already
+    const line = sub === app ? "" : sub;
+    return html`${seen === nothing ? this.screen(this.art()) : seen}
+      ${title || line ? html`<div class="now">${title ? html`<h3>${title}</h3>` : nothing}${line ? html`<p>${line}</p>` : nothing}</div>` : nothing}
       ${progress
         ? html`<div class="progress"><span class="bar"><i style="width:${((100 * pos) / progress.dur).toFixed(2)}%"></i></span><small>${clock(pos)} / ${clock(progress.dur)}</small></div>`
         : nothing}`;
   }
 
+  private onSource({ entity, source }: Source): void {
+    void send(this.hass, { domain: "media_player", service: "select_source", data: { entity_id: entity, source } });
+  }
+
   private remote() {
     const { calls, volume, source, remote } = this.tv;
-    if (this.locked || !this.tv.on) return nothing;
+    const { on, away } = this.tv;
+    if (this.locked || (!on && away)) return nothing;
+    const level = html`<span class="level">${this.key("mute")}${volume === null ? nothing : html`<small>${volume} %</small>`}</span>`;
     const sound = calls.volume_up || calls.mute;
-    return html`<div class="remote" role="group" aria-label=${this.t("tv_remote")}>
-      ${remote ? html`<div class="pad">${this.key("up")}${this.key("left")}${this.key("ok")}${this.key("right")}${this.key("down")}</div>` : nothing}
-      ${this.row("nav", ["back", "home", "menu"])} ${this.row("play", ["rewind", "previous", "play_pause", "forward", "next"])}
-      ${sound
-        ? html`<div class="row sound">${this.key("volume_down")}<span class="level">${this.key("mute")}${volume === null ? nothing : html`<small>${volume} %</small>`}</span>${this.key("volume_up")}</div>`
-        : nothing}
+    const play = this.row("play", ["rewind", "previous", "play_pause", "forward", "next"]);
+    // a TV that is off shows what it will have (#843)
+    if (!on && !remote && !sound && play === nothing) return nothing;
+    return html`<div class="remote ${on ? "" : "rests"}" role="group" aria-label=${this.t("tv_remote")} aria-describedby=${on ? nothing : "rests"}>
+      ${on ? nothing : html`<p class="hint" id="rests">${this.t("tv_remote_off")}</p>`}${play}
+      ${remote
+        ? html`<div class="hand">
+            <div class="col">${sound ? html`${this.key("volume_up")}${level}${this.key("volume_down")}` : nothing}</div>
+            <div class="pad">${this.key("up")}${this.key("left")}${this.key("ok")}${this.key("right")}${this.key("down")}</div>
+            <div class="col">${this.key("back")}${this.key("home")}${this.key("menu")}</div>
+          </div>`
+        : sound
+          ? html`<div class="row sound">${this.key("volume_down")}${level}${this.key("volume_up")}</div>`
+          : nothing}
       ${source
-        ? html`<label class="source"
-            ><span>${this.t("tv_source")}</span
-            ><select @pointerdown=${() => (this.picked = true)} @change=${(e: Event) => this.onSource(e)}>
-              ${source.list.includes(source.now) ? nothing : html`<option value="" disabled selected>–</option>`}
-              ${source.list.map((s) => html`<option value=${s} ?selected=${s === source.now}>${s}</option>`)}
-            </select></label
-          >`
+        ? html`<div class="sources" role="group" aria-label=${this.t("tv_source")}>${source.list.slice(0, 40).map((s) => html`<button class="chip" aria-pressed=${s.name === source.now} @click=${() => this.onSource(s)}>${s.name}</button>`)}</div>`
         : nothing}
     </div>`;
   }
 
   protected render() {
     if (!this.tv) return nothing;
-    const { on, name, remote, camera } = this.tv;
-    const close = this.t("close");
-    // the dark screen has the power button in its middle; with a camera's picture there it stands in the head, as while the TV is on
-    const head = on || !!this._live || !!(camera && this.cameraState?.attributes.entity_picture);
-    return html`<div class="dim" @click=${() => this.close()}></div>
-      <section class="box ${on && !this.locked ? (remote ? "wide" : "") : "rest"}" role="dialog" aria-modal="true" aria-label=${name} tabindex="-1" @mousedown=${this.noFocus} ${modalFocus()}>
-        <header>
-          ${head ? this.powerButton(false) : nothing}
-          <h2>${name}</h2>
-          <button class="x" title=${close} aria-label=${close} @click=${() => this.close()}>${icon(svg`<path d="M6 6l12 12M18 6 6 18"/>`)}</button>
-        </header>
-        <div class="see">${this.screen()}${this.nowOn()}</div>
-        ${this.remote()}
-      </section>`;
+    const { on, away, name, app, playing, turning } = this.tv;
+    const word = this.t(turning ? TURNING[turning] : !on ? (away ? "state_unavailable" : "state_off") : playing ? "state_playing" : "state_on");
+    const soft = /^de/.test(this.hass.language ?? "") ? word : word.charAt(0).toLocaleLowerCase(this.hass.language) + word.slice(1);
+    // the app has its name once: here, or on the screen when that has no picture
+    const large = !this.tv.camera && !this.art() && !this.tv.title;
+    const see = this.nowOn();
+    const line = [this.room, on && app && !turning && !large ? app : soft].filter(Boolean).join(" · ");
+    return html`<section class="box" role="dialog" aria-label=${name} tabindex="-1" @mousedown=${this.noFocus} ${modalFocus()}>
+      ${frameHead({ icon: icon(svg`<path d=${iconPath("media")} />`, 30), on, name, line, close: this.t("close"), onClose: () => this.close() })}
+      <div class="body"><div class="lay ${see === nothing ? "" : "two"}">${see === nothing ? nothing : html`<div class="see">${see}</div>`}${this.remote()}</div></div>
+      ${this.powerButton()}
+      ${this.locked || !this.player ? nothing : html`<footer><button class="more" @click=${() => openMoreInfo(this, this.player)}>${this.t("ds_all")} ›</button></footer>`}
+    </section>`;
   }
 
   static styles = [
     tokens,
+    frameCss,
+    wholeCss,
     css`
       :host {
-        position: fixed;
-        inset: 0;
-        z-index: 40;
-        display: grid;
-        place-items: center;
-        font-size: 14px;
-        --soft: color-mix(in srgb, var(--fp3d-text) 8%, transparent);
-        --press: color-mix(in srgb, var(--fp3d-text) 20%, transparent);
-      }
-      .dim {
-        position: absolute;
-        inset: 0;
-        background: rgba(2, 8, 20, 0.55);
-      }
-      .box {
-        position: relative;
-        display: grid;
-        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-        gap: 16px;
-        box-sizing: border-box;
-        width: min(560px, 100vw - 48px);
-        max-height: calc(100% - 48px);
-        padding: 12px 16px 20px;
-        border-radius: 24px;
-        background: var(--fp3d-chrome-solid);
-        box-shadow: var(--fp3d-shadow);
-        outline: none;
-        animation: up 160ms ease-out;
-      }
-      .wide {
-        grid-template: auto minmax(0, auto) / minmax(0, 1fr) 264px;
-        column-gap: 32px;
-        width: min(1060px, 100vw - 48px);
-        padding-inline: 20px 24px;
-      }
-      @keyframes up {
-        from {
-          opacity: 0;
-          transform: translateY(12px);
-        }
-      }
-      header {
-        grid-column: 1 / -1;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 48px;
-      }
-      h2 {
-        flex: 1;
-        min-width: 0;
-        margin: 0;
-        font: 700 19px var(--fp3d-title-font);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      button,
-      select {
-        font: inherit;
-        color: inherit;
-        border: 0;
-        cursor: pointer;
-        touch-action: manipulation;
-        -webkit-tap-highlight-color: transparent;
-        -webkit-user-select: none;
-        user-select: none;
+        --soft: var(--sheet-key);
+        --press: var(--sheet-press);
       }
       button {
         display: grid;
@@ -507,24 +482,69 @@ export class Fp3dTvView extends LitElement {
         min-width: 48px;
         min-height: 48px;
         padding: 0;
-        border-radius: 999px;
+        border-radius: 18px;
         background: var(--soft);
+        -webkit-user-select: none;
+        user-select: none;
       }
       button:active {
         background: var(--press);
       }
-      @media (hover: hover) {
-        button:hover:not(:active) {
-          background: color-mix(in srgb, var(--fp3d-text) 13%, transparent);
+      .body {
+        flex: 0 1 auto;
+        display: grid;
+        gap: 14px;
+        min-height: 0;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        margin: -4px;
+        padding: 4px;
+        container: sheet / inline-size;
+        scrollbar-width: none;
+      }
+      .lay,
+      .see {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+      }
+      /* the picture's height comes from the width of its column */
+      .see {
+        container-type: inline-size;
+      }
+      /* a wide sheet has the remote beside the picture, so both are in sight (#843); 344 px is the arrow pad and its sides */
+      @container sheet (min-width: 640px) {
+        .two {
+          grid-template-columns: minmax(0, 1fr) 344px;
+          align-items: center;
+          gap: 20px;
+        }
+        .two .sources {
+          flex-wrap: wrap;
+          margin: 0;
+          padding: 3px;
         }
       }
-      button:focus-visible,
-      select:focus-visible {
-        outline: 2px solid var(--fp3d-accent);
-        outline-offset: 2px;
+      :host([tall]) .body {
+        flex: 1;
+        align-content: start;
       }
-      .x {
-        background: none;
+      .big {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 60px;
+        border-radius: 20px;
+        font: 700 1.125rem/1.2 var(--fp3d-font);
+      }
+      .strong {
+        background: var(--fp3d-accent);
+        color: var(--fp3d-accent-text);
+      }
+      .strong:active {
+        background: color-mix(in srgb, var(--fp3d-accent) 82%, var(--fp3d-text));
       }
       .power[aria-busy="true"] {
         animation: wait 1.2s ease-in-out infinite alternate;
@@ -534,57 +554,84 @@ export class Fp3dTvView extends LitElement {
           opacity: 0.35;
         }
       }
-      .see {
+      footer {
+        flex: none;
         display: flex;
-        flex-direction: column;
-        gap: 12px;
-        min-height: 0;
+        justify-content: flex-end;
+        margin-top: -6px;
       }
-      /* a television stays dark in the light looks too */
+      .more {
+        padding: 0 4px;
+        background: none;
+        color: var(--fp3d-muted);
+        font-size: 1rem;
+      }
+      /* a screen stays dark in the light looks too */
       .screen {
-        position: relative;
-        display: grid;
-        place-items: center;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        min-height: 0;
-        border-radius: 14px;
-        overflow: hidden;
+        height: min(56.25cqi, 38vh);
+        border-radius: 22px;
         background: #0a0e15;
         color: #dfe6ee;
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
-      .screen > * {
-        max-width: 100%;
-        max-height: 100%;
-      }
-      .screen img {
+      .wait {
         position: absolute;
         inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
+        display: grid;
+        place-items: center;
+        opacity: 0.4;
       }
-      .name b {
-        padding: 0 24px;
-        font: 700 clamp(22px, 4vw, 34px) / 1.2 var(--fp3d-title-font);
-        text-align: center;
-        overflow-wrap: anywhere;
-      }
-      .dark {
-        align-content: center;
-        gap: 14px;
-        color: #a9b6c6;
-      }
-      .big {
-        width: 96px;
-        height: 96px;
-        background: rgba(255, 255, 255, 0.1);
+      .tag {
+        position: absolute;
+        inset-inline-start: 12px;
+        top: 10px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.6);
         color: #fff;
+        font-weight: 600;
+      }
+      .none {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 4px;
+        height: auto;
+        min-height: 116px;
+        padding: 10px 16px;
+        text-align: center;
+      }
+      .none svg {
+        opacity: 0.6;
+      }
+      .none b {
+        font: 600 1.25rem/1.25 var(--fp3d-font);
+      }
+      .none span {
+        color: #a9b4c2;
+        font-size: 0.9375rem;
+      }
+      .hint {
+        margin: 0;
+        text-align: center;
+        color: var(--fp3d-muted);
+        font-size: 0.9375rem;
+      }
+      .rests > :not(.hint) {
+        opacity: 0.42;
+      }
+      .rests button {
+        cursor: default;
+      }
+      .rests button:active {
+        background: var(--soft);
+      }
+      .rests .pad button:active,
+      .rests .level button:active {
+        background: none;
       }
       h3 {
         margin: 0;
-        font: 600 18px/1.3 var(--fp3d-font);
+        font: 600 1.125rem/1.25 var(--fp3d-font);
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -598,7 +645,7 @@ export class Fp3dTvView extends LitElement {
         text-overflow: ellipsis;
       }
       small {
-        font-size: 13px;
+        font-size: 0.875rem;
         color: var(--fp3d-muted);
         font-variant-numeric: tabular-nums;
       }
@@ -609,8 +656,8 @@ export class Fp3dTvView extends LitElement {
       }
       .bar {
         flex: 1;
-        height: 4px;
-        border-radius: 4px;
+        height: 6px;
+        border-radius: 6px;
         background: var(--press);
         overflow: hidden;
       }
@@ -621,20 +668,40 @@ export class Fp3dTvView extends LitElement {
       }
       .remote {
         display: grid;
-        align-content: start;
-        justify-items: center;
+        grid-template-columns: minmax(0, 1fr);
         gap: 14px;
+        min-width: 0;
+      }
+      .hand {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .col {
+        display: grid;
+        align-content: space-between;
+        justify-items: center;
+        width: 60px;
+      }
+      .col .key {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
       }
       .pad {
         display: grid;
-        grid-template: repeat(3, 68px) / repeat(3, 68px);
+        grid-template: repeat(3, 1fr) / repeat(3, 1fr);
         grid-template-areas: ". up ." "left ok right" ". down .";
+        width: min(204px, 56vw);
+        aspect-ratio: 1;
         border-radius: 50%;
         background: var(--soft);
         touch-action: none;
       }
       .pad .key {
         background: none;
+        border-radius: 50%;
         touch-action: none;
       }
       .pad .key:active {
@@ -655,147 +722,80 @@ export class Fp3dTvView extends LitElement {
       .pad .ok {
         grid-area: ok;
         background: var(--fp3d-chrome-solid);
-        font-weight: 600;
-        font-size: 16px;
+        font-weight: 700;
+        font-size: 1.0625rem;
       }
       .row {
         display: grid;
         grid-auto-flow: column;
-        grid-auto-columns: 1fr;
-        align-items: start;
-        justify-items: center;
-        gap: 12px;
-        width: 204px;
+        grid-auto-columns: minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
       }
       .row .key {
-        width: 56px;
-        height: 52px;
-        border-radius: 18px;
-      }
-      .sound .key,
-      .play .key:not(.play_pause) {
-        background: none;
-      }
-      .sound .key:active,
-      .play .key:active {
-        background: var(--press);
+        width: 100%;
+        height: 56px;
       }
       .level {
+        position: relative;
         display: grid;
         justify-items: center;
       }
+      .col .level .key {
+        background: none;
+        padding-bottom: 16px;
+      }
       .level small {
-        margin-top: -8px;
+        position: absolute;
+        bottom: 4px;
         pointer-events: none;
+      }
+      .sound .level .key {
+        background: none;
+        padding-bottom: 14px;
       }
       .mute[aria-pressed="true"] {
         color: var(--fp3d-accent);
       }
-      .source {
+      .sources {
         display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        max-width: 264px;
-        color: var(--fp3d-muted);
+        gap: 8px;
+        overflow: auto hidden;
+        scrollbar-width: none;
+        margin: 0 -20px;
+        padding: 3px 20px;
+        touch-action: pan-x;
       }
-      select {
-        flex: 1;
-        min-width: 0;
-        height: 44px;
-        padding: 0 12px;
-        border-radius: 14px;
-        background: var(--soft);
-        color: var(--fp3d-text);
+      .chip {
+        flex: none;
+        max-width: 220px;
+        padding: 0 16px;
+        border-radius: 16px;
+        font-size: 1rem;
+        font-weight: 500;
       }
-      option {
-        background: var(--fp3d-chrome-solid);
-        color: var(--fp3d-text);
+      .chip[aria-pressed="true"] {
+        background: var(--fp3d-text);
+        color: var(--fp3d-chrome-solid);
       }
-      /* a phone: the whole height, the remote at the thumb */
-      @media (max-width: 640px) {
-        :host {
-          place-items: stretch;
-        }
-        .box {
-          grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
-          width: 100%;
-          height: 100%;
-          max-height: none;
-          gap: 12px;
-          padding: calc(8px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
-          border-radius: 0;
-        }
-        .see {
-          justify-content: center;
-        }
-        .screen {
-          flex: 0 1 auto;
-          aspect-ratio: auto;
-          height: min((100vw - 32px) * 0.5625, 100%);
-        }
-        .rest .screen {
-          flex: 1;
-          height: auto;
-        }
-        .remote {
-          gap: 12px;
-        }
-        .row {
-          width: 264px;
-        }
-        .row .key {
-          width: 76px;
-        }
-      }
-      @media (max-width: 640px) and (max-height: 720px) {
+      @media (max-height: 700px) {
         .pad {
-          grid-template-rows: repeat(3, 56px);
-          border-radius: 40px;
+          width: min(180px, 52vw);
         }
-        .remote {
-          gap: 8px;
+        .col .key {
+          width: 52px;
+          height: 52px;
         }
       }
-      /* a phone on its side: the pad beside its rows */
-      @media (min-width: 641px) and (max-height: 560px) {
-        .box {
-          width: 100%;
-          height: 100%;
-          max-height: none;
-          padding: 4px calc(20px + env(safe-area-inset-right)) 12px calc(20px + env(safe-area-inset-left));
-          gap: 4px 20px;
-          border-radius: 0;
-        }
-        .wide {
-          grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 406px;
-        }
-        .screen {
-          flex: 0 1 auto;
-          aspect-ratio: auto;
-          height: 100%;
-        }
-        .wide .remote {
-          grid-template-columns: 186px 204px;
-          align-content: center;
-          align-items: center;
-          gap: 8px 16px;
-        }
-        .wide .pad {
-          grid-row: 1 / span 4;
-          grid-template-rows: repeat(3, 62px);
-          grid-template-columns: repeat(3, 62px);
-        }
-        .source span {
-          display: none;
+      /* a phone on its side has room for one of them: the buttons, and the picture under them */
+      @media (max-height: 480px) {
+        .remote {
+          order: -1;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .box,
         .power[aria-busy="true"] {
           animation: none;
-        }
-        .power[aria-busy="true"] {
           opacity: 0.5;
         }
       }

@@ -27,7 +27,7 @@ test("the ghost keeps one material and writes over its buffers when the number o
 });
 
 test("invalidate asks again for a frame that never came", () => {
-  const at = src.indexOf("  invalidate(): void {");
+  const at = src.indexOf("  invalidate(moving = false): void {");
   const inv = src.slice(at, src.indexOf("\n  }\n", at));
   assert.match(inv, /performance\.now\(\) - this\.frameAskedAt < FRAME_LOST_MS/);
   assert.match(inv, /cancelAnimationFrame\(this\.frame\)/);

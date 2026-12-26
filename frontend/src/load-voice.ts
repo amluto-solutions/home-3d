@@ -1,6 +1,7 @@
 // Voice (the microphone probe for now): its bundle loads only when it is asked for.
 
 import type * as VoiceBundle from "./voice/entry.ts";
+import { setPref } from "./device-prefs.ts";
 import { lazyBundle } from "./lazy-bundle.ts";
 
 /** Content hash of the voice bundle, set by the build (see build.mjs). */
@@ -31,12 +32,7 @@ export function voiceOnHere(): boolean {
 }
 
 export function setVoiceHere(on: boolean): void {
-  try {
-    if (on) localStorage.setItem("home3d.voice", "1");
-    else localStorage.removeItem("home3d.voice");
-  } catch {
-    // private mode: nothing remembered
-  }
+  setPref("voice", on ? "1" : null);
 }
 
 /** This device's screen name for Assist and the service `home_3d.ask` ("Kitchen"); empty: reacts to every sentence. */
@@ -49,12 +45,7 @@ export function screenName(): string {
 }
 
 export function setScreenName(name: string): void {
-  try {
-    if (name.trim()) localStorage.setItem("home3d.screen", name.trim());
-    else localStorage.removeItem("home3d.screen");
-  } catch {
-    // private mode: nothing remembered
-  }
+  setPref("screen", name.trim() || null);
 }
 
 /** The Assist pipeline chosen for this device (null: Home Assistant's preferred one). */
@@ -67,12 +58,7 @@ export function voicePipeline(): string | null {
 }
 
 export function setVoicePipeline(id: string | null): void {
-  try {
-    if (id) localStorage.setItem("home3d.voicePipeline", id);
-    else localStorage.removeItem("home3d.voicePipeline");
-  } catch {
-    // private mode: nothing remembered
-  }
+  setPref("voicePipeline", id || null);
 }
 
 /** The probe closed: it does not open again in this tab. */

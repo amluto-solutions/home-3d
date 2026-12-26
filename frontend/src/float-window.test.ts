@@ -154,6 +154,6 @@ test("storage failures just mean nothing is remembered", () => {
 
 test("the wall's stored size is its whole box, so a window clamped to the view stays inside it", () => {
   const src = readFileSync(new URL("./components/camera-wall-view.ts", import.meta.url), "utf8");
-  const rule = src.match(/.fp3d-wall {[^}]*}/)?.[0] ?? "";
+  const rule = src.match(/:host {[^}]*}/)?.[0] ?? "";
   assert.match(rule, /box-sizing: border-box/);
 });

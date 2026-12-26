@@ -1,0 +1,1 @@
+import{a as c}from"./home-3d-chunk-NHRZNBP2.js";var u={},p=new WeakMap;function b(t,o,g){let r=t.entities??u,s=p.get(r);s||p.set(r,s=new Map);let a=c(t.states),e=s.get(o);if(e&&e.count===a)return e.ids;let n=[];for(let i in t.states)g(i,t.states[i])&&n.push(i);return s.set(o,{count:a,ids:n}),n}export{b as a};

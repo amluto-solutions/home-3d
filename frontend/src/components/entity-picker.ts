@@ -31,6 +31,8 @@ export class EntityPicker extends LitElement {
     groups: { attribute: false },
     label: { attribute: false },
     live: { attribute: false },
+    rooms: { attribute: false },
+    noMatch: { attribute: false },
     _query: { state: true },
     _open: { state: true },
     _cursor: { state: true },
@@ -52,6 +54,10 @@ export class EntityPicker extends LitElement {
   declare label: string;
   /** What the chosen entity reports now (#396), shown after its name: "Car battery · 78 %". */
   declare live: string;
+  /** What the plan calls an area (#834): found by that name too, also where Home Assistant's is another one. */
+  declare rooms: ReadonlyMap<string, string> | null;
+  /** The sentence for no result, for the words typed. */
+  declare noMatch: ((q: string) => string) | null;
   private declare _query: string;
   private declare _open: boolean;
   private declare _cursor: number;
@@ -71,6 +77,8 @@ export class EntityPicker extends LitElement {
     this.groups = null;
     this.label = "";
     this.live = "";
+    this.rooms = null;
+    this.noMatch = null;
     this._query = "";
     this._open = false;
     this._cursor = 0;
@@ -92,14 +100,16 @@ export class EntityPicker extends LitElement {
   private get hits(): PickerOption[] {
     const q = this._query.trim().toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
-    const match = (o: PickerOption) => {
-      const text = `${o.label} ${o.id}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    };
+    const match = (o: PickerOption) => this.found(o, words);
     const fixed = this.fixed.filter((o) => !q || match(o));
     const all = this.grouped(this.rankedOptions());
     const rest = q ? all.filter(match) : all;
     return [...fixed, ...rest.slice(0, MAX_SHOWN)];
+  }
+
+  private found(o: PickerOption, words: readonly string[]): boolean {
+    const text = `${o.label} ${o.id} ${(o.area && this.rooms?.get(o.area)) || ""}`.toLowerCase();
+    return words.every((w) => text.includes(w));
   }
 
   /** Whether an entity is in one of the link's domains (#172). */
@@ -150,7 +160,7 @@ export class EntityPicker extends LitElement {
   private get leftOut(): number {
     const q = this._query.trim().toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
-    const all = q ? this.options.filter((o) => words.every((w) => `${o.label} ${o.id}`.toLowerCase().includes(w))).length : this.options.length;
+    const all = q ? this.options.filter((o) => this.found(o, words)).length : this.options.length;
     return Math.max(0, all - MAX_SHOWN);
   }
 
@@ -225,7 +235,7 @@ export class EntityPicker extends LitElement {
       />
       ${this._open
         ? html`<ul class="list" role="listbox">
-            ${hits.length ? nothing : html`<li class="empty">–</li>`}
+            ${hits.length ? nothing : html`<li class="empty">${(this._query.trim() && this.noMatch?.(this._query.trim())) || "–"}</li>`}
             ${hits.map(
               (o, i) => html`${heads[i] ? html`<li class="group" role="presentation">${heads[i]}</li>` : nothing}<li
                 role="option"

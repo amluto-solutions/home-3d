@@ -8,6 +8,7 @@ import { withKeys } from "../../clipboard.ts";
 import { stateText } from "../../markers.ts";
 import type { HassEntity, HomeAssistant } from "../../types.ts";
 import { type FixKind } from "./helpers.ts";
+import { barShown } from "./item-bar.ts";
 import { panelIcon, panelUi } from "./item-sections.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { sideDrag, sideDragHandle } from "./side-drag.ts";
@@ -110,7 +111,7 @@ export class PanelHeadPart {
         <h2>${h.title}</h2>
         ${line ? html`<span class="fp3d-sub">${line}</span>` : nothing}
       </div>
-      <div class="fp3d-item-tools" ?hidden=${!this._phone && !!this._furnitureId && h.id === this._furnitureId}>${h.lock ? this.lockButton(h.lock) : nothing}${this.panelMenu(h.id, h.menu ?? [])}</div>
+      <div class="fp3d-item-tools" ?hidden=${h.id === this._furnitureId && (!this._phone || (this._sheet !== "full" && barShown(this)))}>${h.lock ? this.lockButton(h.lock) : nothing}${this.panelMenu(h.id, h.menu ?? [])}</div>
       ${live.length ? html`<div class="fp3d-live" role="status">${live.map((s) => html`<span class="fp3d-live-chip">${s}</span>`)}</div>` : nothing}
     </header>`;
     const sink = sheetHeads.get(this);
@@ -131,7 +132,7 @@ export class PanelHeadPart {
 
   /**
    * The lock of a thing on the plan: furniture and device pins have their own ("Lock position", key L); rooms, walls,
-   * doors, windows and outdoor areas follow the plan lock ("Lock floor plan").
+   * doors, windows and outdoor areas follow the plan lock.
    */
   fixLock(this: Fp3dEditor, kind: FixKind, id: string): PanelLock {
     if (kind === "furniture" || kind === "device") return { name: this.t("lock_position"), pressed: this.isFixedItem(kind, id), keys: ["L"], toggle: () => this.toggleFixed(kind, id) };

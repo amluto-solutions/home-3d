@@ -131,6 +131,6 @@ test("no side panel source draws a <details> any more (#413)", () => {
   const files = ["rooms.ts", "walls.ts", "openings.ts", "side-panel.ts", "device-panel.ts", "floors.ts", "outdoor-find.ts", "racks.ts"];
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(`./editor/${f}`, import.meta.url), "utf8"), /<details/, f);
   // Settings: only the Settings page's own topics keep theirs; the floor page's Presence is a fold
-  const settings = readFileSync(new URL("./editor/settings.ts", import.meta.url), "utf8");
+  const settings = readFileSync(new URL("./editor/topic-forms.ts", import.meta.url), "utf8");
   assert.match(settings, /this\.sideFold\("presence"/);
 });

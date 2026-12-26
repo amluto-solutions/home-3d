@@ -66,6 +66,7 @@ test("the floor page lists the outdoor areas like its items (#401)", async () =>
 
 test("from upstairs the garden shows faintly; a tap on it asks, and yes goes down and chooses it (#401)", async () => {
   const el = await editor();
+  el._size = { w: 3600, h: 1200 }; // the garden is in view: only what is near the screen is drawn (#828)
   el._floorId = "up";
   const ghosts = flat(el.renderOutdoorGhosts(el.floor));
   assert.equal(ghosts.match(/data-out-ghost=/g)?.length, 3);
@@ -102,6 +103,7 @@ test("thin areas (paths, fences, hedges, anything under a metre across) get a wi
   assert.equal(thinArea(lawn), false);
   assert.equal(thinArea({ id: "b", type: "bed", points: [[0, 0], [4, 0], [4, 0.5], [0, 0.5]] }), true);
   const el = await editor();
+  el._size = { w: 3600, h: 1200 };
   const plan = flat(el.renderOutdoor(el.floor));
   assert.equal(plan.match(/fp3d-out-hit/g)?.length, 2, "the path and the fence, not the lawn");
   // a press on the margin (outside the drawn path) selects the path

@@ -11,3 +11,6 @@ export const loadEditor = lazyBundle<typeof EditorBundle>("home-3d-editor", () =
 
 /** The Extensions page (<fp3d-extensions>): a chunk of the editor bundle (#245), loaded with the bundle's own loader. */
 export const loadExtensionsPage = (): Promise<void> => loadEditor().then((bundle) => bundle.loadExtensions());
+
+/** "More packs" over the page that is open (<fp3d-packs-page>, #818): a chunk of the editor bundle too. */
+export const loadPacksPage = (): Promise<void> => loadEditor().then((bundle) => bundle.loadPacksPage());

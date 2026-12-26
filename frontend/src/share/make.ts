@@ -75,14 +75,14 @@ export async function makeVideo(stage: ShareStage, ways: readonly VideoWay[], st
 
 /** Draws every frame of the turn and waits for `take` after each. */
 function turn(stage: ShareStage, size: readonly [number, number], start: number, phi: number, job: Job, share: number, take: (canvas: HTMLCanvasElement, i: number) => Promise<void>): Promise<void> {
-  const framing = stage.fit(phi);
+  const at = stage.turn(phi);
   return stage.film(size, async (draw) => {
     // the walls that face the camera and the shadows settle before the first frame counts
-    for (let i = 0; i < 3; i++) draw(start, framing, phi);
+    for (let i = 0; i < 3; i++) draw(start, at(start), phi);
     for (let i = 0; i < FRAMES; i++) {
       check(job);
       job.theta = frameAngle(i, FRAMES, start);
-      await take(draw(job.theta), i);
+      await take(draw(job.theta, at(job.theta)), i);
       job.progress(((i + 1) / FRAMES) * share);
       // the page stays usable: the progress moves and Cancel works
       await soon();

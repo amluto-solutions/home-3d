@@ -23,7 +23,7 @@ const numberOr = (text: string, min: number, max: number): number | null | undef
   return Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : undefined;
 };
 
-/** IrrigationPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
+/** IrrigationPart: methods of `Fp3dEditor`, put on its prototype when the chunk loads (topic-parts.ts). */
 export class IrrigationPart {
   setIrrigation(this: Fp3dEditor, change: (s: IrrigationSettings) => IrrigationSettings): void {
     const next = change(structuredClone(this._doc.settings.irrigation ?? { zones: [] }));

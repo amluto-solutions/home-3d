@@ -8,9 +8,10 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { defineElement } from "../define.ts";
 import type { NowAction, NowItem, NowKind, NowStop, NowTarget } from "../now.ts";
 import { names } from "../names-css.ts";
+import { ICON, icon } from "./view-icons.ts";
 
-const ICON: Record<NowKind, string> = { alert: "⚠️", open: "🪟", unlocked: "🔓", people: "👤", household: "🧺", lights: "💡", energy: "⚡", car: "🚗", health: "🩺", event: "🔔", calm: "✅" };
-const STOP_ICON: Record<NowStop["kind"], string> = { open: "🪟", unlocked: "🔓", lights: "💡" };
+const SIGN: Record<NowKind, keyof typeof ICON> = { alert: "alert", open: "window", unlocked: "unlocked", people: "person", household: "basket", lights: "bulb", energy: "grid", car: "car", health: "alert", event: "bell", calm: "check" };
+const STOP_SIGN: Record<NowStop["kind"], keyof typeof ICON> = { open: "window", unlocked: "unlocked", lights: "bulb" };
 
 /** The element's words, in the user's language. */
 export interface NowLabels {
@@ -27,6 +28,8 @@ export interface NowLabels {
   windowHint: string;
   /** "All {n} lights off" */
   allLightsOff: string;
+  /** Put a warning away for now. */
+  hide?: string;
 }
 
 /** bar: the list is closed (only the phone bar shows); page: the list; check: the house check. */
@@ -39,6 +42,7 @@ export class Fp3dNowList extends LitElement {
     labels: { attribute: false },
     favorites: { attribute: false },
     mode: { reflect: true },
+    mayHide: { attribute: false },
     _open: { state: true },
     _step: { state: true },
   };
@@ -50,6 +54,8 @@ export class Fp3dNowList extends LitElement {
   /** The house's favourites (#494): big buttons on top of the page; a tap runs one (event now-fav). */
   declare favorites: { entity: string; name: string }[];
   declare mode: NowMode;
+  /** A warning can be put away until it clears (editors). */
+  declare mayHide: boolean;
   /** The line whose places are listed. */
   private declare _open: number | null;
   private declare _step: number;
@@ -60,6 +66,7 @@ export class Fp3dNowList extends LitElement {
     this.stops = [];
     this.favorites = [];
     this.mode = "page";
+    this.mayHide = false;
     this._open = null;
     this._step = 0;
   }
@@ -94,9 +101,9 @@ export class Fp3dNowList extends LitElement {
   }
 
   private renderPage() {
-    return html`<header>
+    return html`<header data-pull>
         <h2>${this.labels.title}</h2>
-        <button class="x" aria-label=${this.labels.close} @click=${() => this.fire<NowMode>("now-mode", "bar")}>✕</button>
+        <button class="x" aria-label=${this.labels.close} @click=${() => this.fire<NowMode>("now-mode", "bar")}>${icon(ICON.x, 22)}</button>
       </header>
       ${this.favorites.length
         ? html`<div class="favs">${this.favorites.map((f) => html`<button @click=${() => this.fire<string>("now-fav", f.entity)}><span aria-hidden="true">★</span> ${f.name}</button>`)}</div>`
@@ -108,15 +115,16 @@ export class Fp3dNowList extends LitElement {
           return html`<li class="level${it.level}">
             <div class="line">
               <button class="row" ?disabled=${!it.targets.length} aria-expanded=${many ? (open ? "true" : "false") : nothing} @click=${() => this.tapRow(it, i)}>
-                <span class="icon" aria-hidden="true">${ICON[it.kind]}</span>
+                <span class="icon">${icon(ICON[SIGN[it.kind]], 24)}</span>
                 <span class="text"><b>${it.title}</b>${it.detail ? html`<small>${it.detail}</small>` : nothing}</span>
-                ${it.targets.length ? html`<span class="go" aria-hidden="true">${many ? (open ? "▾" : "▸") : "›"}</span>` : nothing}
+                ${it.targets.length ? html`<span class="go ${many ? "many" : ""}">${icon(ICON.right, 16)}</span>` : nothing}
               </button>
+              ${it.kind === "alert" && this.mayHide && this.labels.hide ? html`<button class="act quiet" @click=${() => this.fire<NowTarget>("now-hide", it.targets[0])}>${this.labels.hide}</button>` : nothing}
               ${it.action?.entities.length ? html`<button class="act" @click=${() => this.fire<NowAction>("now-act", it.action)}>${this.actLabel(it.action)}</button>` : nothing}
             </div>
             ${many && open
               ? html`<div class="places">
-                  ${it.targets.map((t) => html`<button class="place" @click=${() => this.fire<NowTarget>("now-go", t)}>${t.label ?? ""}<span aria-hidden="true">›</span></button>`)}
+                  ${it.targets.map((t) => html`<button class="place" @click=${() => this.fire<NowTarget>("now-go", t)}>${t.label ?? ""}${icon(ICON.right, 16)}</button>`)}
                 </div>`
               : nothing}
           </li>`;
@@ -124,7 +132,7 @@ export class Fp3dNowList extends LitElement {
       </ul>
       <footer>
         <button class="check" @click=${() => this.fire<NowMode>("now-mode", "check")}>
-          <b>🚪 ${this.labels.check}</b>
+          <b>${this.labels.check}</b>
           <small>${this.labels.checkHint}</small>
         </button>
       </footer>`;
@@ -132,10 +140,10 @@ export class Fp3dNowList extends LitElement {
 
   private renderCheck() {
     const stop = this.stops[this._step];
-    const close = html`<button class="x" aria-label=${this.labels.close} @click=${() => this.fire<NowMode>("now-mode", "bar")}>✕</button>`;
+    const close = html`<button class="x" aria-label=${this.labels.close} @click=${() => this.fire<NowMode>("now-mode", "bar")}>${icon(ICON.x, 22)}</button>`;
     if (!stop) {
       return html`<div class="card" role="status">
-        <div class="card-top"><b>✅ ${this.stops.length ? this.labels.checkDone : this.labels.checkNothing}</b>${close}</div>
+        <div class="card-top"><b>${this.stops.length ? this.labels.checkDone : this.labels.checkNothing}</b>${close}</div>
         <div class="card-btns"><button class="primary" @click=${() => this.fire<NowMode>("now-mode", "bar")}>${this.labels.done}</button></div>
       </div>`;
     }
@@ -145,7 +153,7 @@ export class Fp3dNowList extends LitElement {
     const allOff = stop.kind === "lights" && lights.length > 1 ? [...new Set(lights.flatMap((st) => st.action!.entities))] : null;
     return html`<div class="card" role="group" aria-label=${this.labels.check}>
       <div class="card-top">
-        <span class="icon" aria-hidden="true">${STOP_ICON[stop.kind]}</span>
+        <span class="icon">${icon(ICON[STOP_SIGN[stop.kind]], 24)}</span>
         <span class="text"><b>${stop.title}</b><small>${this._step + 1} / ${this.stops.length}${stop.kind === "open" ? ` · ${this.labels.windowHint}` : ""}</small></span>
         ${close}
       </div>
@@ -189,7 +197,8 @@ export class Fp3dNowList extends LitElement {
       flex-direction: column;
       min-height: 0;
       color: var(--fp3d-text, #e8f0ff);
-      font: 14px/1.3 var(--fp3d-font, system-ui, sans-serif);
+      font: 0.9375rem/1.3 var(--fp3d-font, system-ui, sans-serif);
+      --soft: color-mix(in srgb, var(--fp3d-text, #e8f0ff) 8%, transparent);
     }
     button {
       font: inherit;
@@ -202,22 +211,23 @@ export class Fp3dNowList extends LitElement {
     header {
       display: flex;
       align-items: center;
-      padding: calc(12px + env(safe-area-inset-top, 0px)) 8px 8px 18px;
+      padding: 12px 14px 12px 18px;
     }
     h2 {
       flex: 1;
       margin: 0;
-      font-size: 19px;
-      font-family: var(--fp3d-title-font, inherit);
+      font: 700 1.3125rem/1.2 var(--fp3d-title-font, inherit);
     }
     .x {
       flex: none;
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      padding: 0;
       border-radius: 50%;
-      background: none;
+      background: var(--soft);
       border: 0;
-      font-size: 18px;
     }
     .favs {
       display: flex;
@@ -232,31 +242,31 @@ export class Fp3dNowList extends LitElement {
       padding: 8px 16px;
       border-radius: 14px;
       border: 1px solid var(--fp3d-line, rgba(120, 160, 255, 0.3));
-      background: rgba(127, 160, 230, 0.12);
+      background: var(--soft);
       font-weight: 600;
     }
     ul {
       list-style: none;
       margin: 0;
-      padding: 0 10px;
+      padding: 0 14px;
       overflow-y: auto;
       overscroll-behavior: contain;
       flex: 1;
       min-height: 0;
     }
     li {
-      border-radius: 14px;
-      margin-bottom: 6px;
-      background: rgba(127, 160, 230, 0.1);
+      border-radius: 18px;
+      margin-bottom: 8px;
+      background: var(--soft);
     }
     li.level2 {
-      background: rgba(255, 70, 70, 0.18);
+      background: color-mix(in srgb, var(--fp3d-danger, #ff6b8b) 20%, transparent);
     }
     .line {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding-right: 8px;
+      padding-inline-end: 10px;
     }
     .row {
       display: flex;
@@ -264,11 +274,11 @@ export class Fp3dNowList extends LitElement {
       gap: 10px;
       flex: 1;
       min-width: 0;
-      min-height: 56px;
-      padding: 10px 6px 10px 12px;
+      min-height: 64px;
+      padding: 8px 6px 8px 14px;
       background: none;
       border: 0;
-      text-align: left;
+      text-align: start;
     }
     .row:disabled {
       cursor: default;
@@ -276,8 +286,9 @@ export class Fp3dNowList extends LitElement {
     .icon {
       flex: none;
       width: 28px;
-      text-align: center;
-      font-size: 19px;
+      display: grid;
+      place-items: center;
+      color: var(--fp3d-accent, #00e5ff);
     }
     .text {
       flex: 1;
@@ -286,31 +297,45 @@ export class Fp3dNowList extends LitElement {
       gap: 2px;
     }
     .text b {
-      font-weight: 600;
-      font-size: 15px;
+      font-weight: 650;
+      font-size: 1.0625rem;
     }
     .text small {
       color: var(--fp3d-muted, rgba(232, 240, 255, 0.75));
-      font-size: 13px;
+      font-size: 0.875rem;
     }
-    .level2 .text b {
-      color: #ff9a9a;
+    .level2 .icon {
+      color: var(--fp3d-danger, #ff6b8b);
     }
-    .level1 .text b {
-      color: #ffc46b;
+    .level1 .icon {
+      color: var(--fp3d-warm, #ffb547);
     }
     .go {
       flex: none;
-      opacity: 0.6;
+      color: var(--fp3d-muted);
+      transition: rotate 0.15s;
+    }
+    [aria-expanded="true"] .go {
+      rotate: 90deg;
+    }
+    svg {
+      flex: none;
+      display: block;
     }
     .act {
       flex: none;
-      min-height: 44px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--fp3d-accent, #00e5ff);
-      background: color-mix(in srgb, var(--fp3d-accent, #00e5ff) 14%, transparent);
-      font-weight: 600;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 15px;
+      border: 0;
+      background: var(--fp3d-accent, #00e5ff);
+      color: var(--fp3d-accent-text, #06101c);
+      font-weight: 700;
+    }
+    .act.quiet {
+      background: transparent;
+      color: inherit;
+      box-shadow: inset 0 0 0 1.5px var(--fp3d-muted);
     }
     .places {
       display: grid;
@@ -325,25 +350,26 @@ export class Fp3dNowList extends LitElement {
       align-items: center;
       padding: 6px 10px;
       border-radius: 10px;
-      background: rgba(127, 160, 230, 0.12);
+      background: var(--soft);
       border: 0;
-      text-align: left;
+      text-align: start;
     }
     footer {
-      padding: 8px 10px 10px;
+      padding: 8px 14px 14px;
     }
     .check {
       display: grid;
       gap: 2px;
       width: 100%;
+      min-height: 60px;
       padding: 12px 16px;
-      border-radius: 14px;
-      border: 1px solid var(--fp3d-line, rgba(120, 160, 255, 0.3));
-      background: rgba(127, 160, 230, 0.12);
-      text-align: left;
+      border-radius: 18px;
+      border: 0;
+      background: var(--soft);
+      text-align: start;
     }
     .check b {
-      font-size: 15px;
+      font-size: 1.0625rem;
     }
     .check small {
       color: var(--fp3d-muted, rgba(232, 240, 255, 0.75));
@@ -362,7 +388,7 @@ export class Fp3dNowList extends LitElement {
     }
     .card-top > b {
       flex: 1;
-      font-size: 15px;
+      font-size: 1.0625rem;
       padding: 6px 0;
     }
     .card-btns {
@@ -372,16 +398,15 @@ export class Fp3dNowList extends LitElement {
     }
     .card-btns button {
       flex: 1;
-      min-height: 44px;
-      border-radius: 999px;
-      border: 1px solid var(--fp3d-line, rgba(120, 160, 255, 0.35));
-      background: rgba(127, 160, 230, 0.12);
+      min-height: 52px;
+      border-radius: 16px;
+      border: 0;
+      background: var(--soft);
       font-weight: 600;
     }
     .card-btns .primary {
-      border-color: var(--fp3d-accent, #00e5ff);
       background: var(--fp3d-accent, #00e5ff);
-      color: #06101c;
+      color: var(--fp3d-accent-text, #06101c);
     }
   `;
 }

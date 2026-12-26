@@ -85,15 +85,23 @@
         "description": "Where Home 3D appears. The panel link and the dashboard card work either way, and you can still hide the entry for yourself in Home Assistant's own sidebar settings.",
         "data": {
           "show_in_sidebar": "Show in sidebar",
+          "restore_points": "Restore points to keep",
+          "restore_point_days": "Delete restore points after (days)",
           "restore_picture_days": "Keep pictures of restore points (days)",
           "agent_access": "Let AI agents prepare a plan",
           "agent_devices": "Let AI agents read the names of devices and areas"
         },
         "data_description": {
+          "restore_points": "How many restore points each home keeps, 5 to 100. The newest one and those marked to keep always stay.",
+          "restore_point_days": "A restore point older than this is deleted. 0 never deletes one because of its age. The newest one and those marked to keep always stay.",
           "restore_picture_days": "A background or screen picture that only an older restore point still uses is kept this many days after that restore point was made, then removed at the next start. A restore point whose picture has gone restores without it. 0 removes such pictures at once.",
           "agent_access": "An AI agent such as Claude Code can connect to Home 3D with the access token of a user who may edit the plan. It can read the plan and prepare a draft. It cannot save the plan, switch devices or read their states: an editor checks the draft and imports it. When this is off, the connection does not exist.",
           "agent_devices": "The agent can then suggest which lamp, door sensor or lock belongs to which item. It sees names, entity IDs and areas, but never states, cameras or people. This needs the option above."
         }
+      },
+      "confirm": {
+        "title": "Delete restore points?",
+        "description": "Restore points to be deleted now: {count}. This cannot be undone."
       }
     }
   }

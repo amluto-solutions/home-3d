@@ -81,7 +81,7 @@ function panel(): Panel {
   return p;
 }
 /** The panel renders: what is open over the page is kept in step with the history (updated() does this). */
-const render = (p: Panel) => p.syncBack(new Map(["_viewOpen", "_cameraWall", "_micProbe"].map((k) => [k, undefined])));
+const render = (p: Panel) => p.syncBack(new Map(["_stylesOpen", "_cameraWall", "_micProbe"].map((k) => [k, undefined])));
 const settingsEvent = (section: string | null, id: string | null = null) => ({ detail: { section, id }, stopPropagation: () => undefined, preventDefault: () => undefined });
 
 test("the address names a page: the 3D view, the editor, Extensions or a Settings section; other hashes are none of the panel's", () => {
@@ -122,28 +122,27 @@ test("every page is an entry: Back and Forward walk the editor, Settings and eac
   p.navRelease();
 });
 
-test("the View panel -> 'all settings' -> Back is the View panel again; Back closes it before it leaves the panel", () => {
+test("a pane -> the settings -> Back is that pane again; Back closes it before it leaves the panel", () => {
   visit("/lovelace/0");
   visit("/home_3d");
   const start = at;
   const p = panel();
-  p.setViewOpen(true);
+  p._cameraWall = true;
   render(p);
-  assert.equal(at, start + 1, "the open View panel is an entry");
-  // the View panel's "Go to all settings" (view-panel.ts sends open-settings)
+  assert.equal(at, start + 1, "the open pane is an entry");
+  // a way on to the settings from there
   p.onOpenSettings(settingsEvent("look"));
   render(p);
   run();
   assert.equal(p._mode, "settings");
-  assert.equal(p._viewOpen, false);
   assert.equal(at, start + 2);
   back();
   assert.equal(p._mode, "view");
-  assert.equal(p._viewOpen, true, "Back is the pane the user came from");
+  assert.equal(p._cameraWall, true, "Back is the pane the user came from");
   render(p);
   assert.equal(at, start + 1, "the pane opened again takes its entry over: no new one");
   back();
-  assert.equal(p._viewOpen, false, "Back closes the pane first");
+  assert.equal(p._cameraWall, false, "Back closes the pane first");
   assert.equal(p._mode, "view");
   render(p);
   run();
@@ -152,7 +151,37 @@ test("the View panel -> 'all settings' -> Back is the View panel again; Back clo
   assert.equal(location.pathname, "/lovelace/0", "then Back leaves the panel as before");
   forward();
   forward();
-  assert.equal(p._viewOpen, true, "Forward opens it again");
+  assert.equal(p._cameraWall, true, "Forward opens it again");
+  p.navRelease();
+});
+
+test("What shows -> the settings -> Back is What shows again, with the way back to Views and More (#824)", async () => {
+  const { Fp3dViewBar } = await import("./components/view-bar.ts");
+  visit("/home_3d");
+  const p = panel();
+  const bar = () => {
+    const b = new (Fp3dViewBar as any)();
+    Object.assign(b, { ctx: {}, view: () => null, dispatchEvent: () => true, scheduleUpdate: () => undefined });
+    Object.defineProperty(b, "renderRoot", { value: { children: [], querySelector: () => null } });
+    return b;
+  };
+  const drawn = (b: any) => b.updated(new Map([["sheet", null]]));
+  const one = bar();
+  for (const s of ["more", "views", "shows"]) one.open(s), drawn(one);
+  p.onOpenSettings(settingsEvent("view3d"));
+  one.disconnectedCallback();
+  back();
+  assert.equal(p._mode, "view");
+  const two = bar();
+  two.connectedCallback();
+  assert.deepEqual([two.sheet, two.parent], ["shows", "views"]);
+  drawn(two);
+  back();
+  assert.equal(two.sheet, "views");
+  two.open(null);
+  drawn(two);
+  run();
+  two.disconnectedCallback();
   p.navRelease();
 });
 
@@ -160,10 +189,10 @@ test("a pane closed by its own button gives its entry back, so Back is not used 
   visit("/home_3d");
   const start = at;
   const p = panel();
-  p.setViewOpen(true);
+  p.setStylesOpen(true);
   render(p);
   assert.equal(at, start + 1);
-  p.setViewOpen(false);
+  p.setStylesOpen(false);
   render(p);
   run();
   assert.equal(at, start);
@@ -171,14 +200,14 @@ test("a pane closed by its own button gives its entry back, so Back is not used 
   p._cameraWall = true;
   render(p);
   p._cameraWall = false;
-  p._viewOpen = true;
+  p._stylesOpen = true;
   render(p);
   assert.equal(at, start + 1, "the new entry waits while the step back is on its way");
   run();
   assert.equal(at, start + 1);
-  assert.deepEqual(navEntryOf(history.state)?.panes, ["panel:view"]);
+  assert.deepEqual(navEntryOf(history.state)?.panes, ["panel:styles"]);
   back();
-  assert.equal(p._viewOpen, false);
+  assert.equal(p._stylesOpen, false);
   p.navRelease();
 });
 

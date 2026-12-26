@@ -6,7 +6,7 @@
 packs.py stays the only place where a rule is made. The website checks a pack with these exported rules, so that it
 never lists one that Home 3D refuses. The file holds
 
-- `schemas`: the item schema and the pack.json schema, as the few steps the website's interpreter knows;
+- `schemas`: the schemas of an item, of pack.json and of styles.json, as the few steps the website's interpreter knows;
 - `limits`, `names`: the numbers, lists and words the rest of the check uses;
 - `patterns`: the regular expressions for PCRE. Letter case and character classes are written out, because Python and
   PCRE do not mean the same by "i", \\w and \\b;
@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIMITS = (
     *("MAX_ITEMS", "MAX_FILE_SIZE", "MAX_FOLDER_SIZE", "MAX_FOLDER_BYTES", "MAX_STRINGS_SIZE", "MAX_STRINGS"),
     *("MAX_STRING_LENGTH", "MAX_PARTS", "MAX_KIT_PARTS", "MAX_SYMBOLS", "MAX_KIT_SYMBOLS", "MAX_KIT_PARAMS"),
-    *("RACK_UNIT", "RACK_SLACK"),
+    *("RACK_UNIT", "RACK_SLACK", "MAX_STYLES", "MAX_STYLE_NAMES", "MAX_STYLE_REF"),
 )
 # limits of the download from GitHub, which are worked out from the ones above in pack_github.py
 FETCH_LIMITS = ("MAX_FILE_BYTES", "MAX_STRINGS_BYTES", "MAX_FILES")
@@ -51,6 +51,7 @@ NAMES = (
     *("PACK_FILE", "STRINGS_FILE", "PACK_FORMAT_V2", "PACK_KINDS", "KIT_IDS", "SYMBOL_FIELDS", "SLOT_KINDS"),
     *("RACK_PANEL_WIDTH", "RACK_WALL_FORMS", "RACK_CABINET_FORMS", "CUSTOM_PACK_ID", "RESERVED_PREFIX"),
     *("RESERVED_PUBLISHERS", "RESERVED_WORDS", "RESERVED_NAMES", "_PLAIN_WORDS", "_LOOK_ALIKES", "_IN_TEXTS"),
+    *("STYLES_FILE", "STYLE_BASES", "STYLE_NAMES", "STYLE_CONTRAST", "PROTECTED_TEXTS"),
 )
 PATTERNS = (
     *("_ITEM_PATH", "_DOC_PATH", "_LINK", "_TEXT_LINK", "_STRING_KEY", "_HIDDEN", "_FLAG", "_JOINER"),
@@ -74,6 +75,8 @@ WRITTEN_TWICE = (
     *("recipe_hash", "strings_hash", "pack_hash", "files_hash", "placeholder_faults"),
     *("_folded", "is_reserved", "_skeleton", "looks_reserved", "official_only"),
     *("_once", "_one_slip", "_spelt_once", "looks_like_us"),
+    *("verify_styles", "_verify_style", "_style_fits", "_new_style_name", "style_contrast", "styles_hash"),
+    *("left_out_texts", "used_texts"),
 )
 
 
@@ -293,6 +296,8 @@ def rules_of(home3d: Path = ROOT, packs: ModuleType | None = None) -> dict[str, 
     packs = packs or build_list.load_packs_module(home3d)
     schemas = Schemas(packs.vol)
     made = {"item": schemas.step(packs.ITEM_SCHEMA), "pack": schemas.step(packs.PACK_SCHEMA_V2)}
+    if hasattr(packs, "STYLES_SCHEMA"):  # since 2.0.0
+        made["styles"] = schemas.step(packs.STYLES_SCHEMA)
     twice = {**schemas.functions, **dict(_have(packs, WRITTEN_TWICE))}
     manifest = json.loads((home3d / "custom_components" / "home_3d" / "manifest.json").read_text(encoding="utf-8"))
     return {

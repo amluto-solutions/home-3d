@@ -98,6 +98,30 @@ function held() {
   return { ...v, touch, shown: () => has(v.el._holos as Card[], "f:tv1") };
 }
 
+/** The same with the plug's card, which a tap opens in the zoom view: held, though its plug is off. */
+function heldPlug() {
+  const v = view(plan({ plug: { match: "all", conditions: [{ type: "state", entity: THIS_ITEM, when: "state", state: "on" }] } }), BASE);
+  const at = v.sync().cards.findIndex((c) => c.rule === KETTLE);
+  v.el.onCardTouch({ composedPath: () => [{ getAttribute: (a: string) => (a === "data-holo" ? String(at) : null) }] });
+  assert.ok(has(v.sync(PLUG_OFF).cards, KETTLE), "held: its rule does not take it");
+  return { ...v, shown: () => has(v.el._holos as Card[], KETTLE) };
+}
+const KETTLE = "p:switch.kettle";
+const PLUG_OFF = { ...BASE, "switch.kettle": "off" };
+
+test("the card of a player that plays stays when its own button pauses it, for the hold time (#543, #830)", (t) => {
+  prefs.clear();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const v = view(plan(), BASE);
+  const at = v.sync().cards.findIndex((c) => c.rule === "f:tv1");
+  const up = (s?: States) => (s ? v.sync(s).cards : (v.el._holos as Card[])).some((c) => c.rule === "f:tv1");
+  v.el.onCardTouch({ composedPath: () => [{ getAttribute: (a: string) => (a === "data-holo" ? String(at) : null) }] });
+  assert.ok(up(PAUSED), "paused with the button of the card: play is one press away");
+  t.mock.timers.tick(30_000);
+  assert.ok(!up(), "then it has no card by itself");
+  assert.ok(!up(PAUSED));
+});
+
 test("a touched card follows its rule again after 30 s without a touch, not before (#543)", (t) => {
   prefs.clear();
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -144,8 +168,8 @@ test("a changed setting changes the time; 0 lets the rule count at once (#543)",
 test("a card open in the zoom view is never taken; its time starts again when the view closes (#543, #541)", (t) => {
   prefs.clear();
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { el, shown } = held();
-  el.zoomTo((el._holos as Card[]).find((c) => c.rule === "f:tv1"));
+  const { el, shown } = heldPlug();
+  el.zoomTo((el._holos as Card[]).find((c) => c.rule === KETTLE));
   t.mock.timers.tick(120_000);
   assert.ok(shown(), "two minutes open in the zoom view: still there");
   el.zoomTo(null);
@@ -171,17 +195,17 @@ test("the hold time is a Settings row of this device, 30 s by default (#543)", a
 test("a zoomed card that goes by itself does not stay held for good (#543)", (t) => {
   prefs.clear();
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { el, sync, shown } = held();
-  el.zoomTo((el._holos as Card[]).find((c) => c.rule === "f:tv1"));
+  const { el, sync, shown } = heldPlug();
+  el.zoomTo((el._holos as Card[]).find((c) => c.rule === KETTLE));
   t.mock.timers.tick(60_000);
-  // the speaker leaves Home Assistant for a moment: no card to zoom any more, so the zoom view closes by itself
-  const { "media_player.tv": _gone, ...without } = BASE;
+  // the meter leaves Home Assistant for a moment: no card to zoom any more, so the zoom view closes by itself
+  const { "sensor.kettle_power": _gone, ...without } = BASE;
   sync(without);
   assert.equal(el._zoom, null);
-  assert.equal(el.cardHeld, "f:tv1", "still held, its time starts now");
+  assert.equal(el.cardHeld, KETTLE, "still held, its time starts now");
   t.mock.timers.tick(30_000);
   assert.equal(el.cardHeld, null, "30 s later: let go");
-  assert.ok(!has(sync(PAUSED).cards, "f:tv1"), "back, paused: its rule hides it");
+  assert.ok(!has(sync(PLUG_OFF).cards, KETTLE), "back, off: its rule hides it");
   assert.ok(!shown());
 });
 

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LEGEND, SHORTCUTS } from "../help.ts";
+import { helpView } from "./editor/help-view.ts";
 import { translate } from "../i18n.ts";
 import type { HomeAssistant } from "../types.ts";
 
@@ -97,7 +98,7 @@ test("'?' typed into a text field is just a character (#95)", () => {
 test("the help lists every shortcut of the shortcut table and every legend entry, the door swing among them (#95)", () => {
   const el = editor();
   el._help = true;
-  const shown = text(el.renderHelp());
+  const shown = text(helpView(el));
   for (const s of SHORTCUTS) {
     assert.ok(shown.includes(translate(hass, s.text)), `shortcut "${s.text}" is listed`);
     for (const k of s.keys) assert.ok(shown.includes(k), `key ${k} is shown`);

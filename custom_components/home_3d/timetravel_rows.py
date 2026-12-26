@@ -295,18 +295,19 @@ def rule_trackers(building: Mapping[str, Any]) -> set[str]:
 
 
 def car_refs(building: Mapping[str, Any]) -> tuple[set[str], set[str]]:
-    """The cars of the plan's parking spots: trackers named directly, and entities whose device has the tracker.
+    """The cars of the plan: trackers named directly, and entities whose device has the tracker.
 
-    A spot's own entity may be the tracker, the car's links may name one; else the tracker is the one on
-    the car's device (found from its device entity or the spot's entity).
+    A car stands in a parking spot or is placed as an item. A spot's own entity may be the tracker, the car's links
+    may name one; else the tracker is the one on the car's device (found from its device entity or the spot's entity).
     """
     trackers: set[str] = set()
     seeds: set[str] = set()
     for floor in building.get("floors") or []:
         for item in floor.get("furniture") or []:
-            if item.get("type") != "parking":
-                continue
+            # a car from a pack stands there itself and keeps its links in the same field (#816)
             linked = isinstance(item.get("car"), Mapping)
+            if item.get("type") != "parking" and not linked:
+                continue
             car = item.get("car") if linked else {}
             entity = _ref(item.get("entity"))
             for ref in (entity, _ref(car.get("tracker"))):

@@ -26,7 +26,7 @@ const pairText = (p: Vec2 | undefined): string => (p ? `${p[0]} ${p[1]}` : "");
 const trackerFilter = (id: string) => /^(device_tracker|sensor)\./.test(id);
 const distanceFilter = (id: string) => id.startsWith("sensor.");
 
-/** PersonDotsPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
+/** PersonDotsPart: methods of `Fp3dEditor`, put on its prototype when the chunk loads (topic-parts.ts). */
 export class PersonDotsPart {
   setPersonDots(this: Fp3dEditor, change: (d: PersonDotsSettings) => PersonDotsSettings): void {
     const now: PersonDotsSettings = this._doc.settings.person_dots ?? { people: [] };

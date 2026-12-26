@@ -1,5 +1,5 @@
 // The room panel (owner feedback 4 Nov): no clock or weather while it is open (#352), a sheet whose height can be
-// dragged (#353), closing keeps the room selected and in view (#354).
+// dragged (#353), closing keeps the room selected and in view (#354). One tap opens a room, a second one its menu (#803).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -56,49 +56,49 @@ function handlers(v: unknown, re: RegExp, out: ((e?: unknown) => void)[] = []): 
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const { Fp3dView3d } = (await import("./components/view3d.ts")) as unknown as { Fp3dView3d: { new (): Record<string, any> } };
 
-const tap = (p: any, roomId: string) => p.onRoomTap(new CustomEvent("room-tap", { detail: { floorId: "f1", roomId } }));
+const tap = (p: any, roomId: string) => p.onRoomTap(new CustomEvent("room-tap", { detail: { floorId: "f1", roomId, tap: true } }));
 const update = (p: any, prev: Record<string, unknown>) => p.willUpdate(new Map(Object.entries(prev)));
 
-test("closing the room panel keeps the room selected; a tap on the room opens its panel again (#354)", () => {
+test("one tap opens a room, a second one its menu; its X keeps the room, a tap beside it closes the room (#354, #803)", () => {
   const p = panel("f1");
   tap(p, "f1r");
-  update(p, { _roomId: null });
-  assert.equal(p._roomId, "f1r");
+  assert.deepEqual([p._roomId, p.roomPanelShown], ["f1r", false]);
+  assert.doesNotMatch(flat(p.render()), /<fp3d-room-panel/);
+  tap(p, "f1r");
   assert.equal(p.roomPanelShown, true);
   assert.match(flat(p.render()), /<fp3d-room-panel/);
-  // the X
-  const close = handlers(p.render(), /@close=$/);
-  close.at(-1)!();
-  assert.equal(p._roomId, "f1r", "the room stays selected (the camera stays on it)");
-  assert.equal(p.roomPanelShown, false);
-  assert.doesNotMatch(flat(p.render()), /<fp3d-room-panel/);
-  assert.doesNotMatch(flat(p.render()), /fp3d-room-open/, "the sheet's room is given back to the view");
-  // tapping the same room brings the panel back instead of leaving the room
+  handlers(p.render(), /@close=$/).at(-1)!();
+  assert.equal(p._roomId, "f1r", "the room stays open (the camera stays on it)");
+  assert.doesNotMatch(flat(p.render()), /<fp3d-room-panel|fp3d-room-open/, "the sheet's room is given back to the view");
   tap(p, "f1r");
-  assert.equal(p._roomId, "f1r");
   assert.equal(p.roomPanelShown, true);
-  // a second tap with the panel showing still leaves the room, as before
-  tap(p, "f1r");
-  assert.equal(p._roomId, null);
+  // beside it: the menu first, then the room (#836)
+  tap(p, null as never);
+  assert.deepEqual([p._roomId, p.roomPanelShown], ["f1r", false]);
+  tap(p, null as never);
+  assert.deepEqual([p._roomId, p.roomPanelShown, p._floorId], [null, false, "f1"]);
 });
 
-test("a closed panel opens again when another room (or the same room later) is picked (#354)", () => {
+test("a room that closes forgets its menu; Back closes the menu first, then the room (#803)", () => {
   const p = panel("f1");
-  p._roomId = "f1r";
-  p._shutRoom = "f1r";
+  tap(p, "f1r");
+  tap(p, "f1r");
+  p.back();
+  assert.deepEqual([p._roomId, p.roomPanelShown], ["f1r", false]);
+  tap(p, "f1r");
   p._roomId = null;
   update(p, { _roomId: "f1r" });
-  assert.equal(p._shutRoom, null, "leaving the room forgets the closed panel");
-  p._roomId = "f1r";
-  update(p, { _roomId: null });
-  assert.equal(p.roomPanelShown, true);
+  assert.equal(p._menuRoom, null);
+  tap(p, "f1r");
+  p.back();
+  assert.deepEqual([p._roomId, p._floorId], [null, "f1"]);
 });
 
-test("the card closes its panel the same way (#354)", () => {
+test("the dashboard card goes by the same taps (#803)", () => {
   const code = src("./card.ts");
-  assert.match(code, /@close=\$\{\(\) => \(this\._shutRoom = this\._roomId\)\}/);
-  assert.match(code, /e\.detail\.roomId === this\._roomId && this\._shutRoom === this\._roomId/);
-  assert.doesNotMatch(code, /@close=\$\{\(\) => \(this\._roomId = null\)\}/);
+  assert.match(code, /roomTapped\(/);
+  assert.match(code, /@close=\$\{\(\) => \(this\._menuRoom = null\)\}/);
+  assert.match(code, /@room-close=/);
 });
 
 test("no clock or weather tile while a room panel is open (#352)", () => {

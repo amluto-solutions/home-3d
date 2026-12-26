@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askingFirst, changesNothing, CONFIRM_CODES, libraryUpdates, nextCheck, placeholderVars, previewName, shortCommit, updatesOnCard, updateSummary, type PackPreview, type PackUpdateStatus } from "./pack-updates.ts";
+import { askingFirst, changesNothing, CONFIRM_CODES, libraryUpdates, nextCheck, placeholderVars, previewName, shortCommit, updatesOnCard, type PackPreview, type PackUpdateStatus } from "./pack-updates.ts";
 import { englishTable } from "./i18n.ts";
 
 const status: PackUpdateStatus = {
@@ -51,11 +51,6 @@ test("an import that would install an older release, or change a pinned pack, is
   // any other refusal is not a question
   const invalid = Object.assign(new Error("bad"), { code: "invalid_content" });
   await assert.rejects(askingFirst(async () => Promise.reject(invalid), () => true), invalid);
-});
-
-test("the summary counts placed items with an update, apart from the pinned ones", () => {
-  assert.deepEqual(updateSummary(status), { updates: 1, pinned: 1, placed: 3 });
-  assert.deepEqual(updateSummary({ ...status, items: [] }), { updates: 0, pinned: 0, placed: 0 });
 });
 
 test("library cards of placed items with an update offer it, to editors only, never for a pinned pack (#48)", () => {

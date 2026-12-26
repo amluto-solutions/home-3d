@@ -159,7 +159,9 @@ test("the zoom style's settings: late by default, any style but Realistic, own o
   try {
     const values = zoomChoices().flatMap((g) => g.values);
     assert.equal(values[0], "");
-    assert.ok(values.includes("house") && values.includes("cozy") && values.includes("my_abc") && values.includes("neon"));
+    assert.ok(values.includes("house") && values.includes("my_abc") && values.includes("neon"));
+    // one of the eight that are packs now (#791) only while it is the choice
+    assert.ok(!values.includes("cozy") && zoomChoices("cozy").some((g) => g.group === "used" && g.values[0] === "cozy"));
     assert.ok(!values.includes("realistic") && !values.includes("theme") && !values.includes("auto"));
     assert.ok(zoomStyleOk("house") && zoomStyleOk("my_abc") && zoomStyleOk("synthwave"));
     assert.ok(!zoomStyleOk("realistic") && !zoomStyleOk("") && !zoomStyleOk("nonsense"));

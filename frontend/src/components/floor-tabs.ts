@@ -11,7 +11,7 @@
 // space at their sides; the full names stay the tabs' names for screen readers. A row that is still too wide scrolls
 // sideways and fades out at the end(s) with more tabs, as the panel's does (#259); the chosen tab scrolls into view.
 
-import { css, html, LitElement } from "lit";
+import { css, html, LitElement, nothing } from "lit";
 import { defineElement } from "../define.ts";
 import { navEdges } from "../nav-edges.ts";
 import { names } from "../names-css.ts";
@@ -47,6 +47,7 @@ export class Fp3dFloorTabs extends LitElement {
     // the view hands over a new list with each of its renders: only other floors or names count
     floors: { attribute: false, hasChanged: (a: FloorTab[], b?: FloorTab[]) => JSON.stringify(a) !== JSON.stringify(b) },
     floorId: { attribute: false },
+    single: { attribute: false },
     house: { attribute: false },
     shortHouse: { attribute: false },
     label: { attribute: false },
@@ -55,6 +56,8 @@ export class Fp3dFloorTabs extends LitElement {
   declare floors: FloorTab[];
   /** The floor shown; null: the whole house. */
   declare floorId: string | null;
+  /** One floor at a time (the flat plan): no tab for the whole house. */
+  declare single: boolean;
   /** "Whole house" in the user's language. */
   declare house: string;
   /** "House" in the user's language: the whole house tab when the row has little room. */
@@ -66,6 +69,7 @@ export class Fp3dFloorTabs extends LitElement {
     super();
     this.floors = [];
     this.floorId = null;
+    this.single = false;
     this.house = "";
     this.shortHouse = "";
     this.label = "";
@@ -155,7 +159,7 @@ export class Fp3dFloorTabs extends LitElement {
       html`<button type="button" title=${name} aria-label=${name} aria-pressed=${id === this.floorId} @click=${() => this.pick(id)}>${brief === name ? name : html`<span class="full">${name}</span><span class="short">${brief}</span>`}</button>`;
     return html`<div class="room">
         <div class="fp3d-seg tabs" role="group" aria-label=${this.label} @scroll=${this.edges} @wheel=${this.onWheel}>
-          ${tab(null, this.house, house)}${this.floors.map((f, i) => tab(f.id, f.name, short[i]))}
+          ${this.single ? nothing : tab(null, this.house, house)}${this.floors.map((f, i) => tab(f.id, f.name, short[i]))}
         </div>
       </div>
       <slot></slot>`;

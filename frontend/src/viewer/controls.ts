@@ -48,6 +48,8 @@ export interface ControlEvents {
 }
 
 const HOLD_MS = 500;
+/** How far apart (px) the two taps of a double tap may be. */
+const DOUBLE_TAP_PX = 40;
 /** How far a finger on a label, a pin or a glass card travels before it turns the house instead (px, #1248). */
 const GUEST_DRAG = 8;
 /** A drag move waits for a frame at most this long; then it goes at once (frames stalled, see Viewer3D.invalidate). */
@@ -111,7 +113,8 @@ export function keyView(key: string, shift: boolean, from: OrbitView, minRadius 
   return null;
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** The pace of every flight of the view: slow, quick, slow. */
+export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export class OrbitControls {
   view: OrbitView = { target: new Vector3(), radius: 16, theta: -0.6, phi: 0.85 };
@@ -134,6 +137,8 @@ export class OrbitControls {
   private flight: { from: OrbitView; to: OrbitView; start: number; duration: number } | null = null;
   private down: { x: number; y: number; time: number; moved: boolean } | null = null;
   private lastTap = 0;
+  /** Where the last tap was: a second one far from it is a tap of its own. */
+  private lastAt = { x: 0, y: 0 };
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private held = false;
   /** An object is being dragged: moves go to events.drag instead of the camera. */
@@ -428,6 +433,11 @@ export class OrbitControls {
     return { ...v, radius: v.radius * Math.exp(this.zr), target: v.target.clone() };
   }
 
+  /** The press of this tap came while the camera flew. */
+  cutFlight = false;
+  /** When the finger came down; a busy device handles it later. */
+  pressedAt = 0;
+
   get busy(): boolean {
     return this.flight !== null || this.pointers.size > 0;
   }
@@ -457,6 +467,9 @@ export class OrbitControls {
       return;
     }
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, type: e.pointerType });
+    // a press stops the camera; a tap still knows that it was on its way (#803)
+    this.cutFlight = this.flight !== null;
+    this.pressedAt = e.timeStamp;
     this.flight = null;
     this.velocity = { theta: 0, phi: 0 };
     clearTimeout(this.holdTimer);
@@ -613,11 +626,12 @@ export class OrbitControls {
         // a right click that did not drag acts like a long press (#272): a light's card, a device's details
         this.lastTap = 0;
         this.events.hold(x, y);
-      } else if (now - this.lastTap < 320) {
+      } else if (now - this.lastTap < 320 && Math.hypot(x - this.lastAt.x, y - this.lastAt.y) < DOUBLE_TAP_PX) {
         this.lastTap = 0;
         this.events.doubleTap(x, y);
       } else {
         this.lastTap = now;
+        this.lastAt = { x, y };
         this.events.tap(x, y);
       }
     }

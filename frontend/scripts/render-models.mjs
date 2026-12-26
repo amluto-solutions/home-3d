@@ -130,9 +130,9 @@ await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 1500));
 });
 const deep = (sel) => `(() => { const walk = (root) => { const hit = root.querySelector(${JSON.stringify(sel)}); if (hit) return hit; for (const el of root.querySelectorAll("*")) if (el.shadowRoot) { const f = walk(el.shadowRoot); if (f) return f; } return null; }; return walk(document); })()`;
-await page.waitForFunction(`!!${deep(".fp3d-pack-import")}`, { timeout: 150000 }).catch(() => undefined);
-// the "Your own items" card may be folded: open it, then the editor
-await page.evaluate(`(${deep(".fp3d-pack-import")})?.click()`);
+await page.waitForFunction(`!!${deep('[data-ext="items"]')}`, { timeout: 150000 }).catch(() => undefined);
+// the row "Your own items" opens the editor
+await page.evaluate(`(${deep('[data-ext="items"]')})?.click()`);
 await page.waitForFunction(() => document.querySelector("fp3d-item-editor")?.shadowRoot, { timeout: 150000 });
 const editor = () => document.querySelector("fp3d-item-editor");
 

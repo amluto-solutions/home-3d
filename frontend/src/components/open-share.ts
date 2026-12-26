@@ -3,27 +3,44 @@
 // the view looks, and nothing live – no Home Assistant object, no states and no signed-in address.
 
 import { load3d } from "../load3d.ts";
+import { allStyles } from "../looks.ts";
+import { styleName } from "../style-names.ts";
+import { styleHouse } from "../style-swatch.ts";
 import { loadShare } from "../load-share.ts";
 import { isLamp, type Building, type Floor, type Furniture } from "../model.ts";
 import { isCameraItem, packItem } from "../packs.ts";
-import type { ShareLamp } from "../share/private-plan.ts";
+import type { Glow, ShareLamp } from "../share/private-plan.ts";
 import type { StageLook, StageViewer } from "../share/stage.ts";
 import { OSM_ATTRIBUTION } from "../surroundings.ts";
 import type { HomeAssistant } from "../types.ts";
+
+/** What this reads of the 3D view (viewer3d.ts); much of it is private there. */
+interface Live {
+  getView(): { theta: number; phi: number };
+  onScreen: boolean;
+  invalidate(): void;
+  render(now: number): void;
+  renderer: { domElement: HTMLCanvasElement };
+  roofO: number;
+  sun: { elevation: number; azimuth: number } | null;
+  weather: { cloud: number; sky: [number, number, number] } | null;
+  devices: readonly { furnitureId?: string; lamp?: unknown; glow: Glow | null }[];
+  festive: { snowTarget: number; mode: "off" | "warm" | "color"; outline: boolean };
+}
 
 /** What this reads of the 3D view element (view3d.ts); some of it is private there. */
 interface View {
   hass?: HomeAssistant;
   building: Building | null;
-  viewer: { getView(): { theta: number; phi: number }; onScreen: boolean; invalidate(): void } | null;
+  viewer: Live | null;
   floorId: string | null;
+  roomId: string | null;
   explode: boolean;
   quality: "auto" | "low" | "high";
   wallMode: StageLook["wallMode"];
   windowSpill: boolean;
   accent?: string | null;
   effectiveStyle(): StageLook["style"];
-  roofHidden(): boolean;
   hiddenItemSet(b: Building): ReadonlySet<string>;
   lampMarker(hass: HomeAssistant, floor: Floor, f: Furniture, entity: string | null): object;
 }
@@ -44,10 +61,17 @@ export async function openShare(element: HTMLElement, t: (key: string, vars?: Re
       const { SurfaceFx } = await import("../viewer/surface-fx.ts");
       viewer.attachSurfaceFx(new SurfaceFx(mod.funLib));
     },
-    look: { style: view.effectiveStyle(), accent: view.accent ?? null, wallMode: view.wallMode, windowSpill: view.windowSpill, hideRoof: view.roofHidden() },
-    explode: view.explode,
-    floorId: view.floorId,
+    styles: allStyles().map((style) => ({ style, name: styleName(view.hass, style), picture: styleHouse(style) })),
+    look: { style: view.effectiveStyle(), accent: view.accent ?? null, wallMode: view.wallMode },
+    // the first picture is what is on the screen: the floor or room, from where, in which light, with which lamps
+    seen: { floorId: view.floorId, roomId: b.floors.some((f) => f.rooms.some((r) => r.id === view.roomId)) ? view.roomId : null, explode: view.explode && !view.floorId, roof: (live?.roofO ?? 0) > 0.4 },
     view: live?.getView() ?? null,
+    outside: { sun: live?.sun ? { elevation: live.sun.elevation, azimuth: (live.sun.azimuth + (b.settings.north ?? 0) + 360) % 360 } : null, cloud: live?.weather?.cloud ?? 0, sky: live?.weather?.sky ?? [206, 224, 242] },
+    lit: new Map((live?.devices ?? []).flatMap((d) => (d.furnitureId && d.lamp && d.glow ? [[d.furnitureId, { color: d.glow.color, level: d.glow.level }] as const] : []))),
+    festive: live ? { snow: live.festive.snowTarget, lights: live.festive.mode, outline: live.festive.outline } : { snow: 0, lights: "off", outline: false },
+    spill: view.windowSpill,
+    // (its drawing buffer is gone after the task: drawn and read in one go)
+    peek: () => (live ? (live.render(performance.now()), live.renderer.domElement) : null),
     hidden: view.hiddenItemSet(b),
     kind: (type) => {
       const item = packItem(type);

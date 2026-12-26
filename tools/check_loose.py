@@ -434,7 +434,8 @@ def odd_shapes(item: dict[str, Any]) -> list[str]:
 def items(root: Path, pack: str | None = None, item: str | None = None) -> Iterable[tuple[str, Path, dict[str, Any]]]:
     for folder in sorted(p for p in root.iterdir() if (p / "pack.json").is_file() and pack in (None, p.name)):
         for file in sorted(folder.rglob("*.json")):
-            if file.name != "pack.json" and item in (None, file.stem):
+            # styles.json and strings.json: a pack of styles or a language has no items
+            if file.name not in ("pack.json", "styles.json", "strings.json") and item in (None, file.stem):
                 data = json.loads(file.read_text(encoding="utf-8"))
                 yield f"{folder.name}/{data['id']}", file, data
 

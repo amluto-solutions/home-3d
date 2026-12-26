@@ -2,19 +2,25 @@
 
 Everything in more detail than the [README](../README.md).
 
-[Your first 10 minutes](#your-first-10-minutes) · [Updates and install by hand](#updates-install-by-hand-and-the-sidebar) · [Supported versions](#supported-versions) · [Tablets and phones](#tablets-and-phones) · [Dashboard card](#dashboard-card) · [Settings](#settings) · [Looks and styles](#looks-and-styles) · [Privacy](#privacy) · [Furniture packs](#furniture-packs) · [Development](#development)
+**Start:** [Your first 10 minutes](#your-first-10-minutes) · [Trace a floor plan picture](#trace-a-floor-plan-picture) · [Draw with a finger](#draw-with-a-finger) · [Updates and install by hand](#updates-install-by-hand-and-the-sidebar) · [Supported versions](#supported-versions)
+
+**Use it:** [The 3D view](#the-3d-view) · [Tablets and phones](#tablets-and-phones) · [Walk](#walk-through-the-house) · [Share](#share-the-house) · [The TV](#the-tv-and-its-remote) · [Dashboard card](#dashboard-card) · [Settings](#settings) · [Looks and styles](#looks-and-styles)
+
+**More:** [Furniture packs](#furniture-packs) · [Your own 3D models](#your-own-3d-models) · [Privacy](#privacy) · [Development](#development)
 
 ## Your first 10 minutes
 
-Want to look around before you build? Open the home menu, at the end of **More** in the 3D view, and choose **Load the sample home**. It adds a small demo house with placeholder devices, and your own plan is left alone.
+Want to look around before you build? Choose **Load the sample home** on the empty first screen. It adds a small demo house with placeholder devices. Later you find the same button under **More → Change the house → Settings → Homes**. Your own plan is left alone.
 
-1. **Draw one floor (about 3 minutes).** Choose **More → Edit**, then draw the outer walls and split them into rooms. Doors and windows go on the walls. Name each room. Press **?** to see the keyboard shortcuts and what the plan symbols mean.
-2. **Add furniture (2 minutes).** Open the library, search for a sofa, a lamp or a radiator, and drop it in a room. The search understands UK and US words. Select an item to move, turn or resize it.
-3. **Link a device (2 minutes).** Select a lamp, cover, sensor or camera and pick its Home Assistant entity in the item panel. Lights glow in 3D when they are on, and a tap toggles them.
-4. **Look around (1 minute).** Go back with **← 3D** at the top. Drag to orbit, scroll or pinch to zoom, tap an item to use it, and hold or double-tap for the item's other actions.
-5. **Try the 2D plan and the dashboard card (2 minutes).** **More → 2D** shows the flat plan, which suits a wall tablet (`?view=2d` opens it directly). To put the plan on a dashboard, add the [dashboard card](#dashboard-card).
+1. **Draw one floor (about 3 minutes).** On a new home, press **Open editor**. Later it is **More → Change the house → Edit**. Press **Draw a room** (or **Build → Rectangle room**) and drag a rectangle. Then use **Build → Door or window** and tap a wall. Name each room in the panel at the side. Press **?** to see the keyboard shortcuts and what the plan symbols mean. A box may offer to **Load the map** of your street. You can press **Not now**.
+2. **Add furniture (2 minutes).** Press **Furniture**, search for a sofa, a lamp or a radiator, tap a room and then the item. The search understands UK and US words. Select an item to move, turn or resize it.
+3. **Link a device (2 minutes).** Press **Done**, then select a lamp, cover, sensor or camera and pick its Home Assistant entity in the panel at the side. Lights glow in 3D when they are on.
+4. **Look around (1 minute).** Go back with **← 3D** at the top. Drag to turn the house, scroll or pinch to zoom, and tap a room to open it. In the room, tap a lamp to switch it and any other device to open its sheet. Hold a lamp for its brightness and colours.
+5. **Try the 2D plan and the dashboard card (2 minutes).** **More → Views → 2D** shows the flat plan, which suits a wall tablet (`?view=2d` opens it directly). To put the house on a dashboard, add the [dashboard card](#dashboard-card).
 
 Home 3D keeps restore points of the plan, so you can go back to an earlier version. It can also make a full backup of the plan, its pictures and the packs; take one before big changes.
+
+Under **Settings → Backup** you choose how many restore points stay (5 to 100, normally 20) and whether old ones go after 7, 30 or 90 days or a year. That holds for every home. Tap a restore point to go back to it, to **Keep** it or to delete it. The newest one and those you keep never go by themselves. If a lower number would delete some, Home 3D says how many and asks first. Only administrators can change this. The same two numbers are under the integration's **Configure**.
 
 A background or screen picture that only a restore point still uses is kept for 90 days after that restore point was made. Change the number of days under the integration's **Configure**. A restore point whose picture has gone restores without it and tells you so.
 
@@ -32,7 +38,23 @@ Draw over a scan, a screenshot or a photo of your floor plan. In the editor, cho
 
 You can also draw the rooms over the picture yourself. Finding rooms works best on a clean plan with solid, dark walls. Dark furniture against a wall, walls drawn as two thin lines and wide openings without a door can lead to a wrong or a missing room. **Undo** takes back any of these steps, and **Remove template** takes the picture away when you are done.
 
+![A floor plan picture in the editor with eight rooms found, numbered, and a switch for each](images/readme-rooms.jpg)
+
 ![A photo of a floor plan with its four corners marked, and the same plan pulled straight](images/release-1210-straighten.jpg)
+
+## Draw with a finger
+
+The plan works the same with a finger, a pen and a mouse. Nothing moves by accident.
+
+- **One finger** moves the plan, **two fingers** zoom. With a mouse, drag the empty plan and turn the wheel.
+- **A tap** chooses a thing. Only the thing you chose can move. Tap again for the thing below it.
+- **Hold a thing** to lift it and move it at once. A dashed line leads back to where it stood.
+- **Pull a wall:** choose a room and pull one of its walls. The room gets wider and the room beside it narrower, and doors and windows go along.
+- **After a change**, "Moved · Undo" or "Deleted · Undo" stands on the plan. A locked thing says so and has **Unlock** beside it.
+
+Close or open a foldable, and the same place of the plan stays in view.
+
+<img src="images/view-phone-editor.jpg" width="300" alt="The editor on a phone with a kitchen unit chosen: turn, copy, lock, delete and more">
 
 ## Updates, install by hand and the sidebar
 
@@ -54,26 +76,45 @@ To keep Home 3D out of the sidebar for everyone, open the integration's **Config
 
 ## Tablets and phones
 
-- **Wall tablets** should use the 2D plan or set the quality to **Tablet** (**More → View**, or `quality` on the card). Tablet is the lightest level. Moving decorations rest after 30 seconds without a touch, and shadows and weather are reduced. **Auto** picks it for Fire tablets it recognises, such as the Fire HD 10.
+- **At rest:** after five quiet minutes a tablet shows the house, a large clock, the date and what matters now. The first touch only wakes it. Change this under **Settings → Screen and controls → Rest when nobody uses this screen**.
+- **Wall tablets** should use the 2D plan or set the quality to **Tablet** (**More → Views → What shows**, or `quality` on the card). Tablet is the lightest level. Moving decorations rest after 30 seconds without a touch, and shadows and weather are reduced. **Auto** picks it for Fire tablets it recognises, such as the Fire HD 10.
 - **Locked tablet mode:** add `?tablet` to the panel address (for example in a kiosk browser's start URL) and the panel shows the floors, the rooms and a short **More**: no editor, no time travel and no Settings. `?tablet=0` turns it off again. You can also tick users for tablet mode in the settings. After a quiet spell the tablet returns to the whole house; `?idle=<seconds>` changes the wait and `?idle=0` disables it.
 - **WebGL:** the 3D view needs hardware WebGL. If a tablet shows a blank 3D view, check that the browser is up to date and that hardware acceleration is on (Android System WebView and Fully Kiosk Browser use the system's WebView, so update that). Old or very cheap tablets can run out of graphics memory; use the 2D plan there.
-- **Phones** can view and control the house, with a layout of their own: see [Phone view](#phone-view). Drawing works best on a computer or a tablet.
+- **Phones** can view and control the house, with a layout of their own: see [Phone view](#phone-view). You can draw there too: see [Draw with a finger](#draw-with-a-finger). A large plan is easier on a computer or a tablet.
 
 ## The 3D view
 
 The house fills the screen, and what you use most is at the bottom.
 
-- **The line** says how the house is, for example "All is well · 7 lights on", and shows the power now. Tap it to open **More**.
-- **The floors** stand above the line: **Whole house** first, then each floor from the top down.
-- **The rooms** of a floor show above the floors when you choose the floor. They stay while a room is open. A row that is too long scrolls sideways, and an arrow shows on the side that has more.
-- **The clock** is on from the start. Choose its corner, its size and what it shows under **More → View → Clock**, or switch it off there.
-- **More** has a search field and everything else: "What's going on?", the energy, 3D or 2D, the styles, cameras, favourites, blinds, **Walk**, **Time travel**, **Share**, your saved views, the switch for floating cards, **View** (what this screen shows), the editor, Extensions and Settings.
-- **The Cards button**, at the end of the line, hides all floating cards with one tap and brings them back with the next. On a phone it is at the top left, under the clock. See [Floating cards](#floating-cards).
-- **Hide controls**, in More, leaves only the house and the clock. The eye in the corner brings the controls back.
+- **The tiles** stand in one row above the line: the lights that are on, the front door, the heating and **Good night**, until you choose others. Swipe the row or press an arrow for more. Hold a tile, or click it with the right mouse button, to change it. See [Your own tiles](phone-view.md#your-own-tiles).
+- **The line** at the bottom says how the house is, for example "All is well · 7 lights on", and shows the power now. Tap it to open **What's going on?** **All lights off** beside it turns into **Undo** for six seconds.
+- **The rooms** stand at the left on a computer, by floor, the ground floor first, with the lights on and the temperature. A dot marks a room where something is on. Rooms with nothing to control or read are in the last line, **Other rooms**.
+- **On a tablet** or an opened foldable the floors are at the left. The arrow above them shows them as pictures. With a floor or a room open, the line has **House**, the rooms beside it and **All rooms**.
+- **Cameras**, on the line, opens one page with every camera: the front door first, then outside, then the rooms. Tap a picture to open Home Assistant's own view of that camera. The small house on a picture shows where the camera is.
+- **Search** (`/` or Ctrl+K) finds a room, a device or a command. A result says how it is and has its switch.
+- **The weather** stands beside the clock. A tap opens it as a page: now, the next 48 hours as one curve with rain and wind, and the days ahead. Tap a day for its hours. It shows what your weather entity gives, so choose that entity under **Settings → Scene**.
+- **The roof** opens as you come closer to the house. Choose **Early**, **Normal**, **Late** or **Never** under **Settings → 3D view → The roof opens as you zoom in**.
+- **Floor colours** show the temperature of each room from the start, blue for cool and red for warm, when two rooms or more have a temperature sensor or a thermostat. Choose another value or **Nothing** under **More → Views → What shows**. Each device keeps its own choice.
+- **The clock** is on from the start. Choose its corner, its size and what it shows under **More → Views → What shows → Clock**, or switch it off there.
+- **A room:** one tap on it opens it, also with the whole house in view, and a second tap opens its menu with every device. A double tap does both. Its name then stands at the bottom, with an ✕ that closes the room. A tap beside the room closes it too, and so do Escape and Back. You are then back where you were: at the floor or the whole house. A tap on a roof or an outer wall opens the floor. See [An open room](#an-open-room).
+- **More** has the style of the house, **Views** (2D, **Walk**, **Time travel**, your saved views, the floating cards and **What shows**), your favourites, blinds, **Share** and the settings of this screen. The last row, **Change the house**, has the editor, the extensions and the settings.
+- **A warning**, such as a water leak, takes the place of the state on the line, in red.
+- **Back** and **Escape** close what you opened last, one step each.
+- **Floating cards:** choose for each one when it shows, under **More → Views → Floating cards**. See [Floating cards](#floating-cards).
+- **Home Assistant's menu** has a button on the line when Home Assistant hides its sidebar, as on a phone. Turn it off under **Settings → 3D view → Home Assistant menu button**, and it is under **More**.
+- **Hide controls**, under **More → Views**, leaves only the house and the clock. The eye in the corner brings the controls back.
 
-With a keyboard, press `/` to search, Tab to reach the line, the floors and the rooms, and the arrow keys to move along a row. Escape goes one step back.
+With a keyboard, press `/` or Ctrl+K to search, and Tab to reach the line, the floors and the rooms. Escape goes one step back.
 
-![A floor on a computer: its rooms, the floors and the line](images/view-desktop-floor.jpg)
+![The whole house on a computer: the rooms at the left and the line at the bottom](images/view-desktop-house.jpg)
+
+![A floor on a computer in the style Winter evening](images/view-desktop-floor.jpg)
+
+![An opened foldable: the floors at the left, the tiles, and the rooms of the floor in the line](images/view-foldable.jpg)
+
+![The weather page: now, the next hours as a curve, and the days ahead](images/readme-weather.jpg)
+
+![A water leak: one red line at the bottom says what and where](images/view-warning.jpg)
 
 ### SpaceMouse
 
@@ -90,27 +131,46 @@ A SpaceMouse is a knob on the desk that you push, turn and tilt. Home 3D can mov
 - The view that you used last moves, and only while the page is visible and has the focus. The 3D lock and the limits of the view apply as for the mouse. The keys on the SpaceMouse do nothing, and it does not steer **Walk**.
 - The setting is for this browser only. Other people see no change.
 
-### Icons on a floor with many devices
+### An open room
 
-A floor with 13 devices or more would be full of icons. There Home 3D shows only the devices that are on, open, unlocked or in alarm. Each room has a number for the rest. Tap the number to open the room, which shows all its icons. They also show when you zoom in close to a room. To change this, open **More → View → Device icons**: **As needed** is this behaviour. **All devices** does the same on such a floor, and its numbers also count the lamps and other devices that have a 3D model. The other choices are **Important only**, **Only in the room I open** and **None**. A choice you made before stays. A dashboard card has the same setting in its form.
+An open room shows icons only for what matters now: a light that is on, a window that is open, a device that runs, a warning. There are five at most; warnings, and devices you set to **Always**, are never left out. More than three lamps that are on share one icon with their number. Tap it for the lights of the room: the dimmer for all, then each lamp. On a phone they are round buttons without words.
 
-![A floor of a home with 150 devices](images/view-many-devices.jpg)
+- **The chip** beside the room's name, for example **+2**, counts the other devices. One that cannot be reached has no icon: the room's menu names it. Tap the chip to show them all, and once more to hide them. They hide by themselves when you close the room.
+- **Choose what shows:** while all icons show, the button beside the chip opens a list of the room's devices. **Auto** shows an icon while the device is in use, **Always** and **Never** do what they say. The choice is saved in the plan, for everybody. You need the right to edit the plan.
+- **A device without an icon still works:** tap the lamp, the TV or the blind itself in the 3D view, or use the room's menu.
+- **Scenes:** up to three stand in the same row. With more, **Scenes** opens them in a panel.
+
+### Icons on the house and a floor
+
+From afar Home 3D shows only what needs you: an open door or window, an unlocked lock, a warning, a machine that has
+finished. A lamp that is on simply glows. Open a room to see the rest.
+
+To change this, open **More → Views → What shows → Device icons**. **As needed** is the behaviour above. **All devices**
+puts icons on the house too. On a floor with 13 devices or more, the ones that are not on or open are then counted in a
+number for each room. Tap the number to open the room. The other choices are **Important only**, **Only in the room I open**
+and **None**. A choice you made before stays. A dashboard card has the same setting in its form.
 
 ## Walk through the house
 
-**Walk**, under **More**, puts you inside the house at eye height, where you see the most of the room.
+**Walk**, under **More → Views**, puts you inside the house at eye height, where you see the most of the room.
 
 - **Walk** with W A S D or the arrow keys. The letters go by their place on the keyboard, so on a French one they are Z Q S D. Q and E turn you, and Shift walks faster. On a touch screen use the stick. A click or a tap on the floor takes you there.
 - **Look** by dragging. With a mouse or a touchpad you can also press **Look with the mouse** at the top. The view then follows the mouse, and a click counts for the point in the middle. When a device is there, its name shows. If the browser does not allow this, a line says so and dragging works as before.
-- **Use a device** with a click or a tap on it. A lamp switches, a TV opens its view, and so on, as in the normal view: your own actions, the question before switching and view only all count. What is behind a wall or a shut door is not hit.
+- **Use a device** with a click or a tap on it. A lamp switches, every other device opens its sheet, as in the normal view: your own actions, the question before switching and view only all count. What is behind a wall or a shut door is not hit.
 - **Change floors** by walking up or down a stair, also one from the Stair Kit. Keep walking and the view turns with the steps. The arrows at the top, or Page Up and Page Down, take you a floor up or down without a stair. They show where there is such a floor. You arrive near the same spot, in a free place, and look into the room.
 - **Escape** does one thing at a time. It closes what is open, then it frees the mouse, then it ends the walk. **Exit walk** and Back end it too.
 
+![The kitchen and the dining table at eye height on a walk](images/readme-walk.jpg)
+
 ## Share the house
 
-**Share**, under **More** in the 3D view, makes a picture or a video of one slow turn round the house. Pick a look from the small pictures (the whole house, the floors apart or one floor, by day or in the evening), drag the house to turn it, and tap **Share**. The symbol at the top changes the shape: portrait, square or landscape.
+**Share**, under **More** in the 3D view, makes a picture or a video of one slow turn round the house. The first picture is what was on your screen. The small pictures show your home from outside by day and at night, a floor, and the rooms with most to show. Pick one, drag the house to turn it, and tap **Share**. The symbol at the top changes the shape: portrait, square or landscape.
 
-Left out are names, labels, device states, people, pets, cars, cameras and safes. The lamps are lit for the picture and do not show which ones are on. Under **⋯** you can add the surroundings from the map (the streets can show where the house is) and your own 3D models; both are off until you turn them on. The file is made on your device and goes only where you send it.
+**Style and floor** at the top has every style of your home, the whole house or one floor, day or evening, and the roof on or off. Your screen keeps its own style.
+
+![The Share page with Style and floor open](images/readme-share.jpg)
+
+Left out are names, labels, readings, people, pets, cars, cameras and safes. Only the first picture shows which lamps are on and whether it is day or night at your home. In the others the lamps are lit for the picture. Under **⋯** you can add the surroundings from the map (the streets can show where the house is) and your own 3D models; both are off until you turn them on. The file is made on your device and goes only where you send it.
 
 Where the browser has no share sheet, the button downloads the file. If the browser cannot make a video, only the picture is offered.
 
@@ -120,10 +180,12 @@ Where the browser has no share sheet, the button downloads the file. If the brow
 
 On a computer, **More → 3D in its own window** in the editor opens the 3D view in its own browser window. Put it on a second screen: every change in the plan shows there before you save, and you can select and drag items and devices in it. Close either window to get the 3D pane back. If nothing opens, allow pop-ups for your Home Assistant address in the browser.
 
+![The plan editor and the 3D house, each in its own window](images/readme-window.jpg)
+
 ## Phone view
 
-A phone has the floors, the rooms and four buttons at the bottom of the screen: **Search**, **Cameras**, **Favourites** and
-**More**. There is nothing to switch on. A link can open a place at once, for example in a notification:
+A phone has the state of the house at the top, the floors behind one small button, four tiles for what you do most, and the tabs
+**House**, **Rooms**, **Cameras** and **More**. One tap opens a room, a second one its menu. There is nothing to switch on. A link can open a place at once, for example in a notification:
 `/home_3d?view=now`, `/home_3d?room=kitchen` and `/home_3d?show=<entity>`. Everything about it, and about the phone view of a
 dashboard card, is in [docs/phone-view.md](phone-view.md).
 
@@ -165,70 +227,94 @@ In the editor, an item's **Show and hide** section says when its icon and its fl
 the 3D view, a click on a [floating card](#floating-cards) opens it near full screen. See [Show and hide rules](show-and-hide.md)
 and [Show a card larger](card-zoom.md).
 
-## The TV view
+## The TV and its remote
 
-Click a TV, or its card, to open it large: the picture, the title, the app and how far it is, with a remote beside it.
-The power button is at the top. A TV that is off shows only that button. The view also opens when you closed the
-TV's card, and the card stays closed until you bring it back under [Cards](#floating-cards).
+Tap a TV to see its card, and tap the card to open its sheet: the title, the app and how far it is, with a remote.
+**Turn off** or **Turn on** is at the bottom. After a press it says "Turning off …" until the TV answers, for 30 seconds at most. When you had closed the TV's card, a tap on the TV also brings it back.
 
-**In an opened room** the TV has the first row of the room's panel, with what plays or its state. A click on it opens the
-same view.
+![The sheet of a TV: the picture of the film, how far it is, and the remote](images/readme-tv.jpg)
+
+**In an opened room** the TV is in the room's menu with what plays or its state. A tap on it opens the same sheet.
 
 **One TV is one icon and one card,** however many players Home Assistant has for it. Place the TV item, then place its
 players at it. A player of Music Assistant, Cast or DLNA within 40 cm of the TV item belongs to that TV. The icon shows the
-best state of them all, and *Unavailable* only when none answers. A soundbar stays a device of its own. Set a player's
-icon to *Always* to keep it beside the TV's.
+best state of them all, and *Unavailable* only when none answers. A soundbar stays a device of its own.
 
 Home 3D finds the TV's `remote.` entity by itself, also when Home Assistant lists the TV as several devices. The arrow
 pad works with Android TV Remote, Samsung Smart TV, Philips TV, LG webOS, Sony Bravia, Vizio, Roku, Apple TV and
 Android Debug Bridge (Fire TV). Without a known remote you still get play, volume and the source, as far as the TV's
 media player offers them.
 
-- **Keyboard:** the arrow keys, **Enter** (OK) and **Backspace** (back) go to the TV. **Escape** closes the view.
+- **Keyboard:** the arrow keys, **Enter** (OK) and **Backspace** (back) go to the TV. **Escape** closes the sheet.
 - **Hold** an arrow or a volume button to repeat it.
 - **Power** turns the TV on or off through Home Assistant. Home 3D never sends the remote's power key, because on a
   Samsung Frame that key switches between art mode and TV.
 
+**The picture** is the artwork of what plays. When no player has artwork, it is a screenshot, if your TV has the
+[Android Debug Bridge](https://www.home-assistant.io/integrations/androidtv/) integration. Home Assistant takes one when
+another app comes to the front, and again after the minutes you set in the options of that integration (5 by default, 1 at the least).
+Some apps protect their films: their screenshot is black, and the sheet then says the name of the app. A TV that is off
+keeps its remote in sight, at rest.
+
 In the editor, choose the TV and open **TV view** to pick another remote (or none), a camera that sees the TV, whose
 live picture then shows in place of the artwork, and a script or another entity for the power button. To open a
-dashboard page instead of this view, give the TV an own action for a tap. It counts for the TV and for its card.
+dashboard page instead of this sheet, give the TV an own action for a tap. It counts for the TV and for its card.
+
+Some TVs tell Home Assistant too little. **On or off, from** takes another entity that knows whether the TV is on, such as
+a smart socket, a ping or a sensor. **What plays, from** takes the media player that knows the title and the poster. A Plex,
+Jellyfin or Emby player is found by itself when it is in the same room in Home Assistant and its app is on the TV.
 
 ## Settings
 
-Settings opens as one compact dialog over the page you came from. Its topics are in five groups: House & plan, Appearance,
-Screens, Live & extensions and System. The search box finds a setting by name. The Scene topic can also give the neighbours' houses from the map a gable roof. See [docs/settings.md](settings.md).
+Settings (**More → Change the house → Settings**) opens as one compact dialog over the page you came from. **Settings → Plan and units → Check the plan** lists links to things Home Assistant no longer has, and repairs them. Its topics are in five groups: House & plan, Appearance,
+Screens, Live & extensions and System. The search box takes everyday words ("screen saver", "bin day", "how do I change the language") and forgives a typing mistake. It also finds what is on the **Extensions** page, in the editor and in the menu of the 3D view, and leads there. The Scene topic can also give the neighbours' houses from the map a gable roof. See [docs/settings.md](settings.md).
 
 ![The Settings dialog](images/home3d-settings-dialog.jpg)
 
+### Undo and Recent changes
+
+After you change a setting, a line such as "Weather outside: off · Undo" stands at the bottom for 10 seconds. **More → Recent changes** keeps the last ones with the old and the new value. Each has its **Undo**, also after a reload. If somebody changed the setting again since, Home 3D asks first. Changes of the plan have [restore points](#your-first-10-minutes).
+
 ## Looks and styles
 
-A style is the whole look of the 3D view and the plan: colours, materials, lighting and background. Each screen can use a different one. The styles come in groups:
+A style is the whole look of the 3D view and the plan: colours, materials, lighting and background. Each screen can use a different one. Four styles come with Home 3D: **Neon** (the default), **Day**, **Realistic** and **High contrast**. More are in [packs](packs.md#style-packs), free and one tap away: choose **More styles …** at the end of a list of styles.
 
-- **Neon and classic:** Neon (the default), High contrast, Day, Focus and Synthwave. Focus and Synthwave recolour the house with a palette.
-- **Homely:** Realistic, Cozy, Cozy evening and Winter evening. Cozy and the two evening styles build the house once in natural materials: wood and tile floors, light walls, white window frames, a grey roof, darker wall feet and soft shadows. The evening styles also dim the light.
-- **Designed:** Architectural model, Pastel and Wood and paper.
+![The four styles that come with Home 3D: Neon, Day, Realistic and High contrast](images/view-styles.jpg)
+
+- **Cozy looks:** Cozy, Cozy evening and Winter evening. Cozy and the two evening styles build the house once in natural materials: wood and tile floors, light walls, white window frames, a grey roof, darker wall feet and soft shadows. The evening styles also dim the light.
+- **Studio looks:** Architectural model, Pastel and Wood and paper.
+- **Night looks:** Focus and Synthwave. They recolour the house with a palette.
+- **Southern light:** Terracotta, Aegean and Olive grove.
+- **Dusk to dawn:** Golden hour, Aurora and Ember.
 - **Own styles:** the ones you make (see below).
+
+The styles of the first three packs came with Home 3D 1.x. If a screen, a card, the house's style plan or an automation of yours uses one, it looks as before, without the pack and without internet. You need the pack only to choose the style somewhere else. When you remove a pack of somebody else, the screens that used its style show the style it was made from: Neon, Day, Realistic or High contrast.
 
 Switching style does not reload the 3D view, and two cards on one dashboard can each keep their own style.
 
 ### Wall and facade colours
 
-In the editor, a room's **Walls** fold sets one colour for all its walls. Each wall's own settings can override it for the room's side of that wall, so a wall between two rooms shows each room's colour. **Facade colour** in the Settings page colours the outside of the walls and the gables. **Floor colour**, under the floor material in the room form, colours the floor over its material; the planks, tiles or other pattern stay. Wall and floor colours show in the Homely styles and in Realistic. Neon and the other classic styles ignore them. The first time you colour a wall or a floor, the 3D view beside the plan switches to Cozy so you can see the result, and tells you so.
+In the editor, a room's **Walls** fold sets one colour for all its walls. Each wall's own settings can override it for the room's side of that wall, so a wall between two rooms shows each room's colour. **Facade colour** in the Settings page colours the outside of the walls and the gables. **Floor colour**, under the floor material in the room form, colours the floor over its material; the planks, tiles or other pattern stay. Wall and floor colours show in Realistic and in the styles with natural materials, such as Cozy. Neon and the other styles ignore them. The first time you colour a wall or a floor, the 3D view beside the plan switches to Cozy so you can see the result, and tells you so.
 
 ### Own styles
 
-Choose **More → Styles**. The dialog shows a tile for every style, with the house drawn large in the style you point at. An editor can choose **Make an own style from it** to copy a style and change it: a colour palette or natural materials, darker wall feet, soft shadows, evening dimming, floor structure, dark cut wall tops and the background. A plan keeps up to 40 own styles. They appear in every style list, and you can name them in `home_3d.set_style` and by voice.
+Choose **More → Style of the house**. The page shows every style as a small house in its colours, and the one that is on is marked. A tap puts a style on this device, with **Undo**.
+
+An editor can press **Make your own**. It starts from the style that is on; the house stays in sight while you choose a name, dark or light, and three colours. **More** has the rest: wood and tiles, shade at the foot of walls, evening light, floor pattern, dark tops of cut walls and the background. **Save** puts it on and first under **Your styles**. There you can change, copy and delete it, **Save as a file**, or **Share** it with others. **Open a style file** adds a style from such a file. [Styles](styles.md) shows each step.
+
+A plan keeps up to 40 own styles. They appear in every style list, and you can name them in `home_3d.set_style` and by voice.
 
 ### Choosing a style per device or card
 
-The **Appearance** setting of a device lists **Automatic** (follow Home Assistant's theme, follow the sun, or follow the house's style plan), then the styles by group. A wall tablet can show Cozy while a desktop shows Neon.
+The **Appearance** setting of a device lists **Automatic** (follow Home Assistant's theme, follow the sun, or follow the house's style plan), then the styles that come with Home 3D, those of your packs and your own. A wall tablet can show Realistic while a desktop shows Neon.
 
 On a dashboard card, set the style in the card editor or in YAML:
 
 ```yaml
 type: custom:home-3d-card
-theme: cozy              # a style id: neon, blueprint, day, realistic, focus, synthwave, cozy,
-                         # evening, winter, model, pastel, warm, or one of your own (my_...)
+theme: cozy              # a style id: neon, blueprint, day, realistic, one of your own (my_...),
+                         # one of a pack (acme.looks/harbour), or focus, synthwave, cozy,
+                         # evening, winter, model, pastel, warm (they work without their pack)
 theme_evening: evening   # optional: the style from sunset on
 theme_night: focus       # optional: the style at night
 style_entity: input_select.sample_style   # optional, see below
@@ -238,7 +324,7 @@ style_entity: input_select.sample_style   # optional, see below
 
 ### Zoom style
 
-The house can switch to a second style as you zoom in. Choose it under **More → View → Appearance → When zooming in**: any style except Realistic, one of your own, or the house's style plan. From afar the house keeps its style; as you zoom towards a room it blends into the zoom style. **Sets in** moves the start from early (an opened floor) to late (close up in a room, the default). **Only the room** limits the blend to the opened room, or the room in the middle of the view, and the rest of the house keeps its style. On a card:
+The house can switch to a second style as you zoom in. Choose it under **More → Views → What shows → Appearance → When zooming in**: any style except Realistic, one of your own, or the house's style plan. From afar the house keeps its style; as you zoom towards a room it blends into the zoom style. **Sets in** moves the start from early (an opened floor) to late (close up in a room, the default). **Only the room** limits the blend to the opened room, or the room in the middle of the view, and the rest of the house keeps its style. On a card:
 
 ```yaml
 zoom_style: cozy     # any style id but realistic, my_..., or house
@@ -248,7 +334,7 @@ zoom_scope: room     # optional: all (default) or room
 
 ### The house's style plan
 
-**Settings → Scene → House plan style** holds one style for the day, one for the evening and one for the night. Every screen set to **Follow the house's style plan** uses it. Choose how it switches: by the sun (day while the sun is up, evening after sunset, night from the night time) or by the clock (three times you enter). An optional helper entity (an `input_select` or `input_text` that names a style, for example `cozy`) wins over the plan while it names a style. A device or card that has its own choice keeps it. The plan format is now version 4: an older Home 3D opens such a plan read-only.
+**Settings → Scene → House plan style** holds one style for the day, one for the evening and one for the night. Every screen set to **Follow the house's style plan** uses it. Choose how it switches: by the sun (day while the sun is up, evening after sunset, night from the night time) or by the clock (three times you enter). An optional helper entity (an `input_select` or `input_text` that names a style, for example `cozy`) wins over the plan while it names a style. A device or card that has its own choice keeps it.
 
 ### Changing the style from an automation
 
@@ -268,9 +354,9 @@ Use `style: reset` to put the screens back to their own setting at once. A style
 
 A saved view keeps what a screen shows: the camera (angle, distance and the point it looks at), the floor, the open room, a style set from outside (`home_3d.set_style` or voice) and the layers (floating cards, power flow, heatmap). The home keeps up to 30 of them.
 
-- **Save a view.** In the 3D view of the panel, turn and zoom to the picture you want, then choose **More → Save this view**. Enter a name. Only editors see it. On a dashboard card, tap **+** in the bar of buttons.
-- **Show a view.** Tap its name under **More**. The floor and room open and the camera flies there in one smooth, eased flight.
-- **Rename, delete, start view.** Tap the pencil beside the names (**⋯** on a card). Each view then shows ☆ (open the panel and the cards with this view; tap again to stop), ✎ (rename) and ✕ (delete).
+- **Save a view.** In the 3D view of the panel, turn and zoom to the picture you want, then choose **More → Views → Save this view**. It gets a name by itself, which you can change. Only editors see it. On a dashboard card, tap **+** in the bar of buttons.
+- **Show a view.** Each has a small picture, its name and its floor under **More → Views**. Tap it. The floor and room open and the camera flies there in one smooth, eased flight.
+- **Rename, sort, delete, start view.** Press **Edit** beside **Saved views**. **Opens with** chooses the view Home 3D opens with. On a card, **⋯** opens the same: ☆ opens the panel and the cards with this view, ✎ renames it and ✕ deletes it.
 - **On a dashboard card.** Set `view_buttons: true` for all views, or a list of names. Set `start_saved_view: <name>` to open the card with a view. See [Card options](card-options.md).
 
 A view whose room was removed opens its floor; a view whose floor was removed opens the whole house.
@@ -297,11 +383,19 @@ With the card's voice option on, say a sentence with a style word and a style: "
 
 A window can have a sloped top, a triangular shape or a peak for a gable. Open the window's **Type** row and pick **Window with a sloped top**, **Triangular window** or **Gable window with a peak**, or choose the outline under **Shape**. Left and right are as you see them from the room. **Height** is the highest point and **Height of the low side** the lowest, measured from the sill; 0 makes a triangle. In a wall under a roof the top ends below the slope, so a height that is too large simply follows the roof. A shaped window has one sash. A triangle with two sharp lower corners has no side for hinges, so its sash tips into the room when it is open.
 
-A cover that reports a slat tilt (a venetian blind) shows single slats in 3D. They turn with `current_tilt_position`, lie level when open and look like a shut shutter when closed, and the sunlight in the room follows them. If your integration reports the slats the other way round, tick **Invert slats (0 = open)** in the window's form. The 3D view, the quick menu, the room panel and the value sent all turn round. For a roller shade that hangs inside the room, set **Blind sits** to **Inside the room**; the cassette and cloth then sit on the room's side of the wall.
+A cover that reports a slat tilt (a venetian blind) shows single slats in 3D. They turn with `current_tilt_position`, lie level when open and look like a shut shutter when closed, and the sunlight in the room follows them. If your integration reports the slats the other way round, tick **Invert slats (0 = open)** in the window's form. The 3D view, the sheet, the room panel and the value sent all turn round. For a roller shade that hangs inside the room, set **Blind sits** to **Inside the room**; the cassette and cloth then sit on the room's side of the wall.
+
+![A loft with a glass front between two sloped windows](images/readme-windows.jpg)
 
 ### Underfloor heating
 
 Open a room in the editor, unfold **Underfloor heating** and tick *This room has underfloor heating*. The floor glows warm while the room's thermostat heats, and blue while it cools. If something else switches your floor, such as a relay, a valve or a pump, choose it under *Shows when it heats*.
+
+![A lounge and a kitchen with warm orange floors and an office with a blue floor](images/readme-heating.jpg)
+
+### Bins
+
+Place a waste bin from the library and link it to its calendar or to a sensor with the days left. It glows in the colour of its lid from 14:00 on the day before its collection until 12:00 on the day itself, and the list of the household says, for example, "Garden waste: Tomorrow". Change both times under **Settings → Household**.
 
 ### Finding a device and a starting floor
 
@@ -311,17 +405,36 @@ A floating card has a target button: it opens the floor of its device and flies 
 
 The same rule holds for every card: solar, devices, TVs and speakers, 3D printers, cars, racks and modules.
 
-- **A click opens the card large.** A tap does the same, and so does Enter with the keyboard on the card's name. A click on a filament slot of a printer opens the card with the details of that slot. A TV opens [its own view with a remote](#the-tv-view), from its card and from the TV itself.
-- **The solar card has three sizes.** Each click goes to the next one: normal, with every detail, small. The size with every detail needs a solar forecast or an export meter in the energy dashboard. The ⤢ button opens the card large. On a phone a tap opens it large at once.
-- **− and + on the other cards** make a card small or normal in the house. On a touch screen a card in the Home 3D page is a small sign without these buttons.
-- **This device remembers the size of each card.** The pointer alone never changes a size.
+- **A click opens the card large.** It can be anywhere on the card except on its buttons. A tap does the same, and so does Enter with the keyboard on the card's name. A click on a filament slot of a printer opens the card with the details of that slot. A TV opens [its sheet with a remote](#the-tv-and-its-remote) and a speaker its sheet with volume and sources: the controls grow out of the card.
+- **Small in the house**, a button in a card's large view, keeps only its main figure over the house. This device remembers it for each card.
 - **Nothing moves by itself.** A card moves only when the house moves. It stays where it is while you point at it, when a value changes and when you change its size. At an edge it moves in to grow, only as far as it must, and goes back when you make it smaller. It always lies fully inside the view, clear of the clock, the line, the floors and an open room.
-- **A card is readable from every side.** It hangs to the right of its device and is never mirrored.
-- **One window at a time.** A card shown large, the TV view, a camera, a menu or a list closes the one before it. Each of them closes with ✕, with a click beside it and with Escape. Escape closes one step per press.
-- **An opened room shows its own cards:** its TV (also when it is off), its speakers that play, its 3D printer and its car. The cards of other rooms stay away. A TV or speaker whose card is closed shows its icon.
+- **A tap on a TV or a speaker shows its card first,** also when it is off, idle or paused, on a phone too. The tap switches nothing. The card says how the device is and has one button: turn on, play or pause. A second tap, or a tap on the card, opens the full controls. The ✕, a tap beside the card and Back close it.
+- **A left and a right speaker are one card** when they play the same, and the controls are for both: a group of Home Assistant, or two speakers of one room whose names differ only in the side ("Desk left" and "Desk right"). With different music each has its own. A card that you pause stays for half a minute, so that you can play again.
+- **A card is readable from every side.** It hangs to the right of its device and is never mirrored. The card of a TV or a speaker hangs close to it, above it where there is room.
+- **One window at a time.** A card shown large, a device's sheet, a camera, a menu or a list closes the one before it. Each of them closes with ✕, with a click beside it and with Escape. Escape closes one step per press.
+- **A card shows when you can read it.** When the house is too far away for that, the card waits; zoom in or open the room. Only what plays, prints, runs, charges or warns has a card. A device that is off has its icon behind the chip of its room, and a tap on the icon opens its sheet. A phone shows a card only for the TV or speaker you tapped, and for those you set to **Always**; for the others tap the icon, or open the menu of the room.
+- **An opened room shows its own cards:** its TV and its speakers while they play, its 3D printer and its car. The cards of other rooms stay away. A TV or speaker whose card is closed shows its icon.
 - **Tags on bins, mailboxes and plants** open what Home 3D knows about the item.
 
-To hide all cards, use the **Cards** button. To close one card on this device, use its ✕. To get it back, open **More** and tap **Cards** (on a dashboard card, the **Cards** button is in the energy row). The list has a switch for each card, **Show all** and **Hide all**. A number, for example 2/3, says how many cards show. A card you closed yourself stays closed when the Cards button brings the others back.
+**When a card shows** is your choice, under **More → Views → Floating cards**. **Auto** shows it only while there is something to see, such as a film or a print. **Always** shows it from afar too, while the device is off and on a phone. **Never** keeps it away. **All cards** hides them all with one switch. Each device keeps its own choice.
+
+![The list of floating cards with Auto, Always and Never for each](images/readme-cards.jpg)
+
+To close one card on this device, use its ✕ at the top right. To get it back, tap the device, or choose **Auto** in the list. On a dashboard card, the **Cards** button in the energy row opens the list.
+
+### The sheet of a device
+
+A tap on a lamp switches it. A tap on any other device opens its sheet: on a phone from the bottom, on a wide window at the lower right. Hold a lamp to open its sheet too.
+
+- **One large control**, by the kind of device: a bar for brightness or volume, plus and minus for the heating, a tall slider for a blind, the remote of a TV, the rooms a vacuum can clean, the picture of a camera.
+- **A fan** has all its speeds, for example "1 of 6".
+- **One main button** at the same place in every sheet, for example **Turn off**. After a tap it offers **Undo** for 6 seconds. A lamp that you switch in the 3D view shows the same offer at the bottom. Undo also brings back the brightness and the colour.
+- **Last hours** shows the last day of the device. **All settings** opens Home Assistant's own window.
+- **A lock** opens with a slide, so that no stray touch unlocks a door.
+- **Plugs that must stay on**, such as the one of a freezer or the network, never switch from an icon or a list. Mark them in the editor with **Ask before switching**. Only their sheet switches them, and it asks first.
+- **Close it** with the ✕, a pull down, a tap beside it, Escape or Back. Back and Escape always close what you opened last, and only that.
+
+A tap action that you set yourself for a device still wins.
 
 ### Wall tablets: switch devices only in the opened room
 
@@ -329,17 +442,21 @@ Under **Settings → Screen and controls**, **Switch devices only in the opened 
 
 ## Privacy
 
-The plan, its pictures and the furniture packs are stored in Home Assistant's `.storage`, and the frontend only talks
+The plan, its pictures and the packs are stored in Home Assistant's `.storage`, and the frontend only talks
 to your own Home Assistant. There is no account, no licence check, no shop and no usage reporting.
 
-Only the optional furniture packs reach outside, and only to GitHub. Home Assistant (never your browser) asks
+Only the optional packs reach outside, and only to GitHub. Home Assistant (never your browser) asks
 `api.github.com` and `raw.githubusercontent.com` when:
 
-- an editor opens **Browse packs** in the library (the list is kept for six hours),
+- an editor opens **Get more packs**, or **Browse packs** in the library (the list is kept for six hours),
 - you install a pack from a GitHub link, or an editor opens an install link (`/home_3d?add=…`) or a set of packs, which
   shows a preview,
 - it checks packs you installed from GitHub for updates, once a day by default. Set this to never under
-  **Extensions → Pack updates**.
+  the row about updates on the **Extensions** page, under **Check for new releases**.
+
+**Browse packs** ends with a link to the packs site, [packs.home3d.amluto.com](https://packs.home3d.amluto.com). It is
+only a link: Home 3D never contacts the site and loads nothing from it. When you press the link, your browser opens the
+site in a new tab and does not tell it which page you came from.
 
 The neighbourhood map is the one other exception, and only when an admin asks for it. **Load surroundings** (and
 **Load again**, and **Load the map** in the Start with the map note on an empty ground floor) sends one request from your browser to the public OpenStreetMap server `overpass-api.de`, or to
@@ -356,26 +473,55 @@ With locating on, Home 3D creates one room sensor per tracked device. Those sens
 
 ## Furniture packs
 
-Home 3D includes 3,982 items in 20 built-in packs, ready to use offline. Furniture packs are free: Home 3D does not
-sell item packs or put models behind a payment. You can add packs in five ways:
+Home 3D comes with nine packs, 1,898 items, ready to use offline: Living, Bedroom & kids, Kitchen & bath, Office & tech,
+Decor & plants, Household & building, Garden & outdoor, Smart-home devices, and IT & network. The other packs (IKEA UK
+range, UniFi, plants, games, hobbies, workshop, makers, festive and more) are added with one tap. All of them are free:
+Home 3D does not sell item packs or put models behind a payment.
+
+**From Home 3D 1.x?** 20 packs came with those versions. Your home has not changed: every item you placed is still
+there, with its colours, lights, cars and racks, also without internet. To place *more* items of a pack that no longer
+comes with Home 3D, add that pack. Home 3D says once which of them your home uses, with one button that adds them all.
+
+### The Extensions page
+
+Open **More → Change the house → Extensions**. It is one short page of rows. A tap on a row opens its details.
+
+| Part | What is there |
+|---|---|
+| **Updates** | Shows only while a pack has one, with an **Update** button |
+| **Get more packs** | The list of packs; **More styles** and **More languages** stand below it |
+| **Your packs** | What you added. In a pack's row: **See what changes**, **Keep this release**, **Choose items** or **Add all**, **Roll back**, **Remove** |
+| **Comes with Home 3D** | The 9 packs, 4 styles and 5 languages |
+| **Make your own** | **Share my styles as a pack**, **Start a language pack**, **Check my pack**, **Your own items** and **Kits** (staircase, kitchen, wardrobe, bathroom) |
+| **From a file or a link** | **Import pack files …**, **Import a pack folder …**, **Install from GitHub** |
+| **The row about updates** | Says "All up to date" and when it last looked. Inside: **Check now** and **Check for new releases** |
+| **Extras** | Your extensions with their settings, **Pets**, **Holidays** and **Easter eggs** |
+
+**Help** and **Report a problem** are at the end.
+
+![The Extensions page: Get more packs, your packs, what comes with Home 3D and make your own](images/view-extensions.jpg)
+
+![Get more packs, with five packs of styles and an Add button beside each](images/view-get-packs.jpg)
+
+You can add packs in five ways:
 
 - **The packs site,** [packs.home3d.amluto.com](https://packs.home3d.amluto.com), shows every pack and every item with
   a picture and its size, also those of the packs you have. Press **Install** there, and Home 3D opens with a preview.
   The first time, the site asks for the address of your Home Assistant, which stays in your browser. This needs Home 3D
   1.24 or newer. See [install help](https://packs.home3d.amluto.com/help/install).
-- **Browse packs** in the editor's library lists our packs without leaving Home 3D. Before
+- **Browse packs** in the editor's library lists our packs without leaving Home 3D: furniture, styles and languages. Before
   anything installs, you see what it adds, changes and removes. **Sets** add several packs that belong together with one
   button. The library's search also finds items in our packs that you have not installed: **Add this item** adds that one,
   **Add the pack** all of them.
 - **A link** can open Home 3D with a preview of the packs it names. Check where each pack comes from. Nothing is added
   until you press the button, and only people who may edit the plan can add packs.
-- **Extensions → Install from GitHub** takes the link of any public pack. Home Assistant fetches only the pack's data
+- **Extensions → From a file or a link → Install from GitHub** takes the link of any public pack. Home Assistant fetches only the pack's data
   files, checks them, and installs the version you were shown.
-- **Extensions → Import a pack folder** takes a folder you downloaded yourself. Nothing is fetched. Old single-file
+- **Extensions → From a file or a link → Import a pack folder …** takes a folder you downloaded yourself. Nothing is fetched. Old single-file
   packs still import.
 
 You need not take a whole pack. Every preview has the list of its items with tick boxes; untick what you do not want.
-The library then shows only the items you chose, and **Extensions** says, for example, "3 of 23 items". There, **Add all** adds the
+The library then shows only the items you chose, and the pack's row on **Extensions** says, for example, "3 of 23 items". In that row, **Add all** adds the
 rest without a new download, and **Choose items** adds or takes out single ones. An item that stands in a home is taken
 out only after a question, and it stays in the plan. Updates bring new versions of your items, never new items. The
 packs that come with Home 3D stay whole.
@@ -388,15 +534,26 @@ release changes nothing in your house until you update the items; auto-update is
 Want to add something the library is missing? Build a pack and put it in a public GitHub repository of yours. Then
 [add its address to the packs site](https://packs.home3d.amluto.com/add), so that others can find it. The site explains
 [how to make a pack](https://packs.home3d.amluto.com/help/authors) and [what it checks](https://packs.home3d.amluto.com/safety).
-All fields are in [docs/packs.md](packs.md). The files of our own packs are in
+All fields are in [docs/packs.md](packs.md). For a style or a language you write no file: Home 3D makes the pack for you, see
+[Styles](styles.md) and [Languages](languages.md). The files of our own packs are in
 [amluto-solutions/home-3d-packs](https://github.com/amluto-solutions/home-3d-packs). Pack ideas and questions belong in
 [Discussions](https://github.com/amluto-solutions/home-3d/discussions); report bugs in the
 [issue tracker](https://github.com/amluto-solutions/home-3d/issues/new/choose).
+
+| A games room from the pack Games & sport | A home gym from the pack Hobby & fitness |
+|:---:|:---:|
+| ![A games room with a pool table, shuffleboard, air hockey, table football, pinball and arcade machines](images/readme-games.jpg) | ![A home gym with a rower, a treadmill, a bench with a barbell and a climbing wall](images/readme-gym.jpg) |
 
 Racks, rack-mount gear, links to Home Assistant, the rack card and voice questions are in [docs/racks.md](racks.md).
 
 3D printers with a live progress ring, chamber light, camera and an optional printer card are in
 [docs/printers.md](printers.md).
+
+## Your own 3D models
+
+Bring a model of your own sofa: a glTF file (`.glb` or `.gltf`) of up to 100 MB. Open **More → Change the house → Extensions → Your own items**, start an item and press **Import a 3D model …**. Only administrators of Home Assistant can upload one. Home 3D makes it lighter in your browser and adds a simple version for wall tablets. The details are in [Own 3D models](packs.md#own-3d-models).
+
+![A lounge with an imported sofa, chair and toy car in their own colours](images/readme-models.jpg)
 
 ## Development
 

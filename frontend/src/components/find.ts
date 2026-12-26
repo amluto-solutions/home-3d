@@ -2,10 +2,11 @@
 // its own search, view-more.ts). A chunk of its own (load-parts.ts): it loads the first time the search opens.
 
 import { defineElement } from "../define.ts";
-import { css, html, LitElement, nothing, type PropertyValues } from "lit";
-import { iconPath } from "../icons.ts";
+import { css, html, LitElement, nothing } from "lit";
 import { translate } from "../i18n.ts";
-import { searchIndex, searchItems, type SearchItem } from "../search.ts";
+import type { SearchItem } from "../search.ts";
+import "./search-results.ts";
+import type { Fp3dResults } from "./search-results.ts";
 import type { Building } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
 import { names } from "../names-css.ts";
@@ -14,25 +15,24 @@ export class Fp3dFind extends LitElement {
   static properties = {
     hass: { attribute: false },
     building: { attribute: false },
+    plain: { attribute: false },
     _q: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
   declare building: Building | undefined;
+  /** Only looking: the results have no switches. */
+  declare plain: boolean;
   declare _q: string;
-  private index: SearchItem[] | null = null;
 
   constructor() {
     super();
+    this.plain = false;
     this._q = "";
   }
 
   protected firstUpdated(): void {
     this.renderRoot.querySelector<HTMLInputElement>("input")?.focus();
-  }
-
-  protected willUpdate(changed: PropertyValues): void {
-    if (changed.has("building")) this.index = null;
   }
 
   private close(): void {
@@ -47,7 +47,6 @@ export class Fp3dFind extends LitElement {
     const hass = this.hass;
     const b = this.building;
     if (!hass || !b) return nothing;
-    const results = searchItems((this.index ??= searchIndex(hass, b)), this._q);
     return html`<input
         type="search"
         aria-label=${translate(hass, "find")}
@@ -56,22 +55,20 @@ export class Fp3dFind extends LitElement {
         @input=${(e: Event) => (this._q = (e.target as HTMLInputElement).value)}
         @keydown=${(e: KeyboardEvent) => {
           if (e.key === "Escape") this.close();
-          if (e.key === "Enter" && results[0]) this.pick(results[0]);
+          else this.renderRoot.querySelector<Fp3dResults>("fp3d-results")?.key(e);
         }}
       />
       <button class="close" aria-label=${translate(hass, "close")} @click=${() => this.close()}>✕</button>
-      ${this._q.trim()
-        ? html`<div class="list">
-            ${results.length
-              ? results.map(
-                  (it) => html`<button @click=${() => this.pick(it)}>
-                    <span class="icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d=${it.icon ? iconPath(it.icon) : "M4 10l8-6 8 6v10H4z"} /></svg></span>
-                    <span><b>${it.name}</b>${it.where ? html`<small>${it.where}</small>` : nothing}</span>
-                  </button>`,
-                )
-              : html`<p>${translate(hass, "find_none")}</p>`}
-          </div>`
-        : nothing}`;
+      <div class="list" ?hidden=${!this._q.trim()}>
+        <fp3d-results
+          .hass=${hass}
+          .building=${b}
+          .q=${this._q}
+          .plain=${this.plain}
+          @answer-room=${(e: CustomEvent<{ floorId: string; roomId: string }>) => this.pick({ kind: "room", name: "", where: "", floorId: e.detail.floorId, roomId: e.detail.roomId, entity: null, icon: null, x: 0, z: 0, y: 0 })}
+          @answer-item=${(e: CustomEvent<SearchItem>) => this.pick(e.detail)}
+        ></fp3d-results>
+      </div>`;
   }
 
   static styles = css`
@@ -84,7 +81,7 @@ export class Fp3dFind extends LitElement {
       position: absolute;
       left: 12px;
       bottom: calc(10px + var(--fp3d-bottom-inset, 0px));
-      width: min(340px, calc(100% - 24px));
+      width: min(420px, calc(100% - 24px));
     }
     input {
       box-sizing: border-box;
@@ -119,54 +116,16 @@ export class Fp3dFind extends LitElement {
       cursor: pointer;
     }
     .list {
-      display: grid;
-      padding: 6px;
-      border-radius: 14px;
+      max-height: min(60vh, 520px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 8px;
+      border-radius: 20px;
       background: var(--fp3d-chrome-solid, var(--fp3d-chrome));
       box-shadow: var(--fp3d-shadow);
     }
-    .list button {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border: 0;
-      border-radius: 10px;
-      background: none;
-      color: var(--fp3d-text);
-      text-align: left;
-      font: inherit;
-      cursor: pointer;
-    }
-    .list button:hover,
-    .list button:focus-visible {
-      background: rgba(127, 127, 127, 0.14);
-    }
-    .list b {
-      display: block;
-      font-weight: 600;
-    }
-    .list small,
-    .list p {
-      color: var(--fp3d-muted);
-      font-size: 12px;
-      margin: 0;
-    }
-    .list p {
-      padding: 8px 10px;
-    }
-    .icon {
-      display: grid;
-      place-items: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
-      background: rgba(127, 127, 127, 0.15);
-      flex: none;
-    }
-    .icon svg {
-      width: 16px;
-      height: 16px;
+    .list[hidden] {
+      display: none;
     }
     @media (pointer: coarse) {
       input {
@@ -177,10 +136,6 @@ export class Fp3dFind extends LitElement {
         height: 44px;
         right: 0;
         bottom: 0;
-      }
-      .icon {
-        min-width: 44px;
-        min-height: 44px;
       }
     }
   `;

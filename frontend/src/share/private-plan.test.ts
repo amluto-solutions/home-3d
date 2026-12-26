@@ -131,4 +131,9 @@ test("a lamp in the picture says nothing about the real one", () => {
     assert.deepEqual([m.id, m.x, m.z, m.lamp, m.active, m.fanSpeed], ["lamp:4", 1, 2, "table", lit, 0]);
     assert.equal(!!m.glow, lit);
   }
+  // the picture of the screen: the light it gives and nothing else
+  const m = shareLamp(real, 4, { color: [1, 0, 0], level: 0.2 });
+  assert.deepEqual([m.active, m.glow], [true, { color: [1, 0, 0], level: 0.2 }]);
+  assert.doesNotMatch(JSON.stringify(m), /bedroom|bed\b|80 %|12 W|svg|anna/i);
+  assert.equal(shareLamp(real, 4, null).active, false);
 });

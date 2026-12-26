@@ -147,7 +147,8 @@ function intervalWords(iv: ShowInterval, w: Words): string {
 export function whenWords(rule: ShowWhen | null | undefined, w: Words, none: string): string {
   if (!rule || whenPresetOf(rule) === "none") return none;
   const parts: string[] = [];
-  if (hasEntity(rule)) {
+  // an entity without a state decides nothing unless it hides the item while it is unavailable (#817)
+  if (hasEntity(rule) && (rule.when || rule.unavailable === "hide")) {
     const e = rule.entity as string;
     const name = em(w.name(e));
     if (!rule.when) parts.push(w.t("rules_c_available", { name }));
@@ -161,5 +162,5 @@ export function whenWords(rule: ShowWhen | null | undefined, w: Words, none: str
     if (said.length < ivs.length) said.push(w.t("rules_c_more", { n: ivs.length - said.length }));
     parts.push(w.list(said, true));
   }
-  return w.t("rules_s_show", { list: w.list(parts, false) });
+  return parts.length ? w.t("rules_s_show", { list: w.list(parts, false) }) : none;
 }

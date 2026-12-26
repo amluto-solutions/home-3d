@@ -32,6 +32,15 @@ test("near the top edge the toolbar flips below the item; near the sides it stay
   assert.equal(barPlace({ x0: 900, y0: 300, x1: 950, y1: 340 }, plan, bar), null, "no toolbar for an item out of view");
 });
 
+test("on a touch screen the toolbar keeps off the zoom buttons and messages at the top, when there is room below (#834)", () => {
+  const near = { x0: 300, y0: 160, x1: 400, y1: 200 };
+  assert.equal(barPlace(near, plan, bar)!.below, false);
+  const at = barPlace(near, plan, bar, 146)!;
+  assert.equal(at.y, 210);
+  assert.equal(barPlace({ x0: 300, y0: 10, x1: 400, y1: 60 }, plan, bar, 146)!.y, 146, "an item at the very top: the toolbar below the messages");
+  assert.equal(barPlace(near, { w: 800, h: 230 }, bar, 146)!.below, false, "a low plan: above, inside the plan");
+});
+
 test("touch buttons are 44 px; on a narrow plan Turn left waits in the '⋯' (#398)", () => {
   assert.equal(barSize(6, true).h, 54);
   assert.ok(barSize(6, true).w > barSize(6, false).w);

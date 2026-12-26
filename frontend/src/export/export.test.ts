@@ -298,7 +298,7 @@ test("file names and the dialog's texts", () => {
   assert.equal(fileStem("Holly Cottage – Ground floor"), "holly-cottage-ground-floor");
   assert.equal(fileStem("Küche"), "kuche");
   assert.equal(fileStem("厨房"), "home");
-  const src = readFileSync(new URL("./export-dialog.ts", import.meta.url), "utf8") + readFileSync(new URL("../components/editor/backup.ts", import.meta.url), "utf8");
+  const src = readFileSync(new URL("./export-dialog.ts", import.meta.url), "utf8") + readFileSync(new URL("../components/editor/plan-import-part.ts", import.meta.url), "utf8");
   const keys = [...src.matchAll(/t\("(export_[a-z0-9_]+)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 20);
   for (const k of keys) assert.ok(k in lateEnglish, k);

@@ -11,8 +11,7 @@ export { iso, markLanguage } from "./text-direction.ts";
 /**
  * English is built in; every other language is loaded once when Home Assistant runs in it (#196), so wall tablets
  * never load texts they do not need. Its texts come from language packs in Home Assistant (`home_3d/languages/get`): the
- * ones that come with Home 3D (German and 16 partial ones, #217) and the ones installed from a folder or GitHub, like
- * furniture packs. A key a pack lacks shows in English.
+ * four that come with Home 3D (#791) and the ones installed from a folder or GitHub, like furniture packs. A key a pack lacks shows in English.
  */
 type Table = Record<string, string>;
 // shared on the page: every bundle that names texts carries its own copy of this module, and a language one of them
@@ -24,6 +23,8 @@ interface Shared {
   en?: Table;
   /** This device's chosen language (#292); undefined: not read yet, null: follow Home Assistant. */
   chosen?: string | null;
+  /** The pack that has this page's language while none here does (#791), as Home Assistant told an editor. */
+  offer?: LanguageOffer | null;
   /** Loads the English texts of the lazy bundles (the main bundle sets it, i18n.ts). */
   late?: () => Promise<void>;
 }
@@ -103,10 +104,31 @@ export function useLanguage(code: string, table: Table): void {
   extra.set(code, table);
 }
 
+/** A language that is a pack of its own (#791), offered to an editor once: the texts of the message are in that language. */
+export interface LanguageOffer {
+  /** The pack. */
+  id: string;
+  /** The language's own name. */
+  name: string;
+  texts: Record<"lang_offer" | "lang_offer_add" | "left_title" | "left_text" | "left_text_one" | "left_later", string>;
+  language: string;
+}
+
 /** What `languages/get` answers (#196). */
 interface LanguageAnswer {
   hash: string;
   strings?: Table;
+  offer?: Omit<LanguageOffer, "language">;
+}
+
+/** The language to offer on this page; none once it is answered or its pack is here. */
+export function languageOffer(): LanguageOffer | null {
+  return shared.offer ?? null;
+}
+
+/** The offer was answered. */
+export function endLanguageOffer(): void {
+  shared.offer = null;
 }
 
 /** Something that reaches Home Assistant (a hass). */
@@ -139,6 +161,7 @@ async function packTexts(code: string, hass: Caller | undefined): Promise<Table>
   const had = cached(code);
   try {
     const res = await hass.callWS<LanguageAnswer>({ type: "home_3d/languages/get", language: code, ...(had ? { hash: had.hash } : {}) });
+    shared.offer = res.offer ? { ...res.offer, language: code } : null;
     if (res.strings && typeof res.strings === "object") {
       keep(code, res.hash, res.strings);
       return res.strings;
@@ -147,6 +170,11 @@ async function packTexts(code: string, hass: Caller | undefined): Promise<Table>
   } catch {
     return had?.strings ?? {};
   }
+}
+
+/** Reads a language's texts anew, whether or not this page shows it (#837). */
+export async function loadTexts(lang: string, hass?: Caller): Promise<void> {
+  if (lang !== "en" && CODE.test(lang)) extra.set(lang, await packTexts(lang, hass));
 }
 
 /**
@@ -183,9 +211,13 @@ export function uiLanguage(hass: HomeAssistant | undefined): string {
 export function translate(hass: HomeAssistant | undefined, key: I18nKey, vars: Record<string, string | number> = {}): string {
   const code = languageCode(hass?.language ?? navigator.language);
   const table = code ? extra.get(code) : undefined;
-  let s: string = table?.[key] ?? shared.en?.[key] ?? key;
+  const s: string = table?.[key] ?? shared.en?.[key] ?? key;
   // the name of a copy is kept in the plan: it stays plain
-  const put = /_(?:copy|new)_name$/.test(key) ? String : (v: string | number) => iso(String(v));
+  return fillText(s, vars, /_(?:copy|new)_name$/.test(key) ? String : undefined);
+}
+
+/** A text with its {placeholders} filled in. */
+export function fillText(s: string, vars: Record<string, string | number>, put: (v: string | number) => string = (v) => iso(String(v))): string {
   for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, put(v));
   return s;
 }

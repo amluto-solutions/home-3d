@@ -110,8 +110,11 @@ test("a pack is ticked unless there is something to decide first", () => {
   assert.deepEqual([same.ticked, canTick(same)], [false, false]);
 
   const language = { kind: "language", language: "ja", texts: 3 } as const;
-  assert.equal(canTick(withPreview(row("a.b"), preview("a.b", {}, language))), false);
-  assert.equal(canTick(withPreview(row("a.b"), preview("a.b", { official: true }, language))), true);
+  // a language pack of anybody, and a style pack, are added with the others in one go (#785); they come whole
+  for (const kind of [language, { kind: "style", styles: 3 } as const]) {
+    const added = withPreview(row("a.b"), preview("a.b", {}, kind));
+    assert.deepEqual([added.ticked, canTick(added), added.picks], [true, true, undefined]);
+  }
 });
 
 const names = (...ids: string[]) => ids.map((id) => ({ id, name: { en: id } }));

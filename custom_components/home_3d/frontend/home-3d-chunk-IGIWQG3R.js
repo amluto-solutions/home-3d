@@ -1,0 +1,1 @@
+async function l(o,i){let n=await window.loadCardHelpers?.();if(!n)return null;let a={action:"none"},t={type:"picture-entity",entity:i,camera_view:"live",fit_mode:"contain",show_name:!1,show_state:!1,tap_action:a,hold_action:a},e=n.createCardElement(t);return e.cameraConfig=t,e.hass=o,e}export{l as a};

@@ -1,6 +1,7 @@
 // Turns placements and entity states into device markers for the 3D view, and formats short state
 // texts shared by markers and the room panel.
 
+import { shownOn } from "./app-name.ts";
 import { detectCameraModel } from "./camera-models.ts";
 import { defaultHeight, entityName, isActive, isUnavailable, kindOf, lightGlow, tempUnit } from "./devices.ts";
 import { callServiceSafe } from "./failure.ts";
@@ -38,10 +39,9 @@ export function stateText(hass: HomeAssistant | undefined, st: HassEntity | unde
       return cur ?? translateState(hass, st.state);
     }
     case "media": {
-      // what is running: the app (Netflix, YouTube, …), else the title or the input source
+      // what is running: the title, else the app (Netflix, YouTube, …) or the input; never the id of an app (#800)
       const running = st.state === "playing" || st.state === "paused" || st.state === "on" || st.state === "idle";
-      const what = [a.app_name, a.media_title, a.source].find((v) => typeof v === "string" && v) as string | undefined;
-      return running && what ? what : translateState(hass, st.state);
+      return (running && shownOn(st)) || translateState(hass, st.state);
     }
     case "lock":
     case "camera":

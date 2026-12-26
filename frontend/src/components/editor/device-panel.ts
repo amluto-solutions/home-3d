@@ -220,17 +220,32 @@ export class DevicePanelPart {
     })}</g>`;
   }
 
+  /** Badges that would lie on each other (#834): under the one that shows, all of them; the chosen one shows, else the first. */
+  devicePiles(this: Fp3dEditor, shown: readonly Placement[]): Map<string, string[]> {
+    const near = 20 / this._view.scale;
+    const piles: { x: number; z: number; ids: string[] }[] = [];
+    for (const pl of shown) {
+      const pile = piles.find((p) => Math.hypot(p.x - pl.x, p.z - pl.z) < near);
+      if (pile) pile.ids.push(pl.entity_id);
+      else piles.push({ x: pl.x, z: pl.z, ids: [pl.entity_id] });
+    }
+    return new Map(piles.map((p) => [this._deviceId && p.ids.includes(this._deviceId) ? this._deviceId : p.ids[0], p.ids]));
+  }
+
   renderDevices(this: Fp3dEditor, floor: Floor) {
     const far = !pinsShown(this._view.scale, readPinZoom());
     const room = far ? this.room : undefined;
     const grabbed = this.drag && "id" in this.drag ? this.drag.id : null;
-    return svg`<g>${floor.placements.map((pl) => {
-      const kind = kindOf(pl.entity_id);
-      if (!kind) return nothing;
-      // zoomed far out the markers hide (#220): the rooms read underneath. The selected device, the one being dragged
-      // and those in the selected room stay, so nothing the user is working with vanishes.
-      if (far && pl.entity_id !== this._deviceId && pl.entity_id !== grabbed && !(room && pointInPolygon([pl.x, pl.z], room.points))) return nothing;
+    // zoomed far out the markers hide (#220): the rooms read underneath. The selected device, the one being dragged
+    // and those in the selected room stay, so nothing the user is working with vanishes.
+    const shown = floor.placements.filter((pl) => kindOf(pl.entity_id) && (!far || pl.entity_id === this._deviceId || pl.entity_id === grabbed || (room && pointInPolygon([pl.x, pl.z], room.points))));
+    const piles = this.devicePiles(shown);
+    return svg`<g>${shown.map((pl) => {
+      const kind = kindOf(pl.entity_id)!;
+      const pile = piles.get(pl.entity_id);
+      if (!pile) return nothing;
       const [x, y] = this.toScreen([pl.x, pl.z]);
+      if (pl.entity_id !== this._deviceId && pl.entity_id !== grabbed && !this.drawsAt(x, y, 40)) return nothing;
       const on = this.hass?.states[pl.entity_id]?.state === "on";
       const sel = pl.entity_id === this._deviceId;
       const cls = `fp3d-device${on ? " fp3d-device-on" : ""}${sel ? " fp3d-device-sel" : ""}`;
@@ -238,6 +253,7 @@ export class DevicePanelPart {
         <title>${entityName(this.hass, pl.entity_id)}</title>
         <circle r="18" class="fp3d-hit" /><circle r="12" />
         <path d=${iconPath(kind)} transform="translate(-7.2 -7.2) scale(0.6)" />
+        ${pile.length > 1 ? svg`<text class="fp3d-pile-n" x="10" y="-8">${pile.length}</text>` : nothing}
       </g>
       ${sel && pl.locked ? svg`<text class="fp3d-lock" x=${x + 16} y=${y - 12}>🔒</text>` : nothing}`;
     })}</g>`;

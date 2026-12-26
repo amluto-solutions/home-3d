@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clearReloadFlagLater, installChunkReloadGuard, isChunkLoadError, reloadForCurrentBuild, reloadOnceFor } from "./chunk-reload.ts";
+import { clearReloadFlagLater, healMissing, installChunkReloadGuard, isChunkLoadError, reloadForCurrentBuild, reloadOnceFor } from "./chunk-reload.ts";
 import { guardImport } from "./guard-import.ts";
 
 function fake() {
@@ -91,4 +91,36 @@ test("a page that has been open a while is not reloaded under someone's hands (i
   assert.equal(await reloadForCurrentBuild("bbbbbbbbbbbb", { ...env, current: async () => "bbbbbbbbbbbb", age: 120_000 }), false);
   assert.equal(await reloadForCurrentBuild("bbbbbbbbbbbb", { ...env, storage: null, current: async () => "bbbbbbbbbbbb", age: 0 }), false);
   assert.equal(env.count(), 0);
+});
+
+test("a file that Home Assistant's start answered with 'not found' is fetched past the caches before the reload", async () => {
+  const files = "https://ha.example/api/home_3d/files/";
+  const asked: [string, RequestCache | undefined][] = [];
+  const fetcher = async (url: string, init: RequestInit) => (asked.push([url, init.cache]), { blob: async () => null });
+  const fetched = () => [
+    { name: `${files}home-3d.js`, responseStatus: 200 },
+    { name: `${files}home-3d-chunk-AAAAAAAA.js`, responseStatus: 404 },
+    { name: "https://ha.example/local/other.js", responseStatus: 404 },
+    { name: `${files}old-browser.js` },
+  ];
+  assert.equal(await healMissing(new TypeError(`Failed to fetch dynamically imported module: ${files}home-3d-extensions.js?v=1`), { fetched, fetcher }), 2);
+  assert.deepEqual(asked, [[`${files}home-3d-chunk-AAAAAAAA.js`, "reload"], [`${files}home-3d-extensions.js?v=1`, "reload"]]);
+  // nothing failed: nothing is fetched; a fetch that hangs or fails does not hold the reload up
+  assert.equal(await healMissing(undefined, { fetched: () => [], fetcher }), 0);
+  assert.equal(asked.length, 2);
+  assert.equal(await healMissing(undefined, { fetched, fetcher: () => new Promise(() => undefined), wait: 5 }), 1);
+  assert.equal(await healMissing(undefined, { fetched, fetcher: async () => Promise.reject(new Error("offline")) }), 1);
+});
+
+test("the reload waits for the good copies, and comes once", async () => {
+  const env = fake();
+  let done: () => void = () => undefined;
+  const heal = () => new Promise<void>((ok) => (done = ok));
+  const err = new TypeError("Importing a module script failed.");
+  assert.equal(reloadOnceFor(err, { ...env, heal }), true);
+  assert.equal(reloadOnceFor(err, { ...env, heal }), false);
+  assert.equal(env.count(), 0);
+  done();
+  await new Promise((ok) => setTimeout(ok, 0));
+  assert.equal(env.count(), 1);
 });

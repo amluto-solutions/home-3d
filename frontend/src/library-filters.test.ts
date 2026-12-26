@@ -61,6 +61,6 @@ test("touch: the controls reach 40-44 px in the library's own shadow root", () =
 });
 
 test("while an item is being placed, the banner stays above the library and the 'new items go into' line is dropped", () => {
-  assert.match(furniture, /\$\{this\._placing \? nothing : html`<p class="fp3d-sub">\$\{room \? this\.t\("furniture_into"/);
+  assert.match(furniture, /\$\{this\._placing \|\| \(this\._sheeted && !room\) \? nothing : html`<p class="fp3d-sub">\$\{room \? this\.t\("furniture_into"/);
   assert.ok(furniture.indexOf("fp3d-placing") < furniture.indexOf("<fp3d-library"));
 });

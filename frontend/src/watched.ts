@@ -5,7 +5,8 @@ import { slotEntities } from "./rack-links.ts";
 import { carWatched, kindOf, areaEntities, robotRoomSensor, type FurnitureLinks, type OpeningEntities } from "./devices.ts";
 import { powerSensorFor } from "./energy.ts";
 import { cameraMotionSensors, placedEntities } from "./markers.ts";
-import type { Building } from "./model.ts";
+import { zonesOf, type Building } from "./model.ts";
+import { isRobotVacuum } from "./packs.ts";
 import { parkingEntities } from "./parking.ts";
 import { trailSources } from "./trail.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -40,13 +41,13 @@ export function watchedEntities(hass: HomeAssistant, b: Building, w: WatchLinks)
   const lights = b.floors.flatMap((f) => f.rooms.flatMap((r) => areaEntities(hass, r.area_id).filter((id) => kindOf(id) === "light")));
   const furniture = [...w.furniture.values()].flatMap((l) => [l.entity, l.power]);
   const states = b.floors.flatMap((f) => f.furniture.flatMap((m) => [m.state_entity ?? null, m.state_entity2 ?? null, m.color_entity ?? null, m.sign_entity ?? null, m.show_when?.entity ?? null]));
-  const doors = b.floors.flatMap((f) => f.furniture.flatMap((m) => [m.door_left ?? null, m.door_right ?? null, m.soc ?? null, m.status ?? null, m.charge ?? null, m.export ?? null, m.fan ?? null, ...Object.values(m.binds ?? {})]));
+  const doors = b.floors.flatMap((f) => f.furniture.flatMap((m) => [m.door_left ?? null, m.door_right ?? null, m.soc ?? null, m.status ?? null, m.charge ?? null, m.export ?? null, m.fan ?? null, ...Object.values(m.binds ?? {})]).concat(f.placements.flatMap((p) => Object.values(p.binds ?? {}))));
   const roofWindowIds = (b.settings.roof?.windows ?? []).flatMap((x) => [x.cover, x.contact, x.tilt]).filter((x): x is string => !!x && x !== "none");
   // the solar fields' and strings' sensors feed the roof cables
   const solarIds = [...(b.settings.roof?.solar ?? []).map((f) => f.entity), ...(b.settings.roof?.strings ?? []).map((s) => s.entity)].filter((x): x is string => !!x && x !== "none");
-  const robotRooms = b.floors.flatMap((f) => f.furniture.filter((m) => m.type === "robot_vacuum").map((m) => robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor)));
+  const robotRooms = b.floors.flatMap((f) => f.furniture.filter((m) => isRobotVacuum(m.type)).map((m) => robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor)));
   const pictureRules = b.floors.flatMap((f) => f.furniture.flatMap((m) => (m.pictures ?? []).flatMap((r) => [r.entity, ...(r.image.startsWith("camera:") ? [r.image.slice(7)] : [])])));
-  const heat = w.heat ? b.floors.flatMap((f) => f.rooms.flatMap((r) => areaEntities(hass, r.area_id).filter((id) => id.startsWith("sensor.")))) : [];
+  const heat = w.heat ? b.floors.flatMap((f) => zonesOf(f).flatMap((r) => [...Object.values(r.climate ?? {}).filter((id): id is string => !!id && id !== "none"), ...areaEntities(hass, r.area_id).filter((id) => /^(sensor|climate)\./.test(id))])) : [];
   const parking = [...parkingEntities(b.floors), ...carWatched(hass, b.floors)];
   const motion = trailSources(hass, b).map((s) => s.entity);
   // Household: the bins' calendars and sensors, the mailboxes' flaps and doors

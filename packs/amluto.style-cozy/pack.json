@@ -1,0 +1,11 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "style",
+  "id": "amluto.style-cozy",
+  "name": "Cozy looks",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Three looks with natural materials: Cozy by day, Cozy evening and Winter evening with the house dimmed and the lamps aglow. They came with Home 3D before version 2.0.0 and look the same."
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextTask, runAll, runSliced, SliceCancelled, type SliceClock } from "./slices.ts";
+import { idleClock, nextTask, runAll, runSliced, SliceCancelled, type SliceClock } from "./slices.ts";
 
 /** A clock where each step costs `stepMs` and the pauses are counted. */
 function fakeClock(): SliceClock & { t: number; pauses: number } {
@@ -24,6 +24,23 @@ function* steps(n: number, clock: { t: number }, stepMs: number, log: number[] =
   }
   return "built";
 }
+
+test("work for later waits for the page's idle time, until somebody waits for it (#833)", async () => {
+  const g = globalThis as { requestIdleCallback?: unknown };
+  const was = g.requestIdleCallback;
+  let idle = 0, urgent = false;
+  g.requestIdleCallback = (f: () => void) => (idle++, queueMicrotask(f), 1);
+  try {
+    const clock = idleClock(() => urgent);
+    await clock.pause();
+    assert.equal(idle, 1);
+    urgent = true;
+    await clock.pause();
+    assert.equal(idle, 1);
+  } finally {
+    g.requestIdleCallback = was;
+  }
+});
 
 test("a job runs in slices of about the budget, each after a pause (run 6 speed)", async () => {
   const clock = fakeClock();

@@ -4,7 +4,8 @@
 // made as soon as the house stands still, not with the tap: the share sheet opens at once, and Safari and Chrome only
 // open it straight from a tap. The 3D view it was opened from rests meanwhile and is exactly as it was afterwards.
 
-import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
+import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from "lit";
+import { PULL_BAR, SheetPull } from "../sheet-pull.ts";
 import { dress } from "../components/ask-dialog.ts";
 import { defineElement } from "../define.ts";
 import { modalFocus } from "../dialog-focus.ts";
@@ -14,9 +15,17 @@ import { uiIcon } from "../ui-icons.ts";
 import { fileName, videoWays, type VideoWay } from "./formats.ts";
 import { canCopy, canShare, copyPicture, download, inCompanion, share } from "./hand-over.ts";
 import { Cancelled, makePicture, makeVideo, type Job } from "./make.ts";
-import { hasMap, hasOwnModels, shareLamp, sharePlan, type ShareKind, type ShareLamp } from "./private-plan.ts";
-import { ShareStage, stageSize, type Light, type Scene, type StageLook, type StageViewer } from "./stage.ts";
+import { hasMap, hasOwnModels, shareLamp, sharePlan, type Glow, type ShareKind, type ShareLamp } from "./private-plan.ts";
+import { frontOf, sameShot, shotsOf, sidesOf, walledIn, wished, type Seen, type Shot, type Side, type Wish } from "./shots.ts";
+import { day, evening, ShareStage, stageSize, type Outside, type Scene, type StageLook, type StageViewer } from "./stage.ts";
 import { frameAngle, SHAPES, type Framing, type Shape, type ShapeId } from "./turn.ts";
+
+/** A style to choose, with its name in the person's language and a small picture. */
+export interface ShareStyle {
+  style: StageLook["style"];
+  name: string;
+  picture: TemplateResult;
+}
 
 export interface ShareOptions {
   building: Building;
@@ -25,11 +34,18 @@ export interface ShareOptions {
   /** Lends the view the roof and facade patterns, once a plan is on it. */
   dress: (viewer: StageViewer) => Promise<void>;
   look: StageLook;
-  explode: boolean;
-  /** The floor the 3D view shows; null = the whole house. */
-  floorId: string | null;
-  /** Where its camera stands. */
-  view: { theta: number; phi: number } | null;
+  /** The styles of this home. The picture may have another one than the screen (#849). */
+  styles?: readonly ShareStyle[];
+  /** What the 3D view showed when Share was pressed, and from where: the first picture. */
+  seen: Seen;
+  view: Side | null;
+  /** The light outside then, and the lamps that were lit (by the item's id): only what a picture of them needs. */
+  outside: Outside;
+  lit: ReadonlyMap<string, Glow>;
+  festive: Scene["festive"];
+  spill: boolean;
+  /** The canvas of the 3D view with a fresh frame on it, for the haze that is there until the first picture stands. */
+  peek?(): HTMLCanvasElement | null;
   hidden: ReadonlySet<string>;
   kind: (type: string) => ShareKind;
   /** The lamps of a plan as the 3D view draws them, without their entities. */
@@ -46,20 +62,6 @@ export interface ShareOptions {
 
 type Phase = "loading" | "ready" | "failed";
 
-/** One ready-made picture to pick: the whole house, its floors apart or one floor (`what`: its id), by day or evening. */
-export interface Look {
-  id: string;
-  what: string;
-  light: Light;
-}
-
-/** The looks of a house, in pairs of the two lights with the one that suits the 3D view's look first. */
-export function looksOf(floors: readonly { id: string }[], first: Light): Look[] {
-  const lights: Light[] = first === "day" ? ["day", "evening"] : ["evening", "day"];
-  const whats = ["all", ...(floors.length > 1 ? ["apart", ...floors.map((f) => f.id)] : [])];
-  return whats.flatMap((what) => lights.map((light) => ({ id: `${what}|${light}`, what, light })));
-}
-
 /** How long the house stands still before its file is made (ms); a video, which takes longer, waits a little more. */
 const STILL = 220;
 const STILL_VIDEO = 600;
@@ -75,6 +77,7 @@ const PATHS = {
   check: svg`<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.4"/>`,
   save: svg`<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>`,
   copy: svg`<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V6a2 2 0 0 1 2-2h9v1"/>`,
+  palette: svg`<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.5-1.4.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="11.5" r=".9"/><circle cx="11" cy="7.5" r=".9"/><circle cx="15.8" cy="8.5" r=".9"/>`,
   tall: svg`<rect x="7" y="3" width="10" height="18" rx="2"/>`,
   square: svg`<rect x="4.5" y="4.5" width="15" height="15" rx="2"/>`,
   wide: svg`<rect x="3" y="7" width="18" height="10" rx="2"/>`,
@@ -90,6 +93,7 @@ export class ShareDialog extends LitElement {
     _video: { state: true },
     _shape: { state: true },
     _look: { state: true },
+    _style: { state: true },
     _made: { state: true },
     _map: { state: true },
     _models: { state: true },
@@ -110,7 +114,9 @@ export class ShareDialog extends LitElement {
   private declare _phase: Phase;
   private declare _video: boolean;
   private declare _shape: ShapeId;
-  private declare _look: Look;
+  private declare _look: Shot;
+  /** The style of the picture; null: the screen's. */
+  private declare _style: ShareStyle | null;
   private declare _made: boolean;
   private declare _map: boolean;
   private declare _models: boolean;
@@ -130,7 +136,8 @@ export class ShareDialog extends LitElement {
   private declare _waits: boolean;
   /** Handed over a moment ago. */
   private declare _sent: boolean;
-  private declare _more: boolean;
+  /** The page that lies over the picture: what it shows (#849), or the rest. */
+  private declare _more: "" | "choose" | "more";
   /** The finished picture lies over the preview, to be held and saved (the apps' web views). */
   private declare _hold: boolean;
   private declare _thumbs: ReadonlyMap<string, HTMLCanvasElement>;
@@ -139,7 +146,9 @@ export class ShareDialog extends LitElement {
   private job: Job | null = null;
   private theta = -0.6;
   private phi = 1;
-  private turnFraming: Framing | null = null;
+  /** The picture and format the camera's side was chosen for; a hand that turns the house afterwards wins. */
+  private aimed = "";
+  private turnFraming: ((theta: number) => Framing) | null = null;
   private placed = { radius: 0, x: 0, y: 0, z: 0 };
   /** What the stage shows and how it is framed; anything else is still to be put there (work). */
   private shown = "";
@@ -173,7 +182,7 @@ export class ShareDialog extends LitElement {
     this._phase = "loading";
     this._video = false;
     this._shape = "wide";
-    this._look = { id: "all|day", what: "all", light: "day" };
+    this._look = { id: "now", kind: "now", light: "now", floorId: null, roomId: null, explode: false, roof: true, closed: false };
     this._made = true;
     this._map = false;
     this._models = false;
@@ -185,7 +194,8 @@ export class ShareDialog extends LitElement {
     this._file = null;
     this._waits = false;
     this._sent = false;
-    this._more = false;
+    this._more = "";
+    this._style = null;
     this._hold = false;
     this._thumbs = new Map();
   }
@@ -198,27 +208,34 @@ export class ShareDialog extends LitElement {
     return SHAPES.find((s) => s.id === this._shape)!;
   }
 
-  /** From the top down, as the floor buttons have them. */
-  private get floors() {
-    return this.options.building.floors.filter((f) => f.rooms.some((r) => r.points.length >= 3)).sort((a, b) => b.elevation - a.elevation);
+  private looks: Shot[] = [];
+  /** The style on the stage. */
+  private dressed: ShareStyle | null = null;
+
+  private get stageLook(): StageLook {
+    const { look } = this.options;
+    // an accent chosen for the screen belongs to the screen's style
+    return this._style ? { ...look, style: this._style.style, accent: null } : look;
   }
 
-  private looks: Look[] = [];
+  private get dark(): boolean {
+    const { base } = this.stageLook.style;
+    return base !== "day" && base !== "realistic";
+  }
 
   connectedCallback(): void {
     super.connectedCallback();
     const o = this.options;
+    // the sun stands before the house, a little to one side: its front is in the light
+    this.front = frontOf(o.building);
+    const azimuth = this.front === null ? 215 : (540 - (this.front * 180) / Math.PI + 35) % 360;
+    this.light = { day: day(azimuth), evening: evening(azimuth) };
     // the dark looks live from their lamps, the light ones from the sun
-    const light: Light = o.look.style.base === "day" || o.look.style.base === "realistic" ? "day" : "evening";
-    const floors = this.floors;
-    this.looks = looksOf(floors, light);
-    const what = floors.length < 2 ? "all" : floors.some((f) => f.id === o.floorId) ? o.floorId! : o.explode ? "apart" : "all";
-    this._look = this.looks.find((l) => l.what === what)!;
-    if (matchMedia("(orientation: portrait)").matches) this._shape = "tall";
-    if (o.view) {
-      this.theta = o.view.theta;
-      this.phi = Math.min(1.25, Math.max(0.6, o.view.phi));
-    }
+    this.looks = shotsOf(this.plan().floors, o.seen, this.dark);
+    this._look = this.looks[0]!;
+    // the format that is largest on this screen: an unfolded phone is almost square
+    const across = window.innerWidth / (window.innerHeight || 1);
+    this._shape = across < 0.75 ? "tall" : across < 1.2 ? "square" : "wide";
     window.addEventListener("pointermove", this.onMove, true);
     window.addEventListener("pointerup", this.onRelease, true);
     window.addEventListener("pointercancel", this.onRelease, true);
@@ -251,14 +268,17 @@ export class ShareDialog extends LitElement {
   }
 
   protected firstUpdated(): void {
-    // the look chosen is in sight (by hand: scrollIntoView would move the page behind the strip too)
-    const pick = this.renderRoot.querySelector<HTMLElement>(`.sh-look[aria-pressed="true"]`);
-    const strip = pick?.parentElement;
-    if (pick && strip) strip.scrollTo(pick.offsetLeft - strip.offsetLeft - (strip.clientWidth - pick.offsetWidth) / 2, pick.offsetTop - strip.offsetTop - (strip.clientHeight - pick.offsetHeight) / 2);
+    this.lookInSight();
     try {
       const stage = new ShareStage(this.renderRoot.querySelector<HTMLElement>(".sh-view")!, this.options.create, this.options.look, this.shape);
       this.stage = stage;
       stage.viewer.setDescription(this.t("share_preview"));
+      const o = this.options;
+      const from = o.peek?.();
+      if (from?.width) {
+        stage.hang(from, o.look.style, o.building, o.outside);
+        this.renderRoot.querySelector(".sh-view")!.classList.add("hung");
+      }
       stage.beforeFrame = () => this.follow();
       this.resizer = new ResizeObserver(() => this.layout());
       this.resizer.observe(this.renderRoot.querySelector(".sh-stage")!);
@@ -270,6 +290,13 @@ export class ShareDialog extends LitElement {
     }
     void this.findWays();
     void this.work();
+  }
+
+  /** The picture chosen is in sight in its strip (by hand: scrollIntoView would move the page behind the strip too). */
+  private lookInSight(): void {
+    const pick = this.renderRoot?.querySelector<HTMLElement>(`.sh-look[aria-pressed="true"]`);
+    const strip = pick?.parentElement;
+    if (pick && strip) strip.scrollTo(pick.offsetLeft - strip.offsetLeft - (strip.clientWidth - pick.offsetWidth) / 2, pick.offsetTop - strip.offsetTop - (strip.clientHeight - pick.offsetHeight) / 2);
   }
 
   /** What this browser can film, for the shape chosen; asked once for each, a busy device takes seconds to answer. */
@@ -350,14 +377,17 @@ export class ShareDialog extends LitElement {
   private async step(stage: ShareStage): Promise<void> {
     const mine = this.change;
     const stop = () => mine !== this.change || !this.stage;
-    const look = `${this._look.id}|${this._map}|${this._models}`;
+    const look = this.lookKey;
     if (this.shown !== look) {
       const first = this._phase === "loading";
       this.credit();
       this.shown = this.framed = "";
+      const restyled = this.dressed !== this._style;
+      if (restyled) stage.setLook(this.stageLook);
       if (!(await stage.show(this.scene(this._look), stop))) return;
+      this.dressed = this._style;
       this.shown = look;
-      if (first) {
+      if (first || restyled) {
         this.frame(stage, false);
         this._phase = "ready";
         await this.options.dress(stage.viewer).catch(() => undefined);
@@ -375,6 +405,10 @@ export class ShareDialog extends LitElement {
     this.sway(stage);
   }
 
+  private get lookKey(): string {
+    return `${this._style?.style.id ?? ""}|${this._look.id}|${this._map}|${this._models}`;
+  }
+
   /** The private copy of the plan for the switches as they stand (kept: the same plan is not built twice). */
   private plan(): Building {
     const key = `${this._map}|${this._models}`;
@@ -383,11 +417,28 @@ export class ShareDialog extends LitElement {
     return plan;
   }
 
-  private scene({ what, light }: Look): Scene {
+  private readonly lamps = new Map<string, unknown[]>();
+
+  private scene({ kind, light, floorId, roomId, explode, roof, closed }: Shot): Scene {
+    const o = this.options;
     const plan = this.plan();
-    const whole = what === "all" || what === "apart";
-    return { plan, lamps: this.options.lamps(plan).map((m, i) => shareLamp(m, i, light === "evening")), floorId: whole ? null : what, explode: what === "apart", light };
+    // rooms show their lamps lit in every light; the home from outside only at night
+    const on = light === "now" ? "now" : light === "evening" || kind === "room" ? "on" : "off";
+    const key = `${on}|${this._map}|${this._models}`;
+    let lamps = this.lamps.get(key);
+    if (!lamps) this.lamps.set(key, (lamps = o.lamps(plan).map((m, i) => shareLamp(m, i, on === "now" ? (o.lit.get(m.furnitureId ?? "") ?? null) : on === "on"))));
+    return { plan, lamps, floorId, roomId, explode, roof, closed, asSeen: light === "now", outside: light === "now" ? o.outside : this.light[light], festive: o.festive, spill: light === "now" ? o.spill : light === "evening" };
   }
+
+  /** The sides a picture may be taken from in the format chosen. */
+  private sides(shot: Shot) {
+    const [w, h] = stageSize(this.shape);
+    const floor = shot.kind === "room" ? this.plan().floors.find((f) => f.id === shot.floorId) : undefined;
+    return sidesOf(shot, this.options.view ?? { theta: -0.6, phi: 0.85 }, this.front, w / h, floor && walledIn(floor, shot.roomId!));
+  }
+
+  private front: number | null = null;
+  private light = { day: day(215), evening: evening(215) };
 
   private credit(): void {
     if (!this.stage) return;
@@ -464,7 +515,7 @@ export class ShareDialog extends LitElement {
     const list = this.looks.filter((l) => !this._thumbs.has(l.id));
     if (!list.length || this.noThumbs) return;
     try {
-      await stage.thumbs(list.map((l) => this.scene(l)), THUMB, this.scene(this._look), () => stop() || !!this.press, (i, picture) => {
+      await stage.thumbs(list.map((l) => ({ scene: this.scene(l), sides: this.sides(l) })), THUMB, this.scene(this._look), () => stop() || !!this.press, (i, picture) => {
         this._thumbs = new Map(this._thumbs).set(list[i]!.id, picture);
       });
     } catch (err) {
@@ -505,8 +556,15 @@ export class ShareDialog extends LitElement {
     }
     this.framed = `${this._shape}|${this._video}`;
     this._free = false;
-    this.turnFraming = this._video ? stage.fit(this.phi) : null;
-    const to = this.turnFraming ?? stage.fit(this.phi, this.theta);
+    const aim = `${this.lookKey}|${this._shape}`;
+    if (this.aimed !== aim) {
+      if (!turned) Object.assign(this, stage.best(this.sides(this._look)));
+      // another picture: nothing glides over from the one before
+      if (!this.aimed.startsWith(`${this.lookKey}|`)) glide = false;
+      this.aimed = aim;
+    }
+    this.turnFraming = this._video ? stage.turn(this.phi) : null;
+    const to = this.turnFraming?.(this.theta) ?? stage.fit(this.phi, this.theta);
     const v = stage.viewer.controls.view;
     const from: Framing = { target: [v.target.x, v.target.y, v.target.z], radius: v.radius };
     const [theta, phi] = turned ? [v.theta, v.phi] : [this.theta, this.phi];
@@ -599,7 +657,7 @@ export class ShareDialog extends LitElement {
   private takeOver(theta: number): void {
     const stage = this.stage;
     if (!stage || stage.held || !this.turnFraming) return;
-    stage.place(this.turnFraming, theta, this.phi);
+    stage.place(this.turnFraming(theta), theta, this.phi);
     stage.now();
   }
 
@@ -654,10 +712,26 @@ export class ShareDialog extends LitElement {
     this.changed();
   }
 
-  private pick(look: Look): void {
+  private pick(look: Shot): void {
     if (look.id === this._look.id) return;
     this._look = look;
     this.changed();
+  }
+
+  /** A floor, the whole house, its roof or the light (#849): the picture joins the others, in place of the last one made so. */
+  private wish(w: Wish): void {
+    const to = wished(this._look, w, this.dark);
+    const offered = this.looks.filter((l) => !l.id.startsWith("own|"));
+    const same = sameShot(offered.slice(1), to);
+    if (!same) this.looks = [...offered, to];
+    this.pick(same ?? to);
+    void this.updateComplete.then(() => this.lookInSight());
+  }
+
+  private pickStyle(s: ShareStyle): void {
+    const to = s.style.id === this.options.look.style.id ? null : s;
+    if (to?.style.id === this._style?.style.id) return;
+    this.setPlan(() => (this._style = to));
   }
 
   /** The next shape: portrait, square, landscape. */
@@ -679,12 +753,26 @@ export class ShareDialog extends LitElement {
     this.changed();
   }
 
-  private readonly setMore = (on: boolean): void => {
+  /** The options come up from the bottom unless the window is wide: pulled down they go. */
+  private readonly puller = new SheetPull({
+    on: () => !matchMedia("(min-width: 900px)").matches,
+    close: () => this.setMore(""),
+    veil: () => this.renderRoot.querySelector<HTMLElement>(".sh-veil"),
+  });
+
+  private readonly setMore = (on: typeof this._more): void => {
     if (on === this._more) return;
+    const was = this._more;
     this._more = on;
     this.moreRelease?.();
-    this.moreRelease = on ? this.layer(() => ((this.moreRelease = null), this.setMore(false)), "share:more") : null;
-    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(on ? ".sh-more" : ".sh-more-btn")?.focus());
+    this.moreRelease = on ? this.layer(() => ((this.moreRelease = null), this.setMore("")), "share:more") : null;
+    void this.updateComplete.then(() => {
+      const sheet = this.renderRoot.querySelector<HTMLElement>(".sh-more");
+      this.puller.attach(sheet);
+      // the picture stands above the page of choices, not under it
+      if (on === "choose" && sheet) this.style.setProperty("--sh-choose", `${sheet.offsetHeight}px`);
+      this.renderRoot.querySelector<HTMLElement>(on ? ".sh-more" : was === "choose" ? ".sh-choose" : ".sh-more-btn")?.focus();
+    });
   };
 
   // ------------------------------------------------------------------ handing over
@@ -720,7 +808,7 @@ export class ShareDialog extends LitElement {
   }
 
   private async save(): Promise<void> {
-    this.setMore(false);
+    this.setMore("");
     const file = await this.ready();
     if (!file) return;
     download(file);
@@ -731,7 +819,7 @@ export class ShareDialog extends LitElement {
   }
 
   private async copy(): Promise<void> {
-    this.setMore(false);
+    this.setMore("");
     try {
       await copyPicture(this.ready().then((f) => f ?? Promise.reject(new Cancelled())));
       this.done("share_copied");
@@ -745,14 +833,17 @@ export class ShareDialog extends LitElement {
   private readonly onKey = (e: KeyboardEvent): void => {
     e.stopPropagation(); // the 3D view's own shortcuts stay out of the dialog
     if (e.key !== "Escape") return;
-    if (this._more) this.setMore(false);
+    if (this._more) this.setMore("");
     else this.close();
   };
 
   // ------------------------------------------------------------------ the page
 
-  private lookName({ what, light }: Look): string {
-    const name = what === "all" ? this.t("all_floors") : what === "apart" ? this.t("share_apart") : (this.floors.find((f) => f.id === what)?.name ?? "");
+  /** (said to the person at the screen only: no name is in a picture) */
+  private lookName({ kind, light, floorId, roomId }: Shot): string {
+    if (kind === "now") return this.t("share_now");
+    const floor = this.options.building.floors.find((f) => f.id === floorId);
+    const name = kind === "outside" ? this.t("share_outside") : (kind === "room" ? floor?.rooms.find((r) => r.id === roomId)?.name : floorId ? floor?.name : this.t("all_floors")) || this.t("share_picture");
     return `${name}, ${this.t(light === "day" ? "style_day" : "share_evening")}`;
   }
 
@@ -760,7 +851,7 @@ export class ShareDialog extends LitElement {
     return html`<div class="sh-looks" role="group" aria-label=${this.t("share_shows")}>
       ${this.looks.map((l) => {
         const name = this.lookName(l);
-        return html`<button class="sh-look ${l.light}" aria-pressed=${String(l.id === this._look.id)} aria-label=${name} title=${name} @click=${() => this.pick(l)}>${this._thumbs.get(l.id) ?? nothing}</button>`;
+        return html`<button class="sh-look ${l.light === "day" ? "day" : ""}" aria-pressed=${String(l.id === this._look.id)} aria-label=${name} title=${name} @click=${() => this.pick(l)}>${this._thumbs.get(l.id) ?? nothing}</button>`;
       })}
     </div>`;
   }
@@ -812,13 +903,43 @@ export class ShareDialog extends LitElement {
 
   private renderMore(sheet: boolean) {
     const o = this.options;
-    return html`<div class="sh-veil" @click=${() => this.setMore(false)}></div>
+    return html`<div class="sh-veil" @click=${() => this.setMore("")}></div>
       <div class="sh-more" role="group" tabindex="-1" aria-label=${this.t("more")}>
+        <div class="sh-pull" data-pull aria-hidden="true"><i></i></div>
         <div class="sh-narrow">${sheet ? this.renderExtras(sheet, true) : nothing}</div>
         ${this.check(this.t("share_line"), this._made, (v) => ((this._made = v), this.credit(), this.changed(STILL)))}
         ${hasOwnModels(o.building, o.kind) ? this.check(this.t("share_models"), this._models, (v) => this.setPlan(() => (this._models = v)), this.t("share_models_hint")) : nothing}
         ${hasMap(o.building) ? this.check(this.t("share_map"), this._map, (v) => this.setPlan(() => (this._map = v)), this.t("share_map_hint")) : nothing}
-        <p>${this.t("share_left_out")}</p>
+        <p>${this.t("share_left_away")}</p>
+      </div>`;
+  }
+
+  /** What the picture shows: its style, the whole house or a floor, the roof and the light (#849). */
+  private renderChoose() {
+    const { styles = [], look, building, seen } = this.options;
+    const now = this._look;
+    const style = this._style?.style.id ?? look.style.id;
+    // (what is on the screen may be a floor)
+    const floorId = now.roomId ? undefined : now.kind === "now" ? seen.floorId : now.floorId;
+    const floors = [...building.floors].filter((f) => f.rooms.some((r) => r.points.length > 2)).sort((a, b) => b.elevation - a.elevation);
+    const chip = (label: string, on: boolean, act: () => void) => html`<button class="sh-chip" aria-pressed=${String(on)} @click=${act}>${label}</button>`;
+    return html`<div class="sh-more choose" role="group" tabindex="-1" aria-label=${this.t("share_choose")}>
+        <div class="sh-pull" data-pull aria-hidden="true"><i></i></div>
+        ${styles.length > 1
+          ? html`<h3>${this.t("home_look_of")}</h3>
+              <div class="sh-chips styles">
+                ${styles.map(
+                  (s) => html`<button class="sh-style" aria-pressed=${String(s.style.id === style)} @click=${() => this.pickStyle(s)}>
+                    ${s.picture}<b>${s.name}</b>
+                  </button>`,
+                )}
+              </div>`
+          : nothing}
+        <h3>${this.t("share_shows")}</h3>
+        <div class="sh-chips">${chip(this.t("all_floors"), floorId === null, () => this.wish({ floorId: null }))}${floors.length > 1 ? floors.map((f) => chip(f.name, floorId === f.id, () => this.wish({ floorId: f.id }))) : nothing}</div>
+        <div class="sh-chips">${chip(this.t("style_day"), now.light === "day", () => this.wish({ light: "day" }))}${chip(this.t("share_evening"), now.light === "evening", () => this.wish({ light: "evening" }))}${floorId === null && building.settings.roof?.type !== "none"
+          ? html`<button class="sh-chip tick" role="switch" aria-checked=${String(now.roof)} @click=${() => this.wish({ roof: !now.roof })}>${now.roof ? icon("check") : nothing}${this.t("roof")}</button>`
+          : nothing}</div>
       </div>`;
   }
 
@@ -830,7 +951,7 @@ export class ShareDialog extends LitElement {
     const shape = `${this.t("share_shape")}: ${this.shapeName}`;
     return html`<div class="sh" role="dialog" aria-modal="true" aria-label=${this.t("share_title")} tabindex="-1" @keydown=${this.onKey} ${modalFocus()}>
       <canvas class="sh-glow" width="48" height="48" aria-hidden="true"></canvas>
-      <div class="sh-page" ?inert=${this._more}>
+      <div class="sh-page ${this._more === "choose" ? "choosing" : ""}" ?inert=${this._more === "more"}>
         <button class="sh-round sh-close" aria-label=${this.t("close")} title=${this.t("close")} @click=${this.close}>${uiIcon("x")}</button>
         <div class="sh-stage">
           <div class="sh-view ${this._phase}">
@@ -845,12 +966,13 @@ export class ShareDialog extends LitElement {
           <p class="sh-msg ${msg ? (msg.quiet ? "quiet" : msg.ok ? "ok" : "bad") : ""}" role="status">${msg?.text ?? ""}</p>
         </div>
         <div class="sh-tools">
+          <button class="sh-round sh-choose" aria-expanded=${String(this._more === "choose")} @click=${() => this.setMore(this._more ? "" : "choose")}>${icon("palette")}<span>${this.t("share_choose")}</span></button>
           <button class="sh-round" aria-label=${shape} title=${shape} @click=${() => this.nextShape()}>${icon(this._shape)}</button>
-          <button class="sh-round sh-more-btn" aria-expanded=${String(this._more)} aria-label=${this.t("more")} title=${this.t("more")} @click=${() => this.setMore(true)}>${uiIcon("more")}</button>
+          <button class="sh-round sh-more-btn" aria-expanded=${String(this._more === "more")} aria-label=${this.t("more")} title=${this.t("more")} @click=${() => this.setMore("more")}>${uiIcon("more")}</button>
         </div>
         <div class="sh-bar">${this.renderLooks()}${this.renderGo(sheet)}<p class="sh-safe">${this.t("share_safe")}</p></div>
       </div>
-      ${this._more ? this.renderMore(sheet) : nothing}
+      ${this._more === "more" ? this.renderMore(sheet) : this._more ? this.renderChoose() : nothing}
     </div>`;
   }
 
@@ -866,9 +988,14 @@ export class ShareDialog extends LitElement {
         --sh-glass: rgba(9, 13, 24, 0.62);
         --sh-line: rgba(255, 255, 255, 0.16);
         --sh-soft: rgba(255, 255, 255, 0.1);
-        --sh-top: max(10px, env(safe-area-inset-top));
-        --sh-left: max(12px, env(safe-area-inset-left));
-        --sh-right: max(12px, env(safe-area-inset-right));
+        /* Home Assistant's app tells the edges in values of its own */
+        --sh-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+        --sh-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+        --sh-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+        --sh-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+        --sh-top: max(10px, var(--sh-safe-top));
+        --sh-left: max(12px, var(--sh-safe-left));
+        --sh-right: max(12px, var(--sh-safe-right));
       }
       :host([contrast]) {
         --sh-page: #000;
@@ -922,7 +1049,7 @@ export class ShareDialog extends LitElement {
         display: grid;
         place-items: center;
         min-height: 0;
-        margin-top: env(safe-area-inset-top);
+        margin-top: var(--sh-safe-top);
       }
       .sh-view {
         position: relative;
@@ -935,7 +1062,7 @@ export class ShareDialog extends LitElement {
       .sh-view.full {
         border-radius: 0 0 14px 14px;
       }
-      .sh-view:not(.ready) {
+      .sh-view:not(.ready, .hung) {
         opacity: 0;
       }
       .share-canvas,
@@ -1006,6 +1133,19 @@ export class ShareDialog extends LitElement {
         display: flex;
         gap: 8px;
       }
+      .sh-choose {
+        width: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px 0 13px;
+        border-radius: 999px;
+      }
+      .sh-choose span {
+        font-size: 14.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
       .sh-play,
       .sh-fit {
         position: absolute;
@@ -1020,7 +1160,7 @@ export class ShareDialog extends LitElement {
         justify-content: center;
         align-items: center;
         gap: 10px 20px;
-        padding: 10px var(--sh-right) max(10px, env(safe-area-inset-bottom)) var(--sh-left);
+        padding: 10px var(--sh-right) max(10px, var(--sh-safe-bottom)) var(--sh-left);
       }
       .sh-looks {
         display: flex;
@@ -1208,13 +1348,105 @@ export class ShareDialog extends LitElement {
         overflow: auto;
         box-sizing: border-box;
         outline: none;
-        padding: 8px calc(var(--sh-right) + 6px) max(14px, env(safe-area-inset-bottom)) calc(var(--sh-left) + 6px);
+        padding: 8px calc(var(--sh-right) + 6px) max(14px, var(--sh-safe-bottom)) calc(var(--sh-left) + 6px);
         border-radius: 20px 20px 0 0;
         background: #141b2b;
         box-shadow: 0 0 0 1px var(--sh-line);
       }
       :host([contrast]) .sh-more {
         background: #000;
+      }
+      .sh-more.choose {
+        max-height: 60%;
+        z-index: 1;
+      }
+      .choosing .sh-bar {
+        visibility: hidden;
+        height: calc(var(--sh-choose, 300px) + 8px);
+        padding: 0;
+        overflow: hidden;
+      }
+      .sh-more h3 {
+        margin: 10px 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.72);
+      }
+      .sh-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .sh-chips.styles {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        padding: 3px;
+        margin: -3px -3px 7px;
+      }
+      .sh-chip {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 14px;
+        font-size: 15px;
+        background: var(--sh-soft);
+      }
+      .sh-chip[aria-pressed="true"] {
+        background: #fff;
+        color: #0b1120;
+      }
+      .sh-chip.tick {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-left: auto;
+        box-shadow: inset 0 0 0 1px var(--sh-line);
+      }
+      :host([contrast]) .sh-chip {
+        box-shadow: inset 0 0 0 1px #fff;
+      }
+      .sh-style {
+        flex: none;
+        width: 88px;
+        display: grid;
+        gap: 6px;
+        align-content: start;
+      }
+      .sh-style .sw-house {
+        display: grid;
+        place-items: center;
+        height: 54px;
+        overflow: hidden;
+        border-radius: 12px;
+        box-shadow: 0 0 0 1px var(--sh-line);
+      }
+      .sh-style svg {
+        width: 100%;
+        height: 88%;
+      }
+      .sh-style b {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+      .sh-style[aria-pressed="true"] .sw-house {
+        box-shadow: 0 0 0 3px #fff;
+      }
+      .sh-style[aria-pressed="true"] b {
+        font-weight: 700;
+      }
+      .sh-pull {
+        display: grid;
+        place-items: center;
+        height: 22px;
+        margin-top: -8px;
+        touch-action: none;
+      }
+      .sh-pull i {
+        ${unsafeCSS(PULL_BAR)}
       }
       .sh-row {
         display: flex;
@@ -1275,6 +1507,7 @@ export class ShareDialog extends LitElement {
         }
       }
       @media (min-width: 900px) {
+        .sh-pull,
         .sh-narrow {
           display: none;
         }
@@ -1302,6 +1535,21 @@ export class ShareDialog extends LitElement {
         .sh-veil {
           background: none;
         }
+        /* the page of choices stands beside the picture */
+        .choosing .sh-bar {
+          visibility: visible;
+          height: auto;
+          padding: 14px 390px max(10px, var(--sh-safe-bottom)) var(--sh-left);
+        }
+        .choosing .sh-stage {
+          margin-right: 390px;
+        }
+        .sh-chips.styles {
+          flex-wrap: wrap;
+        }
+        .sh-style {
+          width: 75px;
+        }
       }
       /* a phone on its side: the picture keeps the height, everything else stands beside it */
       @media (max-height: 520px) and (orientation: landscape) {
@@ -1309,13 +1557,13 @@ export class ShareDialog extends LitElement {
           grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
         }
         .sh-stage {
-          margin: 0 0 0 env(safe-area-inset-left);
+          margin: 0 0 0 var(--sh-safe-left);
         }
         .sh-view.full {
           border-radius: 0 14px 14px 0;
         }
         .sh-bar {
-          width: calc(168px + env(safe-area-inset-right));
+          width: calc(168px + var(--sh-safe-right));
           box-sizing: border-box;
           flex-flow: column;
           flex-wrap: nowrap;
@@ -1347,6 +1595,15 @@ export class ShareDialog extends LitElement {
           width: min(380px, 100%);
           max-height: 100%;
           border-radius: 18px 0 0 0;
+        }
+        .sh-more.choose {
+          width: calc(350px + var(--sh-safe-right));
+          top: calc(var(--sh-top) + 54px);
+          max-height: none;
+        }
+        .choosing .sh-bar {
+          width: calc(350px + var(--sh-safe-right));
+          height: auto;
         }
       }
       @media (prefers-reduced-motion: reduce) {

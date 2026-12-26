@@ -78,3 +78,6 @@ export const EDITOR_SENSOR_SYNC_MS = 2000;
 export function pacedSyncDelay(sinceLast: number, pace: number): number {
   return pace > 0 ? Math.max(0, pace - sinceLast) : 0;
 }
+
+/** A wall at rest (#815): measured values alone (watts, degrees) reach the picture this often. */
+export const REST_SENSOR_MS = 60_000;

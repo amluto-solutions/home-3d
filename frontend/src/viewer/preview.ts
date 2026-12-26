@@ -7,6 +7,7 @@ import { DRAFT_TYPE, isPackType, packItem, usePacksQuietly, withPackItem, type F
 import { furnitureLook, pushFurniture, pushPackLamp } from "./furniture.ts";
 import { GeoBuffer, LineBuffer } from "./geo.ts";
 import { keepRender } from "./keep-render.ts";
+import { setTrueColours } from "./palette.ts";
 import { themed, themeIndex } from "./theme.ts";
 import { pushLampModel, type LampModel } from "./viewer3d.ts";
 
@@ -102,8 +103,13 @@ export interface PreviewItem {
   lamp?: LampModel | null;
 }
 
-/** The item's model (lamps lit, pack lamps from their parts) in buffers, turned by `rotation` degrees. */
-function buildModel(item: PreviewItem, rotation = 0): { buf: GeoBuffer; lines: LineBuffer } {
+/**
+ * The item's model (lamps lit, pack lamps from their parts) in buffers, turned by `rotation` degrees. In its plain colours,
+ * also while a house in Realistic or a natural style is on the page: the marks that its shader takes off again
+ * (setTrueColours) made the pictures white (#818).
+ */
+export function buildModel(item: PreviewItem, rotation = 0): { buf: GeoBuffer; lines: LineBuffer } {
+  const marks = setTrueColours(false);
   const buf = new GeoBuffer();
   const lines = new LineBuffer();
   const packed = packItem(item.type);
@@ -116,6 +122,7 @@ function buildModel(item: PreviewItem, rotation = 0): { buf: GeoBuffer; lines: L
     const f: Furniture = { id: "preview", type: item.type, x: 0, z: 0, rotation, w: item.w, d: item.d, h: item.h, variant: item.variant ?? null, entity: null, power: null };
     pushFurniture(buf, lines, new GeoBuffer(), f, 0, true);
   }
+  if (marks) setTrueColours(true);
   return { buf, lines };
 }
 

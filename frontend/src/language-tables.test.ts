@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { bundledLanguages } from "./bundled-languages.fixture.ts";
+import { bundledLanguages, shippedLanguages } from "./bundled-languages.fixture.ts";
 
 // #217: a text of the UI lives in the English table (i18n.ts) or in a language pack, nowhere else. These tests fail when
 // a per-language table, a lang/*.json file or a "German or English" switch for texts shows up in the sources again.
@@ -52,10 +52,13 @@ test("every bundled language pack is a language pack and holds nothing but its t
   const root = new URL("../../custom_components/home_3d/bundled_languages/", import.meta.url);
   const packs = bundledLanguages();
   assert.ok(packs.length >= 18);
+  // four ship next to English (#791); the others are packs to add
+  assert.deepEqual(shippedLanguages().map((p) => p.language), ["de", "es", "fr", "nl"]);
+  const shipped = new Set(shippedLanguages().map((p) => p.folder));
   for (const { folder, pack, strings } of packs) {
     assert.equal(pack.kind, "language", folder);
     assert.ok(Object.keys(strings).length > 100, `${folder}: has texts`);
-    const files = readdirSync(new URL(`${folder}/`, root)).sort();
+    const files = readdirSync(new URL(`${folder}/`, shipped.has(folder) ? root : new URL("../../packs/", import.meta.url))).sort();
     for (const f of files) assert.ok(["LICENSE", "README.md", "pack.json", "strings.json"].includes(f), `${folder}: ${f} is not part of a language pack`);
   }
   assert.deepEqual(readdirSync(root, { withFileTypes: true }).filter((e) => !e.isDirectory()).map((e) => e.name), [], "only pack folders in bundled_languages");

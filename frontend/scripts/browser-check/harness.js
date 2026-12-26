@@ -257,15 +257,18 @@ const check = {
     return true;
   },
 
-  /** A tapped room shows its room panel (#245: the panel's code is a chunk of its own that loads then or when idle). */
+  /** A room's menu (a second tap on the open room, #803; #245: its code is a chunk of its own that loads then or when idle). */
   async roomPanel() {
     const room = panel.data.building.floors.flatMap((f) => f.rooms)[0];
     if (!room) return false;
     panel._roomId = room.id;
     await panel.updateComplete;
+    panel._menuRoom = room.id;
+    await panel.updateComplete;
     const el = await waitFor(() => customElements.get("fp3d-room-panel") && panel.shadowRoot.querySelector("fp3d-room-panel"), 30000, "the room panel");
     await el.updateComplete;
     if (!el.shadowRoot?.childElementCount) throw new Error("the room panel drew nothing");
+    panel._menuRoom = null;
     panel._roomId = null;
     await panel.updateComplete;
     return true;

@@ -116,6 +116,7 @@ test("a held item's long press does not open its menu after the swap (#382)", as
   g.window ??= globalThis; // the long press is timed with window.setTimeout
   const svg = m.ed.renderRoot.querySelector("svg");
   m.ed.onPointerDown({ clientX: 400, clientY: 400, button: 0, pointerId: 1, pointerType: "touch", target: planEl({ "data-furniture": "sofa" }), currentTarget: svg, preventDefault() {}, stopPropagation() {} });
+  await new Promise((r) => setTimeout(r, 440)); // a finger that rests lifts what is under it (#834)
   assert.equal(m.ed.drag?.kind, "furniture");
   let opened = false;
   m.ed.openContext = () => (opened = true);

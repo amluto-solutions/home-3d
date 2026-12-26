@@ -14,6 +14,8 @@ import type { HassEntity, HomeAssistant } from "./types.ts";
 export const DEMO_POWER = { solar: 3600, batteryCharge: 1200, house: 2000 } as const;
 /** Other fixed demo values: battery charge (%), room and target temperature (°C), tariff (per kWh), car battery (%). */
 export const DEMO_VALUES = { soc: 72, room: 20.5, target: 21, tariff: 0.245, car: 78 } as const;
+/** How much cooler than the first room the thermostats of the next ones say it is (°C). */
+const DEMO_COOLER = [0, 2.5, 0.5, 1.5, 3, 1];
 
 const linked = (v: string | null | undefined): v is string => !!v && v !== "none" && v.includes(".");
 const domainOf = (id: string) => id.slice(0, id.indexOf("."));
@@ -45,6 +47,7 @@ class DemoStates {
   readonly out = new Map<string, HassEntity>();
   private lights = 0;
   private media = 0;
+  private climates = 0;
 
   put(id: string, state: string | number, attributes: Record<string, unknown> = {}): void {
     if (this.out.has(id)) return;
@@ -67,7 +70,8 @@ class DemoStates {
       }
       case "climate":
       case "water_heater":
-        this.put(id, "heat", { hvac_modes: ["off", "heat"], hvac_action: "heating", current_temperature: DEMO_VALUES.room, temperature: DEMO_VALUES.target, min_temp: 5, max_temp: 30 });
+        // not every room is as warm as the next: the floor colours have something to show (#839)
+        this.put(id, "heat", { hvac_modes: ["off", "heat"], hvac_action: "heating", current_temperature: DEMO_VALUES.room - DEMO_COOLER[this.climates++ % DEMO_COOLER.length], temperature: DEMO_VALUES.target, min_temp: 5, max_temp: 30 });
         return;
       case "media_player": {
         // a TV shows something, the first other player plays, the rest wait

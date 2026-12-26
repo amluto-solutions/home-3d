@@ -4,9 +4,10 @@
  * TV item, or within GROUP_RADIUS of each other when both are TV players (device_class tv) or share a friendly name.
  * A speaker or a PC on the TV bench or a desk keeps its own card.
  */
+import { appOf, shownOn, sourceOf, titleOf, tvInUse } from "./app-name.ts";
 import { isTvItemType, isUnavailable, mediaScreenLit } from "./devices.ts";
 import type { Floor, Furniture, Placement } from "./model.ts";
-import type { HomeAssistant } from "./types.ts";
+import type { HassEntity, HomeAssistant } from "./types.ts";
 
 export const GROUP_RADIUS = 0.5;
 /** How far from a TV item its players may lie (m): a flat screen is a few centimetres deep, a pin is dropped beside it (#775). */
@@ -120,10 +121,39 @@ export function tvGroups(hass: HomeAssistant, floors: readonly Floor[], links: L
   });
 }
 
+// ------------------------------------------------------------------ on or off, from an entity of the owner's choice (#850)
+
+/** The key of that entity in an item's `binds` (plan-format.md): it decides, whatever the players say. */
+export const TV_STATE_BIND = "tv_state";
+const ON = /^(on|online|true|home|connected|active|awake|playing|paused|buffering|idle)$/i;
+const OFF = /^(off|offline|false|not_home|disconnected|inactive|asleep|standby|sleep)$/i;
+
+/** On or off as an entity says it, in the words of a switch, a ping, a sensor or a player; null: it says neither. */
+export function saysOn(st: HassEntity | undefined): boolean | null {
+  if (!st || isUnavailable(st)) return null;
+  if (st.entity_id.startsWith("media_player.")) return mediaScreenLit(st);
+  return ON.test(st.state) ? true : OFF.test(st.state) ? false : null;
+}
+
+/** What is chosen by hand for a TV: that of its item goes first. */
+export const tvBinds = (item: Furniture | null, pins: readonly Placement[]): Record<string, string> => Object.assign({}, ...pins.map((p) => p.binds), item?.binds) as Record<string, string>;
+
+/** Whether the entity chosen for a TV says that it is on; null: none is chosen, or it does not answer, and the players decide. */
+export const tvSaid = (hass: HomeAssistant, binds: Record<string, string>): boolean | null => saysOn(hass.states[binds[TV_STATE_BIND] ?? ""]);
+
+/** What a TV shows, asked of all its players: the best one's title, else the app or input any of them can name (#800). */
+export function tvShows(hass: HomeAssistant, ids: readonly string[], best: string): string {
+  const own = hass.states[best];
+  const live = ids.filter((id) => id !== best && !isWay(hass, id) && mediaScreenLit(hass.states[id])).map((id) => hass.states[id]);
+  const app = [own, ...live].map(appOf).find(Boolean);
+  // (a player on its home screen may give its app's id or name as the title)
+  return titleOf(own) || app || [own, ...live].map((st) => titleOf(st) || sourceOf(st)).find(Boolean) || "";
+}
+
 /** How much a TV's player says about it, as its card ranks them (MediaCandidate.rank), where nothing else is known. */
 export function tvRest(hass: HomeAssistant, id: string): number {
   const st = hass.states[id];
-  return !st || isUnavailable(st) ? 0 : isWay(hass, id) ? 0.5 : mediaScreenLit(st) ? 1.5 : 1;
+  return !st || isUnavailable(st) ? 0 : isWay(hass, id) ? 0.5 : mediaScreenLit(st) ? (tvInUse(st) ? (appOf(st) ? 1.8 : st.state === "paused" && !shownOn(st) ? 1.5 : 1.7) : 1.5) : 1;
 }
 
 /**

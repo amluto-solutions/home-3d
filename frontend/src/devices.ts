@@ -4,7 +4,9 @@
 import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placement, RoofWindow, Room, Vec2 } from "./model.ts";
 import { centroid, inZone, outdoorZones, pointInPolygon } from "./model.ts";
 import { isCameraItem, isPlainTowelRail, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
+import { isLinkedCar } from "./item-kind.ts";
 import { callServiceSafe } from "./failure.ts";
+import { isPath } from "./item-actions.ts";
 import { lockLook, type LockLook } from "./live-fx.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
@@ -252,6 +254,9 @@ export function coverControls(st: HassEntity | undefined): CoverControls {
   };
 }
 
+/** A blind that only turns its slats (a SwitchBot Blind Tilt): its up, stop and down are those of the slats. */
+export const slatsOnly = (c: CoverControls): boolean => !c.open && !c.close && !c.position && (c.tiltOpen || c.tiltClose);
+
 export function entityAreaId(hass: HomeAssistant, entityId: string): string | null {
   const entry = hass.entities?.[entityId];
   if (!entry) return null;
@@ -306,6 +311,8 @@ interface Registry {
   domains: Map<string, Set<string>>;
   /** Devices whose entities lie in several areas (hubs). */
   hubs: Set<string>;
+  /** The binary sensors of each device, whatever their use (to tell a leak sensor from a room's thermometer). */
+  binaries: Map<string, string[]>;
 }
 
 /** Sensor classes that never make a marker, even without an area (diagnostics of the device itself). */
@@ -335,12 +342,14 @@ function registryOf(hass: HomeAssistant): Registry {
   const power = new Map<string, string[]>();
   const unassigned: string[] = [];
   const domains = new Map<string, Set<string>>();
+  const binaries = new Map<string, string[]>();
   // the areas a device's entities lie in: a hub (one MQTT or KNX device for a whole house) spans several
   const deviceAreas = new Map<string, Set<string>>();
   for (const id of Object.keys(hass.entities ?? {})) {
     const entry = hass.entities![id];
     const device = entry.device_id;
     if (device && entry.area_id) (deviceAreas.get(device) ?? deviceAreas.set(device, new Set()).get(device)!).add(entry.area_id);
+    if (device && id.startsWith("binary_sensor.")) (binaries.get(device) ?? binaries.set(device, []).get(device)!).push(id);
     if (device && isPower(hass, id)) (power.get(device) ?? power.set(device, []).get(device)!).push(id);
     if (device && !hiddenInHa(hass, id) && !entry.entity_category) (domains.get(device) ?? domains.set(device, new Set()).get(device)!).add(domainOf(id));
     const relevant = isRelevant(hass, id);
@@ -369,7 +378,7 @@ function registryOf(hass: HomeAssistant): Registry {
     });
   }
   const hubs = new Set([...deviceAreas].filter(([, set]) => set.size > 1).map(([device]) => device));
-  registry = { entities: hass.entities, devices: hass.devices, states: hass.states, stateCount: Object.keys(hass.states).length, areas, power, unassigned, domains, hubs };
+  registry = { entities: hass.entities, devices: hass.devices, states: hass.states, stateCount: Object.keys(hass.states).length, areas, power, unassigned, domains, hubs, binaries };
   return registry;
 }
 
@@ -405,13 +414,23 @@ const NOT_A_ROOM_SENSOR = new Set(["climate", "water_heater", "switch", "button"
 const NOT_ROOM_NAME =
   /(set[ _-]?point|soll|target|flow|return|nozzle|hotend|extruder|heatbed|(^|[^a-z])bed($|[^a-z])|chamber|cpu|gpu|chip|soc|akku|batter|water|boiler|outdoor|outside|exhaust|brine|evaporator|condens|compressor|motor|freezer|fridge)/i;
 
+/** Names of things whose temperature is not the room's, though the sensor looks like a room sensor: a leak sensor lies on a cold floor (#817). */
+const NOT_ROOM_THING = /(leak|flood|fridge|freezer|refrigerat|kühl|gefrier|wasserm|frigo|cong[eé]lat|koelkast|vriezer|smart[ _-]?plug|steckdose)/i;
+
+/** Whether a sensor belongs to a leak sensor (another entity of its device reports water). */
+function onLeakSensor(hass: HomeAssistant, device: string): boolean {
+  return (registryOf(hass).binaries.get(device) ?? []).some((id) => hass.states[id]?.attributes.device_class === "moisture");
+}
+
 /** Whether a sensor measures the room itself (not a device's inner temperature). */
 export function isRoomClimateSensor(hass: HomeAssistant, entityId: string): boolean {
   const device = hass.entities?.[entityId]?.device_id;
   // a hub's entities are spread over the house: its lights and switches say nothing about this sensor (#243)
   const domains = device && !registryOf(hass).hubs.has(device) ? registryOf(hass).domains.get(device) : undefined;
   if (domains && [...domains].some((d) => NOT_A_ROOM_SENSOR.has(d))) return false;
-  return !NOT_ROOM_NAME.test(`${entityId} ${hass.states[entityId]?.attributes.friendly_name ?? ""}`);
+  if (domains && onLeakSensor(hass, device!)) return false;
+  const name = `${entityId} ${hass.states[entityId]?.attributes.friendly_name ?? ""}`;
+  return !NOT_ROOM_NAME.test(name) && !NOT_ROOM_THING.test(name);
 }
 
 /** The area registry's primary sensors, read once per connection (the short hass.areas may leave them out). */
@@ -441,6 +460,54 @@ function areaPrimarySensor(hass: HomeAssistant, areaId: string | null | undefine
   return id;
 }
 
+/** How far the sensors of one room may lie apart (°C, %, ppm) before their mean says nothing about the room (#817). */
+export const SENSORS_APART: Record<ClimateKey, number> = { temperature: 3, humidity: 20, co2: 400 };
+
+/**
+ * The sensors whose mean is the room's value: all of them while they agree. Far apart, one of them measures something
+ * else (a cold floor, the next room): then the room's own sensor counts alone, first one placed in the room, then one
+ * whose device measures the air's humidity too, then the first. `ids`: every entity of the room.
+ */
+function agreeing(hass: HomeAssistant, sensors: string[], placed: readonly string[], ids: readonly string[], key: ClimateKey): string[] {
+  const reads = sensors.map((id) => ({ id, v: climateReading(hass, id, key) })).filter((x) => Number.isFinite(x.v));
+  const values = reads.map((x) => x.v);
+  if (values.length < 2 || Math.max(...values) - Math.min(...values) <= SENSORS_APART[key]) return sensors;
+  const here = reads.filter((x) => placed.includes(x.id));
+  const pool = (here.length ? here : reads).map((x) => x.id);
+  const other = CLIMATE_CLASSES[key === "humidity" ? "temperature" : "humidity"];
+  const device = (id: string) => hass.entities?.[id]?.device_id ?? null;
+  const air = new Set(ids.filter((id) => id.startsWith("sensor.") && hass.states[id]?.attributes.device_class === other).map(device));
+  return [pool.find((id) => device(id) && air.has(device(id))) ?? pool[0]];
+}
+
+interface PlacedIn {
+  /** The sensors placed in the room, and those placed in another one. */
+  here: string[];
+  elsewhere: Set<string>;
+  /** Everything with an entity that stands in the room. */
+  standing: string[];
+}
+const placedKept = new WeakMap<Room, PlacedIn & { by: readonly unknown[] }>();
+
+/** What the plan puts into a room. Every list of rooms asks this of every room with every new state: worked out once per plan. */
+function placedIn(floor: Floor | null, room: Room): PlacedIn {
+  const by = floor ? [floor, floor.placements, floor.placements.length, floor.furniture, floor.furniture.length, floor.rooms, room.points] : [];
+  const kept = placedKept.get(room);
+  if (kept && kept.by.length === by.length && kept.by.every((x, i) => x === by[i])) return kept;
+  const inRoom = inZone(floor, room);
+  const out = { here: [] as string[], elsewhere: new Set<string>(), standing: [] as string[], by };
+  for (const p of floor?.placements ?? []) {
+    const inside = inRoom(p.x, p.z);
+    if (inside) out.standing.push(p.entity_id);
+    if (!p.entity_id.startsWith("sensor.")) continue;
+    if (inside) out.here.push(p.entity_id);
+    else out.elsewhere.add(p.entity_id);
+  }
+  for (const f of floor?.furniture ?? []) if (f.entity && inRoom(f.x, f.z)) out.standing.push(f.entity);
+  placedKept.set(room, out);
+  return out;
+}
+
 /**
  * Sensors a room's temperature, humidity or CO2 is read from: the chosen one, or automatically the
  * room sensors of its area plus the ones placed in the room (an area sensor placed in another room
@@ -454,17 +521,17 @@ export function roomClimateSensors(hass: HomeAssistant, floor: Floor | null, roo
   const primary = areaPrimarySensor(hass, room.area_id, key);
   if (primary) return [primary];
   const dc = CLIMATE_CLASSES[key];
-  const inRoom = inZone(floor, room);
-  const placed = floor?.placements.filter((p) => p.entity_id.startsWith("sensor.")) ?? [];
-  const here = placed.filter((p) => inRoom(p.x, p.z)).map((p) => p.entity_id);
-  const elsewhere = new Set(placed.filter((p) => !inRoom(p.x, p.z)).map((p) => p.entity_id));
+  const { here, elsewhere, standing } = placedIn(floor, room);
   const ids = [...new Set([...areaEntities(hass, room.area_id).filter((id) => !elsewhere.has(id)), ...here])];
   // outside (an outdoor area acting as a room, #100) the "outdoor" sensors are just the right ones
   const sensors = ids.filter((id) => id.startsWith("sensor.") && hass.states[id]?.attributes.device_class === dc && (room.outdoor || isRoomClimateSensor(hass, id)));
-  if (sensors.length) return sensors;
+  if (sensors.length) return agreeing(hass, sensors, here, ids, key);
   // no sensor of its own: a thermostat of the room tells its temperature (and humidity) too (#478)
   const attr = CLIMATE_ATTRS[key];
-  return attr ? ids.filter((id) => id.startsWith("climate.") && typeof hass.states[id]?.attributes[attr] === "number") : [];
+  // one that stands in the room on the plan, or is linked to a radiator there, counts without an area as well (#839)
+  const all = new Set<string | null | undefined>(ids);
+  for (const id of standing) all.add(id);
+  return attr ? ([...all] as string[]).filter((id) => id?.startsWith("climate.") && typeof hass.states[id]?.attributes[attr] === "number") : [];
 }
 
 /** What a thermostat (climate entity) reports of a room's climate. */
@@ -938,6 +1005,15 @@ const WINDOW_CONTACTS = new Set(["window", "opening"]);
  */
 const NO_WINDOW = /valve|ventil|actuator|aktor|stellantrieb|klep/i;
 const A_WINDOW = /window|fenster|raam|fen[eê]tre|finestra|ventana/i;
+/** Devices that drive about: what they report open is no door of the house (a vacuum's laser reports "opening", #817). */
+const DRIVES = ["vacuum", "lawn_mower"];
+/** Whether an entity belongs to a robot vacuum or mower. */
+export function onRobot(hass: HomeAssistant, id: string): boolean {
+  const device = hass.entities?.[id]?.device_id;
+  const domains = device ? registryOf(hass).domains.get(device) : undefined;
+  return !!domains && DRIVES.some((d) => domains.has(d));
+}
+
 function isWindowContact(hass: HomeAssistant, id: string): boolean {
   const st = hass.states[id];
   const cls = st?.attributes.device_class as string | undefined;
@@ -996,7 +1072,7 @@ export function legacyContactPairs(hass: HomeAssistant, floors: readonly Floor[]
     for (const room of floor.rooms) {
       const own = floor.openings.filter((o) => o.room_id === room.id).sort((a, b) => a.edge - b.edge || a.offset - b.offset);
       if (!own.length) continue;
-      const ids = areaEntities(hass, room.area_id);
+      const ids = areaEntities(hass, room.area_id).filter((id) => !onRobot(hass, id));
       const cls = (id: string) => hass.states[id]?.attributes.device_class as string | undefined;
       const binary = (ok: (c: string | undefined) => boolean) => ids.filter((id) => kindOf(id) === "binary" && ok(cls(id)));
       const pairs = [
@@ -1433,6 +1509,15 @@ function isPower(hass: HomeAssistant, id: string): boolean {
   return id.startsWith("sensor.") && hass.states[id]?.attributes.device_class === "power";
 }
 
+const CHARGER = /\b(wall ?box|zappi|ohme|ev|car charg\w*|vehicle charg\w*|charge ?point)\b/i;
+/** What a charger measures besides the car: the mains, the sun, one of its clamps. */
+const CHARGER_CLAMP = /\b(grid|mains|import\w*|export\w*|generat\w*|internal load|ct ?\d*)\b/i;
+const spokenOf = (hass: HomeAssistant, id: string) => `${hass.states[id]?.attributes.friendly_name ?? ""} ${id.replace(/[._]/g, " ")}`;
+/** A car's charger by its name. */
+export const isCharger = (hass: HomeAssistant, id: string): boolean => CHARGER.test(spokenOf(hass, id));
+/** A power reading of a charger that is not the car: its grid clamp said 6.7 kW while the car took nothing (#810). */
+export const isChargerClamp = (hass: HomeAssistant, id: string): boolean => isCharger(hass, id) && CHARGER_CLAMP.test(spokenOf(hass, id));
+
 /**
  * Power sensor of an entity: the entity itself, or a power sensor of the same device. On a hub (one device for a
  * whole house, its entities in several areas) only a power sensor in the entity's own area counts, else every light
@@ -1447,7 +1532,7 @@ export function powerSensorOf(hass: HomeAssistant, entityId: string): string | n
   if (!device) return null;
   const hub = isHubDevice(hass, device);
   const area = entityAreaId(hass, entityId);
-  const list = powerSensorsOf(hass, device).filter((e) => e !== entityId);
+  const list = powerSensorsOf(hass, device).filter((e) => e !== entityId && !isChargerClamp(hass, e));
   if (!list.length) return null;
   // the entity's own meter first: PowerCalc names it after the entity (sensor.<light>_power) ...
   const own = `sensor.${entityId.slice(entityId.indexOf(".") + 1)}_power`;
@@ -1596,15 +1681,18 @@ export function appColor(st: HassEntity | undefined): [number, number, number] |
   return [0.22, 0.88, 1];
 }
 
+/** What the furniture and the openings of a floor are linked to: worked out once for whoever asks for all of its rooms. */
+export type FloorLinks = { furniture: ReturnType<typeof furnitureEntities>; openings: ReturnType<typeof openingEntities> };
+export const floorLinks = (hass: HomeAssistant, floor: Floor): FloorLinks => ({ furniture: furnitureEntities(hass, [floor]), openings: openingEntities(hass, [floor]) });
+
 /**
  * Entities of a room's panel: what the plan shows in the room (placed devices, lamps and furniture
  * with their entities, blinds, contacts and locks of its doors and windows) plus the ones picked for the
  * panel. `more` are the other entities of the room's area, offered on request.
  */
-export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room, roofWindows: readonly RoofWindow[] = []): { shown: string[]; more: string[] } {
+export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room, roofWindows: readonly RoofWindow[] = [], links: FloorLinks = floorLinks(hass, floor)): { shown: string[]; more: string[] } {
   const inRoom = inZone(floor, room);
-  const furniture = furnitureEntities(hass, [floor]);
-  const openings = openingEntities(hass, [floor]);
+  const { furniture, openings } = links;
   const shown = [
     ...floor.placements.filter((p) => inRoom(p.x, p.z)).map((p) => p.entity_id),
     ...floor.furniture.filter((f) => inRoom(f.x, f.z)).flatMap((f) => [furniture.get(f.id)?.entity, furniture.get(f.id)?.power]),
@@ -1737,9 +1825,12 @@ export function carState(hass: HomeAssistant, f: Pick<Furniture, "entity" | "car
   };
 }
 
+/** Whether a car tells enough for a card of its own (a tracker alone does not). */
+export const hasCarCard = (car: CarState): boolean => car.soc !== null || car.range !== null || car.locked !== null || car.climateOn !== null;
+
 /** Every entity a car's state hangs on (to watch for changes). */
 export function carWatched(hass: HomeAssistant, floors: readonly Floor[]): string[] {
-  return floors.flatMap((fl) => fl.furniture.filter((f) => f.type === "parking" && f.car).flatMap((f) => Object.values(carEntities(hass, f)))).filter((id): id is string => !!id);
+  return floors.flatMap((fl) => fl.furniture.filter(isLinkedCar).flatMap((f) => Object.values(carEntities(hass, f)))).filter((id): id is string => !!id);
 }
 
 /** The sensor naming the room a robot vacuum cleans: the chosen one, else one of the vacuum's device. */
@@ -1847,8 +1938,8 @@ export function haNavigate(path: string): void {
  */
 export function runButton(hass: HomeAssistant, from: HTMLElement, b: { action: string; target?: string | null; data?: Record<string, unknown> | null }, failed: (error: string) => string): void {
   const target = b.target?.trim() ?? "";
-  if (b.action === "navigate" && target) {
-    haNavigate(target);
+  if (b.action === "navigate") {
+    if (isPath(target)) haNavigate(target);
   } else if (b.action === "more_info" && target) {
     from.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: target }, bubbles: true, composed: true }));
   } else if (b.action === "service" && target.includes(".")) {

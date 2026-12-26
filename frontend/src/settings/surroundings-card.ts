@@ -15,6 +15,7 @@ import { footprint, hiddenBuildings, homeBuilding, mapToPlan, OSM_ATTRIBUTION, O
 import { DEFAULT_RADIUS, errorKey, homeLocation, loaded } from "../surround-load.ts";
 import type { HomeAssistant } from "../types.ts";
 import { checkFits, messageBytes } from "../ws-size.ts";
+import { dateLanguage } from "../time-format.ts";
 
 /** What the card needs of the map bundle (tests hand in their own). */
 export interface Osm {
@@ -268,7 +269,7 @@ export class Fp3dSurroundSettings extends LitElement {
     const at = homeLocation(this.hass);
     const radius = this._radius ?? s?.radius ?? DEFAULT_RADIUS;
     const busy = this._busy;
-    const when = s ? new Date(s.at * 1000).toLocaleDateString(this.hass?.language) : "";
+    const when = s ? new Date(s.at * 1000).toLocaleDateString(dateLanguage(this.hass)) : "";
     const north = Math.round(b.settings.north ?? 0);
     const turn = (deg: number, key: string, glyph: string) =>
       html`<button class="fp3d-btn" title=${t(key, { deg: Math.abs(deg) })} aria-label=${t(key, { deg: Math.abs(deg) })} @click=${() => this.nudge((cur) => turned(cur, deg))}>${glyph} ${Math.abs(deg)}°</button>`;

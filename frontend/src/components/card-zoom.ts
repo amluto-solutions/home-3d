@@ -192,6 +192,7 @@ export class Fp3dCardZoom extends LitElement {
           <button class="x" title=${t("close")} aria-label=${t("close")} @click=${() => this.close()}>✕</button>
         </div>
         <div class="body"><slot @slotchange=${this.fit}></slot></div>
+        <slot name="foot"></slot>
       </div>`;
   }
 
@@ -207,7 +208,7 @@ export class Fp3dCardZoom extends LitElement {
     .dim {
       position: absolute;
       inset: 0;
-      background: rgba(2, 8, 20, 0.62);
+      background: color-mix(in srgb, var(--fp3d-chrome-solid) 62%, transparent);
       -webkit-backdrop-filter: blur(4px);
       backdrop-filter: blur(4px);
     }
@@ -215,12 +216,12 @@ export class Fp3dCardZoom extends LitElement {
       position: absolute;
       inset: max(12px, 3vh) max(12px, 3vw);
       display: grid;
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
       border-radius: 20px;
-      border: 1px solid rgba(160, 240, 255, 0.45);
-      background: radial-gradient(ellipse at 50% 30%, rgba(30, 70, 120, 0.55), rgba(6, 14, 30, 0.88) 70%);
-      box-shadow: 0 0 40px rgba(55, 224, 255, 0.25);
-      color: #e6fbff;
+      border: 1px solid var(--fp3d-line);
+      background: var(--fp3d-chrome-solid);
+      box-shadow: var(--fp3d-shadow);
+      color: var(--fp3d-text);
       overflow: hidden;
     }
     .top {
@@ -233,11 +234,9 @@ export class Fp3dCardZoom extends LitElement {
       flex: 1;
       min-width: 0;
       margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #8ff0ff;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--fp3d-text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -248,16 +247,16 @@ export class Fp3dCardZoom extends LitElement {
       height: 44px;
       border: 0;
       border-radius: 50%;
-      background: rgba(8, 16, 34, 0.6);
+      background: color-mix(in srgb, var(--fp3d-text) 14%, transparent);
       color: inherit;
       font-size: 18px;
       cursor: pointer;
     }
     .x:hover {
-      background: rgba(8, 16, 34, 0.9);
+      background: color-mix(in srgb, var(--fp3d-text) 26%, transparent);
     }
     .x:focus-visible {
-      outline: 2px solid #8ff0ff;
+      outline: 2px solid var(--fp3d-accent);
       outline-offset: 2px;
     }
     .body {
@@ -265,6 +264,9 @@ export class Fp3dCardZoom extends LitElement {
       place-items: center;
       padding: 8px;
       overflow: auto;
+    }
+    slot[name="foot"]::slotted(*) {
+      padding: 4px 12px max(14px, env(safe-area-inset-bottom));
     }
     @media (max-width: 600px) {
       .box {

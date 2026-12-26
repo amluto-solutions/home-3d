@@ -9,6 +9,7 @@
 // the ring on the floor; on the 2D plan the layer draws the dot with the initials and the ring. Without a point the
 // person keeps the room-level place they have today. Only the last point is kept, in memory.
 
+import { isKnown, realPersons } from "./persons.ts";
 import type * as THREE from "three";
 import type { Building, Floor, PersonDotLink, Placement, Vec2 } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -303,7 +304,7 @@ export class PersonDotsLayer {
     this.seen = this.watch.map((id) => states[id]);
     const b = this.building;
     const before = this.shape();
-    const home = Object.keys(states).filter((id) => id.startsWith("person.") && !isAway(states[id].state, hass) && states[id].state !== "unknown" && states[id].state !== "unavailable");
+    const home = realPersons(hass).filter((p) => isKnown(p) && !isAway(p.state, hass)).map((p) => p.entity_id);
     // BLE fixes first: they also tell radar targets apart
     const fixes = new Map<string, { floorId: string; p: Vec2; acc: number; roomId: string | null; source: Source }>();
     for (const [id, d] of this.dots) {

@@ -7,21 +7,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineElement } from "../../define.ts";
 import { controls, tokens } from "../../styles.ts";
-import { bareIconName, COMMON_ICONS, filterIcons, parseIconList, type IconEntry } from "../../icon-list.ts";
-
-let fullList: Promise<IconEntry[]> | null = null;
-const common = (): IconEntry[] => COMMON_ICONS.map((name) => ({ name, keywords: [] }));
-/** The full list from Home Assistant's frontend once; the common icons when it cannot be read. */
-function loadIcons(): Promise<IconEntry[]> {
-  fullList ??= fetch("/static/mdi/iconList.json")
-    .then((r) => (r.ok ? r.json() : []))
-    .then((d) => {
-      const list = parseIconList(d);
-      return list.length ? list : common();
-    })
-    .catch(common);
-  return fullList;
-}
+import { bareIconName, filterIcons, loadIcons, type IconEntry } from "../../icon-list.ts";
 
 const safe = (n: string) => n.replace(/[^a-z0-9-]/gi, "");
 

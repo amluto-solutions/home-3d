@@ -76,7 +76,7 @@ export interface HomeAssistant {
   entities?: Record<string, HassEntityEntry>;
   devices?: Record<string, HassDevice>;
   states: Record<string, HassEntity>;
-  config?: { unit_system?: { temperature?: string; length?: string }; latitude?: number; longitude?: number; time_zone?: string; currency?: string };
+  config?: { unit_system?: { temperature?: string; length?: string }; latitude?: number; longitude?: number; time_zone?: string; currency?: string; country?: string | null };
   /** The theme this device shows (HA works it out per browser): its name and whether it is in dark mode. */
   themes?: { darkMode?: boolean; theme?: string };
   connection: HassConnection;

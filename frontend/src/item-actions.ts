@@ -92,6 +92,11 @@ export function otherHost(target: string, own: string): string | null {
   }
 }
 
+/** A page of this Home Assistant: it starts with "/"; "//host" and "/\host" are other hosts, not paths (#384, #817). */
+export function isPath(target: string): boolean {
+  return /^\/(?![/\\])/.test(target.trim());
+}
+
 /** What an action does, or null when it cannot run (no target, not a service). */
 function plan(action: ItemAction, itemEntity: string | null, env: ActionEnv): (() => unknown) | null {
   const target = action.target?.trim() ?? "";
@@ -101,7 +106,8 @@ function plan(action: ItemAction, itemEntity: string | null, env: ActionEnv): ((
       return m ? () => env.callService(m[1], m[2], { ...(action.data ?? {}) }) : null;
     }
     case "navigate":
-      return target ? () => env.navigate(target) : null;
+      // a text that is no path ("google.com") would open a page that is not there: a web address is a url action (#817)
+      return isPath(target) ? () => env.navigate(target) : null;
     case "url":
       // http(s) or a path on this Home Assistant only, never javascript: or another scheme (#51); "//host" and "/\host"
       // are other hosts, not paths (#384). A link to another host asks first (runItemAction).

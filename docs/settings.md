@@ -1,9 +1,12 @@
 # Settings
 
-Settings opens as one compact dialog over the page you came from. The 3D view, the editor or Extensions stay as they
+Open it with **More → Change the house → Settings**. Settings opens as one compact dialog over the page you came from. The 3D view, the editor or Extensions stay as they
 were behind it. When you close the dialog, you are back where you were.
 
-![The Settings dialog](images/home3d-settings-dialog.jpg)
+![Settings with a search for bin day: four settings match](images/home3d-settings-dialog.jpg)
+
+After a change, a line at the bottom says what is new, with **Undo**, for 10 seconds. **More → Recent changes** keeps the last
+changes with the old and the new value, also after a reload.
 
 ## The five groups
 
@@ -25,8 +28,11 @@ The longer explanations are hidden. Press **Help** at the top to show them under
 
 ## Search
 
-Type in the search box to find a setting by its name. Use the arrow keys to move, **Enter** to open a result and
-**Escape** to close the dialog. A result opens its topic and marks the setting. A link can open a topic or a setting
+Type in the search box what you look for, in your own words: "screen saver", "bin day" or "how do I change the language". What fits best is at the top. A plural or a typing mistake does no harm. The choices of a setting ("analogue") and the fields inside a part ("gas meter") count too.
+
+Settings also finds what is somewhere else: on the **Extensions** page, in the editor (the roof, a TV, a robot vacuum) or in
+the menu of the 3D view (**Share**, **Walk**). Its button leads there. Use the arrow keys to move, **Enter** to open a result
+and **Escape** to close the dialog. A result opens its topic and marks the setting. A link can open a topic or a setting
 directly:
 
 ```
@@ -48,6 +54,39 @@ the dialog, and the list of topics folds away. **All settings** brings the list 
 ## Narrow windows
 
 In a narrow window the topics become a choice under the search box.
+
+## Check the plan
+
+**Settings → Plan and units → Check the plan** lists links to things Home Assistant no longer has, letters broken by an
+import and what Home 3D linked by itself. Each line has its repair beside it.
+
+## Rest when nobody uses this screen
+
+**Settings → Screen and controls** has this switch for the device you are on. Tablets rest by themselves after five
+minutes; a computer or a phone only when you switch it on. You can set the time, a dimmer screen at night, only the
+clock late at night, one or two sentences that matter now, and a slow turn of the house.
+
+## A screen that shows by itself what happens
+
+**Settings → Screen and controls → Live director on this screen** is for a wall screen. When the doorbell
+rings, the view looks through the camera at the door, or flies to the room of the doorbell when no camera is on the plan.
+For that, the doorbell needs an area in Home Assistant or a place on the plan. A new warning shows its room. The view goes
+back after 30 seconds. It is off on every screen until you
+switch it on there. The doorbell and warnings are on from the start. Movement at a camera, finished appliances and live
+pictures are your choice, under **Settings → Cameras and doorbell**.
+
+## The 3D view on this device
+
+**Settings → 3D view** has these choices for the device you are on:
+
+- **The roof opens as you zoom in:** **Early**, **Normal**, **Late** or **Never**.
+- **Show tiles on:** **Phones only** or **All screens**. See [Your own tiles](phone-view.md#your-own-tiles).
+- **Home Assistant menu button:** the button that opens Home Assistant's menu when its sidebar is hidden. When it is off, you find it under **More**.
+
+## Restore points
+
+**Settings → Backup** has the earlier versions of your plan. Choose how many stay and for how long, and **Keep** the ones
+that must never go. See [Your first 10 minutes](guide.md#your-first-10-minutes).
 
 ## Card times for this device
 

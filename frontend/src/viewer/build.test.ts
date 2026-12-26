@@ -471,3 +471,26 @@ test("a winder's turned treads open the floor above as one outline inside the st
     assert.ok(!inside(at([-0.8, 0.8]), rings));
   }
 });
+
+test("a flat thing that hangs on a wall is marked as part of it, a cupboard and a device are not (#831)", async () => {
+  const { setPacks } = await import("../packs.ts");
+  const marks = (extra: Partial<Furniture>) => {
+    const f: Furniture = { id: "t", type: "wardrobe", x: 2, z: 0.1, mount_y: 1, rotation: 0, w: 1, d: 0.05, h: 0.6, variant: null, ...extra } as Furniture;
+    const g = buildFloorGeometry(floorWith([rect("a", 0, 0, 4, 3)], [], [f]), EXT, INT);
+    const t = g.furnitureTris.find((x) => x.id === "t")!;
+    const fold = g.walls.getAttribute("fold");
+    const all = Array.from({ length: (t.end - t.start) * 3 }, (_, i) => fold.getX(t.start * 3 + i));
+    assert.ok(all.length > 0);
+    return [...new Set(all.map((v) => v - Math.floor(v)))];
+  };
+  assert.deepEqual(marks({}), [0.25], "every corner of it");
+  assert.deepEqual(marks({ d: 0.4 }), [0], "a cupboard");
+  assert.deepEqual(marks({ entity: "media_player.tv" }), [0], "a device");
+  assert.deepEqual(marks({ mount_y: 0 }), [0], "it stands on the floor");
+  setPacks([{ id: "t", name: "T", items: [{ id: "books", name: { en: "Books" }, size: [0.3, 0.15, 0.26], mount: "surface", parts: [{ shape: "box", x: 0, z: 0, w: 0.3, d: 0.15, y: 0, h: 0.26, color: "wood" }] }] } as never]);
+  try {
+    assert.deepEqual(marks({ type: "pack:t:books", w: 0.3, d: 0.15, h: 0.26 }), [0], "books on a low cabinet");
+  } finally {
+    setPacks([]);
+  }
+});

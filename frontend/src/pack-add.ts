@@ -119,11 +119,6 @@ export function isCurrent(p: PackPreview): boolean {
   return p.installed !== null && p.installed.release === p.pack.release && changesNothing(p);
 }
 
-/** A language pack of somebody else could word this very page (#720): it is installed alone, with its own preview. */
-export function onlyAlone(p: PackPreview): boolean {
-  return p.pack.kind === "language" && !p.official;
-}
-
 /** The repositories one step of previews asks GitHub about. Each costs two of the 60 API requests an hour, however many
  * of its packs are shown at one commit. */
 export const STEP = 5;
@@ -150,7 +145,7 @@ export function nextStep(rows: readonly AddRow[], listed: readonly IndexPack[]):
 
 /** Whether a row can be ticked. */
 export function canTick(row: AddRow): boolean {
-  return row.state === "ready" && !!row.preview && (hasWork(row) || !!row.picks) && !onlyAlone(row.preview);
+  return row.state === "ready" && !!row.preview && (hasWork(row) || !!row.picks);
 }
 
 /** Whether adding this row would change anything: a new item (#777), a new release, or the pack itself. */

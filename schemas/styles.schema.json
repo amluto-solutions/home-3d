@@ -1,0 +1,168 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/amluto-solutions/home-3d/main/schemas/styles.schema.json",
+  "title": "styles.json of a Home 3D style pack",
+  "type": "object",
+  "properties": {
+    "styles": {
+      "description": "The styles of the pack.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "The short name of the style. Screens remember the style by it: keep it once the pack is shared.",
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,30}$"
+          },
+          "name": {
+            "description": "The name by language, such as {\"en\": \"Harbour\"}. English shows where a language is missing.",
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^[a-z]{2,3}(-hant)?$": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "pattern": "^[^\\s<>][^<>]*$"
+              }
+            },
+            "minProperties": 1,
+            "maxProperties": 10
+          },
+          "base": {
+            "description": "The look underneath: neon or blueprint (dark), day (light) or realistic. It decides how lines, menus and the ground look, and it shows when the pack is gone.",
+            "enum": [
+              "neon",
+              "day",
+              "blueprint",
+              "realistic"
+            ]
+          },
+          "palette": {
+            "description": "Three colours for lines and surfaces instead of the colours of the base look. Not together with natural.",
+            "type": "object",
+            "properties": {
+              "line": {
+                "description": "The colour of edges and outlines.",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "dark": {
+                "description": "The colour of the darkest surfaces.",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "light": {
+                "description": "The colour of the lightest surfaces.",
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "hue": {
+                "description": "How much of its own colour a thing keeps, 0 (none) to 1. Left out: 0.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "lift": {
+                "description": "How bright the darkest surfaces start, 0 to 0.6. Left out: 0.2.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.6
+              },
+              "contrast": {
+                "description": "How far dark and light surfaces lie apart, 0.5 to 4. Left out: 2.5.",
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 4
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "line",
+              "dark",
+              "light"
+            ]
+          },
+          "natural": {
+            "description": "true: real materials (wood, tiles, fabric, the wall colours of the rooms) instead of a palette.",
+            "type": "boolean"
+          },
+          "signal": {
+            "description": "false: lit lamps, open windows and screens take the colours of the palette too. Left out: they keep theirs.",
+            "type": "boolean"
+          },
+          "shadows": {
+            "description": "No effect at the moment.",
+            "type": "boolean"
+          },
+          "cutDark": {
+            "description": "true: the cut tops of the walls are dark, as in an architect's model. Only with natural.",
+            "type": "boolean"
+          },
+          "floors": {
+            "description": "How strongly planks, tile joints and grain show on the floors, 0 to 1. Only with natural.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "sun": {
+            "description": "No effect at the moment.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.7
+          },
+          "ao": {
+            "description": "How dark walls and cabinets get towards the floor, 0 (not at all) to 0.7.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.7
+          },
+          "dim": {
+            "description": "How far the house dims in a warm evening light, 0 to 0.9. Only with natural.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.9
+          },
+          "bg": {
+            "description": "The background behind the house: the colour at the top and the one at the bottom.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "base"
+        ],
+        "if": {
+          "properties": {
+            "natural": {
+              "const": true
+            }
+          },
+          "required": [
+            "natural"
+          ]
+        },
+        "then": {
+          "properties": {
+            "palette": false
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 40
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "styles"
+  ]
+}

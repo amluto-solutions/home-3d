@@ -145,7 +145,7 @@ export function roofTriangles(geometry: BufferGeometry): { pos: number[]; surf: 
 
 /** The overlay's shader: the pattern's shade as black or white with an alpha, or the neon look's faint joint lines. */
 function patternMaterial(lib: SurfaceLib, masks: FoldMasks | null, offset: number): MeshBasicMaterial {
-  const m = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
+  const m = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
   const mode = { value: 2 };
   if (masks) makeFoldable(m, masks, "solid");
   const before = m.onBeforeCompile.bind(m);
@@ -206,12 +206,17 @@ export class SurfaceFx {
     this.lib = lib;
   }
 
-  /** Each frame (cheap: new floors and roofs only are dressed). `b` null: none (the tablet level), the overlays hide. */
-  dress(b: Building | null, floors: readonly SurfaceFloor[], roofs: readonly SurfaceRoof[], mode: SurfaceMode): void {
+  /**
+   * Each frame (cheap: new floors and roofs only are dressed). `b` null: none (the tablet level), the overlays hide.
+   * Hands back what it laid just now: hidden, until the view has their shaders ready and shows them.
+   */
+  dress(b: Building | null, floors: readonly SurfaceFloor[], roofs: readonly SurfaceRoof[], mode: SurfaceMode): Mesh[] {
+    const laid: Mesh[] = [];
     for (const fl of floors) {
       let meshes = this.done.get(fl.geo);
       if (!meshes) {
         meshes = b ? this.floorMeshes(fl) : [];
+        laid.push(...meshes);
         if (b) this.done.set(fl.geo, meshes);
       }
       const op = (fl.materials.floor as MeshBasicMaterial).opacity ?? 1;
@@ -226,6 +231,7 @@ export class SurfaceFx {
         if (mesh) {
           mesh.renderOrder = 9;
           r.group.add(mesh);
+          laid.push(mesh);
         }
         meshes = mesh ? [mesh] : [];
         if (b) this.done.set(solid.geometry, meshes);
@@ -233,6 +239,8 @@ export class SurfaceFx {
       const op = (solid.material as MeshBasicMaterial).opacity ?? 1;
       for (const m of meshes) look(this.lib, m.material as MeshBasicMaterial, b ? mode : 0, op);
     }
+    for (const m of laid) m.visible = false;
+    return laid;
   }
 
   private floorMeshes(fl: SurfaceFloor): Mesh[] {

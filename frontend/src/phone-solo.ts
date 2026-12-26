@@ -1,6 +1,9 @@
 // "Room on its own" in the phone bar's More (#500, ported from NeonPlan 3D 4.0.0, MIT, Mastershort): a room one jumps
 // into stands alone in the picture, without the rest of the house. Each device chooses for itself (stored here); until
-// it has, the card's `phone_solo` counts. Shared by the card and the panel.
+// it has, the card's `phone_solo` counts, and without one it is on (#806). Shared by the card and the panel. The 3D view
+// keeps the house and only does not draw it (setSolo); the flat plan leaves the other rooms out (viewRooms).
+
+import { writeKey } from "./device-prefs.ts";
 
 const KEY = "home3d.phone_solo";
 
@@ -16,16 +19,12 @@ export function savedSolo(): boolean | null {
 
 /** Remember this device's choice. */
 export function saveSolo(on: boolean): void {
-  try {
-    localStorage.setItem(KEY, on ? "1" : "0");
-  } catch {
-    // storage unavailable (private mode): the choice just is not remembered
-  }
+  writeKey(KEY, on ? "1" : "0");
 }
 
 /** Whether a room stands alone: the device's own choice, else the card's default (`phone_solo`). */
 export function soloOn(saved: boolean | null, cardDefault: unknown): boolean {
-  return saved ?? cardDefault === true;
+  return saved ?? cardDefault !== false;
 }
 
 /**

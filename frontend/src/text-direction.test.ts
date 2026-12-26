@@ -68,7 +68,7 @@ test("a Hebrew or Arabic name stays whole in an English text; other names are le
 });
 
 test("a name that is kept in the plan gets no marks", () => {
-  for (const key of ["home_copy_name", "tpl_copy_name", "own_style_new_name"] as const) {
+  for (const key of ["home_copy_name", "tpl_copy_name", "own_style_copy_name"] as const) {
     const made = translate(hass("en"), key, { name: KITCHEN });
     assert.ok(made.includes(KITCHEN) && !/[\u2066-\u2069]/.test(made), key);
   }

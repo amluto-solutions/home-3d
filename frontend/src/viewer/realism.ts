@@ -72,6 +72,8 @@ export class Realism {
   constructor() {
     // the lawn fades out towards its edge into the sky's ground colour behind the canvas
     const lawn = new MeshLambertMaterial({ color: 0x58704a, flatShading: true, transparent: true, depthWrite: false });
+    // it lies 2 cm under the plan's own ground and always gives way to it (#852)
+    Object.assign(lawn, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
     lawn.alphaMap = fadeTexture();
     this.lawn = new Mesh(new CircleGeometry(1, 48), lawn);
     this.lawn.rotation.x = -Math.PI / 2;

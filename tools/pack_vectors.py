@@ -24,6 +24,7 @@ A line of a file is one case, as JSON:
     official whether it comes from Home 3D's own account
     ok, code the verdict, and the reason of a refusal
     hash, files_hash    the fingerprints of an accepted pack
+    left_out how many texts of an accepted language pack are not used, because only our own packs may word them
 
 names.jsonl holds names instead, with what each function about names says of them. random.jsonl.gz was made by
 
@@ -58,6 +59,10 @@ PACK = {
     **{"licence": "MIT", "release": 1},
 }
 WORDS = {**PACK, "id": "acme.lang-uk", "kind": "language", "language": "uk"}
+STYLES = {**PACK, "id": "acme.looks", "kind": "style"}
+PALETTE = {"line": "#2f6f8f", "dark": "#10222c", "light": "#dfeaf0", "hue": 0.2, "lift": 0.1, "contrast": 2.5}
+LOOK = {"id": "harbour", "name": {"en": "Harbour"}, "base": "neon", "palette": PALETTE, "bg": ["#04090c", "#0b1a22"]}
+ROOMS = {"id": "lamplight", "name": {"en": "Lamplight"}, "base": "neon", "natural": True, "floors": 1, "dim": 0.6}
 
 
 # ---------------------------------------------------------------------------- reading and judging
@@ -91,8 +96,11 @@ def verdict(case: dict[str, Any], packs: ModuleType) -> dict[str, Any]:
         payload, source = packs.checked_folder(read)
         if payload["id"] == packs.CUSTOM_PACK_ID:
             raise packs.PackError("reserved")
-        packs.official_only(payload, OFFICIAL if case.get("official") else None)
+        origin = OFFICIAL if case.get("official") else None
+        packs.official_only(payload, origin)
         hashes = {"hash": packs.pack_hash(payload), "files_hash": packs.files_hash(source["files"])}
+        if unused := packs.left_out_texts(payload, origin):
+            hashes["left_out"] = len(unused)
     except packs.PackError as err:
         return {"ok": False, "code": err.code}
     except Exception as err:
@@ -187,6 +195,13 @@ def words(about: str, strings: Any, **fields: Any) -> dict[str, Any]:
     )
     head = {key: value for key, value in {**WORDS, **fields}.items() if value is not None}
     return {"about": about, "files": {"pack.json": dumps(head), "strings.json": text}}
+
+
+def looks(about: str, styles: Any, *, files: dict[str, Any] | None = None, **fields: Any) -> dict[str, Any]:
+    """A case with a style pack: its styles, or the text of styles.json."""
+    text = styles if isinstance(styles, (str, dict)) else dumps({"styles": styles})
+    head = {key: value for key, value in {**STYLES, **fields}.items() if value is not None}
+    return {"about": about, "files": {"pack.json": dumps(head), "styles.json": text, **(files or {})}}
 
 
 def _slot(kind: str = "contact") -> list[dict[str, str]]:
@@ -570,7 +585,7 @@ def _pack_cases() -> Iterator[dict[str, Any]]:
         "a note of two lines": {"release_note": "a\nb"},
         "a note with a line break at its end": {"release_note": "a\n"},
         "furniture by name": {"kind": "furniture"},
-        "a kind nobody knows": {"kind": "style"},
+        "a kind nobody knows": {"kind": "sound"},
         "a language on furniture": {"language": "de"},
         "a field nobody knows": {"script": "x"},
         "an id without a point": {"id": "chairs"},
@@ -741,6 +756,111 @@ def _word_cases() -> Iterator[dict[str, Any]]:
     yield words("texts of 400,001 characters", {"pieces": [dumps(good), [" ", 400001 - len(dumps(good))]]})
 
 
+def _style_cases() -> Iterator[dict[str, Any]]:
+    """Style packs."""
+    yield looks("an ordinary style pack", [LOOK, ROOMS])
+    for about, fields in {
+        "every field": {"signal": True, "shadows": False, "sun": 0.3, "ao": 0.7},
+        "only what a style must have": {"palette": None, "bg": None},
+        "a name in 10 languages": {"name": {f"l{chr(97 + n)}": "x" for n in range(10)}},
+        "a name in 11 languages": {"name": {f"l{chr(97 + n)}": "x" for n in range(11)}},
+        "no name": {"name": {}},
+        "a name that is one text": {"name": "Harbour"},
+        "a name for a region": {"name": {"en-GB": "Harbour"}},
+        "a name in Chinese signs": {"name": {"zh-hant": "\u6e2f\u53e3"}},
+        "a name of 40 letters": {"name": {"en": "x" * 40}},
+        "a name of 41 letters": {"name": {"en": "x" * 41}},
+        "a name with a blank before it": {"name": {"en": " Harbour"}},
+        "a name with a tag": {"name": {"en": "<b>Harbour"}},
+        "a name with an address": {"name": {"en": "www.evil.example"}},
+        "a name read from the right": {"name": {"en": "Har\u202ebour"}},
+        "a name with a blank nobody sees": {"name": {"en": "Har\u200bbour"}},
+        "a name of ours": {"name": {"en": "Cozy evening"}},
+        "a name of ours in another language": {"name": {"en": "Harbour", "de": "NEON"}},
+        "a name of ours with other signs": {"name": {"en": "Sy\u03b7th-wave"}},
+        "a name of ours inside another": {"name": {"en": "Neon harbour"}},
+        "an id of ours": {"id": "cozy"},
+        "a choice as an id": {"id": "auto"},
+        "Home 3D in the name": {"name": {"en": "Home 3D harbour"}},
+        "Amluto in the id": {"id": "amluto_look"},
+        "an id with a dash": {"id": "harbour-night"},
+        "an id with a line break": {"id": "harbour\n"},
+        "an id of 30 letters": {"id": "x" * 30},
+        "an id of 31 letters": {"id": "x" * 31},
+        "another style underneath": {"base": "cozy"},
+        "no style underneath": {"base": None},
+        "natural with a palette": {"natural": True},
+        "not natural, with a palette": {"natural": False},
+        "a field nobody knows": {"css": "body{display:none}"},
+        "a font": {"font": "Comic Sans"},
+        "one background colour": {"bg": ["#04090c"]},
+        "three background colours": {"bg": ["#04090c"] * 3},
+        "a background with an address": {"bg": ["url(https://evil.example/x)", "#04090c"]},
+        "a short colour": {"bg": ["#fff", "#04090c"]},
+        "a colour with a line break": {"bg": ["#04090c\n", "#04090c"]},
+        "a colour with a transparency": {"bg": ["#04090cff", "#04090c"]},
+        "no signal colours": {"signal": False},
+        "a signal as a text": {"signal": "true"},
+        "sun past the end": {"sun": 0.71},
+        "sun as a text": {"sun": "0.3"},
+        "sun as true": {"sun": True},
+        "everything dark": {"dim": 1},
+    }.items():
+        yield looks(f"style: {about}", [{key: value for key, value in {**LOOK, **fields}.items() if value is not None}])
+    for about, colours in {
+        "lines that cannot be seen": {"line": "#10222c", "light": "#12242e"},
+        "lines that are just the light": {"line": "#dfeaf0"},
+        "faces that are all one": {"line": "#ffffff", "dark": "#445566", "light": "#445566"},
+        "faces that are almost one": {"line": "#ffffff", "dark": "#445566", "light": "#4b5d6f"},
+        "lines like the background": {"line": "#0b1a22"},
+        "no light": {"light": None},
+        "a colour nobody knows": {"glow": "#ffffff"},
+        "a hue past the end": {"hue": 1.5},
+        "a lift past the end": {"lift": 0.61},
+        "too little contrast": {"contrast": 0.4},
+        "too much contrast": {"contrast": 4.1},
+    }.items():
+        palette = {key: value for key, value in {**PALETTE, **colours}.items() if value is not None}
+        yield looks(f"palette: {about}", [{**LOOK, "palette": palette}])
+    grey = [{**LOOK, "palette": {**PALETTE, "line": f"#{n:02x}{n:02x}{n:02x}"}} for n in range(16, 80, 4)]
+    for number, one in enumerate(grey):
+        yield looks(f"palette: line grey {number}", [one])
+    yield looks("no style", [])
+    yield looks("the same id twice", [LOOK, LOOK])
+    for count in (40, 41):
+        yield looks(f"{count} styles", [{**LOOK, "id": f"s{n}"} for n in range(count)])
+    yield looks("styles.json that is a list", dumps([LOOK]))
+    yield looks("styles.json with another field", dumps({"styles": [LOOK], "css": "x"}))
+    yield looks("styles.json that is no JSON", "{")
+    yield looks("styles.json that is too large", {"pieces": [dumps({"styles": [LOOK]}), [" ", 50000]]})
+    yield looks("an item beside the styles", [LOOK], files={"chair.json": dumps(CHAIR)})
+    yield looks("texts beside the styles", [LOOK], files={"strings.json": '{"save":"x"}'})
+    yield looks("a readme and a licence beside the styles", [LOOK], files={"README.md": "x", "LICENSE": "MIT"})
+    yield looks("styles with a language", [LOOK], language="de")
+    yield looks("styles that say furniture", [LOOK], kind=None)
+    yield {"about": "a style pack without styles.json", "files": {"pack.json": dumps(STYLES)}}
+    for length in (54, 55):
+        name = "a" * (length - len(f"{'a' * 30}./harbour"))
+        yield looks(f"an id and a style of {length} characters", [LOOK], id=f"{'a' * 30}.{name}")
+    ours = {"id": "amluto.style-x", "publisher": "Amluto Solutions"}
+    cozy = [{**LOOK, "id": "cozy", "name": {"en": "Cozy"}}]
+    yield {**looks("a style of ours in our own pack", cozy, **ours), "official": True}
+    yield looks("a style of ours in a pack that says it is ours", cozy, **ours)
+    yield {**looks("a style of ours in a pack from our account with another id", cozy), "official": True}
+
+
+def _protected_cases(packs: ModuleType) -> Iterator[dict[str, Any]]:
+    """Language packs with texts that only our own packs may word."""
+    keys = sorted(packs.PROTECTED_TEXTS)
+    for about, strings in {
+        "one": {keys[0]: "x", "save": "x"},
+        "all of them": dict.fromkeys(keys, "x"),
+        "only such": {keys[-1]: "x"},
+    }.items():
+        yield words(f"protected texts: {about}", strings)
+        yield {**words(f"protected texts, from our own account: {about}", strings), "official": True}
+
+
 def _dist_cases() -> Iterator[dict[str, Any]]:
     """Packs in one file."""
     files = {"pack.json": dumps(PACK), "chair.json": dumps(CHAIR), "LICENSE": "MIT"}
@@ -767,9 +887,10 @@ def _dist_cases() -> Iterator[dict[str, Any]]:
     yield {"about": "one file: 20,000 brackets", "dist": {"pieces": [["[", 20000]]}}
 
 
-def hostile() -> Iterator[dict[str, Any]]:
-    for cases in (_json_cases, _item_cases, _pack_cases, _word_cases, _dist_cases):
+def hostile(packs: ModuleType) -> Iterator[dict[str, Any]]:
+    for cases in (_json_cases, _item_cases, _pack_cases, _word_cases, _dist_cases, _style_cases):
         yield from cases()
+    yield from _protected_cases(packs)
 
 
 # ---------------------------------------------------------------------------- every field with every odd value
@@ -990,30 +1111,69 @@ def _places(packs: ModuleType) -> Iterator[tuple[str, Any]]:
         yield f"in {about}", lists
 
 
+# for the fields of a style, beside ODD
+ODD_STYLE = [
+    '"neon"',
+    '"day"',
+    '"blueprint"',
+    '"realistic"',
+    '"#abcdef "',
+    "0.6",
+    "0.7",
+    "0.61",
+    "0.9",
+    "4",
+    "4.01",
+    "-0.01",
+]
+
+
+def _style_places(packs: ModuleType) -> Iterator[tuple[str, Any]]:
+    """Every field of a style, as a style with "@" in that field."""
+    [style] = packs.STYLES_SCHEMA.schema["styles"].validators[0]
+    known = {str(key): value for key, value in style.schema.items()}
+    for field in [*known, "unknown"]:
+        base = ROOMS if field in ("natural", "floors", "cutDark", "dim") else LOOK
+        yield f"style {field}", {**base, field: "@"}
+    for field in [*map(str, known["palette"].schema), "unknown"]:
+        yield f"style palette {field}", {**LOOK, "palette": {**PALETTE, field: "@"}}
+    yield "in style name", {**LOOK, "name": {"en": "@"}}
+    yield "in style bg", {**LOOK, "bg": ["@", "#04090c"]}
+
+
 def fields(packs: ModuleType) -> Iterator[dict[str, Any]]:
     for place, value in _places(packs):
         text = dumps(value)
         for token in ODD:
             yield {"about": f"{place}: {token[:40]}", "item": text.replace('"@"', token)}
     for field in [*map(str, packs.PACK_SCHEMA_V2.schema), "license", "unknown"]:
-        for base in (PACK, WORDS):
+        for base, kind in ((PACK, ""), (WORDS, "language "), (STYLES, "style ")):
             head = {key: value for key, value in base.items() if field != "license" or key != "licence"}
-            other = {"strings.json": '{"save":"x"}'} if base is WORDS else {"chair.json": dumps(CHAIR)}
+            other = {
+                "": {"chair.json": dumps(CHAIR)},
+                "language ": {"strings.json": '{"save":"x"}'},
+                "style ": {"styles.json": dumps({"styles": [LOOK]})},
+            }[kind]
             for token in ODD:
                 files = {"pack.json": dumps({**head, field: "@"}).replace('"@"', token), **other}
-                yield {"about": f"{'language ' if base is WORDS else ''}pack {field}: {token[:40]}", "files": files}
+                yield {"about": f"{kind}pack {field}: {token[:40]}", "files": files}
+    for place, value in _style_places(packs):
+        text = dumps({"styles": [value]})
+        for token in [*ODD, *ODD_STYLE]:
+            files = {"pack.json": dumps(STYLES), "styles.json": text.replace('"@"', token)}
+            yield {"about": f"{place}: {token[:40]}", "files": files}
 
 
 # ---------------------------------------------------------------------------- random broken packs
 
 
 def our_items(checkout: Path) -> list[tuple[str, str]]:
-    """The item files of the packs repository: the name and the text."""
+    """The item files of the packs repository: the name and the text. Not the texts and styles, which are no items."""
     return [
         (path.name, path.read_text(encoding="utf-8"))
         for folder in build_list.pack_folders(checkout)
         for path in sorted(folder.rglob("*.json"))
-        if path.name != "pack.json"
+        if path.name not in ("pack.json", "strings.json", "styles.json")
     ]
 
 
@@ -1221,7 +1381,7 @@ def make(packs: ModuleType) -> dict[str, int]:
     """Write the files in tests/pack_vectors that need nothing but this repository."""
     FOLDER.mkdir(exist_ok=True)
     return {
-        "hostile.jsonl": write_cases(FOLDER / "hostile.jsonl", judged(hostile(), packs)),
+        "hostile.jsonl": write_cases(FOLDER / "hostile.jsonl", judged(hostile(packs), packs)),
         "fields.jsonl.gz": write_cases(FOLDER / "fields.jsonl.gz", judged(fields(packs), packs)),
         "names.jsonl": write_cases(FOLDER / "names.jsonl", (name_verdict(name, packs) for name in some_names())),
     }
@@ -1240,7 +1400,7 @@ def ours(checkout: Path) -> Iterator[dict[str, Any]]:
         yield {"about": f"{folder.name}, one file", "dist": dist, "official": True}
 
 
-KEYS = ("ok", "code", "hash", "files_hash")
+KEYS = ("ok", "code", "hash", "files_hash", "left_out")
 
 
 def agrees(case: dict[str, Any], now: dict[str, Any]) -> bool:

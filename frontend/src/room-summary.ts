@@ -2,10 +2,11 @@
 // warnings about it. The 3D canvas and the 2D plan show this only as pixels; a screen reader or a keyboard reaches it here.
 
 import { alertText, type Alert } from "./alerts.ts";
-import { areaEntities, fromCelsius, kindOf, primaryEntities, roomClimateValue, tempUnit } from "./devices.ts";
+import { fromCelsius, roomClimateValue, tempUnit } from "./devices.ts";
+import { litRooms, type LitRoom } from "./lights-once.ts";
 import { formatNumber, translate } from "./i18n.ts";
 import type { Building, Floor } from "./model.ts";
-import { inZone, zonesOf } from "./model.ts";
+import { zonesOf } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
 
 export interface RoomSummary {
@@ -29,29 +30,26 @@ export interface FloorSummary {
 /** The rooms of one floor (null: every floor) with their state. */
 export function sceneSummary(hass: HomeAssistant, building: Building, alerts: readonly Alert[], floorId: string | null): FloorSummary[] {
   const out: FloorSummary[] = [];
+  // counted as everywhere else: each lamp once, those that answer (#808)
+  const lit = new Map(litRooms(hass, building).map((r) => [r.roomId, r]));
   for (const floor of building.floors) {
     if (floorId && floor.id !== floorId) continue;
-    const rooms = zonesOf(floor).map((room) => roomSummary(hass, building, floor, room.id, alerts));
+    const rooms = zonesOf(floor).map((room) => roomSummary(hass, building, floor, room.id, alerts, lit.get(room.id)));
     if (rooms.length) out.push({ floorId: floor.id, name: floor.name, rooms });
   }
   return out;
 }
 
-function roomSummary(hass: HomeAssistant, building: Building, floor: Floor, roomId: string, alerts: readonly Alert[]): RoomSummary {
+function roomSummary(hass: HomeAssistant, building: Building, floor: Floor, roomId: string, alerts: readonly Alert[], lit: LitRoom | undefined): RoomSummary {
   const room = zonesOf(floor).find((r) => r.id === roomId)!;
-  // main entities only: a LED strip with 30 segment entities is one light
-  const ids = new Set<string>();
-  for (const id of primaryEntities(hass, areaEntities(hass, room.area_id))) if (kindOf(id) === "light") ids.add(id);
-  const inRoom = inZone(floor, room);
-  for (const pl of floor.placements) if (kindOf(pl.entity_id) === "light" && inRoom(pl.x, pl.z)) ids.add(pl.entity_id);
   const t = roomClimateValue(hass, floor, room, "temperature");
   const concerning = alerts.filter((a) => !a.quiet && (a.roomId === room.id || (!a.roomId && (!a.floorId || a.floorId === floor.id))));
   return {
     floorId: floor.id,
     roomId: room.id,
     name: room.name,
-    lights: ids.size,
-    lightsOn: [...ids].filter((id) => hass.states[id]?.state === "on").length,
+    lights: lit?.lights.length ?? 0,
+    lightsOn: lit?.on.length ?? 0,
     temperature: t === null ? null : `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}`,
     alerts: concerning.map((a) => alertText(hass, building, a)),
   };

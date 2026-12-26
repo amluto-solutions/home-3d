@@ -11,13 +11,19 @@ There are two ways:
 | **You need** | ChatGPT, Claude, Gemini or another AI that can read pictures | an agent that can connect to an MCP server |
 | **How** | copy a prompt, paste the answer | the agent works in Home 3D's draft by itself |
 
+You do not need to know anything about AI for the chat. If you can send a photo in a chat, you can do it.
+
 ## With a chat
 
-Open the floor menu and choose **Import a plan …** (also on an empty home's start list and in **Settings → Backup**),
-then **With an AI**.
+A free account with ChatGPT, Claude or Gemini works, but some free plans limit how many pictures you can send in a day.
+
+Choose **More → Change the house → Edit**, open the floor menu and choose **Import a plan …** (also on an empty home's start
+list and in **Settings → Backup**), then **With an AI**.
 
 1. **Copy the prompt** and paste it into a new chat. Add your pictures and send.
-2. **Paste the answer** into the box. Text around the plan does not matter.
+   The answer can take a minute or two.
+2. **Copy the whole answer**, most chats have a copy button under it, and **paste it** into the box. Text around the plan does
+   not matter.
 3. **Check the plan.** Home 3D draws it and lists what does not fit: rooms that overlap, a door that is on no wall, a
    bedroom without a window. Click an entry to see its place in the drawing.
 
@@ -27,6 +33,15 @@ sizes: add it to the chat, and the AI sees what it drew. Two or three rounds are
 
 When you are happy, choose where the plan goes (a new home, new floors, or beside what is on this floor) and press
 **Import**. New floors and an addition are one step: **Undo** takes them away again.
+
+The AI gets the shape of the house right more often than the furniture. Expect to move a few things by hand. After the
+import, the plan is yours to change like one you drew yourself.
+
+![The check: two things to look at again, a drawing of the plan with numbered marks, and the links to devices](images/readme-ai-check.jpg)
+
+A punch bag or a pool table is in a pack that does not come with Home 3D. The import then takes the nearest item it has,
+and a line above the plan says, for example, "2 items fit better from: Games & sport". Press **Add pack**, and after that
+**Use the better match**. The items keep their places.
 
 ### Which pictures help
 

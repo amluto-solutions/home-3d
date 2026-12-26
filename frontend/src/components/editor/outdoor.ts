@@ -2,6 +2,7 @@
 
 import { html, nothing, svg } from "lit";
 import { areaEntities, autoPlaceable, entityName, groupByDevice, isPlaceable, kindOf } from "../../devices.ts";
+import { itemKind } from "../../item-kind.ts";
 import { OUTDOOR_TOP, poolShapePoints } from "../../model.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { iconPath } from "../../icons.ts";
@@ -83,6 +84,7 @@ export class OutdoorPart {
     if (a?.type === "pool" && pipes && !(await this.ask(this.t("pool_delete_confirm", { n: pipes })))) return;
     this.change((_, floor) => (floor.outdoor = floor.outdoor.filter((o) => o.id !== id)));
     this._outdoorId = null;
+    if (a) this.sayChange("note_deleted", undefined, { name: this.t(`out_${a.type}` as I18nKey) });
   }
 
   duplicateOutdoor(this: Fp3dEditor): void {
@@ -104,7 +106,7 @@ export class OutdoorPart {
   /** The selected bin's kerb spot (#142): a dashed line from the bin to a ring on the spot. */
   renderKerb(this: Fp3dEditor, floor: Floor) {
     const f = this._furnitureId ? floor.furniture.find((x) => x.id === this._furnitureId) : undefined;
-    const k = f?.type === "waste_bin" ? f.bin_kerb : null;
+    const k = f && itemKind(f.type) === "waste_bin" ? f.bin_kerb : null;
     if (!f || !k) return nothing;
     const [ax, ay] = this.toScreen([f.x, f.z]);
     const [bx, by] = this.toScreen([k.x, k.z]);
@@ -144,8 +146,10 @@ export class OutdoorPart {
     const hidden = this._hiddenItems;
     return svg`<g>${floor.outdoor.map((a) => {
       if (hidden.length && hidden.includes(a.id)) return nothing;
-      const pts = a.points.map((p) => this.toScreen(p).join(",")).join(" ");
-      const [cx, cy] = this.toScreen(centroid(a.points));
+      const at = a.points.map((p) => this.toScreen(p));
+      if (a.id !== this._outdoorId && !this.drawsShape(at)) return nothing;
+      const pts = at.join(" ");
+      const [cx, cy] = this.toScreen(this.outdoorLabelAt(floor, a));
       return svg`<g data-outdoor=${a.id} class=${`fp3d-out fp3d-out-${a.type}${a.id === this._outdoorId || this._multiOut.includes(a.id) ? " fp3d-out-sel" : ""}`}>
         ${thinArea(a) ? svg`<polygon class="fp3d-out-hit" points=${pts} style=${`stroke-width:${THIN_HIT_PX}px`} />` : nothing}
         <polygon points=${pts} />

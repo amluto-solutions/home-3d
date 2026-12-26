@@ -12,7 +12,8 @@ import { labOn, UNRELEASED } from "./features.ts";
 import { CARD_CONTROLS, cardTemplate, isHaPath, PHONE_PARTS, PHONE_PLACE_KINDS, type CardConfig, type CardControl, type PhonePart, type PhonePlace } from "./card-config.ts";
 import type { Building, CardTemplate } from "./model.ts";
 import { languageReady, loadLanguage, markLanguage, translate, uiLanguage, type I18nKey } from "./i18n.ts";
-import { setCustomStyles, styleById, styleChoices } from "./looks.ts";
+import { menuStyleId, setCustomStyles, setPackStyles, styleChoices } from "./looks.ts";
+import { styleName } from "./style-names.ts";
 import { ZOOM_LATE_DEFAULT, zoomChoices } from "./zoom-pref.ts";
 import type { HomeAssistant } from "./types.ts";
 
@@ -21,7 +22,7 @@ const DEFAULTS: Partial<CardConfig> = {
   height: 420,
   view: "3d",
   walls: "auto",
-  explode: true,
+  explode: false,
   roof_fade: true,
   roof: true,
   camera_wall: false,
@@ -149,6 +150,7 @@ export class Floorplan3dCardEditor extends LitElement {
       fetchBuilding(this.hass, home || undefined).then(
         (res) => {
           if (this.floorsOf !== home) return;
+          setPackStyles(res.pack_styles);
           this.takePlan(res.building);
         },
         () => undefined,
@@ -284,24 +286,24 @@ export class Floorplan3dCardEditor extends LitElement {
   }
 
   /**
-   * A style choice, grouped like the panel's (#439): automatic, neon, homely, designed and the plan's own styles (#1077,
-   * read with the plan the card shows). An empty choice removes the option. A stored id this plan does not know stays
+   * A style choice, grouped like the panel's (#439): automatic, Home 3D's styles, those of each pack and the plan's own
+   * (#1077, read with the plan the card shows). An empty choice removes the option. A stored id this plan does not know stays
    * listed, so opening the dialog never changes it.
    */
-  private styleSelect(key: "theme" | "theme_evening" | "theme_night" | "zoom_style", label: I18nKey, current: string, opts: { auto?: boolean; theme?: boolean; house?: boolean; none?: boolean }) {
+  private styleSelect(key: "theme" | "theme_evening" | "theme_night" | "zoom_style", label: I18nKey, stored: string, opts: { auto?: boolean; theme?: boolean; house?: boolean; none?: boolean }) {
     setCustomStyles(this._styles);
+    const current = menuStyleId(stored);
     const auto: Record<string, I18nKey> = { theme: "theme_theme", auto: "theme_auto", house: "style_house" };
     const option = (value: string) => {
-      const own = styleById(value)?.group === "custom" ? styleById(value) : undefined;
-      const text = value === "" ? this.t(key === "zoom_style" ? "zoom_style_off" : "style_none") : auto[value] ? this.t(auto[value]) : own ? (own.name ?? value) : this.t(`style_${value}` as I18nKey);
+      const text = value === "" ? this.t(key === "zoom_style" ? "zoom_style_off" : "style_none") : auto[value] ? this.t(auto[value]) : styleName(this.hass, value);
       return html`<option value=${value} ?selected=${value === current}>${text}</option>`;
     };
-    const groups = key === "zoom_style" ? zoomChoices() : styleChoices(opts);
+    const groups = key === "zoom_style" ? zoomChoices(current) : styleChoices({ ...opts, used: current });
     const known = groups.some((g) => g.values.includes(current));
     return html`<label class="field"
       >${this.t(label)}
       <select @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value || undefined)}>
-        ${groups.map((g) => (g.group === "none" || !g.group ? g.values.map(option) : html`<optgroup label=${this.t(`style_group_${g.group}` as I18nKey)}>${g.values.map(option)}</optgroup>`))}
+        ${groups.map((g) => (g.group === "none" ? g.values.map(option) : html`<optgroup label=${g.title ?? this.t(`style_group_${g.group}` as I18nKey)}>${g.values.map(option)}</optgroup>`))}
         ${known ? nothing : html`<option value=${current} selected>${current}</option>`}
       </select>
     </label>`;
@@ -343,7 +345,7 @@ export class Floorplan3dCardEditor extends LitElement {
         <span>${this.t("card_phone_start_now")}<small>${this.t("card_phone_start_now_hint")}</small></span>
       </label>
       <label class="toggle">
-        <input type="checkbox" .checked=${this._config.phone_solo === true} @change=${(e: Event) => this.set("phone_solo", (e.target as HTMLInputElement).checked || undefined)} />
+        <input type="checkbox" .checked=${this._config.phone_solo !== false} @change=${(e: Event) => this.set("phone_solo", (e.target as HTMLInputElement).checked ? undefined : false)} />
         <span>${this.t("nav_solo")}<small>${this.t("card_phone_solo_hint")}</small></span>
       </label>`;
   }

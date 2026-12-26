@@ -103,7 +103,9 @@ export class OutdoorFindPart {
     if (!below.length) return nothing;
     return svg`<g class="fp3d-out-ghosts">${below.flatMap((f) =>
       f.outdoor.map((a) => {
-        const pts = a.points.map((p) => this.toScreen(p).join(",")).join(" ");
+        const at = a.points.map((p) => this.toScreen(p));
+        if (!this.drawsShape(at)) return nothing;
+        const pts = at.join(" ");
         return svg`<polygon class="fp3d-out-ghost" data-out-ghost=${`${f.id}:${a.id}`} points=${pts} />`;
       }),
     )}</g>`;

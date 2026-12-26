@@ -45,7 +45,7 @@ test("the bar steps aside while the keyboard is up or something is moved on the 
 
 test("the details sheet has peek, half and full heights, sits above the bar and respects reduced motion", () => {
   assert.match(rule(".fp3d-editor.fp3d-sheeted > .fp3d-sheet"), /bottom: var\(--fp3d-bar-h\)/);
-  assert.match(rule('.fp3d-sheeted > .fp3d-sheet[data-sheet="half"]'), /height: 50%/);
+  assert.match(rule('.fp3d-sheeted > .fp3d-sheet[data-sheet="half"]'), /height: 45%/);
   assert.match(rule('.fp3d-sheeted > .fp3d-sheet[data-sheet="full"]'), /height: calc\(100% - var\(--fp3d-bar-h\) - 8px\)/);
   assert.match(rule('.fp3d-sheet[data-sheet="peek"] > .fp3d-sheet-body'), /display: none/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.fp3d-editor\.fp3d-sheeted > \.fp3d-sheet/);

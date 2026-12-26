@@ -1,0 +1,37 @@
+{
+  "styles": [
+    {
+      "id": "terracotta",
+      "name": {"en": "Terracotta", "de": "Terrakotta", "fr": "Terre cuite", "es": "Terracota", "nl": "Terracotta", "it": "Terracotta", "pl": "Terakota", "pt": "Terracota", "sv": "Terrakotta", "da": "Terrakotta"},
+      "base": "day",
+      "palette": {"line": "#4a160b", "dark": "#8c2a0c", "light": "#f8bf86", "hue": 0, "lift": 0.12, "contrast": 4},
+      "signal": true,
+      "shadows": true,
+      "sun": 0.35,
+      "ao": 0.35,
+      "bg": ["#bfe0e6", "#f3e6cf"]
+    },
+    {
+      "id": "aegean",
+      "name": {"en": "Aegean", "de": "Ägäis", "fr": "Mer Égée", "es": "Egeo", "nl": "Egeïsche Zee", "it": "Egeo", "pl": "Morze Egejskie", "pt": "Egeu", "sv": "Egeiska havet", "da": "Ægæerhavet"},
+      "base": "day",
+      "palette": {"line": "#0b2f7a", "dark": "#0066b0", "light": "#e0f6ff", "hue": 0, "lift": 0.05, "contrast": 4},
+      "signal": true,
+      "shadows": true,
+      "sun": 0.3,
+      "ao": 0.25,
+      "bg": ["#fdf8ee", "#f3e3c4"]
+    },
+    {
+      "id": "olive_grove",
+      "name": {"en": "Olive grove", "de": "Olivenhain", "fr": "Oliveraie", "es": "Olivar", "nl": "Olijfgaard", "it": "Uliveto", "pl": "Gaj oliwny", "pt": "Olival", "sv": "Olivlund", "da": "Olivenlund"},
+      "base": "day",
+      "palette": {"line": "#2b3a17", "dark": "#47661a", "light": "#e8e8b2", "hue": 0, "lift": 0.12, "contrast": 4},
+      "signal": true,
+      "shadows": true,
+      "sun": 0.3,
+      "ao": 0.3,
+      "bg": ["#f4f1e1", "#d9d3b0"]
+    }
+  ]
+}

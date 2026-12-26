@@ -3,12 +3,13 @@
 // The preview and the file come from this one canvas, so what is shown is what is shared. The view the dialog was
 // opened from is never touched: its camera is where it was, whatever happens here.
 
+import type { RoofOpens } from "../roof-opens.ts";
 import type { Building } from "../model.ts";
 import type { StyleDef } from "../looks.ts";
 import { realisticSky } from "../realistic.ts";
 import { STAGE } from "../themes.ts";
-import { plotBox } from "../viewer/fit.ts";
-import { frame, outline, type Framing, type Point, type Shape } from "./turn.ts";
+import { bestSide, type Side } from "./shots.ts";
+import { frame, outline, turnFraming, type Framing, type Point, type Shape } from "./turn.ts";
 
 interface Vec {
   x: number;
@@ -36,8 +37,14 @@ export interface StageViewer {
   setAccent(accent: string | null): void;
   setWallMode(mode: "auto" | "cut"): void;
   setWindowSpill(on: boolean): void;
-  setKeepRoof(on: boolean): void;
+  setRoofOpens(when: RoofOpens): void;
   setHideRoof(on: boolean): void;
+  setFloorStack(mode: "stacked"): void;
+  setSolo(on: boolean): void;
+  selectRoom(id: string | null): void;
+  setWeather(w: { rain: number; snow: number; fog: number; cloud: number; wind: number; sky: Rgb; disc: boolean }): void;
+  setRoofSnow(level: number): void;
+  setRoofLights(mode: "off" | "warm" | "color", outline?: boolean): void;
   setBuilding(b: Building): void;
   setFloor(id: string | null, animate?: boolean): void;
   setSun(sun: { elevation: number; azimuth: number } | null): void;
@@ -54,8 +61,14 @@ export interface StageViewer {
   renderer: { domElement: HTMLCanvasElement; info: { render: { frame: number } }; setPixelRatio(r: number): void; getContext(): WebGL2RenderingContext };
   sky: { canvas: HTMLCanvasElement; t0: number };
   flowStart: number;
-  floors: { floor: { id: string; elevation: number; height: number; rooms: { points: [number, number][] }[]; outdoor?: { points: [number, number][] }[] }; group: Mesh; y: number; ty: number; o: number; to: number }[];
-  roof: { group: Mesh } | null;
+  floors: { floor: { id: string; elevation: number; height: number; rooms: { id: string; points: [number, number][] }[] }; group: Mesh; mask: { glass: { value: number }; standing: { value: number } }; y: number; ty: number; o: number; to: number }[];
+  roof: { group: Mesh; cheekMask: { glass: { value: number } } } | null;
+  camera: { near: number; far: number; updateProjectionMatrix(): void };
+  updateWalls(): void;
+  /** The open room's light: 1 once it is the subject. */
+  focus3d: { shared: { uFocus: { value: number } } };
+  focusWay: unknown;
+  realism: { lawn: { scale: { x: number; setScalar(n: number): void } } };
   /** How far the roof has faded in. */
   roofO: number;
   lastFrame: number;
@@ -64,14 +77,20 @@ export interface StageViewer {
   contextLost: boolean;
 }
 
-export type Light = "day" | "evening";
+type Rgb = [number, number, number];
+
+/** What lights the picture. `sun`: seen from the plan as it lies (its north is not in the picture); null: none known. */
+export interface Outside {
+  sun: { elevation: number; azimuth: number } | null;
+  cloud: number;
+  /** The sky's colour in the weather then: how bright the light is. */
+  sky: Rgb;
+}
 
 export interface StageLook {
   style: StyleDef;
   accent: string | null;
   wallMode: "auto" | "cut";
-  windowSpill: boolean;
-  hideRoof: boolean;
 }
 
 export interface Scene {
@@ -79,8 +98,17 @@ export interface Scene {
   /** Lamps, lit or not (private-plan.ts makes them). */
   lamps: unknown[];
   floorId: string | null;
+  roomId: string | null;
   explode: boolean;
-  light: Light;
+  roof: boolean;
+  closed: boolean;
+  /** The walls as the 3D view has them. */
+  asSeen: boolean;
+  outside: Outside;
+  /** Snow and fairy lights on the roof, as the 3D view has them. */
+  festive: { snow: number; lights: "off" | "warm" | "color"; outline: boolean };
+  /** The light of lit rooms falls out of their windows. */
+  spill: boolean;
 }
 
 /** The small texts drawn into the picture. */
@@ -89,6 +117,13 @@ export interface Credits {
   /** OpenStreetMap's licence asks for its line wherever its map is shown. */
   map: string | null;
 }
+
+/** The longer side of the first haze, in pixels. */
+const HAZE = 56;
+/** How far the lawn round the house reaches (metres). */
+const LAWN = 240;
+/** How far the camera sees (m). */
+const FAR = 2400;
 
 /** Everything is laid out on a stage of this many CSS pixels on its shorter side, whatever the screen: the preview and
  * the file then have the same proportions down to the glow of a lamp and the size of the texts. */
@@ -100,33 +135,32 @@ export const stageSize = (s: Shape): [number, number] => {
   return [Math.round(s.video[0] * k), Math.round(s.video[1] * k)];
 };
 
-/** The sun of the picture is made up: high from one side by day, just gone in the evening. `north`: as the map lies. */
-export function sunOf(light: Light, north: number): { elevation: number; azimuth: number } {
-  const azimuth = (((215 - north) % 360) + 360) % 360;
-  return light === "day" ? { elevation: 48, azimuth } : { elevation: -7, azimuth };
-}
+/** The light of a picture that is not the one on the screen is made up: a clear day with the sun high from one side, or the hour after sunset. */
+const CLEAR: Rgb = [206, 224, 242];
+export const day = (azimuth: number): Outside => ({ sun: { elevation: 38, azimuth }, cloud: 0.1, sky: CLEAR });
+export const evening = (azimuth: number): Outside => ({ sun: { elevation: -1.8, azimuth }, cloud: 0.1, sky: CLEAR });
 
 const rgb = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v)).join(",")})`;
 
 /** The look's background as the 3D view's stage draws it in CSS (view3d.ts), without the household's own picture. */
-export function paintBackground(ctx: CanvasRenderingContext2D, w: number, h: number, style: StyleDef, plan: Building, light: Light): void {
+export function paintBackground(ctx: CanvasRenderingContext2D, w: number, h: number, style: StyleDef, plan: Building, { sun, cloud }: Outside): void {
   const down = (stops: readonly (readonly [number, string])[]) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     for (const [at, c] of stops) g.addColorStop(at, c);
     return g;
   };
   const own = plan.settings.backdrop;
-  const { elevation } = sunOf(light, 0);
+  const elevation = sun?.elevation ?? null;
   const hex = (c: string | null | undefined, other: string) => (c && /^#[0-9a-f]{3,8}$/i.test(c) ? c : other);
   if (own?.kind === "color") ctx.fillStyle = hex(own.color, "#0b1426");
   else if (own?.kind === "gradient") ctx.fillStyle = down([[0, hex(own.color, "#0b1426")], [1, hex(own.color2, "#03060c")]]);
   else if (style.base === "realistic") {
-    const s = realisticSky(elevation, null);
+    const s = realisticSky(elevation, { cloud, rain: 0, snow: 0, fog: 0 });
     ctx.fillStyle = down([[0, rgb(s.top)], [0.62, rgb(s.horizon)], [1, rgb(s.ground)]]);
   } else if (style.bg) ctx.fillStyle = down([[0, style.bg[0]], [1, style.bg[1]]]);
   else {
     const stage = STAGE[style.base] ?? STAGE.neon;
-    const k = Math.min(1, Math.max(0, (elevation + 4) / 16));
+    const k = (elevation === null ? 0 : Math.min(1, Math.max(0, (elevation + 4) / 16))) * (1 - 0.45 * cloud);
     const mix = (i: 0 | 1) => rgb(stage.night[i].map((v, n) => v + (stage.day[i][n]! - v) * k));
     // radial-gradient(ellipse at 50% 35%, sky, ground 72%), farthest corner: an ellipse of the picture's proportions
     ctx.fillStyle = mix(1);
@@ -189,13 +223,15 @@ export class ShareStage {
   readonly host: HTMLElement = document.createElement("div");
   readonly viewer: StageViewer;
   /** Where the frames go: the canvas on show, or one of its own for a file or a thumbnail made meanwhile. */
-  private to = { canvas: this.canvas, ctx: this.canvas.getContext("2d", { alpha: false })! };
+  private to = this.canvasOf(this.canvas);
+  private readonly scratch = this.canvasOf(document.createElement("canvas"));
   private readonly draw: (now: number) => void;
   private readonly asks: () => void;
   private look: StageLook;
   private scene: Scene | null = null;
   private shape: Shape;
   private points: Point[] = [];
+  private round: { phi: number; at: (theta: number) => Framing } | null = null;
   /** The stage makes something: it takes no other camera meanwhile. */
   held = false;
   /** The stage runs on the quick clock of settle: the page's own frames, which lie behind it, wait. */
@@ -224,6 +260,21 @@ export class ShareStage {
     const v = this.viewer;
     this.draw = v.render.bind(v);
     this.asks = v.invalidate.bind(v);
+    // seen from the street a house is closed: the walls before the camera do not turn into glass. On an open floor or in a
+    // room they are cut low, as in a model of a house: glass walls lay as lines over what is behind them
+    const walls = v.updateWalls.bind(v);
+    v.updateWalls = () => {
+      walls();
+      if (!this.scene || this.scene.asSeen) return;
+      for (const { mask, floor } of v.floors) {
+        if (!this.scene.closed && floor.id === this.scene.floorId) mask.standing.value &= ~mask.glass.value;
+        mask.glass.value = 0;
+      }
+      if (v.roof) v.roof.cheekMask.glass.value = 0;
+    };
+    // an upper floor stands on the house below it, not over see-through floors; a room stands alone, as in the panel
+    v.setFloorStack("stacked");
+    v.setSolo(true);
     // every frame of the 3D view is put together in the same task: its drawing buffer is gone after it
     v.render = (now) => {
       // (left out, but no longer waited for: the next one asked for comes)
@@ -232,6 +283,10 @@ export class ShareStage {
       this.paint(now);
     };
     this.applyLook();
+  }
+
+  private canvasOf(canvas: HTMLCanvasElement) {
+    return { canvas, ctx: canvas.getContext("2d", { alpha: false })! };
   }
 
   private sizeHost(): void {
@@ -250,10 +305,8 @@ export class ShareStage {
     v.setStyle(this.look.style);
     v.setAccent(this.look.accent);
     v.setWallMode(this.look.wallMode);
-    v.setWindowSpill(this.look.windowSpill);
     // the camera stands as far off as the shape asks: the roof does not lift because of that
-    v.setKeepRoof(true);
-    v.setHideRoof(this.look.hideRoof);
+    v.setRoofOpens("1");
   }
 
   /** The size of the preview's pixels: as many as the screen shows, no more. */
@@ -261,12 +314,12 @@ export class ShareStage {
     if (this.held) return;
     const [w, h] = stageSize(this.shape);
     const ratio = Math.min(2, Math.max(0.4, (cssWidth * Math.min(2, window.devicePixelRatio || 1)) / w));
-    this.size(Math.round(w * ratio), Math.round(h * ratio));
+    this.size(Math.round(w * ratio), Math.round(h * ratio), this.canvas);
+    this.mist();
     this.asks();
   }
 
-  private size(w: number, h: number): void {
-    const c = this.to.canvas;
+  private size(w: number, h: number, c = this.to.canvas): void {
     if (c.width !== w || c.height !== h) {
       c.width = w;
       c.height = h;
@@ -277,6 +330,7 @@ export class ShareStage {
 
   setShape(shape: Shape): void {
     this.shape = shape;
+    this.round = null;
     this.sizeHost();
     // the viewer sees its new size with the next layout
     (this.viewer as unknown as { resize(): void }).resize();
@@ -287,17 +341,29 @@ export class ShareStage {
     const v = this.viewer;
     // stars and water stand still: the turn's last frame then goes over into the first
     v.sky.t0 = v.flowStart = performance.now() - 4000;
+    this.lens();
     const before = v.renderer.info.render.frame;
     this.draw(now);
     if (v.renderer.info.render.frame === before || !this.scene) return false;
     const { width: w, height: h } = this.to.canvas;
     const ctx = this.to.ctx;
-    paintBackground(ctx, w, h, this.look.style, this.scene.plan, this.scene.light);
+    paintBackground(ctx, w, h, this.look.style, this.scene.plan, this.scene.outside);
     const sky = v.sky.canvas;
     if (!sky.hidden && sky.width && sky.height) ctx.drawImage(sky, 0, 0, w, h);
     ctx.drawImage(v.renderer.domElement, 0, 0, w, h);
     if (!this.bare) paintCredits(ctx, w, h, this.credits);
     return true;
+  }
+
+  /** The lawn reaches the horizon instead of ending as a blurred disc (#829); where depth begins is the 3D view's own (viewer/depth.ts). */
+  private lens(): void {
+    const v = this.viewer;
+    if (v.camera.far !== FAR) {
+      v.camera.far = FAR;
+      v.camera.updateProjectionMatrix();
+    }
+    const { lawn } = v.realism;
+    if (lawn.scale.x !== LAWN) lawn.scale.setScalar(LAWN);
   }
 
   redraw(): void {
@@ -311,14 +377,34 @@ export class ShareStage {
 
   /** Puts a plan on the stage and waits until it stands: floors, roof and shaders. False if `stop` said so. */
   async show(scene: Scene, stop: () => boolean): Promise<boolean> {
+    const { to } = this;
+    // the picture before stays until the new one stands
+    this.to = this.scratch;
+    try {
+      return await this.stand(scene, stop);
+    } finally {
+      this.to = to;
+      this.haze = null;
+    }
+  }
+
+  private async stand(scene: Scene, stop: () => boolean): Promise<boolean> {
     const v = this.viewer;
     const had = this.scene;
     this.scene = scene;
+    v.setHideRoof(!scene.roof);
     v.setExplode(scene.explode);
     v.setFloor(scene.floorId, false);
-    v.setSun(sunOf(scene.light, scene.plan.settings.north ?? 0));
+    if (had?.outside !== scene.outside) {
+      const { sun, cloud, sky } = scene.outside;
+      v.setWeather({ rain: 0, snow: 0, fog: 0, cloud, wind: 0, sky, disc: false });
+      v.setSun(sun && { ...sun, azimuth: sun.azimuth + (scene.plan.settings.north ? -scene.plan.settings.north : 0) });
+    }
+    v.setWindowSpill(scene.spill);
+    v.setRoofSnow(scene.festive.snow);
+    v.setRoofLights(scene.festive.lights, scene.festive.outline);
     if (had?.plan !== scene.plan) v.setBuilding(scene.plan);
-    v.setDevices(scene.lamps);
+    if (had?.lamps !== scene.lamps) v.setDevices(scene.lamps);
     return this.settle(stop);
   }
 
@@ -339,6 +425,7 @@ export class ShareStage {
     const from = performance.now();
     let clock = from;
     let still = 0;
+    let open = true;
     while (still < 3) {
       if (stop() || this.disposed) return false;
       if (v.contextLost) throw new Error("WebGL");
@@ -349,66 +436,84 @@ export class ShareStage {
         this.asks();
         continue;
       }
+      // a room opens once its floor is there
+      if (open && this.scene!.roomId) v.selectRoom(this.scene!.roomId);
+      open = false;
       clock += 100;
       const roof = v.roofO;
       if (!this.paint(clock)) continue;
       // the roof fades out over a floor of its own: a picture taken before that has half a roof hanging over it
-      const moving = v.roofO !== roof || v.floors.some((f) => Math.abs(f.y - f.ty) > 1e-3 || Math.abs(f.o - f.to) > 1e-3);
+      const moving = v.roofO !== roof || !!v.focusWay || v.focus3d.shared.uFocus.value !== (this.scene!.roomId ? 1 : 0) || v.floors.some((f) => Math.abs(f.y - f.ty) > 1e-3 || Math.abs(f.o - f.to) > 1e-3);
       still = moving ? 0 : still + 1;
     }
     this.points = this.measure();
+    this.round = null;
     return true;
   }
 
-  /** The points on the outside of all that is shown: the rooms, the roof, trees; a very large garden is cut to size. */
+  /**
+   * The points the picture is framed by: the walls and the roof of what it shows. The garden round it is in the picture as
+   * far as there is room, it never makes the house small (#829).
+   */
   private measure(): Point[] {
     const v = this.viewer;
-    const shown = v.floors.filter((f) => f.to > 0.5 && (v.floorId === null || f.floor.id === v.floorId));
-    const box = plotBox(shown.map((f) => ({ y0: f.floor.elevation + f.ty, height: f.floor.height, rooms: f.floor.rooms.map((r) => r.points), outdoor: (f.floor.outdoor ?? []).map((a) => a.points) })));
-    const seen = new Set<number>();
+    const scene = this.scene!;
+    const shown = v.floors.filter((f) => f.to > 0.5);
+    const top = Math.max(...shown.map((f) => f.floor.elevation + f.ty));
     const out: Point[] = [];
+    const seen = new Set<number>();
     const add = (x: number, y: number, z: number) => {
       if (!Number.isFinite(x + y + z)) return;
-      if (box) {
-        x = Math.min(box.max[0], Math.max(box.min[0], x));
-        z = Math.min(box.max[2], Math.max(box.min[2], z));
-        y = Math.max(box.min[1] - 1, y);
-      }
       const key = (Math.round(x * 5) + 4000) * 64_000_000 + (Math.round(y * 5) + 4000) * 8000 + Math.round(z * 5) + 4000;
       if (seen.has(key)) return;
       seen.add(key);
       out.push([x, y, z]);
     };
-    const walk = (o: Mesh) => {
-      if (!o.visible) return;
-      const at = o.isMesh ? o.geometry?.getAttribute("position") : undefined;
-      if (at) {
-        const m = o.matrixWorld.elements as number[];
-        const range = o.geometry!.drawRange;
-        const index = o.geometry!.index;
-        const end = Math.min(index ? index.count : at.count, range ? range.start + range.count : Infinity);
-        const copies = o.isInstancedMesh ? Math.min(o.count ?? 0, 400) : 1;
-        for (let c = 0; c < copies; c++) {
-          const n = o.isInstancedMesh ? Array.prototype.slice.call(o.instanceMatrix!.array, c * 16, c * 16 + 16) : null;
-          for (let k = range?.start ?? 0; k < end; k++) {
-            const i = index ? index.getX(k) : k;
-            let [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
-            if (n) [x, y, z] = [n[0] * x + n[4] * y + n[8] * z + n[12], n[1] * x + n[5] * y + n[9] * z + n[13], n[2] * x + n[6] * y + n[10] * z + n[14]];
+    for (const f of shown) {
+      const y = f.floor.elevation + f.ty;
+      // under the roof the corners of a room are lower than its ridge: the roof itself is measured there
+      const height = scene.roof && y === top ? Math.min(1, f.floor.height) : f.floor.height;
+      for (const r of f.floor.rooms) for (const [x, z] of r.points) add(x, y, z), add(x, y + height, z);
+    }
+    if (scene.roof && v.roof?.group.visible) {
+      v.roof.group.updateMatrixWorld(true);
+      const walk = (o: Mesh) => {
+        const at = o.visible && o.isMesh ? o.geometry?.getAttribute("position") : undefined;
+        if (at) {
+          const m = o.matrixWorld.elements as number[];
+          for (let i = 0; i < at.count; i++) {
+            const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
             add(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!, m[1]! * x + m[5]! * y + m[9]! * z + m[13]!, m[2]! * x + m[6]! * y + m[10]! * z + m[14]!);
           }
         }
-      }
-      for (const c of o.children) walk(c);
-    };
-    for (const f of shown) {
-      f.group.updateMatrixWorld(true);
-      walk(f.group);
-    }
-    if (v.roof?.group.visible) {
-      v.roof.group.updateMatrixWorld(true);
+        if (o.visible) for (const c of o.children) walk(c);
+      };
       walk(v.roof.group);
     }
     return outline(out);
+  }
+
+  /** The open room as a stage seen from a side: its far walls up to their top, those on the camera's side are cut low. */
+  private room(theta: number): Point[] {
+    const f = this.viewer.floors.find((f) => f.floor.id === this.scene?.floorId);
+    const pts = f?.floor.rooms.find((r) => r.id === this.scene?.roomId)?.points;
+    if (!f || !pts) return this.points;
+    const mid = (k: 0 | 1) => (Math.min(...pts.map((p) => p[k])) + Math.max(...pts.map((p) => p[k]))) / 2;
+    const [mx, mz] = [mid(0), mid(1)];
+    const y = f.floor.elevation + f.ty;
+    return pts.flatMap(([x, z]): Point[] => {
+      const [px, pz] = [x + 0.2 * Math.sign(x - mx), z + 0.2 * Math.sign(z - mz)];
+      const near = (x - mx) * Math.sin(theta) + (z - mz) * Math.cos(theta) > 0.3;
+      return [[px, y, pz], [px, y + f.floor.height * (near ? 0.35 : 1), pz]];
+    });
+  }
+
+  private subject = (theta: number): readonly Point[] => (this.scene?.roomId ? this.room(theta) : this.points);
+
+  /** The side from which the subject fills this format best, of those offered. */
+  best(sides: readonly (Side & { cost: number })[]): Side {
+    const { theta, phi } = bestSide(this.subject, sides, { aspect: this.aspect, fov: FOV });
+    return { theta, phi };
   }
 
   private get aspect(): number {
@@ -424,9 +529,18 @@ export class ShareStage {
     return this.viewer.controls.view.phi;
   }
 
-  /** The framing for the whole turn, or for a picture from one side. */
-  fit(phi: number, theta?: number): Framing {
-    return frame(this.points, { aspect: this.aspect, fov: FOV, phi, theta });
+  /** The framing for a picture from one side. */
+  fit(phi: number, theta: number): Framing {
+    return frame(this.subject(theta), { aspect: this.aspect, fov: FOV, phi, theta });
+  }
+
+  /** The framing of a turn at each of its sides. */
+  turn(phi: number): (theta: number) => Framing {
+    if (this.round?.phi !== phi) {
+      const pts = this.scene?.roomId ? [...this.room(0), ...this.room(Math.PI)] : this.points;
+      this.round = { phi, at: turnFraming(pts, { aspect: this.aspect, fov: FOV, phi }) };
+    }
+    return this.round.at;
   }
 
   /** Places the camera at once. `free`: how far the hand may zoom (1 = not at all). */
@@ -461,8 +575,7 @@ export class ShareStage {
     const view = cam.view;
     const shown = this.to;
     if (!seen) {
-      const canvas = document.createElement("canvas");
-      this.to = { canvas, ctx: canvas.getContext("2d", { alpha: false })! };
+      this.to = this.canvasOf(document.createElement("canvas"));
     }
     const was = { size: [this.canvas.width, this.canvas.height] as const, target: [view.target.x, view.target.y, view.target.z] as [number, number, number], radius: view.radius, theta: view.theta, phi: view.phi, min: cam.minRadius, max: cam.maxRadius };
     let clock = performance.now();
@@ -507,21 +620,22 @@ export class ShareStage {
   }
 
   /**
-   * A small square picture of each scene, seen from the side the preview shows; the preview stands still meanwhile and
+   * A small square picture of each scene, seen from the side it will be taken from; the preview stands still meanwhile and
    * has its own scene back at the end. `stop` is asked before each.
    */
-  thumbs(scenes: readonly Scene[], px: number, back: Scene, stop: () => boolean, each: (i: number, picture: HTMLCanvasElement) => void): Promise<void> {
+  thumbs(shots: readonly { scene: Scene; sides: readonly (Side & { cost: number })[] }[], px: number, back: Scene, stop: () => boolean, each: (i: number, picture: HTMLCanvasElement) => void): Promise<void> {
     const [w, h] = stageSize(this.shape);
     // drawn larger and shrunk: at so few pixels the neon lines would fill the house
     const k = (px * 3) / Math.min(w, h);
-    const { theta, phi } = this;
     return this.film(
       [w * k, h * k],
       async (draw) => {
         this.bare = true;
         try {
-          for (const [i, scene] of scenes.entries()) {
+          for (const [i, { scene, sides }] of shots.entries()) {
             if (stop() || !(await this.show(scene, stop))) break;
+            const { theta, phi } = this.best(sides);
+            await soon();
             const from = draw(theta, this.fit(phi, theta), phi);
             const c = document.createElement("canvas");
             c.width = c.height = px;
@@ -530,6 +644,7 @@ export class ShareStage {
             const side = Math.min(from.width, from.height);
             ctx.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, px, px);
             each(i, c);
+            await soon();
           }
         } finally {
           this.bare = false;
@@ -538,6 +653,36 @@ export class ShareStage {
       },
       false,
     );
+  }
+
+  /**
+   * The colours of the 3D view on the page, there at once, until the stage's own first picture stands. So few pixels that
+   * no person, car or sign on it can be made out; it is never the picture that is shared.
+   */
+  hang(from: HTMLCanvasElement, style: StyleDef, plan: Building, outside: Outside): void {
+    const [w, h] = stageSize(this.shape);
+    const few = document.createElement("canvas");
+    few.width = Math.max(1, Math.round((HAZE * w) / Math.max(w, h)));
+    few.height = Math.max(1, Math.round((HAZE * h) / Math.max(w, h)));
+    const ctx = few.getContext("2d")!;
+    ctx.imageSmoothingQuality = "high";
+    paintBackground(ctx, few.width, few.height, style, plan, outside);
+    const k = Math.min(from.width / few.width, from.height / few.height);
+    ctx.drawImage(from, (from.width - few.width * k) / 2, (from.height - few.height * k) / 2, few.width * k, few.height * k, 0, 0, few.width, few.height);
+    this.haze = few;
+    this.canvas.width = Math.round(w / 3);
+    this.canvas.height = Math.round(h / 3);
+    this.mist();
+  }
+
+  private haze: HTMLCanvasElement | null = null;
+
+  /** (again with each new size of the canvas, which empties it) */
+  private mist(): void {
+    if (!this.haze) return;
+    const ctx = this.canvas.getContext("2d")!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(this.haze, 0, 0, this.canvas.width, this.canvas.height);
   }
 
   dispose(): void {

@@ -323,6 +323,41 @@ async def test_only_an_admin_adds_or_changes_a_service_or_event_button(
         assert (await editor.receive_json())["error"]["code"] == "unauthorized", changed
 
 
+async def test_only_an_admin_adds_or_changes_the_action_of_a_tile(
+    hass: HomeAssistant, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token
+) -> None:
+    """A tile of the first screen can run an action in the tapper's session (#860): the rule of the own buttons."""
+    await _setup(hass)
+    admin, editor = await _non_admin_editor(
+        hass, hass_ws_client, hass_admin_user.id, hass_read_only_user.id, hass_read_only_access_token
+    )
+
+    async def save(client, *tiles) -> dict:
+        building = copy.deepcopy(BUILDING)
+        building.setdefault("settings", {})["home_tiles"] = list(tiles) or None
+        await client.send_json_auto_id({"type": "home_3d/building/save", "building": building})
+        return await client.receive_json()
+
+    page = {"name": "Garden", "tap": {"action": "navigate", "target": "/lovelace/garden"}}
+    film = {"name": "Film", "tap": {"action": "service", "target": "script.film", "data": {"a": 1}}, "confirm": True}
+    # everything but an action is an editor's to choose, an action still without one too
+    assert (await save(editor, "lights", {"ref": "light.a", "tap": {"action": "toggle"}}, page))["success"]
+    assert (await save(editor, "lights", {"tap": {"action": "service"}}))["success"]
+    refused = await save(editor, "lights", film)
+    assert refused["error"]["code"] == "unauthorized"
+    assert refused["error"]["message"].endswith(": Film (script.film)")
+    assert (await save(admin, "lights", film))["success"]
+    # an editor moves it, gives it another name or width, and deletes it
+    assert (await save(editor, {**film, "name": "Cinema", "wide": True}, "lights"))["success"]
+    for other in (
+        {**film, "tap": {**film["tap"], "target": "script.other"}},
+        {**film, "tap": {**film["tap"], "data": {"a": 2}}},
+        {**film, "confirm": False},
+    ):
+        assert (await save(editor, other))["error"]["code"] == "unauthorized", other
+    assert (await save(editor))["success"]
+
+
 async def test_backup_import_and_restore_are_admin_only(
     hass: HomeAssistant, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token
 ) -> None:

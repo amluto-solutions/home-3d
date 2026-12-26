@@ -11,7 +11,8 @@ import pytest
 from custom_components.home_3d.agent.geometry import Work
 from custom_components.home_3d.agent.layout import measure
 from custom_components.home_3d.agent.library import Library, LibraryCache, same_thing
-from custom_components.home_3d.agent.words import FLOOR_MATERIALS, OUTDOOR_TYPES, ROOF_SHAPES, WORDS_FILE
+from custom_components.home_3d.agent.words import FLOOR_MATERIALS, OUTDOOR_TYPES, ROOF_SHAPES, WORDS_FILE, load_words
+from tests.all_packs import every_pack
 from tests.test_agent_checks import library
 
 
@@ -35,7 +36,6 @@ def test_the_closed_lists_are_those_of_the_shared_file() -> None:
         ("wardrobe", "wardrobe"),
         ("stroller", "pushchair"),
         ("desk", "desk"),
-        ("punching bag", "punching bag"),
         ("fridge", "fridge"),
         ("cooker", "cooker"),
         ("hob", "hob"),
@@ -59,8 +59,6 @@ def test_the_closed_lists_are_those_of_the_shared_file() -> None:
         ("piano", "piano"),
         ("treadmill", "treadmill"),
         ("bbq", "barbecue"),
-        ("christmas tree", "christmas tree"),
-        ("ping pong table", "table tennis table"),
         ("stairs", "stairs"),
         ("radiator", "radiator"),
         ("chest of drawers", "drawers"),
@@ -71,6 +69,17 @@ def test_the_closed_lists_are_those_of_the_shared_file() -> None:
 def test_everyday_words_find_the_thing_itself(words: str, first: str) -> None:
     found = [entry for _, entry in library().search(words)]
     assert found and first in found[0].name.lower(), [entry.name for entry in found[:5]]
+
+
+def test_with_more_packs_added_their_words_find_their_items() -> None:
+    added = Library(load_words(), every_pack())
+    for words, first in (
+        ("punching bag", "punching bag"),
+        ("christmas tree", "christmas tree"),
+        ("ping pong table", "table tennis table"),
+        ("couch", "sofa"),
+    ):
+        assert first in added.search(words)[0][1].name.lower(), words
 
 
 def test_a_car_is_found_by_the_word_car() -> None:

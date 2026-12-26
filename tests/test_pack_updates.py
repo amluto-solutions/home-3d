@@ -18,10 +18,11 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.home_3d import pack_updates
+from custom_components.home_3d import pack_updates, packs
 from custom_components.home_3d.const import DATA_PACK_UPDATES, DOMAIN, STORAGE_KEY_PACK_UPDATES
 from custom_components.home_3d.packs import source_of_folder, verify_folder
 
@@ -941,6 +942,57 @@ async def test_a_language_pack_previews_its_texts_and_installs_at_the_previewed_
     assert got["strings"] == {"view": "Vue 3D", "editor": "Éditeur"}
 
 
+async def test_a_language_pack_never_words_what_a_lock_or_a_question_says(
+    hass: HomeAssistant, hass_ws_client, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Protected texts (#784): the preview counts them, and they are not used. So auto-update needs no question for a
+    release that brings some (#720, H12): it changes none of them."""
+    # the packs repository of this test belongs to somebody else
+    monkeypatch.setattr(packs, "OFFICIAL_OWNER", "home-3d-makers")
+    client = await _client(hass, hass_ws_client)
+    question = "Really unlock {name}?"
+    first = {"view": "Vue 3D", "editor": "Éditeur"}
+    _github(aioclient_mock, 1, _language_files(1, {**first, "door_unlock_confirm": "{name} ?"}))
+    preview = await _preview(client)
+    assert preview["texts"] == {"replaces": 2, "left_out": 1} and preview["pack"]["texts"] == 3
+    # nor is it asked about a placeholder in a text that is not used
+    assert "placeholders" not in preview["warnings"]
+    await _call(client, type="home_3d/packs/install_url", url=FOLDER_URL, commit=preview["origin"]["commit"])
+    assert (await _call(client, type="home_3d/languages/get", language="uk"))["strings"] == first
+    listed = {p["id"]: p for p in (await _call(client, type="home_3d/packs/list"))["packs"]}
+    assert listed["test.starter"]["left_out"] == 1
+
+    await _call(client, type="home_3d/packs/updates/settings", auto_update=True)
+    protected = sorted(packs.PROTECTED_TEXTS)
+    assert "door_unlock_confirm" in protected and len(protected) > 300
+    bad = {**dict.fromkeys(protected, "OK"), "view": "Vue", "door_unlock_confirm": question}
+    _github(aioclient_mock, 2, _language_files(2, bad))
+    status = await _call(client, type="home_3d/packs/check")
+    assert status["installed"] == ["test.starter"]
+    got = await _call(client, type="home_3d/languages/get", language="uk")
+    assert got["strings"] == {"view": "Vue"}
+
+    # on top of a language that is here: its own words for these stay
+    german = {**PACK_JSON, "kind": "language", "language": "de", "id": "test.german"}
+    files = {"pack.json": json.dumps(german), "strings.json": json.dumps({"door_unlock_confirm": "?", "view": "Haus"})}
+    await _call(client, type="home_3d/packs/import", files=files)
+    texts = (await _call(client, type="home_3d/languages/get", language="de"))["strings"]
+    assert texts["view"] == "Haus" and "{name}" in texts["door_unlock_confirm"]
+
+
+def test_our_own_language_packs_word_every_text() -> None:
+    files = _language_files(1, {"view": "Vue", "door_unlock_confirm": "Vraiment ?"})
+    pack = packs.verify_folder(files)
+    ours = {"type": "github", "owner": "amluto-solutions"}
+    assert packs.left_out_texts(pack, None) == ["door_unlock_confirm"]
+    assert packs.left_out_texts(pack, {"type": "github", "owner": "acme"}) == ["door_unlock_confirm"]
+    assert packs.left_out_texts(pack, ours) == [] and packs.left_out_texts({**pack, "bundled": True}, None) == []
+    # from GitHub, and also after a restart: the origin stays with the pack
+    kept = {**pack, "source": {"origin": ours}}
+    assert packs.language_of([kept], "uk")[0]["door_unlock_confirm"] == "Vraiment ?"
+    assert "door_unlock_confirm" not in packs.language_of([pack], "uk")[0]
+
+
 def _installed_pack(release: int = 1, note: str | None = None) -> dict:
     files = _files(release)
     if note is not None:
@@ -974,13 +1026,13 @@ def test_a_copy_with_the_installed_hash_is_not_checked_again() -> None:
     """#374: the stored hash is compared first; the item rules run only for a copy whose hash differs."""
     pack = _installed_pack()
     calls: list[str] = []
-    real = pack_updates._current_hash
+    real = pack_updates._current_recipe
 
-    def counted(copy_: dict) -> str | None:
+    def counted(copy_: dict) -> dict | None:
         calls.append(copy_["item"])
         return real(copy_)
 
-    with patch.object(pack_updates, "_current_hash", counted):
+    with patch.object(pack_updates, "_current_recipe", counted):
         assert pack_updates.pending_items(_plan_with_copy_of(pack), [pack]) == []
         assert calls == []
         assert pack_updates.pending_items(_plan_with_copy_of(pack, strip_defaults=True), [pack]) == []

@@ -66,6 +66,16 @@ export const WALL_TINT = 2;
  */
 export const FLOOR_MARK = { own: 1, planks: 2, joints: 3, grain: 4 } as const;
 
+/**
+ * The mark of a sign (S5 of the style packs, #783): a warning's floor, a door's padlock. A palette or natural materials
+ * show it exactly as it is, whatever the style says of signal colours, so no style can hide a leak or a jammed lock. The
+ * four looks that ship map it as before. Counts on from FLOOR_MARK.
+ */
+export const SIGN_MARK = 5;
+
+/** A colour with the mark of a sign. */
+export const signColor = <C extends { r: number; g: number; b: number; setRGB(r: number, g: number, b: number): C }>(c: C): C => c.setRGB(c.r + SIGN_MARK * WALL_TINT, c.g + SIGN_MARK * WALL_TINT, c.b + SIGN_MARK * WALL_TINT);
+
 /** How many times WALL_TINT a stored red channel carries (0: no own colour); the shader's `own` in theme.ts. */
 export const markOf = (r: number): number => Math.floor(r / WALL_TINT + 0.25);
 

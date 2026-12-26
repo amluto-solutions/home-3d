@@ -33,6 +33,16 @@ test("Escape closes what is on top, one step per press, wherever the focus is; w
   assert.equal(press(), false);
 });
 
+test("the card a tap brought closes after its large controls and before what lies under it (#833)", () => {
+  const { v, windows, press } = made();
+  windows.last = { prop: "asked", open: () => !!v.asked, close: () => (v.asked = null) };
+  Object.assign(v, { zoom: "controls", asked: "tv", wall: true });
+  press();
+  assert.deepEqual([v.zoom, v.asked, v.wall], [null, "tv", true]);
+  press();
+  assert.deepEqual([v.asked, v.wall], [null, true]);
+});
+
 test("a key held down closes one window, not all (#761)", () => {
   const { v, press } = made();
   Object.assign(v, { zoom: "x", wall: true });

@@ -13,19 +13,22 @@ export function minHitPx(pointerType: string): number {
  * Ids of the items under `p` (plan metres), best first. An item counts when `p` lies in its footprint grown to
  * at least `minPx` screen pixels in each direction (`scale` = pixels per metre). Items whose drawn shape holds
  * the point come first, smallest first (a thermostat on a sideboard wins); items only hit through their grown
- * target follow, nearest first. `skip` leaves items out (hidden ones).
+ * target follow, nearest first. `skip` leaves items out (hidden ones); what hangs `overhead` comes after all that
+ * stands below it (#834): a ceiling lamp does not take the press meant for the table.
  */
-export function itemsAt(items: readonly Furniture[], p: Vec2, scale: number, minPx: number, skip?: (f: Furniture) => boolean): string[] {
-  const real: { id: string; area: number }[] = [];
-  const near: { id: string; dist: number }[] = [];
+export function itemsAt(items: readonly Furniture[], p: Vec2, scale: number, minPx: number, skip?: (f: Furniture) => boolean, overhead?: (f: Furniture) => boolean): string[] {
+  const real: { id: string; area: number; up: number }[] = [];
+  const near: { id: string; dist: number; up: number }[] = [];
   for (const f of items) {
     if (skip?.(f)) continue;
     const hit = hitOf(f, p, scale, minPx);
-    if (hit === "firm") real.push({ id: f.id, area: f.w * f.d });
-    else if (hit === "pad") near.push({ id: f.id, dist: Math.hypot(p[0] - f.x, p[1] - f.z) });
+    if (!hit) continue;
+    const up = overhead?.(f) ? 1 : 0;
+    if (hit === "firm") real.push({ id: f.id, area: f.w * f.d, up });
+    else near.push({ id: f.id, dist: Math.hypot(p[0] - f.x, p[1] - f.z), up });
   }
-  real.sort((x, y) => x.area - y.area);
-  near.sort((x, y) => x.dist - y.dist);
+  real.sort((x, y) => x.up - y.up || x.area - y.area);
+  near.sort((x, y) => x.up - y.up || x.dist - y.dist);
   return [...real.map((x) => x.id), ...near.map((x) => x.id)];
 }
 

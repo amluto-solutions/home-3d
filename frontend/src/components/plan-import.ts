@@ -8,12 +8,15 @@
 // Draws in the editor's shadow root (no shadow root of its own), so the editor's dialog and button styles apply.
 // A lazy chunk of its own (editor/lazy.ts): the converters load only when someone opens the dialog.
 
+import { backPane } from "../back-pane.ts";
 import { html, LitElement, nothing, svg } from "lit";
 import { defineElement } from "../define.ts";
 import { modalFocus } from "../dialog-focus.ts";
 import { onVeil } from "../veil.ts";
 import { FURNITURE_SIZE, polygonArea, type Building, type Floor, type Vec2 } from "../model.ts";
 import type { AgentDraft, AgentState } from "../agent-api.ts";
+import { fetchPackNames } from "../api.ts";
+import { awayIndex } from "../away-packs.ts";
 import { fileStem, save } from "../export/files.ts";
 import type { LibraryEntry } from "../library-index.ts";
 import { ensureRecipes } from "../pack-recipes.ts";
@@ -23,6 +26,7 @@ import { MAX_PASTE, planFromAnswer } from "../import/answer.ts";
 import { buildPlan, type BuildOptions, type BuildResult, type Warning } from "../import/builder.ts";
 import { isObject, unitOf } from "../import/draft.ts";
 import { finder, findEntry } from "../import/find-item.ts";
+import { betterAway, takeBetter, type BetterItem } from "../import/better-away.ts";
 import { areaOf, linkChoices, withLinks, type LinkChoice } from "../import/links.ts";
 import { openingEnds } from "../import/opening-ends.ts";
 import { paintItems } from "../import/paint.ts";
@@ -63,6 +67,8 @@ export interface ImportApply {
   floors: number;
   /** The plan was an AI agent's waiting draft: its revision, to clear it. */
   agent?: number;
+  /** Items that a pack that is not installed has a better match for (#732). */
+  better?: BetterItem[];
 }
 
 export function errorKey(err: unknown): { key: string; vars?: Record<string, string | number> } {
@@ -333,12 +339,22 @@ export class PlanImport extends LitElement {
     try {
       this._read = await readFile(this.name, this.bytes, this.readOpt, this.meshCache);
       this.check();
+      if (this._read.draft !== undefined) await this.loadAway();
       this.rebuild();
     } catch (err) {
       this.fail(err);
     } finally {
       this._busy = null;
     }
+  }
+
+  /** The items of our packs that are not installed, by name (#732): Home Assistant has the list, without the internet. */
+  private away: LibraryEntry[] = [];
+
+  private async loadAway(): Promise<void> {
+    if (!this.hass) return;
+    const names = await fetchPackNames(this.hass).catch(() => []);
+    this.away = awayIndex(names.filter((p) => !p.partial), this.hass.language ?? "en", (k) => this.t(`lib_kind_${k}`));
   }
 
   /** Builds the plan from what was read, with the scale and options chosen. */
@@ -351,7 +367,7 @@ export class PlanImport extends LitElement {
       if (r.building) this._result = { building: structuredClone(r.building), warnings: r.warnings };
       else if (r.raw) {
         const wants = r.raw.floors.some((f) => f.furniture.some((m) => m.item || m.find));
-        const res = buildPlan(scaleRaw(r.raw, this._scale), { ...this._build, ...(wants && this.library ? { find: finder(this.library()) } : {}) });
+        const res = buildPlan(scaleRaw(r.raw, this._scale), { ...this._build, ...(wants && this.library ? { find: finder(this.library()), ...(this.away.length ? { better: betterAway(this.library(), this.away) } : {}) } : {}) });
         this.built = res;
         this._links = linkChoices(res.links, this.hass);
         this._result = { building: res.building, warnings: [...r.warnings, ...res.warnings] };
@@ -474,6 +490,7 @@ export class PlanImport extends LitElement {
       this._busy = null;
     }
     const detail = this.applied();
+    if (detail) detail.better = takeBetter(detail.building);
     if (detail) this.dispatchEvent(new CustomEvent<ImportApply>("plan-import-apply", { detail, bubbles: true, composed: true }));
   }
 
@@ -531,7 +548,7 @@ export class PlanImport extends LitElement {
         ${STYLE}${AI_STYLE}
       </style>
       <div class="fp3d-dialog-veil" @click=${(e: Event) => onVeil(e) && this.close()} @dragover=${(e: DragEvent) => e.preventDefault()} @drop=${(e: DragEvent) => this.dropped(e)}>
-        <div class="fp3d-dialog" role="dialog" aria-modal="true" aria-label=${t("plan_import_head")} tabindex="-1" ${modalFocus()} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.close()}>
+        <div class="fp3d-dialog" role="dialog" aria-modal="true" aria-label=${t("plan_import_head")} tabindex="-1" ${modalFocus()} ${backPane("plan-import", () => this.close())} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.close()}>
           <div class="fp3d-dialog-head">
             <h3>${t("plan_import_head")}</h3>
             <button class="fp3d-btn" aria-label=${t("close")} @click=${() => this.close()}>✕</button>

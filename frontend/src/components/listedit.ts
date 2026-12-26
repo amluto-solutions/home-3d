@@ -29,8 +29,6 @@ const svg = (d: string) =>
   html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const ICONS = {
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
-  up: "M6 15l6-6 6 6",
-  down: "M6 9l6 6 6-6",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
   eyeOff: "M3 3l18 18M10.6 5.1A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6A17 17 0 002 12s3.5 7 10 7a9.6 9.6 0 005.4-1.6M9.9 9.9a3 3 0 004.2 4.2",
   pin: "M12 17v5M8 3h8l-1 6 3 4H6l3-4z",
@@ -118,6 +116,16 @@ export class Fp3dRoomListEdit extends LitElement {
     if (d) this.move(d.list, d.from, d.to);
   }
 
+  /** The arrow keys move a row by its handle; the handle keeps the focus where the row went. */
+  private key(e: KeyboardEvent, list: ListKey, index: number): void {
+    const to = e.key === "ArrowUp" ? index - 1 : e.key === "ArrowDown" ? index + 1 : -1;
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    if (to < 0 || to >= this.entries(list).length) return;
+    this.move(list, index, to);
+    this.renderRoot.querySelectorAll<HTMLElement>(`[data-list="${list}"]`)[to]?.querySelector<HTMLElement>(".fp3d-le-grip")?.focus();
+  }
+
   /** The entries of a list in the order shown: while it is dragged, with the dragged one where it would land. */
   private shown<T extends string>(list: ListKey, items: T[]): T[] {
     const d = this._drag;
@@ -133,20 +141,13 @@ export class Fp3dRoomListEdit extends LitElement {
       @pointermove=${(e: PointerEvent) => this.dragMove(e)}
       @pointerup=${() => this.dragEnd()}
       @pointercancel=${() => (this._drag = null)}
+      @keydown=${(e: KeyboardEvent) => this.key(e, list, index)}
     >
       ${svg(ICONS.grip)}
     </button>`;
   }
 
-  private upDown(list: ListKey, index: number, count: number, label: string) {
-    return html`<button class="fp3d-le-btn" title=${this.t("move_up")} aria-label="${this.t("move_up")}: ${label}" ?disabled=${index === 0} @click=${() => this.move(list, index, index - 1)}>
-        ${svg(ICONS.up)}</button
-      ><button class="fp3d-le-btn" title=${this.t("move_down")} aria-label="${this.t("move_down")}: ${label}" ?disabled=${index === count - 1} @click=${() => this.move(list, index, index + 1)}>
-        ${svg(ICONS.down)}
-      </button>`;
-  }
-
-  private row(list: ListKey, id: string, count: number): TemplateResult {
+  private row(list: ListKey, id: string): TemplateResult {
     const name = this.nameOf(id);
     const hidden = this.hiddenIds.includes(id);
     const pinned = this.arranged.pinned.includes(id);
@@ -158,7 +159,6 @@ export class Fp3dRoomListEdit extends LitElement {
       <span class="fp3d-le-icon">${icon ? svg(icon) : nothing}</span>
       <span class="fp3d-le-name">${name}</span>
       <span class="fp3d-le-tools">
-        ${this.upDown(list, real, count, name)}
         <button
           class="fp3d-le-btn"
           aria-pressed=${hidden ? "false" : "true"}
@@ -183,7 +183,7 @@ export class Fp3dRoomListEdit extends LitElement {
 
   private rows(list: ListKey, ids: string[]) {
     return html`<ul class="fp3d-le-list">
-      ${this.shown(list, ids).map((id, _i, all) => this.row(list, id, all.length))}
+      ${this.shown(list, ids).map((id) => this.row(list, id))}
     </ul>`;
   }
 
@@ -208,7 +208,6 @@ export class Fp3dRoomListEdit extends LitElement {
           <div class="fp3d-le-head">
             ${this.grip("groups", real, title)}
             <h3>${title}</h3>
-            <span class="fp3d-le-tools">${this.upDown("groups", real, groups.length, title)}</span>
           </div>
           ${this.rows(group, a.groups[real].ids)}
         </section>`;
@@ -221,12 +220,14 @@ export class Fp3dRoomListEdit extends LitElement {
     css`
       :host {
         display: grid;
+        /* never wider than the panel: its buttons stood outside it */
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
       }
       .fp3d-le-note {
         margin: 4px 0 0;
         color: var(--fp3d-muted);
-        font-size: 12.5px;
+        font-size: 0.9rem;
       }
       .fp3d-le-sec {
         border: 1px solid var(--fp3d-line);
@@ -250,7 +251,7 @@ export class Fp3dRoomListEdit extends LitElement {
       h3 {
         flex: 1;
         margin: 0;
-        font-size: 11.5px;
+        font-size: 0.8rem;
         font-weight: 600;
         letter-spacing: 0.06em;
         text-transform: uppercase;

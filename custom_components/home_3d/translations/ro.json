@@ -85,15 +85,23 @@
         "description": "Unde apare Home 3D. Linkul din panou și cardul din tabloul de bord funcționează oricum, iar intrarea o poți ascunde pentru tine în setările barei laterale ale Home Assistant.",
         "data": {
           "show_in_sidebar": "Afișează în bara laterală",
+          "restore_points": "Puncte de restaurare de păstrat",
+          "restore_point_days": "Șterge punctele de restaurare după (zile)",
           "restore_picture_days": "Păstrează imaginile punctelor de restaurare (zile)",
           "agent_access": "Permite agenților IA să pregătească un plan",
           "agent_devices": "Permite agenților IA să citească numele dispozitivelor și zonelor"
         },
         "data_description": {
+          "restore_points": "Câte puncte de restaurare păstrează fiecare casă, de la 5 la 100. Cel mai recent și cele marcate pentru păstrare rămân mereu.",
+          "restore_point_days": "Un punct de restaurare mai vechi decât această valoare este șters. 0 nu șterge niciodată un punct din cauza vârstei. Cel mai recent și cele marcate pentru păstrare rămân mereu.",
           "restore_picture_days": "O imagine de fundal sau de ecran pe care o folosește doar un punct de restaurare mai vechi se păstrează atâtea zile după crearea punctului, apoi se șterge la următoarea pornire. Un punct de restaurare a cărui imagine a dispărut se restaurează fără ea. 0 șterge imediat astfel de imagini.",
           "agent_access": "Un agent IA, precum Claude Code, se poate conecta la Home 3D cu tokenul de acces al unui utilizator care poate modifica planul. Poate citi planul și pregăti o ciornă. Nu poate salva planul, comuta dispozitivele sau citi stările lor: un editor verifică ciorna și o importă. Când această opțiune este dezactivată, conexiunea nu există.",
           "agent_devices": "Agentul poate sugera apoi ce lampă, senzor de ușă sau yală aparține cărui element. Vede nume, ID-uri de entitate și zone, dar niciodată stări, camere sau persoane. Pentru asta este nevoie de opțiunea de mai sus."
         }
+      },
+      "confirm": {
+        "title": "Ștergi punctele de restaurare?",
+        "description": "Puncte de restaurare de șters acum: {count}. Această acțiune nu poate fi anulată."
       }
     }
   }

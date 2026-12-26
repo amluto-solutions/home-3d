@@ -11,6 +11,7 @@
 // the card functions come from the editor (definePanel's kit), so the editor's first open fetches no more files.
 
 import type * as Lit from "lit";
+import { SheetPull } from "../sheet-pull.ts";
 import type { defineElement } from "../define.ts";
 import type { touchWording } from "../editor-hint.ts";
 import type { I18nKey } from "../i18n.ts";
@@ -203,6 +204,13 @@ export function defineToolPanel(kit: ToolPanelKit) {
       return html`<b>${this.t(card.name)}</b> · ${this.how(card)}`;
     }
 
+    /** A phone's sheet is pulled down to shut it. */
+    private readonly puller = new SheetPull({ on: () => this.hasAttribute("sheet"), close: () => this.send("tool-close", { refocus: false }) });
+
+    protected firstUpdated(): void {
+      this.puller.attach(this);
+    }
+
     render() {
       const t = this.t;
       const q = this._query.trim();
@@ -210,7 +218,8 @@ export function defineToolPanel(kit: ToolPanelKit) {
       const recent = q ? [] : recentCards(this.cards, this._recent);
       const label = t(this.group === "build" ? "tool_group_build" : "tool_group_outside");
       return html`<div class="box" role="dialog" aria-label=${label} @keydown=${this.keys}>
-        <div class="top">
+        <div class="top" data-pull>
+          <i class="pull" aria-hidden="true"></i>
           <input class="search" type="search" .value=${this._query} placeholder=${t("tp_search")} aria-label=${t("tp_search")} @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)} />
           ${this.group === "outside"
             ? html`<div class="seg" role="radiogroup" aria-label=${t("tp_shape")}>
@@ -299,6 +308,25 @@ export function defineToolPanel(kit: ToolPanelKit) {
         gap: 8px;
         padding: 12px 12px 8px;
         border-bottom: 1px solid var(--fp3d-line);
+      }
+      .pull {
+        display: none;
+      }
+      :host([sheet]) .top {
+        position: relative;
+        padding-top: 22px;
+        touch-action: none;
+      }
+      :host([sheet]) .pull {
+        display: block;
+        position: absolute;
+        top: 8px;
+        left: calc(50% - 20px);
+        width: 40px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--fp3d-muted);
+        opacity: 0.6;
       }
       .search {
         min-height: 36px;

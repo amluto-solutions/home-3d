@@ -215,7 +215,7 @@ export class Fp3dMirrorPage extends LitElement {
       .roomId=${null}
       .wallMode=${house ? "auto" : v.wallMode}
       .explode=${false}
-      .keepRoof=${house}
+      .roofOpens=${house ? "1" : "normal"}
       .markerMode=${"important"}
       .heatMode=${"none"}
       .theme=${v.theme}

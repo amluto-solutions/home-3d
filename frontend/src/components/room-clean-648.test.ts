@@ -110,7 +110,7 @@ test("the room panel offers one button for a covered room and sends the robot to
   assert.equal(html.match(/fp3d-rp-clean/g)?.length, 1);
   assert.match(html, /Clean this room/);
   // the button's click is the service call
-  const fn = (el.renderClean(el.room) as { values: unknown[] }).values.find((v) => typeof v === "function") as (() => void) | undefined;
+  const fn = (el.robotButton(el.hass.states["vacuum.a"], "Robot") as { values: unknown[] }).values.find((v) => typeof v === "function") as (() => void) | undefined;
   assert.ok(fn, "the button has a click");
   fn();
   await settle();

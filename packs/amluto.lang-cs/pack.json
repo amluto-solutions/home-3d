@@ -1,0 +1,13 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "language",
+  "language": "cs",
+  "id": "amluto.lang-cs",
+  "name": "Čeština",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 28,
+  "description": "Czech texts for Home 3D.",
+  "release_note": "The newest texts of Home 3D 2.0.0: tiles you arrange yourself, what is on TV, the weather page, your own style, Undo for settings."
+}

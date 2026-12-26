@@ -2,12 +2,14 @@
 // household, awning, motion, tech, gangs, main links, parking, car and picture rules.
 
 import { html, nothing } from "lit";
-import { storeImage } from "../../api.ts";
+import { fetchPackNames, storeImage } from "../../api.ts";
+import type { NamedPack } from "../../away-packs.ts";
 import { errorText, isImagesFull } from "../../failure.ts";
 import { furnitureEntities, isMediaFurniture, pictureRuleMatches } from "../../devices.ts";
 import { clipConvex } from "../../geometry/area.ts";
 import { holeInRoom } from "../../geometry/holes.ts";
-import { BIN_SHAPES, BIN_SIZE, binColors, binShape, householdCountry, isPackBin, isPackPlant, MAILBOX_SHAPES, MAILBOX_SIZE, mailboxShape, WASTE_KINDS, wasteColors } from "../../household.ts";
+import { BIN_SHAPES, BIN_SIZE, binColors, binShape, householdCountry, isPackPlant, MAILBOX_SHAPES, MAILBOX_SIZE, mailboxShape, WASTE_KINDS, wasteColors } from "../../household.ts";
+import { itemKind, runsProgramme } from "../../item-kind.ts";
 import { robotRoomSensor } from "../../devices.ts";
 import { ACTION_TYPES, GESTURES, actionTypeChoosable, parseActionData, performActionLocked, withGesture, type ActionType, type Gesture, type ItemAction, type ItemActions } from "../../item-actions.ts";
 import { furnitureFootprint } from "../../model.ts";
@@ -18,8 +20,9 @@ import { itemColourRoles, itemRoleColour, parseHex, roleColour, setRoleColour, t
 import { familyPresets, partFamily, partFinishes, partName, partOrder } from "../../colour-parts.ts";
 import { ownMaterial, setRoleMaterial, usualMaterial, type Material } from "../../role-materials.ts";
 import { furnitureName } from "../../furniture-names.ts";
+import { packOf } from "../../packs-left.ts";
 import { itemTempSource, shadeKind } from "../../room-effects.ts";
-import { energyRole, isElectric, isKitType, isPictureFrame, isRobotMower, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType } from "../../packs.ts";
+import { energyRole, isKitType, isPackType, isPictureFrame, isRobotMower, isRobotVacuum, mountBase, packInfo, packItem, packItemName, packMotion, packName, packType, type FurniturePack } from "../../packs.ts";
 import { packSpinAxis } from "../../live-parts.ts";
 import { kitHeightOff } from "../../kits/kit-follow.ts";
 import { isCameraLinkable, isThermostatItem, linkField, linkFilter } from "../../furniture-links.ts";
@@ -61,6 +64,9 @@ function deviceLook(hass: Fp3dEditor["hass"]): Theme {
   }
   return shownLook(lookOf(look), hass);
 }
+
+/** The names of our packs that are not installed, by the library they were asked for with (#730). */
+const awayPacks = new WeakMap<readonly FurniturePack[], NamedPack[]>();
 
 export class ItemFormPart {
   /** How strongly a lamp glows in 3D, in percent (#181): many bright LED strips need not outshine the room. */
@@ -219,10 +225,32 @@ export class ItemFormPart {
                 @close=${() => (this._itemPicker = false)}
               ></fp3d-item-picker>`
             : nothing}
+          ${this.renderMissingPack(f.type)}
         </div>`;
       case "floor":
         return this.renderItemFloor();
     }
+  }
+
+  /** A box because its pack is not installed (#730): which pack it is from, and a button that adds it. */
+  renderMissingPack(this: Fp3dEditor, type: string) {
+    if (!isPackType(type) || packInfo(type) || !this.packs?.length || !this.hass) return nothing;
+    // asked for once per library: an install changes it
+    const library = this.packs;
+    if (!awayPacks.has(library)) {
+      awayPacks.set(library, []);
+      fetchPackNames(this.hass).then(
+        (names) => (awayPacks.set(library, names), this.requestUpdate()),
+        () => awayPacks.delete(library),
+      );
+    }
+    const pack = awayPacks.get(library)!.find((p) => p.id === packOf(type));
+    if (!pack) return nothing;
+    const item = type.split(":")[2]!;
+    return html`<span class="fp3d-sub">${this.t("box_from_pack", { pack: pack.name })}</span>
+      ${this.isEditor
+        ? html`<button class="fp3d-btn" @click=${() => (pack.partial ? void this.addLeftOut(pack.id, [item]) : this.showPacks([pack.id]))}>${this.t("box_add_pack")}</button>`
+        : nothing}`;
   }
 
   /** The floor the chosen item (block, multi selection) stands on: picking another moves it there (#73). */
@@ -273,7 +301,7 @@ export class ItemFormPart {
           ${runs
             ? html`<label class="fp3d-field fp3d-wide"
                 >${this.t(`item_target_${type}` as I18nKey)}
-                <input type="text" maxlength="2000" .value=${a?.target ?? ""} ?disabled=${locked} placeholder=${placeholder(type)} @change=${(e: Event) => set(g, { target: (e.target as HTMLInputElement).value.trim() || null })}
+                <input type="text" maxlength="2000" .value=${a?.target ?? ""} ?disabled=${locked} placeholder=${placeholder(type)} @change=${(e: Event) => (type !== "navigate" || this.pathOk(e, "path_needed")) && set(g, { target: (e.target as HTMLInputElement).value.trim() || null })}
               /></label>`
             : nothing}
           ${type === "perform_action"
@@ -532,22 +560,27 @@ export class ItemFormPart {
           ${options.map((o) => html`<option value=${o} ?selected=${o === value}>${this.t(key(o))}</option>`)}
         </select></label
       >`;
-    if (f.type === "waste_bin") {
+    // a pack's bin or mailbox has its shape and its colours from its model
+    const model = isPackType(f.type);
+    if (itemKind(f.type) === "waste_bin") {
       const shape = binShape(f);
       const kind = f.bin_kind ?? "rest";
       const [body, lid] = binColors(f);
       const sources = this.entityOptions((id) => id.startsWith("calendar.") || id.startsWith("sensor."));
       return html`<div class="fp3d-form fp3d-links">
-        ${select(this.t("bin_shape"), shape, BIN_SHAPES, (o) => `bin_shape_${o}` as I18nKey, (v) => {
+        ${model ? nothing : select(this.t("bin_shape"), shape, BIN_SHAPES, (o) => `bin_shape_${o}` as I18nKey, (v) => {
           const [w, d, h] = BIN_SIZE[v];
           this.updateFurniture({ variant: v === "bin240" ? null : v, w, d, h });
         })}
         ${select(this.t("bin_kind"), kind, WASTE_KINDS, (o) => `bin_kind_${o}` as I18nKey, (v) => {
+          if (model) return this.updateFurniture({ bin_kind: v });
           // a new kind starts from its usual colours in this country
           const [b, l] = wasteColors(v, householdCountry());
           this.updateFurniture({ bin_kind: v, bin_color: b, bin_lid: l === b ? null : l });
         })}
-        <label class="fp3d-field"
+        ${model
+          ? nothing
+          : html`<label class="fp3d-field"
           >${this.t("bin_color")}
           <span class="fp3d-colour-row"
             >${colourField({ value: f.bin_color ?? null, base: binColors({ ...f, bin_color: null })[0], label: this.t("bin_color"), t: (k, v) => this.t(k, v), disabled: !admin, onChange: (hex) => hex && this.updateFurniture({ bin_color: hex }) })}
@@ -558,7 +591,7 @@ export class ItemFormPart {
           <span class="fp3d-colour-row"
             >${colourField({ value: f.bin_lid ?? null, base: binColors({ ...f, bin_lid: null })[1], label: this.t("bin_lid"), t: (k, v) => this.t(k, v), disabled: !admin, onChange: (hex) => hex && this.updateFurniture({ bin_lid: hex }) })}
             ${colourReset({ value: lid, fallback: binColors({ ...f, bin_lid: null })[1], label: this.t("colour_reset"), disabled: !admin, onReset: () => this.updateFurniture({ bin_lid: null }) })}</span
-          ></label>
+          ></label>`}
         ${html`${this.entitySelect(this.t("bin_source"), f.bin_source ?? null, undefined, sources, (v) => this.updateFurniture({ bin_source: v === "none" ? null : v }))}
               <label class="fp3d-field fp3d-wide"
                 >${this.t("bin_match")}
@@ -573,7 +606,7 @@ export class ItemFormPart {
     const flags = this.entityOptions((id) => ["binary_sensor.", "input_boolean.", "sensor.", "counter.", "input_number."].some((d) => id.startsWith(d)));
     const doors = this.entityOptions((id) => id.startsWith("binary_sensor."));
     return html`<div class="fp3d-form fp3d-links">
-      ${select(this.t("mailbox_shape"), shape, MAILBOX_SHAPES, (o) => `mailbox_shape_${o}` as I18nKey, (v) => {
+      ${model ? nothing : select(this.t("mailbox_shape"), shape, MAILBOX_SHAPES, (o) => `mailbox_shape_${o}` as I18nKey, (v) => {
         const [w, d, h] = MAILBOX_SIZE[v];
         this.updateFurniture({ variant: v === "wall" ? null : v, w, d, h });
       })}
@@ -589,11 +622,8 @@ export class ItemFormPart {
    */
   renderHouseholdExtras(this: Fp3dEditor, f: Furniture) {
     const plant = f.type === "plant" || isPackPlant(f.type);
-    const appliance = f.type === "washer" || f.type === "dryer" || f.type === "dishwasher";
-    const fridge = f.type === "fridge" || f.type === "fridge_smart";
-    const electric = isElectric(f.type);
-    // a bin from a pack is only a model: say where the kerb spot and the calendar are (#170)
-    if (!plant && !electric && isPackBin(f.type)) return html`<p class="fp3d-sub fp3d-wide">${this.t("bin_model_hint")}</p>`;
+    const appliance = runsProgramme(f.type);
+    const fridge = itemKind(f.type) === "fridge";
     if (!plant && !appliance && !fridge) return nothing;
     const sensors = this.entityOptions((id) => id.startsWith("sensor."));
     const doors = this.entityOptions((id) => id.startsWith("binary_sensor."));
@@ -609,7 +639,7 @@ export class ItemFormPart {
             ${this.withInfo(html`<span class="fp3d-sub">${this.t("section_household")}</span>`, "hh_appliance_hint", this.t("section_household"))}`
         : nothing}
       ${fridge
-        ? html`${f.type === "fridge" ? this.entitySelect(this.t("hh_fridge_door"), f.door_left ?? null, undefined, doors, (v) => this.updateFurniture({ door_left: ref(v) })) : nothing}
+        ? html`${f.type !== "fridge_smart" ? this.entitySelect(this.t("hh_fridge_door"), f.door_left ?? null, undefined, doors, (v) => this.updateFurniture({ door_left: ref(v) })) : nothing}
             ${this.num(this.t("hh_door_alarm"), f.door_alarm ?? 2, (v) => this.updateFurniture({ door_alarm: Math.max(0.5, Math.min(120, v)) }), 0.5)}`
         : nothing}
     </div>`;
@@ -912,6 +942,7 @@ export class ItemFormPart {
               (v) => this.updateFurniture({ soc: v === "none" ? null : v }),
             )}
             ${this.withInfo(this.entitySelect(this.t("furn_charge"), f.charge ?? null, undefined, power, (v) => this.updateFurniture({ charge: v === "none" ? null : v })), "furn_charge_hint", this.t("furn_charge"))}
+            ${f.circuit || this.homeHasCircuitMonitor() ? this.circuitSelect(f.circuit ?? null, f.power ?? null, (v) => this.updateFurniture({ circuit: v })) : nothing}
           </div>`
         : nothing}
       ${role === "wallbox"

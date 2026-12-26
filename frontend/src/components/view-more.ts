@@ -1,27 +1,49 @@
-// The panel "More" of the 3D view (#754): the search on top, then how the house is, how it looks, everything one can do,
-// and every room by floor. One panel for every screen; a phone's "Search" opens it with the search and the rooms alone. It
-// also holds the list "What's going on?" and the blinds. A chunk of its own (load-parts.ts), loaded when it is first
-// opened or pointed at. view-bar.ts owns it: this element asks for another sheet (more-sheet) or for a deed (bar-do).
+// The pages that open over the 3D view (#754, #813): "More" as a short list and what lies behind it (the views, what shows, the
+// floating cards, the blinds, changing the house), all rooms, the search, "What's going on?", and the three pages of the first screen
+// (home-pages.ts). One dialog for every screen: a phone has it as a sheet above the tab bar, a wide screen at the right, where
+// a room's panel stands. A chunk of its own (load-parts.ts), loaded when it is first opened or pointed at. view-bar.ts owns
+// it: this element asks for another page (more-sheet) or for a deed (bar-do).
 
-import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, LitElement, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { PULL_BAR, SheetPull } from "../sheet-pull.ts";
 import { defineElement } from "../define.ts";
-import { formatNumber, translate, type I18nKey } from "../i18n.ts";
-import { iconPath } from "../icons.ts";
+import { translate, type I18nKey } from "../i18n.ts";
+import { favoriteCall } from "../devices.ts";
 import type { Building } from "../model.ts";
+import { cleanName } from "../names.ts";
 import { nowAct, nowLabels, nowWords } from "../now-words.ts";
 import { nowItems, type NowAction, type NowInput, type NowTarget } from "../now.ts";
-import { roomTiles } from "../room-tiles.ts";
-import type { RoomGroup } from "../room-groups.ts";
-import { searchIndex, searchItems, type SearchItem } from "../search.ts";
+import type { RoomTile } from "../room-tiles.ts";
+import type { TileDeed } from "../home-tiles.ts";
+import type { TilesSave } from "./tile-editor.ts";
+import { favouriteRefs, ownNight } from "../own-buttons.ts";
+import { nightPlan, type NightPlan } from "../home-night.ts";
+import type { HomeState } from "../home-state.ts";
+import type { LitRoom } from "../lights-once.ts";
+import { isLive, roomRows, type RoomRow } from "../room-rows.ts";
+import type { SearchItem } from "../search.ts";
+import "./search-results.ts";
+import type { Fp3dResults, SearchCommand } from "./search-results.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
+import { need } from "../lazy-part.ts";
+import { loadRecentChanges, loadTileEditor, loadViewPanel } from "../load-parts.ts";
+import type { SavedView } from "../saved-views.ts";
+import { offerUndo, switchUndo } from "../undo-bar.ts";
+import { meshAllowed } from "../mesh-pref.ts";
+import { styleName } from "../style-names.ts";
 import { coverFloors, coversCss, coversList, moveCovers } from "./covers-list.ts";
 import type { NowMode } from "./now-list.ts";
 import "./now-list.ts";
 import type { BarContext, BarInfo, BarSheet } from "./view-bar.ts";
-import { ICON, icon, valueIcon } from "./view-icons.ts";
+import { favsPage, lightsPage, nightPage, pagesCss, type NightPart } from "./home-pages.ts";
+import { cardWhenRow, menuCss, menuRow, menuSwitch } from "./menu-css.ts";
+import { sheetCss } from "./sheet-css.ts";
+import { savedViewsCss, savedViewsPart } from "./saved-views-page.ts";
+import { UndoSpot } from "./undo-spot.ts";
+import { ICON, icon } from "./view-icons.ts";
 
-/** The four looks most homes use, as tiles; every other style is one tap further. */
+/** The styles that come with Home 3D: the search finds them by name. */
 const LOOKS = ["neon", "day", "realistic", "blueprint"] as const;
 
 interface Command {
@@ -47,37 +69,77 @@ export class Fp3dViewMore extends LitElement {
     input: { attribute: false },
     sheet: { attribute: false },
     phone: { attribute: false },
+    column: { attribute: false },
     typing: { attribute: false },
+    rooms: { attribute: false },
+    lit: { attribute: false },
+    guarded: { attribute: false },
+    warn: { attribute: false },
+    slotAt: { attribute: false },
+    parent: { attribute: false },
+    _nightOff: { state: true },
+    _armed: { state: true },
     _q: { state: true },
-    _at: { state: true },
+    _others: { state: true },
+    _edit: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
   declare building: Building | null;
   declare ctx: BarContext;
   declare info: BarInfo | null;
-  declare state: { text: string; level: number };
+  declare state: HomeState;
   declare input: NowInput | null;
   declare sheet: BarSheet;
   declare phone: boolean;
+  /** The rooms stand beside the panel already: the empty search shows the favourites. */
+  declare column: boolean;
   /** Opened with a key: the field takes the focus on a touch screen too. */
   declare typing: boolean;
+  declare rooms: RoomTile[];
+  declare lit: LitRoom[];
+  declare guarded: ReadonlySet<string>;
+  /** The rooms that ask for a look now. */
+  declare warn: ReadonlySet<string>;
+  /** The tile that is to be changed (its number); null: all of them are shown. */
+  declare slotAt: number | null;
+  /** The page this one was reached from: an arrow leads back. */
+  declare parent: BarSheet;
+  /** What "Good night" leaves on, as chosen on its page. */
+  private declare _nightOff: ReadonlySet<NightPart>;
+  /** The favourite that asked "Tap again". */
+  private declare _armed: string | null;
   private declare _q: string;
-  /** The result the arrow keys stand on. */
-  private declare _at: number;
-  private index: { b: Building; list: SearchItem[] } | null = null;
+  private declare _others: boolean;
+  /** The saved views are being named and ordered. */
+  private declare _edit: boolean;
+  /** The rooms of "On now" as the page opened: a lamp that goes off does not move the rows under a finger. */
+  private nowAt: string[] | null = null;
+  private readonly undo = new UndoSpot(this);
+  /** The rooms that had a light on since the page opened. */
+  private seen = new Set<string>();
 
   constructor() {
     super();
     this.building = null;
     this.info = null;
     this.input = null;
-    this.state = { text: "", level: 0 };
+    this.state = { title: "", detail: "", parts: [], level: 0 };
+    this.rooms = [];
+    this.lit = [];
+    this.guarded = new Set();
+    this.slotAt = null;
+    this.parent = null;
+    this._armed = null;
+    this._nightOff = new Set();
     this.sheet = "more";
     this.phone = false;
+    this.column = false;
     this.typing = false;
     this._q = "";
-    this._at = 0;
+    this._others = false;
+    this._edit = false;
+    this.warn = new Set();
   }
 
   private t(key: I18nKey, vars?: Record<string, string | number>): string {
@@ -98,166 +160,248 @@ export class Fp3dViewMore extends LitElement {
     this.do(what, value);
   }
 
-  protected updated(changed: PropertyValues): void {
+  /** On a phone the panel is pulled down to shut it, and the picture behind it clears on the way. */
+  private readonly puller = new SheetPull({
+    on: () => this.phone,
+    close: () => this.show(null),
+    veil: () => (this.getRootNode() as ParentNode).querySelector?.<HTMLElement>(".veil"),
+  });
+
+  protected willUpdate(changed: PropertyValues): void {
     if (!changed.has("sheet")) return;
-    this.style.minHeight = "";
+    // the page that takes the place of another is not lower than it, so nothing jumps under the finger (#824)
+    const was = changed.get("sheet") as BarSheet | undefined;
+    const tall = was ? this.offsetHeight : 0;
+    this.style.minHeight = tall ? `min(${tall}px, var(--sheet-max, 100%))` : "";
+    this._edit = false;
+    this._q = "";
+    this._nightOff = new Set();
+    this._armed = null;
+    this.seen = new Set();
+    this.nowAt = null;
+    this._others = false;
+  }
+
+  protected updated(changed: PropertyValues): void {
+    this.puller.attach(this.renderRoot.querySelector<HTMLElement>(".panel"));
+    if (!changed.has("sheet")) return;
     // the field on a computer, else the panel itself: a phone's keyboard would cover the list under the field
     const typing = this.typing || matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const field = typing ? this.renderRoot.querySelector<HTMLElement>("input") : null;
+    const field = typing && this.sheet === "find" ? this.renderRoot.querySelector<HTMLElement>("input") : null;
     (field ?? this.renderRoot.querySelector<HTMLElement>(".panel"))?.focus({ preventScroll: true });
   }
 
-  /** Everything one can do from the view. A phone has the cameras and the favourites on its bar already. */
-  private commands(all = false): Command[] {
+  /** Everything one can do from the view, for the search. */
+  private commands(): Command[] {
     const c = this.ctx;
     const i = this.info;
     const cmd = (id: string, sign: TemplateResult, label: string, run = () => this.run(id)): Command => ({ id, icon: sign, label, run });
-    const bar = this.phone && !all;
     return [
-      ...(c.cameras && !bar ? [cmd("cameras", ICON.camera, this.t("cameras_short"))] : []),
-      ...(i?.central && !bar ? [cmd("central", ICON.star, this.t("central_favorites"))] : []),
-      ...(this.hass && this.building && coverFloors(this.hass, this.building).length ? [cmd("covers", ICON.covers, this.t("nav_covers"), () => this.show("covers"))] : []),
+      ...(c.cameras ? [cmd("cameras", ICON.camera, this.t("cameras_short"))] : []),
+      ...(i?.central ? [cmd("central", ICON.star, this.t("home_favs"), () => (this.favs().length ? this.show("favs") : this.run("central")))] : []),
+      ...(this.lit.length ? [cmd("night", ICON.moon, this.t("home_night"), () => this.show("night")), cmd("lights", ICON.bulb, this.t("home_lights_on"), () => this.show("lights"))] : []),
+      ...(this.hasCovers() ? [cmd("covers", ICON.covers, this.t("nav_covers"), () => this.show("covers"))] : []),
+      cmd("rooms", ICON.rooms, this.t("home_all_rooms"), () => this.show("rooms")),
       ...(i?.walk ? [cmd("walk", ICON.walk, this.t("walk_title"))] : []),
       ...(c.tablet ? [] : [cmd("tt", ICON.time, this.t("tt_chip"))]),
       ...(c.share ? [cmd("share", ICON.share, this.t("share_btn"))] : []),
       ...(i?.canSave ? [cmd("save-view", ICON.plus, this.t("view_save"))] : []),
       cmd("clean", ICON.eye, this.t("bar_hide")),
-      cmd("view-settings", ICON.sliders, this.t("view_btn")),
-      ...(c.canEdit ? [cmd("editor", ICON.pencil, this.t("editor_short")), cmd("extensions", ICON.puzzle, this.t("ext_tab"))] : []),
-      ...(c.tablet ? [] : [cmd("settings", ICON.gear, this.t("settings"))]),
+      cmd("shows", ICON.sliders, this.t("view_btn"), () => this.show("shows")),
+      ...(c.canEdit ? [cmd("editor", ICON.pencil, this.t("editor_short")), cmd("extensions", ICON.puzzle, this.t("ext_tab")), cmd("tile", ICON.rooms, this.t("home_first_screen"), () => this.tile())] : []),
+      ...(c.tablet ? [] : [cmd("settings", ICON.gear, this.t("settings")), cmd("this-device", ICON.phone, this.t(this.phone ? "home_this_phone" : "home_this_screen"))]),
+      cmd("recent", ICON.undo, this.t("chg_title"), () => this.show("recent")),
       ...(c.haMenu ? [cmd("ha-menu", ICON.menu, "Home Assistant")] : []),
       ...(c.notices ? [cmd("notices", ICON.bell, this.t("notices"))] : []),
     ];
   }
 
-  /** How the house is, and its power: each leads to the whole of it. */
-  private stateRows() {
-    const energy = this.info?.energy ?? [];
-    return html`<div class="rows">
-      <button class="row" @click=${() => this.show("now")}><i class="dot l${this.state.level}"></i><span>${this.t("now_title")}</span><small>${this.state.text}</small>${icon(ICON.right, 16)}</button>
-      ${energy.length
-        ? html`<button class="row" @click=${() => this.run("energy")} aria-label=${energy.map((e) => `${e.label} ${e.value}`).join(", ")}>
-            <span class="vals">${energy.map((e) => html`<span class="val ${e.cls}" title=${e.label}>${icon(valueIcon(e.cls), 16)}${e.value}</span>`)}</span>${icon(ICON.right, 16)}
-          </button>`
-        : nothing}
-    </div>`;
+  /** The page of all tiles. */
+  private tile(): void {
+    this.dispatchEvent(new CustomEvent("more-tile", { detail: null }));
   }
 
-  private looks() {
+  /** Escape goes one step back inside a page that has steps of its own. True: it did. */
+  stepBack(): boolean {
+    return !!this.renderRoot.querySelector<HTMLElement & { up?(): boolean }>("fp3d-tile-editor")?.up?.();
+  }
+
+  private favs(): string[] {
+    return this.hass && this.building ? favouriteRefs(this.hass, this.building) : [];
+  }
+
+  private favsBody() {
+    const [hass, b] = [this.hass, this.building];
+    return hass && b ? favsPage({ hass, building: b, rooms: this.rooms, lit: this.lit, guarded: this.guarded, t: (k, v) => this.t(k, v), armed: this._armed, arm: (r) => (this._armed = r), go: (d) => this.deed(d) }) : nothing;
+  }
+
+  private deed(d: TileDeed): void {
+    this.dispatchEvent(new CustomEvent("more-deed", { detail: d }));
+  }
+
+  private hasCovers(): boolean {
+    return !!this.hass && !!this.building && coverFloors(this.hass, this.building).length > 0;
+  }
+
+  // ---- More and what lies behind it ----
+
+  private rowOf(sign: TemplateResult, label: string, run: () => void, note = "") {
+    return menuRow(sign, label, run, note);
+  }
+
+  private more() {
     const c = this.ctx;
-    return html`<div class="seg" role="group" aria-label=${this.t("plan_view")}>
-        <button aria-pressed=${!c.plan2d} @click=${() => this.do("plan2d", "0")}>${this.t("view_3d")}</button>
-        <button aria-pressed=${c.plan2d} @click=${() => this.do("plan2d", "1")}>${this.t("view_2d")}</button>
+    const i = this.info;
+    return html`<div class="list">
+        ${this.hasCovers() ? this.rowOf(ICON.covers, this.t("nav_covers"), () => this.show("covers")) : nothing}
+        ${c.tablet ? nothing : this.rowOf(ICON.sliders, this.t("home_look_of"), () => this.run("styles"), styleName(this.hass, c.look))}
+        ${this.rowOf(ICON.layers, this.t("home_views"), () => this.show("views"), this.t(c.plan2d ? "view_2d" : "view_3d"))}
+        ${this.favs().length ? this.rowOf(ICON.star, this.t("home_favs"), () => this.show("favs")) : nothing}
+        ${i?.central && i.modules ? this.rowOf(ICON.puzzle, this.t("ext_tab"), () => this.run("central")) : nothing}
+        ${c.share ? this.rowOf(ICON.share, this.t("share_btn"), () => this.run("share")) : nothing}
+        ${c.tablet ? nothing : this.rowOf(ICON.phone, this.t(this.phone ? "home_this_phone" : "home_this_screen"), () => this.run("this-device"))}
+        ${this.rowOf(ICON.undo, this.t("chg_title"), () => this.show("recent"))}
+        ${c.haMenu && c.haButton === false ? this.rowOf(ICON.menu, "Home Assistant", () => this.run("ha-menu")) : nothing}
+        ${c.notices ? this.rowOf(ICON.bell, this.t("notices"), () => this.run("notices"), String(c.notices)) : nothing}
+        ${c.canEdit ? html`<div class="last">${this.rowOf(ICON.pencil, this.t("home_change_house"), () => this.show("change"))}</div>` : nothing}
       </div>
-      ${c.tablet
-        ? nothing
-        : html`<div class="looks" role="group" aria-label=${this.t("styles_title")}>
-            ${LOOKS.map((l) => html`<button class="look" aria-pressed=${c.look === l} @click=${() => this.do("look", l)}><i class="sw ${l}"></i><span>${this.t(`theme_${l}` as I18nKey)}</span></button>`)}
-            <button class="look" @click=${() => this.run("styles")}><i class="sw">${icon(ICON.more, 18)}</i><span>${this.t("styles_title")}</span></button>
-          </div>`}`;
+      <div class="home"><slot name="home">${c.homeName ? html`<small>${c.homeName}</small>` : nothing}</slot></div>
+      ${i?.stats ? html`<p class="none">${i.stats}</p>` : nothing}`;
   }
 
-  private switchRow(sign: TemplateResult, name: unknown, on: boolean, label: string, flip: () => void) {
-    return html`<div class="row split">${name === null ? html`<span class="row-main">${icon(sign, 20)}<span>${label}</span></span>` : name}
-      <button class="switch" role="switch" aria-checked=${on} aria-label=${label} @click=${flip}><i></i></button>
-    </div>`;
-  }
-
-  /** The cards in the house: the switch closes and opens them all, the name leads to the list. */
-  private switches() {
-    const { total, hidden } = this.ctx.cards;
-    const on = hidden < total;
-    return html`<div class="rows">
-      ${total && !this.ctx.plan2d
-        ? this.switchRow(
-            ICON.card,
-            html`<button class="row-main" @click=${() => this.run("cards-list")}>${icon(ICON.card, 20)}<span>${this.t("cards_btn")}</span><small>${hidden ? `${total - hidden}/${total}` : ""}</small>${icon(ICON.right, 16)}</button>`,
-            on,
-            this.t("cards_btn"),
-            () => this.do("cards-all", on ? "0" : "1"),
-          )
-        : nothing}
-      ${this.switchRow(ICON.solo, null, this.ctx.solo, this.t("nav_solo"), () => this.do("solo", this.ctx.solo ? "0" : "1"))}
+  /** For those who may edit: the plan, the extensions, the settings, the tiles. */
+  private change() {
+    return html`<div class="list">
+      ${this.rowOf(ICON.pencil, this.t("editor_short"), () => this.run("editor"))} ${this.rowOf(ICON.rooms, this.t("home_first_screen"), () => this.tile())}
+      ${this.rowOf(ICON.puzzle, this.t("ext_tab"), () => this.run("extensions"))} ${this.rowOf(ICON.gear, this.t("settings"), () => this.run("settings"))}
     </div>`;
   }
 
   private views() {
+    const c = this.ctx;
     const i = this.info;
-    if (!i?.views.length) return nothing;
-    return html`<div class="chips" role="group" aria-label=${this.t("views_bar")}>
-      ${i.views.map((v) => html`<button class="tile" @click=${() => this.run("saved-view", v.id)}>${v.name}</button>`)}
-      ${i.canSave ? html`<button class="tile" aria-label=${this.t("view_manage")} title=${this.t("view_manage")} @click=${() => this.run("views-edit")}>${icon(ICON.pencil, 18)}</button>` : nothing}
+    const { total, hidden } = c.cards;
+    return html`<div class="seg" role="group" aria-label=${this.t("plan_view")}>
+        <button aria-pressed=${!c.plan2d} @click=${() => this.do("plan2d", "0")}>${this.t("view_3d")}</button>
+        <button aria-pressed=${c.plan2d} @click=${() => this.do("plan2d", "1")}>${this.t("view_2d")}</button>
+      </div>
+      ${this.building
+        ? savedViewsPart({
+            building: this.building,
+            mayEdit: !!i?.canSave,
+            editing: this._edit,
+            t: (k, v) => this.t(k, v),
+            edit: (on) => (this._edit = on),
+            go: (v) => this.goView(v),
+            save: () => this.run("save-view"),
+            change: (views, start) => this.do("views", JSON.stringify({ views, start })),
+          })
+        : nothing}
+      <div class="list">
+        ${i?.walk ? this.rowOf(ICON.walk, this.t("walk_title"), () => this.run("walk")) : nothing}
+        ${c.tablet ? nothing : this.rowOf(ICON.time, this.t("tt_chip"), () => this.run("tt"))}
+        ${menuSwitch(icon(ICON.solo, 22), c.solo, this.t("nav_solo"), () => this.do("solo", c.solo ? "0" : "1"))}
+        ${total && !c.plan2d
+          ? this.rowOf(ICON.card, this.t("holos"), () => this.show("cards"), hidden ? `${total - hidden}/${total}` : "")
+          : nothing}
+        ${this.rowOf(ICON.sliders, this.t("view_btn"), () => this.show("shows"))} ${this.rowOf(ICON.eye, this.t("bar_hide"), () => this.run("clean"))}
+      </div>
+      ${this.phone ? html`<p class="none">${this.t("home_hint_hide")}</p>` : nothing}`;
+  }
+
+  /** Goes there, and says so: from the same place nothing would move. */
+  private goView(v: SavedView): void {
+    this.show(null);
+    if (this.ctx.plan2d) this.do("plan2d", "0");
+    this.do("saved-view", v.id);
+    offerUndo({ text: this.t("view_shown", { name: v.name }), from: this });
+  }
+
+  /** Which floating cards show on this device (#671): all of them with one switch, then each. */
+  private cards() {
+    const list = this.info?.cardList ?? [];
+    const on = list.filter((c) => c.on).length;
+    return html`<div class="list">
+      ${menuSwitch(icon(ICON.card, 22), on > 0, this.t("cards_all"), () => this.do("cards-all", on ? "0" : "1"))}
+      <p class="hint">${this.t(this.phone ? "cards_when_phone" : "cards_when_hint")}</p>
+      <div class="last">${list.map((c) => cardWhenRow(c, (k) => this.t(k), (when) => this.do("card", `${when ?? "auto"}|${c.key}`)))}</div>
     </div>`;
   }
 
-  /** Every room by floor, with its temperature; the chosen floor's come first. */
-  private rooms() {
-    const hass = this.hass!;
+  /** What the 3D view draws (view-panel.ts, a chunk of its own). */
+  private shows(b: Building) {
+    need(loadViewPanel);
     const c = this.ctx;
-    const tiles = new Map(this.building ? roomTiles(hass, this.building, null).map((r) => [r.roomId, r]) : []);
-    const groups: RoomGroup[] = [...c.groups].sort((a, b) => Number(b.id === c.floorId) - Number(a.id === c.floorId));
-    return groups.map((g) => {
-      const rooms = g.rooms.filter((r) => !r.hidden);
-      return rooms.length
-        ? html`<section>
-            ${c.floors.length > 1 ? html`<h3>${g.name}</h3>` : nothing}
-            <div class="tiles">
-              ${rooms.map((r) => {
-                const tile = tiles.get(r.id);
-                return html`<button class="tile" aria-pressed=${r.id === c.roomId} @click=${() => this.run("room", `${g.id}|${r.id}`)}><span>${r.name}</span>${tile?.temp != null ? html`<small>${formatNumber(hass, tile.temp, 1)}°</small>` : nothing}</button>`;
-              })}
-            </div>
-          </section>`
-        : nothing;
-    });
+    const context = { floors: b.floors.length, floorOpen: !!c.floorId, roof: b.settings.roof.type !== "none", plan2d: c.plan2d, kiosk: c.tablet, vacuums: !!b.settings.vacuum_maps?.length, haMenu: c.haMenu, admin: meshAllowed(this.hass) };
+    return html`<fp3d-view-panel .hass=${this.hass} .context=${context}></fp3d-view-panel>`;
   }
 
-  private hits(q: string): { icon: unknown; name: string; where: string; run: () => void }[] {
+  /** The rooms where something is on, then every room by floor with its lights and its temperature. */
+  private roomList() {
+    const c = this.ctx;
     const b = this.building;
-    const hass = this.hass;
-    if (!q || !b || !hass) return [];
-    if (this.index?.b !== b) this.index = { b, list: searchIndex(hass, b) };
+    if (!b) return nothing;
+    const list = roomRows(this.hass!, b, c.groups, this.rooms, this.lit, c.roomId, this.warn);
+    const all = list.floors.flatMap((g) => g.rooms);
+    this.nowAt ??= list.now.map((r) => r.id);
+    const now = this.nowAt.flatMap((id) => all.find((r) => r.id === id) ?? []);
+    const tile = (r: RoomRow) => {
+      const says = [
+        r.on ? this.t(r.on === 1 ? "now_lights_one" : "now_lights", { n: r.on }) : "",
+        r.open ? this.t("home_n_open", { n: r.open }) : "",
+        r.playing && !r.on ? this.t("home_playing") : "",
+      ].filter(Boolean);
+      return html`<button class="tile ${isLive(r) ? "live" : ""}" aria-current=${r.id === c.roomId ? "true" : nothing} @click=${() => this.run("room", `${r.floorId}|${r.id}`)}>
+        <b>${r.name}</b><small>${says.length ? html`<em>${says.join(" · ")}</em>` : nothing}${says.length && r.temp ? " · " : nothing}${r.temp}</small>
+      </button>`;
+    };
+    const part = (name: string, rooms: RoomRow[]) => html`<section>${name ? html`<h3>${name}</h3>` : nothing}<div class="tiles">${rooms.map(tile)}</div></section>`;
+    return html`${now.length && all.length > 6 ? part(this.t("home_on_now"), now) : nothing}
+      ${list.floors.map((g) => part(c.floors.length > 1 ? g.name : now.length && all.length > 6 ? this.t("home_all_rooms") : "", g.rooms))}
+      ${list.other.length
+        ? html`<section>
+            <button class="row others" aria-expanded=${this._others} @click=${() => (this._others = !this._others)}><span>${this.t("home_other_rooms", { n: list.other.length })}</span>${icon(ICON.right, 16)}</button>
+            ${this._others ? html`<div class="tiles">${list.other.map(tile)}</div>` : nothing}
+          </section>`
+        : nothing}`;
+  }
+
+  /** The home's own "Good night", if it has one: a button beside switching off. */
+  private ownNight(b: Building): { name: string; run: () => void } | null {
+    const ref = ownNight(this.hass!, b);
+    if (!ref) return null;
+    const btn = b.settings.buttons?.find((x) => `button:${x.id}` === ref);
+    const [domain, service] = favoriteCall(ref);
+    const deed: TileDeed = btn ? { what: "button", value: btn.id } : { what: "run", value: `${domain}.${service}|${ref}` };
+    return { name: btn?.label ?? cleanName(this.hass!, ref, { plan: b }), run: () => (this.show(null), this.deed(deed)) };
+  }
+
+  private night(ids: string[]) {
+    const hass = this.hass!;
+    this.show(null);
+    // a TV and a lamp both know turn_off; the message offers the way back
+    void switchUndo(hass, ids, "off", { text: this.t("home_night_done", { n: ids.length }), from: this });
+  }
+
+  /** What one can open or change besides ("Cameras", a look), found by the start of its words. */
+  private hits(q: string): SearchCommand[] {
+    if (!q) return [];
     const looks = this.ctx.tablet ? [] : LOOKS.map((l) => ({ icon: ICON.sliders, label: this.t(`theme_${l}` as I18nKey), run: () => this.run("look", l) }));
     const plans = [0, 1].map((n) => ({ icon: ICON.house, label: this.t(n ? "view_2d" : "view_3d"), run: () => this.run("plan2d", String(n)) }));
     const now = { icon: ICON.list, label: this.t("now_title"), run: () => this.show("now") };
-    return [
-      ...[...this.commands(true), now, ...looks, ...plans]
-        .filter((c) => commandHit(c.label, q))
-        .slice(0, 4)
-        .map((c) => ({ icon: icon(c.icon, 18), name: c.label, where: "", run: c.run })),
-      ...searchItems(this.index.list, q).map((it) => ({
-        icon: html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${it.icon ? iconPath(it.icon as Parameters<typeof iconPath>[0]) : "M4 10l8-6 8 6v10H4z"} /></svg>`,
-        name: it.name,
-        where: it.where,
-        // a room by its name opens like a tapped one; a device: the house flies to it
-        run: () => {
-          if (it.kind === "room" && it.roomId) return this.run("room", `${it.floorId}|${it.roomId}`);
-          this.show(null);
-          this.dispatchEvent(new CustomEvent("bar-find", { detail: it, bubbles: true, composed: true }));
-        },
-      })),
-    ];
+    return [...this.commands(), now, ...looks, ...plans]
+      .filter((c) => commandHit(c.label, q))
+      .slice(0, 3)
+      .map((c) => ({ icon: icon(c.icon, 20), name: c.label, run: c.run }));
   }
 
-  private main() {
+  private find() {
     const q = this._q.trim().toLocaleLowerCase();
-    const hits = this.hits(q);
-    const at = Math.min(this._at, Math.max(0, hits.length - 1));
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        this._at = Math.max(0, Math.min(hits.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)));
-      } else if (e.key === "Enter") hits[at]?.run();
-    };
     const mic = this.info?.mic ? html`<button class="ghost" aria-label=${this.t("voice_button")} title=${this.t("voice_button")} @click=${() => this.run("mic")}>${icon(ICON.mic, 20)}</button>` : nothing;
-    return html`<div class="field">
+    return html`<div class="field" data-pull>
         ${icon(ICON.search, 20)}
         <input
           type="search"
-          role="combobox"
-          aria-expanded=${hits.length > 0}
-          aria-controls="hits"
-          aria-activedescendant=${hits.length ? `hit-${at}` : nothing}
           aria-label=${this.t("find")}
           placeholder=${this.t("find_placeholder")}
           .value=${this._q}
@@ -265,65 +409,146 @@ export class Fp3dViewMore extends LitElement {
             // the panel stands on the bar: with fewer lines it would sink away under the field one types in
             this.style.minHeight ||= `${this.offsetHeight}px`;
             this._q = (e.target as HTMLInputElement).value;
-            this._at = 0;
           }}
-          @keydown=${key}
+          @keydown=${(e: KeyboardEvent) => this.renderRoot.querySelector<Fp3dResults>("fp3d-results")?.key(e)}
         />
-        ${mic}
+        ${mic}${this.x()}
       </div>
       <div class="scroll">
         ${q
-          ? html`<div class="hits" id="hits" role="listbox" aria-label=${this.t("find")}>
-              ${hits.length
-                ? hits.map((h, i) => html`<button class="row" role="option" id=${`hit-${i}`} aria-selected=${i === at} @click=${h.run}>${h.icon}<span>${h.name}</span><small>${h.where}</small></button>`)
-                : html`<p class="none">${this.t("find_none")}</p>`}
-            </div>`
-          : this.sheet === "find"
-            ? this.rooms()
-            : html`${this.stateRows()} ${this.looks()}
-                <div class="tools">${this.commands().map((x) => html`<button class="tool" @click=${x.run}>${icon(x.icon)}<span>${x.label}</span></button>`)}</div>
-                ${this.views()} ${this.switches()} ${this.rooms()}
-                <div class="home"><slot name="home">${this.ctx.homeName ? html`<small>${this.ctx.homeName}</small>` : nothing}</slot></div>
-                ${this.info?.stats ? html`<p class="none">${this.info.stats}</p>` : nothing}`}
+          ? html`<fp3d-results
+              .hass=${this.hass}
+              .building=${this.building}
+              .q=${q}
+              .commands=${this.hits(q)}
+              @answer-room=${(e: CustomEvent<{ floorId: string; roomId: string }>) => this.run("room", `${e.detail.floorId}|${e.detail.roomId}`)}
+              @answer-item=${(e: CustomEvent<SearchItem>) => {
+                this.show(null);
+                this.dispatchEvent(new CustomEvent("bar-find", { detail: e.detail, bubbles: true, composed: true }));
+              }}
+            ></fp3d-results>`
+          : this.column && this.favs().length
+            ? html`<h3>${this.t("home_favs")}</h3>${this.favsBody()}`
+            : this.roomList()}
       </div>`;
   }
 
-  private covers() {
+  private x() {
+    return html`<button class="ghost x" aria-label=${this.t("close")} title=${this.t("close")} @click=${() => this.show(null)}>${icon(ICON.x, 22)}</button>`;
+  }
+
+  private page(title: string, body: unknown, scroll = true) {
+    const back = this.parent;
+    return html`<header data-pull>
+        ${back ? html`<button class="ghost back" aria-label=${this.t("back")} title=${this.t("back")} @click=${() => this.show(back)}>${icon(ICON.back, 24)}</button>` : nothing}
+        <h2>${title}</h2>
+        ${this.x()}
+      </header>
+      ${scroll ? html`<div class="scroll">${body}</div>` : body}`;
+  }
+
+  /** The page asked for, with its name. */
+  private body(): { name: string; page: unknown } {
     const hass = this.hass!;
-    const floors = this.building ? coverFloors(hass, this.building) : [];
-    return html`<header><h2>${this.t("nav_covers")}</h2><button class="ghost" aria-label=${this.t("close")} @click=${() => this.show(null)}>✕</button></header>
-      <div class="scroll">${coversList(floors, { allUp: this.t("nav_all_up"), allDown: this.t("nav_all_down") }, (ids, service) => moveCovers(hass, ids, service))}</div>`;
+    const b = this.building;
+    const t = (k: I18nKey, v?: Record<string, string | number>) => this.t(k, v);
+    const of = (name: string, body: unknown, scroll = true) => ({ name, page: this.page(name, body, scroll) });
+    switch (this.sheet) {
+      case "find":
+        return { name: t("find"), page: this.find() };
+      case "now":
+        return { name: t("now_title"), page: this.now() };
+      case "covers":
+        return of(t("nav_covers"), b ? coversList(coverFloors(hass, b), { allUp: t("nav_all_up"), allDown: t("nav_all_down"), open: t("cover_open"), stop: t("cover_stop"), close: t("cover_close") }, (ids, service) => moveCovers(hass, ids, service), (id) => this.run("device", id)) : nothing);
+      case "favs":
+        return of(t("home_favs"), this.favsBody());
+      case "rooms":
+        return of(t("nav_rooms"), this.roomList());
+      case "cards":
+        return of(t("holos"), this.cards());
+      case "shows":
+        return of(t("view_btn"), b ? this.shows(b) : nothing);
+      case "views":
+        return of(t("home_views"), this.views());
+      case "recent":
+        need(loadRecentChanges);
+        return of(t("chg_title"), html`<fp3d-recent-changes .hass=${hass} .canEdit=${this.ctx.canEdit} .phone=${this.phone} @recent-plan=${() => this.run("settings", "backup")}></fp3d-recent-changes>`);
+      case "change":
+        return of(t("home_change_house"), this.change());
+      case "lights":
+        return of(t("home_lights_on"), lightsPage({ hass, building: b!, t, lit: this.lit, seen: this.seen, guarded: this.guarded, undo: this.undo, go: (r) => this.run("room", `${r.floorId}|${r.roomId}`) }));
+      case "night": {
+        if (!b) break;
+        const plan = nightPlan(hass, b, this.input, this.guarded);
+        const flip = (p: NightPart) => {
+          const off = new Set(this._nightOff);
+          if (!off.delete(p)) off.add(p);
+          this._nightOff = off;
+        };
+        const go = (it: NightPlan["open"][number]) => this.dispatchEvent(new CustomEvent("more-go", { detail: { floorId: it.floorId, roomId: it.roomId, opening: it.opening, entity: it.entity } }));
+        return of(t("home_night"), nightPage({ t, plan, off: this._nightOff, flip, go, run: (ids) => this.night(ids), own: this.ownNight(b), close: () => this.show(null) }));
+      }
+      case "tile":
+        if (!b || !this.ctx.canEdit) break;
+        need(loadTileEditor);
+        return {
+          name: t("home_first_screen"),
+          page: html`<fp3d-tile-editor
+            class=${this.phone ? "phone" : ""}
+            .hass=${hass}
+            .building=${b}
+            .rooms=${this.rooms}
+            .lit=${this.lit}
+            .guarded=${this.guarded}
+            .chips=${this.info?.chips ?? []}
+            .open=${this.slotAt}
+            .back=${!!this.parent}
+            .phone=${this.phone}
+            .everywhere=${!!this.ctx?.tilesOn}
+            @tiles-on=${(e: CustomEvent<{ all: boolean; say: string }>) => this.do("tiles-on", JSON.stringify(e.detail))}
+            @tiles-save=${(e: CustomEvent<TilesSave>) => this.do("tiles", JSON.stringify(e.detail))}
+            @tiles-back=${() => this.show(this.parent)}
+            @tiles-close=${() => this.show(null)}
+          ></fp3d-tile-editor>`,
+        };
+    }
+    return of(t("nav_more"), this.more());
   }
 
   private now() {
     const hass = this.hass!;
     return html`<fp3d-now-list
       mode="page"
-      .items=${this.input ? nowItems(this.input, nowWords(hass, this.input.away)) : []}
+      .items=${this.input ? nowItems(this.input, nowWords(hass)) : []}
       .labels=${nowLabels(hass)}
       @now-mode=${(e: CustomEvent<NowMode>) => this.show(e.detail === "check" ? "check" : null)}
       @now-go=${(e: CustomEvent<NowTarget>) => this.dispatchEvent(new CustomEvent("more-go", { detail: e.detail }))}
+      @now-hide=${(e: CustomEvent<NowTarget & { kind?: string }>) => this.do("alert-dismiss", JSON.stringify({ kind: e.detail.kind, entity: e.detail.entity }))}
+      .mayHide=${this.ctx.canEdit}
       @now-act=${(e: CustomEvent<NowAction>) => nowAct(hass, e.detail)}
     ></fp3d-now-list>`;
   }
 
   protected render() {
     if (!this.hass || !this.ctx) return nothing;
-    const name = this.t(this.sheet === "now" ? "now_title" : this.sheet === "covers" ? "nav_covers" : this.sheet === "find" ? "find" : "nav_more");
-    return html`<div class="panel" role="dialog" tabindex="-1" aria-label=${name}>${this.sheet === "now" ? this.now() : this.sheet === "covers" ? this.covers() : this.main()}</div>`;
+    const { name, page } = this.body();
+    return html`<div class="panel" role="dialog" tabindex="-1" aria-label=${name}><div class="pull" data-pull aria-hidden="true"><i></i></div>${page}</div>`;
   }
 
   static styles = [
     tokens,
     controls,
+    menuCss,
     coversCss,
+    pagesCss,
+    savedViewsCss,
+    sheetCss,
     css`
       :host {
         display: flex;
         flex-direction: column;
-        font-size: 14px;
-        --hover: color-mix(in srgb, var(--fp3d-text) 9%, transparent);
-        --soft: color-mix(in srgb, var(--fp3d-text) 7%, transparent);
+        font-size: 0.9375rem;
+        color: var(--fp3d-text);
       }
       .panel {
         flex: 1;
@@ -354,193 +579,40 @@ export class Fp3dViewMore extends LitElement {
       :host(.now) .panel {
         padding: 0;
       }
-      button {
-        font: inherit;
-        color: inherit;
-        border: 0;
-        background: none;
-        cursor: pointer;
-        min-height: 44px;
-        padding: 0;
-        touch-action: manipulation;
-        -webkit-tap-highlight-color: transparent;
-      }
-      button:focus-visible {
-        outline: 2px solid var(--fp3d-accent);
-        outline-offset: -2px;
-      }
-      svg {
-        flex: none;
-        display: block;
-      }
-      small {
-        font-size: 12.5px;
-        color: var(--fp3d-muted);
-      }
-      .scroll {
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        min-height: 0;
-        display: grid;
-        gap: 14px;
-        margin: 0 -14px -14px;
-        padding: 0 14px 14px;
-      }
-      .scroll section + section {
-        margin-top: 0;
-      }
-      header {
-        display: flex;
-        align-items: center;
-      }
-      h2 {
-        flex: 1;
-        margin: 0 0 0 4px;
-        font: 700 19px var(--fp3d-title-font);
-      }
-      h3 {
-        margin: 0 0 6px;
-        font: 600 13px var(--fp3d-font);
-        color: var(--fp3d-muted);
-      }
-      .field {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding-inline-start: 12px;
-        border: 1px solid var(--fp3d-line);
-        border-radius: 14px;
-        color: var(--fp3d-muted);
-      }
-      .field:focus-within {
-        border-color: var(--fp3d-accent);
-      }
-      input {
-        flex: 1;
-        min-width: 0;
-        height: 46px;
-        border: 0;
-        background: none;
-        color: var(--fp3d-text);
-        font: inherit;
-        font-size: 16px;
-        outline: none !important;
-      }
-      input::-webkit-search-cancel-button {
+      /* the grab bar of a phone's sheet: the whole strip takes the finger */
+      .pull {
         display: none;
       }
-      .ghost {
-        width: 44px;
+      :host(.phone) .pull {
         display: grid;
         place-items: center;
-        border-radius: 13px;
+        flex: none;
+        height: 22px;
+        margin: -10px 0 -8px;
+        touch-action: none;
       }
-      .rows,
-      .hits {
-        display: grid;
+      :host(.phone.now) .pull {
+        margin: 0 0 -8px;
       }
-      .row,
-      .row-main {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        padding: 4px 10px;
-        box-sizing: border-box;
-        border-radius: 12px;
-        text-align: start;
-        font-weight: 500;
+      :host(.phone) .field {
+        touch-action: none;
       }
-      .row > span,
-      .row-main > span {
-        flex: 1;
-        min-width: 0;
+      .pull i {
+        ${unsafeCSS(PULL_BAR)}
       }
-      .row > small {
-        max-width: 60%;
-        text-align: end;
-      }
-      .row > svg:last-child,
-      .row-main > svg:last-child {
+      p.hint {
+        margin: 6px 10px 0;
+        font-size: 0.875rem;
+        line-height: 1.4;
         color: var(--fp3d-muted);
+      }
+      .last {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--fp3d-line);
       }
       .row[aria-selected="true"] {
         background: var(--hover);
-      }
-      .row.split {
-        padding: 0;
-      }
-      .row.split .row-main {
-        flex: 1;
-        min-height: 44px;
-      }
-      .vals {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 16px;
-      }
-      .val {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-      .val svg {
-        color: var(--fp3d-muted);
-      }
-      .val.solar svg {
-        color: var(--fp3d-warm, #ffb547);
-      }
-      .val.battery svg {
-        color: var(--fp3d-ok, #4ade80);
-      }
-      .dot {
-        flex: none;
-        width: 10px;
-        height: 10px;
-        margin: 0 5px;
-        border-radius: 50%;
-        background: var(--fp3d-ok, #4ade80);
-      }
-      .dot.l1 {
-        background: var(--fp3d-warm, #ffb547);
-      }
-      .dot.l2 {
-        background: var(--fp3d-danger);
-      }
-      .switch {
-        flex: none;
-        width: 54px;
-        display: grid;
-        place-items: center;
-      }
-      .switch i {
-        position: relative;
-        width: 38px;
-        height: 22px;
-        border-radius: 11px;
-        background: color-mix(in srgb, var(--fp3d-muted) 55%, transparent);
-        transition: background 0.15s;
-      }
-      .switch i::after {
-        content: "";
-        position: absolute;
-        top: 2px;
-        inset-inline-start: 2px;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        background: #fff;
-        transition: inset-inline-start 0.15s;
-      }
-      .switch[aria-checked="true"] i {
-        background: var(--fp3d-primary);
-      }
-      .switch[aria-checked="true"] i::after {
-        inset-inline-start: 18px;
       }
       .seg {
         display: flex;
@@ -554,111 +626,64 @@ export class Fp3dViewMore extends LitElement {
         font-weight: 600;
         color: var(--fp3d-muted);
       }
-      .seg button[aria-pressed="true"],
-      .tile[aria-pressed="true"] {
-        background: var(--fp3d-primary);
-        color: var(--fp3d-primary-text);
-      }
-      .looks,
-      .tools {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 4px;
-      }
-      .tools {
-        grid-template-columns: repeat(auto-fill, minmax(max(80px, 14%), 1fr));
-      }
-      .look,
-      .tool {
-        display: grid;
-        justify-items: center;
-        align-content: start;
-        gap: 6px;
-        padding: 8px 2px;
-        border-radius: 12px;
-        font-size: 12.5px;
-        line-height: 1.2;
-        text-align: center;
-        overflow-wrap: break-word;
-        hyphens: auto;
-      }
-      .sw {
-        display: grid;
-        place-items: center;
-        width: 100%;
-        max-width: 64px;
-        height: 38px;
-        box-sizing: border-box;
-        border-radius: 10px;
-        border: 1px solid var(--fp3d-line);
-      }
-      .sw.neon {
-        background: linear-gradient(160deg, #060b18 40%, #123a6b 40% 44%, #37e0ff 44% 48%, #0c1a34 48%);
-      }
-      .sw.day {
-        background: linear-gradient(160deg, #cfe6fb 45%, #ffffff 45% 62%, #9cc58a 62%);
-      }
-      .sw.realistic {
-        background: linear-gradient(160deg, #86b7e6 40%, #d8b892 40% 64%, #5b7d43 64%);
-      }
-      .sw.blueprint {
-        background: linear-gradient(160deg, #000 42%, #fff 42% 50%, #000 50%);
-      }
-      .look[aria-pressed="true"] {
-        font-weight: 700;
-      }
-      .look[aria-pressed="true"] .sw {
-        outline: 2px solid var(--fp3d-accent);
-        outline-offset: 2px;
+      .seg button[aria-pressed="true"] {
+        background: var(--fp3d-accent);
+        color: var(--fp3d-accent-text);
       }
       .tiles {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-        gap: 6px;
-      }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        /* two beside each other; with very large text one, so that no name breaks within a word */
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, max(9.5rem, 50% - 4px)), 1fr));
+        gap: 8px;
       }
       .tile {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 6px 12px;
-        border-radius: 12px;
+        display: grid;
+        align-content: center;
+        gap: 2px;
+        min-height: 68px;
+        padding: 8px 14px;
+        border-radius: 18px;
         background: var(--soft);
         text-align: start;
-        font-weight: 500;
+      }
+      .tile b {
+        font-size: 1.0625rem;
+        line-height: 1.2;
+        font-weight: 650;
         overflow-wrap: anywhere;
+        hyphens: auto;
       }
-      .tile small {
-        flex: none;
+      .tile small:empty {
+        display: none;
       }
-      .tile[aria-pressed="true"] small {
-        color: inherit;
+      .others {
+        color: var(--fp3d-muted);
+      }
+      .others svg {
+        transition: rotate 0.15s;
+      }
+      .others[aria-expanded="true"] svg {
+        rotate: 90deg;
+      }
+      .tile em {
+        font-style: normal;
+        font-weight: 600;
+        color: var(--fp3d-accent);
+      }
+      .tile[aria-current] {
+        box-shadow: inset 0 0 0 2px var(--fp3d-accent);
       }
       .home:not(:has(small)):empty {
         display: none;
       }
-      .none {
-        margin: 0;
-        font-size: 12px;
-        color: var(--fp3d-muted);
-      }
       @media (hover: hover) {
-        .ghost:hover,
-        button.row:hover,
-        .row-main:is(button):hover,
-        .tool:hover,
-        .look:hover {
+        .tile:hover {
           background: var(--hover);
         }
       }
       /* a phone: from the buttons up, over the whole width */
       :host(.phone) .panel {
-        border-radius: 20px 20px 0 0;
+        border-radius: 26px 26px 0 0;
         box-shadow: none;
       }
     `,

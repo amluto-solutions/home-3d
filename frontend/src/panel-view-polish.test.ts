@@ -14,7 +14,7 @@ g.__FP3D_VERSION__ = "0";
 g.window ??= {};
 Object.assign(g.window as object, { addEventListener: () => undefined, removeEventListener: () => undefined });
 g.location = { search: "", hash: "", pathname: "/home_3d" };
-g.history = { state: null, replaceState: () => undefined };
+g.history = { state: null, replaceState: () => undefined, pushState: () => undefined, back: () => undefined, go: () => undefined };
 
 const { Floorplan3dPanel } = await import("./panel.ts");
 const en = englishTable() as Record<string, string>;
@@ -49,41 +49,14 @@ function panel(floorId: string | null) {
 const ctx = (o: Partial<ViewContext> = {}): ViewContext => ({ floors: 2, floorOpen: false, roof: true, plan2d: false, kiosk: false, ...o });
 const rows = (c: ViewContext, section: string) => viewSections(c).find((s) => s.id === section)?.rows ?? [];
 
-test("the View panel opens from More and shuts again (#247, #754)", () => {
-  const p = panel(null);
-  assert.ok(!flat(p.render()).includes("<fp3d-view-panel"), "closed: no panel");
-  p.onBarDo({ detail: { what: "view-settings", value: null } });
-  assert.match(flat(p.render()), /<fp3d-view-panel\s+id="fp3d-view-panel"/);
-  p.setViewOpen(false);
-  assert.ok(!flat(p.render()).includes("<fp3d-view-panel"));
-});
-
-test("Escape closes the View panel first and goes no further up; the next Escape goes up a level (#247)", () => {
-  const p = panel("f1");
-  p._roomId = "f1r";
-  p._viewOpen = true;
-  p.onKey({ key: "Escape", composedPath: () => [p] });
-  assert.equal(p._viewOpen, false);
-  assert.equal(p._roomId, "f1r", "the room stays open");
-  p.onKey({ key: "Escape", composedPath: () => [p] });
-  assert.equal(p._roomId, null);
-});
-
-test("leaving the 3D view and a wall tablet's quiet return close the View panel", () => {
-  const p = panel(null);
-  p._viewOpen = true;
-  p.setMode("settings");
-  assert.equal(p._viewOpen, false);
-  const q = panel(null);
-  q._viewOpen = true;
-  q.returnHome();
-  assert.equal(q._viewOpen, false);
+test("what shows is a page of the menu, no window of its own (#824)", () => {
+  assert.ok(!flat(panel(null).render()).includes("<fp3d-view-panel"));
 });
 
 test("its rows are the Settings page's own entries, under the same stored keys (#247)", () => {
   const keys: string[] = [];
   for (const kiosk of [false, true])
-    for (const s of viewSections(ctx({ kiosk, floorOpen: true })))
+    for (const s of [...viewSections(ctx({ kiosk, floorOpen: true })), ...viewSections(ctx({ kiosk }))])
       for (const r of s.rows) {
         const entry = settingById(r.id);
         assert.ok(entry, r.id);
@@ -91,20 +64,13 @@ test("its rows are the Settings page's own entries, under the same stored keys (
         assert.equal(entry, LOOK.find((x) => x.id === r.id), `${r.id}: the very same object`);
         keys.push(...(entry!.prefKeys ?? []));
       }
-  for (const k of ["theme", "accent", "walls", "explode", "floor_stack", "heat", "display_hidden", "roof", "trail", "weather", "markers", "pinSize", "clock"]) assert.ok(keys.includes(k), k);
+  for (const k of ["walls", "explode", "floor_stack", "heat", "display_hidden", "roof", "trail", "weather", "markers", "pinSize", "clock"]) assert.ok(keys.includes(k), k);
 });
 
-test("with one floor open, Floors apart and Keep the roof are there but disabled, with the hint (#214)", () => {
-  const whole = rows(ctx(), "show");
-  assert.deepEqual(whole.find((r) => r.id === "explode"), { id: "explode", disabled: false });
-  assert.deepEqual(whole.find((r) => r.id === "roof"), { id: "roof", disabled: false });
-  assert.ok(!whole.some((r) => r.id === "floor_stack"), "Floors below only with a floor open");
-  assert.equal(viewSections(ctx()).find((s) => s.id === "show")?.hint, undefined);
-  const one = rows(ctx({ floorOpen: true }), "show");
-  assert.equal(one.find((r) => r.id === "explode")?.disabled, true);
-  assert.equal(one.find((r) => r.id === "roof")?.disabled, true);
-  assert.ok(one.some((r) => r.id === "floor_stack"));
-  assert.equal(viewSections(ctx({ floorOpen: true })).find((s) => s.id === "show")?.hint, "pick_all_floors");
+test("a row that does nothing here is left out: floors apart and the roof while one floor is open, floors below in the whole house (#824)", () => {
+  const ids = (c: ViewContext) => rows(c, "show").map((r) => r.id);
+  assert.deepEqual(ids(ctx()), ["heat", "walls", "explode", "roof", "weather", "display"]);
+  assert.deepEqual(ids(ctx({ floorOpen: true })), ["heat", "walls", "floor_stack", "weather", "display"]);
 });
 
 test("each row once (#215); the 2D plan drops the 3D-only rows; one floor and no roof drop theirs", () => {
@@ -115,11 +81,12 @@ test("each row once (#215); the 2D plan drops the 3D-only rows; one floor and no
   const flatPlan = rows(ctx({ plan2d: true }), "show").map((r) => r.id);
   for (const id of ["walls", "explode", "roof", "floor_stack"]) assert.ok(!flatPlan.includes(id), id);
   const single = rows(ctx({ floors: 1, roof: false }), "show").map((r) => r.id);
-  assert.deepEqual(single, ["walls", "heat", "display", "trail", "weather", "nav", "flows", "holos", "door_pins", "health", "alarm_map"]);
+  assert.deepEqual(single, ["heat", "walls", "weather", "display"]);
 });
 
-test("a wall tablet's View panel offers only what the 3D shows (#92); 3D or 2D is in More", () => {
-  assert.deepEqual(viewSections(ctx({ kiosk: true })).map((s) => s.id), ["show"]);
+test("a wall tablet offers only what the 3D shows (#92); the rows one seldom needs are last", () => {
+  assert.deepEqual(viewSections(ctx({ kiosk: true })).map((s) => s.id), ["show", "extra"]);
+  assert.deepEqual(viewSections(ctx()).map((s) => s.id), ["show", "markers", "clock", "extra"]);
 });
 
 test("Appearance is one drop-down: Automatic (each saying what it shows now), then the styles by group (#247, #439)", () => {
@@ -129,15 +96,12 @@ test("Appearance is one drop-down: Automatic (each saying what it shows now), th
     groups.map((x) => [x.group, x.options.map((o) => o.value)]),
     [
       ["style_group_auto", ["theme", "auto", "house"]],
-      ["style_group_neon", ["neon", "blueprint", "day", "focus", "synthwave"]],
-      ["style_group_homely", ["realistic", "cozy", "evening", "winter"]],
-      ["style_group_designed", ["model", "pastel", "warm"]],
+      ["style_group_neon", ["neon", "blueprint", "day", "realistic"]],
     ],
   );
   // the house plan shows Neon until it has styles of its own
   assert.deepEqual(groups[0].options.map((o) => optionText(o, t)), ["Follow Home Assistant (now Neon)", "Follow the sun (now Day)", "Follow the house's style plan (now Neon)"]);
-  assert.deepEqual(groups[1].options.map((o) => optionText(o, t)), ["Neon", "High contrast", "Day", "Focus", "Synthwave"]);
-  assert.deepEqual(groups[2].options.map((o) => optionText(o, t)), ["Realistic", "Cozy", "Cozy evening", "Winter evening"]);
+  assert.deepEqual(groups[1].options.map((o) => optionText(o, t)), ["Neon", "High contrast", "Day", "Realistic"]);
   assert.equal(en.style_group_auto, "Automatic");
   // the Settings page's Appearance row is the same drop-down
   const theme = settingById("theme")!;
@@ -149,6 +113,5 @@ test("Device icons has its five choices in full, As needed first, and a sentence
   const markers = settingById("markers")!;
   const labels = markers.control.kind === "select" ? markers.control.options({} as never).map((o) => en[o.label]) : [];
   assert.deepEqual(labels, ["As needed", "None", "Only in the room I open", "Important only", "All devices"]);
-  assert.equal(viewSections(ctx()).find((s) => s.id === "markers")?.hint, "markers_important_hint");
   assert.match(en.markers_important_hint, /^As needed: .* Important: /);
 });

@@ -123,3 +123,32 @@ test("Settings is a dialog over the page it was opened from, which stays drawn b
   const t = panel(false, "wall");
   assert.equal(t.pageBehind, "view");
 });
+
+test("Settings leads to the tiles of the first screen and to when each card shows; the view opens with that page (#859)", async () => {
+  const { SETTINGS } = await import("./settings/registry.ts");
+  const actions = Object.fromEntries(SETTINGS.flatMap((s) => (s.control.kind === "action" && s.control.action.startsWith("sheet:") ? [[s.id, s.control.action]] : [])));
+  assert.deepEqual(actions, { home_tiles: "sheet:tile", card_when: "sheet:cards", views: "sheet:views", recent_changes: "sheet:recent" });
+  assert.equal(SETTINGS.find((s) => s.id === "home_tiles")!.permission, "editor", "the tiles are in the plan, for every screen");
+  for (const action of Object.values(actions)) {
+    at("", "#settings");
+    const p = panel(true);
+    host(p);
+    p._mode = "settings";
+    const opened: string[] = [];
+    let asked = 0;
+    // the bar's code is there a moment later
+    p.viewBar = () => (++asked > 1 ? { open: (s: string | null) => s && opened.push(s) } : null);
+    Object.defineProperty(p, "updateComplete", { value: Promise.resolve(true) });
+    p.settingsAction({ detail: { action } });
+    await new Promise((r) => setTimeout(r, 350));
+    assert.deepEqual([p._mode, opened], ["view", [action.slice(6)]]);
+  }
+});
+
+test("Settings leads to the page of the styles, over the 3D view (#861)", () => {
+  at("", "#settings");
+  const p = panel(true);
+  p.settingsAction(new CustomEvent("settings-action", { detail: { action: "styles" } }));
+  assert.equal(p._mode, "view");
+  assert.equal(p._stylesOpen, true);
+});

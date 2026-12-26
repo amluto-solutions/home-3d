@@ -4,6 +4,7 @@
 
 import type { Building, Floor, Furniture } from "./model.ts";
 import { packItem } from "./packs.ts";
+import { itemKind } from "./item-kind.ts";
 import type { HomeAssistant } from "./types.ts";
 
 /** States of a presence entity that mean "a car is there". */
@@ -19,7 +20,8 @@ function ref(id: string | null | undefined): string | null {
  * entity the vehicle stands there always.
  */
 export function parkedVehicle(hass: HomeAssistant, f: Furniture): string | null {
-  if (f.type !== "parking") return null;
+  // a car placed as an item stands there itself
+  if (f.type !== "parking") return itemKind(f.type) === "car" ? f.type : null;
   const entity = ref(f.entity);
   if (entity) {
     const st = hass.states[entity];
@@ -44,7 +46,7 @@ export function parkedVehicles(hass: HomeAssistant, building: Building): Map<str
   const out = new Map<string, string>();
   for (const floor of building.floors) {
     for (const f of floor.furniture) {
-      const v = parkedVehicle(hass, f);
+      const v = f.type === "parking" ? parkedVehicle(hass, f) : null;
       if (v) out.set(f.id, v);
     }
   }

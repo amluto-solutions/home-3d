@@ -15,6 +15,7 @@ import type { I18nKey } from "../../i18n.ts";
 import type { Tool } from "../../editor-hint.ts";
 import { loadPhoneBar, need } from "./lazy.ts";
 import { collectSheetHead, takeSheetHead } from "./panel-head.ts";
+import { SheetPull, glideHeight } from "../../sheet-pull.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** How far the details sheet is pulled up: shut, its title row only, half the plan, or nearly all of it. */
@@ -29,6 +30,7 @@ export class PhonePart {
   /** Follows the phone width (the same rule as the CSS, phone.ts), the keyboard and drags; off when the editor leaves. */
   watchPhone(this: Fp3dEditor, on: boolean): void {
     const w = this.phoneWatch;
+    this.restPlan(!on);
     if (!on) {
       if (!w) return;
       for (const m of w.media) m?.removeEventListener?.("change", w.onMedia);
@@ -90,7 +92,8 @@ export class PhonePart {
    * asked for. A sheet already up keeps its height; one shut by hand stays shut while only its tool's selection goes.
    */
   syncSheet(this: Fp3dEditor): void {
-    if (!this._sheeted) return;
+    // a thing lifted by a finger keeps the plan under it as it is until it is let go (#834)
+    if (!this._sheeted || this.live.lifted) return;
     const key = this.sheetKey();
     if (key === this.sheetFor) return;
     const before = this.sheetFor;
@@ -104,8 +107,8 @@ export class PhonePart {
     const sel = this.sheetSelection();
     const sameTool = before?.split("|")[0] === key.split("|")[0];
     if (!sel && sameTool) return;
-    // peek, also for the library: it tells you to tap the plan, so the plan stays in view (#262)
-    this._sheet = "peek";
+    // the library is what its tool is for: with its search and pictures (#834)
+    this._sheet = this.showsLibrary() ? "half" : "peek";
   }
 
   /** Opens the sheet at a height (the floor menu's "Floor settings", a bar tool pressed again). */
@@ -119,6 +122,7 @@ export class PhonePart {
     this._sheet = "closed";
     this.floorSheet = false;
     this.clearToolSelection();
+    this.cancelPlacing();
     this._pipeId = null;
     this._roomId = null;
   }
@@ -127,7 +131,12 @@ export class PhonePart {
   phoneTool(this: Fp3dEditor, tool: Tool): void {
     this.openToolMenu(null);
     this.setTool(tool);
-    if (this._sheet === "closed" && tool !== "select") this.showSheet("peek");
+    if (this._sheet === "closed" && tool !== "select") this.showSheet(this.showsLibrary() ? "half" : "peek");
+  }
+
+  /** The sheet is about the furniture library, not about an item. */
+  showsLibrary(this: Fp3dEditor): boolean {
+    return this._tool === "furniture" && !this._furnitureId;
   }
 
   /** Select several on or off (#263, the phone's More): on, the plan's taps add items, so the select tool comes first. */
@@ -180,19 +189,9 @@ export class PhonePart {
     const own = ownHead ? takeSheetHead(this) : null;
     const close = html`<button class="fp3d-btn fp3d-sheet-close" aria-label=${this.t("close")} title=${this.t("close")} @click=${() => this.closeSheet()}>${uiIcon("x")}</button>`;
     const size: I18nKey = at === "peek" ? "details" : at === "half" ? "sheet_taller" : "sheet_smaller";
-    // a swipe on the title row: up grows the sheet, down shrinks it (the buttons do the same without dragging)
-    const down = (e: PointerEvent) => (this.sheetSwipe = e.clientY);
-    const up = (e: PointerEvent) => {
-      const from = this.sheetSwipe;
-      this.sheetSwipe = null;
-      if (from === null) return;
-      const dy = e.clientY - from;
-      if (dy < -40) this._sheet = at === "peek" ? "half" : "full";
-      else if (dy > 40) this._sheet = at === "full" ? "half" : "peek";
-    };
     return html`<aside class="fp3d-side fp3d-sheet" data-sheet=${at} role="region" aria-label=${head.title}>
-      <div class="fp3d-sheet-head" @pointerdown=${down} @pointerup=${up} @pointercancel=${() => (this.sheetSwipe = null)}>
-        <button type="button" class="fp3d-sheet-grab" aria-label=${this.t(size)} aria-expanded=${at === "peek" ? "false" : "true"} @click=${grow}></button>
+      <div class="fp3d-sheet-head" data-pull>
+        <button type="button" class="fp3d-sheet-grab" data-pull aria-label=${this.t(size)} aria-expanded=${at === "peek" ? "false" : "true"} @click=${grow}></button>
         ${own
           ? html`<div class="fp3d-sheet-row fp3d-sheet-own">${own}${close}</div>`
           : html`<div class="fp3d-sheet-row">
@@ -205,6 +204,51 @@ export class PhonePart {
       </div>
       <div class="fp3d-sheet-body">${body}</div>
     </aside>`;
+  }
+
+  /**
+   * The sheet follows the finger: let go, it goes to the nearest of its heights (peek, half, full) or down and shut. The
+   * grab bar's tap and Close do the same without dragging.
+   */
+  followSheet(this: Fp3dEditor, sheet: HTMLElement | null): void {
+    if (!sheet && !this.sheetPull) return;
+    const el = () => this.renderRoot.querySelector<HTMLElement>(".fp3d-sheet");
+    /** The heights in pixels, as the stylesheet has them (styles/phone.ts). */
+    const heights = (): [SheetHeight, number][] => {
+      const s = el();
+      if (!s) return [];
+      const stage = s.parentElement?.clientHeight ?? 0;
+      return [
+        ["peek", s.querySelector<HTMLElement>(".fp3d-sheet-head")?.offsetHeight ?? 0],
+        ["half", stage * 0.45],
+        ["full", parseFloat(getComputedStyle(s).maxHeight) || stage],
+      ];
+    };
+    let from = 0;
+    let grown = false;
+    this.sheetPull ??= new SheetPull({
+      close: () => this.closeSheet(),
+      start: (height) => ((from = height), (grown = false)),
+      grow: (px) => {
+        const s = el();
+        if (!s || (!px && !grown)) return;
+        grown = true;
+        // a peek has no body yet: what is pulled up must have something to show
+        if (px > 12 && this._sheet === "peek") this._sheet = "half";
+        s.style.transition = "none";
+        s.style.height = `${from + px}px`;
+      },
+      rests: () => heights().map(([, h]) => h),
+      rest: (to, left) => {
+        const s = el();
+        const next = heights().reduce((a, b) => (Math.abs(b[1] - to) < Math.abs(a[1] - to) ? b : a), ["half", Infinity] as [SheetHeight, number]);
+        if (!s || (!grown && next[0] === this._sheet)) return false;
+        this._sheet = next[0];
+        glideHeight(s, left, next[1]);
+        return true;
+      },
+    });
+    this.sheetPull.attach(sheet);
   }
 
   /** The bottom bar (a lazy chunk: only phones load it); its properties are what it shows. */
@@ -254,24 +298,25 @@ export class PhonePart {
   }
 
   /**
-   * After a render on a phone (from updated): the open sheet, menus and overlays get their Back entries, and the plan moves so the
+   * After a render (from updated): the open menus and overlays get their Back entries (#812), a phone's sheet too, and there the plan moves so the
    * selection stays above the sheet (the drawings' note: it pans, it never hides under it).
    */
   afterPhoneRender(this: Fp3dEditor, changed: Map<PropertyKey, unknown>): void {
     const phone = this._sheeted;
     this.backLayers.sync("sheet", phone && this._sheet !== "closed", () => this.closeSheet());
-    this.backLayers.sync("menu", phone && !!this._toolMenu, () => {
+    this.backLayers.sync("menu", !!this._toolMenu, () => {
       this._toolMenu = null;
       this._toolOpen = null;
       this._floorMenu = false;
     });
-    this.backLayers.sync("help", phone && this._help, () => (this._help = false));
+    this.backLayers.sync("help", this._help, () => (this._help = false));
     // the long-press menu, the wall view and the rack sheet are over the plan as well
-    this.backLayers.sync("ctx", phone && !!this._ctx, () => (this._ctx = null));
-    this.backLayers.sync("wall", phone && !!this._wallView, () => (this._wallView = null));
-    this.backLayers.sync("rack", phone && !!this._rackSheet, () => (this._rackSheet = null));
+    this.backLayers.sync("ctx", !!this._ctx, () => (this._ctx = null));
+    this.backLayers.sync("wall", !!this._wallView, () => (this._wallView = null));
+    this.backLayers.sync("rack", !!this._rackSheet, () => (this._rackSheet = null));
     // the full-screen 3D view of a phone (#263): Back goes to the 2D plan, Forward opens it again
     this.backLayers.sync("3d", this._phone && this._split, () => (this._split = false), () => (this._split = true));
+    this.followSheet(phone ? this.renderRoot.querySelector<HTMLElement>(".fp3d-sheet") : null);
     if (!phone || this._sheet === "closed") return;
     const moved = changed.has("_sheet") || changed.has("_roomId") || changed.has("_furnitureId") || changed.has("_deviceId") || changed.has("_outdoorId");
     if (!moved) return;

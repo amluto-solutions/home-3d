@@ -8,10 +8,13 @@ import { furnitureFootprint } from "../../model.ts";
 import { clipSize, copyItems, pasteClip, withKeys, type ItemClip } from "../../clipboard.ts";
 import { touchOnly, touchWording } from "../../editor-hint.ts";
 import { isFixed, uid, type Floor, type Vec2 } from "../../model.ts";
+import { mountBase } from "../../packs.ts";
 import { askConfirm, tell } from "../../ask.ts";
 import { loadAlign } from "../../load-align.ts";
 import { furnitureName } from "../../furniture-names.ts";
+import { entityName } from "../../devices.ts";
 import { type FixKind, round } from "./helpers.ts";
+import { loadHeldView } from "./lazy.ts";
 import { canRemovePoint, chosenPoint, choosePoint, pointOf, removePoint } from "./points.ts";
 import { refocusItemBar, renderItemBar } from "./item-bar.ts";
 import { forgetPanelUi } from "./item-sections.ts";
@@ -19,6 +22,10 @@ import type { PanelAction } from "./panel-head.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { copiedRule, ruleNeedsSelf } from "../../rule-clip.ts";
 import { iso } from "../../text-direction.ts";
+
+/** What hangs over the furniture: lamps on a cord or a rod, and everything mounted higher than this (m). */
+const HUNG: ReadonlySet<string> = new Set(["lamp_ceiling", "lamp_pendant", "lamp_fan"]);
+const OVERHEAD_M = 1.9;
 
 /** What the last paste of a rule onto several items did (#540), per editor: shown under the buttons. */
 const pasteNotes = new WeakMap<object, string>();
@@ -115,9 +122,14 @@ export class SelectionPart {
 
   /** The shown items under a plan press, best first (#72); none on a room corner or wall-end handle. */
   itemHits(this: Fp3dEditor, target: Element, world: Vec2, pointerType: string): string[] {
-    if (!this.floor || target.closest("[data-vertex], [data-mid], [data-wall-end], [data-out-box], [data-out-vertex], [data-out-mid], [data-roof-vertex], [data-roof-mid]")) return [];
+    if (target.closest("[data-vertex], [data-mid], [data-wall-end], [data-out-box], [data-out-vertex], [data-out-mid], [data-roof-vertex], [data-roof-mid]")) return [];
+    return this.itemsHere(world, pointerType);
+  }
+
+  itemsHere(this: Fp3dEditor, world: Vec2, pointerType: string): string[] {
+    if (!this.floor) return [];
     const hidden = this._hiddenItems;
-    return itemsAt(this.floor.furniture, world, this._view.scale, minHitPx(pointerType), hidden.length ? (f) => hidden.includes(f.id) : undefined);
+    return itemsAt(this.floor.furniture, world, this._view.scale, minHitPx(pointerType), hidden.length ? (f) => hidden.includes(f.id) : undefined, (f) => HUNG.has(f.type) || mountBase(this.floor!, f) > OVERHEAD_M);
   }
 
   /** Whether a shown item is pressed on its shape (a thin one's grown depth included, #132). */
@@ -201,6 +213,7 @@ export class SelectionPart {
       if (!(await this.confirmFixedDelete(kind, id))) return;
       this.removeDevice(id);
       this._deviceId = null;
+      this.sayChange("note_deleted", undefined, { name: entityName(this.hass, id) });
       return;
     }
     // the delete methods ask themselves for fixed items
@@ -232,6 +245,7 @@ export class SelectionPart {
         { key: "copy", icon: "⎘", label: this.t("copy_items"), title: withKeys(this.t("copy_items"), ["Ctrl+C"]), run: () => this.copySelection() },
       );
     if (kind === "furniture") {
+      if (!this._multiMode) acts.push({ key: "several", icon: "☑", label: this.t("tool_multi"), run: () => this.toggleMultiMode() });
       acts.push(
         { key: "duplicate", icon: "⧉", label: this.t("duplicate"), title: withKeys(this.t("duplicate"), ["Ctrl+D"]), run: () => this.duplicateFurniture() },
         { key: "copy", icon: "⎘", label: this.t("copy_items"), title: withKeys(this.t("copy_items"), ["Ctrl+C"]), run: () => this.copySelection() },
@@ -328,6 +342,8 @@ export class SelectionPart {
     if (kind !== "room" || id !== this._roomId) this._vertex = null;
     this._point = null;
     this._roomId = kind === "room" ? id : this._roomId;
+    // its walls can be pulled (#834)
+    if (kind === "room" && id) void loadHeldView().catch(() => undefined);
     this._openingId = kind === "opening" ? id : null;
     // a new selection starts at the panel's short first view: folds opened for the last one close again (#407)
     if (!(kind === "furniture" && id && id === this._furnitureId)) forgetPanelUi(this);

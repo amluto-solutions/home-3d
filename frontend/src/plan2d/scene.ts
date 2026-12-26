@@ -2,6 +2,7 @@
 // and their live state, the device markers, doors and windows, energy flows; and the view that fits it on screen.
 // Pure data, no DOM: the plan view turns it into SVG.
 
+import { shownFloor } from "../shown-floor.ts";
 import { itemColourRoles, roleColour } from "../colour-roles.ts";
 import { freeOpeningTurned, generateWalls, locateOpening, openingHost, pointOnRoomEdge, type Wall, type WallOptions } from "../geometry/walls.ts";
 import { isFrontDoor, openingStyle, sidelightLayout, signedArea, zonesOf, type Building, type Floor, type Furniture, type Vec2 } from "../model.ts";
@@ -11,17 +12,7 @@ import { rackDrawOf, type RackDraw } from "../rack-elevation.ts";
 import type { OpeningState } from "../viewer/openings.ts";
 import type { DeviceMarker, FlowPiece } from "../viewer/viewer3d.ts";
 
-/** The floor the plan shows: the chosen one, else (the house view) the floor with rooms nearest the ground. */
-export function shownFloor(b: Building, floorId: string | null): Floor | null {
-  const chosen = floorId ? b.floors.find((f) => f.id === floorId) : undefined;
-  if (chosen) return chosen;
-  const withRooms = b.floors.filter((f) => f.rooms.some((r) => r.points.length >= 3));
-  if (!withRooms.length) return b.floors[0] ?? null;
-  // at ground level or the first one above it; below the ground only when nothing else is there
-  return [...withRooms].sort((x, y) => rank(x.elevation) - rank(y.elevation))[0];
-}
-
-const rank = (elevation: number) => (elevation >= -0.01 ? elevation : 1000 - elevation);
+export { shownFloor };
 
 /** A rack with gear and no device of its own is tapped by this pick (+ its furniture id): the tap shows its front view (#115). */
 export const RACK_PICK = "rack:";
@@ -72,9 +63,12 @@ export function planItems(floor: Floor, targets: ReadonlyMap<string, string>, de
 /** A colour of the 3D view (0..1 per channel) for CSS. */
 const rgb = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
 
-/** The markers the plan shows on a floor: those with a pin (the view decides which carry one). */
-export function planMarkers(devices: readonly DeviceMarker[], floorId: string): DeviceMarker[] {
-  return devices.filter((m) => m.floorId === floorId && m.pin !== false);
+/**
+ * The markers the plan shows on a floor: those with a pin (the view decides which carry one). In an open room only its own
+ * line-up shows (#802), with `all` its quiet devices too.
+ */
+export function planMarkers(devices: readonly DeviceMarker[], floorId: string, roomId: string | null = null, all = false): DeviceMarker[] {
+  return devices.filter((m) => m.floorId === floorId && (roomId === null || m.zone === undefined ? m.pin !== false : m.zone === roomId && m.matter !== undefined && (all || m.matter > 0)));
 }
 
 /** A door, window or garage door in the plan (floor metres). */
@@ -214,13 +208,18 @@ export function flowLines(flows: readonly FlowPiece[], floorId: string): PlanFlo
     .map((p) => ({ x1: p.a[0], z1: p.a[2], x2: p.b[0], z2: p.b[2], color: rgb(p.color), moving: Math.abs(p.power) >= 1, width: (p.width ?? 1) * (p.thick ?? 1) }));
 }
 
-/** The box around what a floor holds (rooms, else outdoor areas; devices and items too). */
-export function planBounds(floor: Floor): { x0: number; z0: number; x1: number; z1: number } | null {
+/** The box around what a floor holds (rooms, else outdoor areas; devices and items too). `inside`: only the rooms, not the garden. */
+export function planBounds(floor: Floor, inside = false): { x0: number; z0: number; x1: number; z1: number } | null {
+  const rooms = inside ? floor.rooms.filter((r) => !r.outdoor && r.points.length >= 3) : [];
+  if (rooms.length) return boxOf(rooms.flatMap((r) => r.points));
   const pts: Vec2[] = floor.rooms.flatMap((r) => r.points);
   if (!pts.length) pts.push(...floor.outdoor.flatMap((a) => a.points));
   for (const f of floor.furniture) pts.push([f.x, f.z]);
   for (const p of floor.placements) pts.push([p.x, p.z]);
-  if (!pts.length) return null;
+  return pts.length ? boxOf(pts) : null;
+}
+
+function boxOf(pts: readonly Vec2[]): { x0: number; z0: number; x1: number; z1: number } {
   const xs = pts.map((p) => p[0]);
   const zs = pts.map((p) => p[1]);
   return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
@@ -262,20 +261,24 @@ export function fitInside(box: { x0: number; z0: number; x1: number; z1: number 
   return { k: v.k, tx: v.tx + inset.left, ty: v.ty + inset.top };
 }
 
+/** A plan narrower than this (px) zooms to the room one opens. */
+const NARROW = 600;
+
 /**
  * Where the plan goes when a room is chosen while a sheet (the room panel on a phone) covers the lower part of the view
  * (#259, V13): the room, fitted and centred in the part above the sheet, as the 3D view zooms to it. Null when nothing
  * covers the plan (the room panel beside it on a wide screen: the plan keeps its place) or the room is not on the floor.
  */
 export function roomFocusView(floor: Floor, roomId: string | null, size: { w: number; h: number }, bottom: number): PlanView | null {
-  if (!roomId || bottom < size.h * 0.3) return null;
+  // beside a panel on a wide screen the plan keeps its place; a phone's plan is small: the room fills it (#803)
+  if (!roomId || (bottom < size.h * 0.3 && size.w >= NARROW)) return null;
   const room = zonesOf(floor).find((r) => r.id === roomId);
   if (!room || room.points.length < 3) return null;
   const xs = room.points.map((p) => p[0]);
   const zs = room.points.map((p) => p[1]);
   const box = { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) };
   // the room with a margin around it: the walls and the doors next to it stay in sight
-  return fitInside(box, size, { left: 0, top: 60, bottom: Math.min(bottom + 8, size.h * 0.7) }, 36);
+  return fitInside(box, size, { left: 0, top: 60, bottom: Math.min(Math.max(bottom + 8, 80), size.h * 0.7) }, 36);
 }
 
 /** Zoom by `factor` around the screen point (px, py), which stays where it is. */

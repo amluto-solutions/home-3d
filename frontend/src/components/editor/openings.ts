@@ -148,7 +148,7 @@ export class OpeningsPart {
   }
 
   /** A tap in Doors & windows mode: add a door or window on the nearest wall, or select the one tapped (#62). */
-  placeOpening(this: Fp3dEditor, preset: OpeningPreset, screen: [number, number], free = false): boolean {
+  placeOpening(this: Fp3dEditor, preset: OpeningPreset, screen: [number, number], free = false, keep = false): boolean {
     const plan = this.planOpening(preset, screen, free);
     this.showGuides([]);
     if (!plan) return false;
@@ -157,8 +157,10 @@ export class OpeningsPart {
     else {
       const opening = plan.add;
       this.change((_, f) => f.openings.push(opening));
-      // the tool stays: six doors and windows in a row without going back to the menu (Esc or "Select" ends it)
+      // one at a time (#834): the next tap must not add another one by accident. Ctrl keeps the tool, and so does the line's button
+      if (!keep) this.setTool("select");
       this.selectItem("opening", opening.id);
+      if (!keep) this.sayChange("note_added", [[this.t("note_add_more"), () => this.setTool("opening")]]);
     }
     return true;
   }
@@ -264,8 +266,10 @@ export class OpeningsPart {
   async deleteOpening(this: Fp3dEditor): Promise<void> {
     const id = this._openingId;
     if (!id || !this.isEditor || !(await this.confirmFixedDelete("opening", id))) return;
+    const o = this.opening;
     this.change((_, floor) => (floor.openings = floor.openings.filter((o) => o.id !== id)));
     this._openingId = null;
+    if (o) this.sayChange("note_deleted", undefined, { name: this.t(`preset_${openingPreset(o)}` as I18nKey) });
   }
 
   /**
@@ -311,6 +315,8 @@ export class OpeningsPart {
       const q = (p: Vec2, k: number) => this.toScreen([p[0] + n[0] * k, p[1] + n[1] * k]);
       const gap = [q(p0, across[0] + 0.01), q(p1, across[0] + 0.01), q(p1, -across[1] - 0.01), q(p0, -across[1] - 0.01)];
       const sel = o.id === this._openingId;
+      // a leaf, its swing or a garage door's track reach into the room: about the opening's own width or height
+      if (!sel && !this.drawsShape(gap, Math.max(o.width, o.height) * this._view.scale + 24)) return nothing;
       const style = openingStyle(o, hit?.wall.exterior ?? false);
       const front = o.type === "door" && isFrontDoor(style);
       const cls = `fp3d-open fp3d-open-${o.type}${front ? " fp3d-open-front" : ""}${sel ? " fp3d-open-sel" : ""}`;

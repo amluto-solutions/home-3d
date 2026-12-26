@@ -15,7 +15,7 @@ PLAN_VERSION = 10
 # frontend can tell what the backend it talks to understands (building/get and version send it). The commands are
 # listed in tests/fixtures/contract/websocket.json, which tests/test_contract.py keeps in step and the frontend
 # checks its calls against
-PROTOCOL = 9
+PROTOCOL = 14
 STORAGE_KEY_BUILDING = f"{DOMAIN}.building"
 STORAGE_KEY_IMAGES = f"{DOMAIN}.images"
 STORAGE_KEY_HISTORY = f"{DOMAIN}.history"
@@ -26,7 +26,8 @@ STORAGE_KEY_HOMES = f"{DOMAIN}.homes"
 FIRST_HOME_ID = "home"
 DEFAULT_HOME_NAME = "Home"
 
-# restore points: at most this many, and a new one only after this pause since the last one
+# restore points: at most this many unless the options say otherwise (CONF_RESTORE_POINTS), and a new one only after
+# this pause since the last one
 HISTORY_MAX = 20
 HISTORY_INTERVAL = 600
 # a stored plan as it was before a repair (#379) is kept as a restore point the others never push out: at most this many
@@ -62,6 +63,11 @@ DEFAULT_SHOW_IN_SIDEBAR = True
 # integration option (#154): how many days a picture only a restore point still uses is kept (0: not at all)
 CONF_RESTORE_PICTURE_DAYS = "restore_picture_days"
 DEFAULT_RESTORE_PICTURE_DAYS = 90
+# integration options (#845): how many restore points a home keeps, and after how many days one goes (0: never)
+CONF_RESTORE_POINTS = "restore_points"
+RESTORE_POINTS_RANGE = (5, 100)
+CONF_RESTORE_POINT_DAYS = "restore_point_days"
+RESTORE_POINT_DAYS_RANGE = (0, 3650)
 
 # a home's plan changed: (home id, revision)
 SIGNAL_BUILDING_UPDATED = f"{DOMAIN}_building_updated"
@@ -71,6 +77,8 @@ SIGNAL_HOMES_UPDATED = f"{DOMAIN}_homes_updated"
 # hass.data key of the routines
 SIGNAL_PETS_UPDATED = f"{DOMAIN}_pets_updated"
 DATA_PETS = f"{DOMAIN}_pets"
+# the styles of the installed style packs changed (#783): the open pages get the new ones
+SIGNAL_STYLES_UPDATED = f"{DOMAIN}_styles_updated"
 # the hass.data key of the broker that hands sentences to the open views (see voice.py)
 DATA_ASK = f"{DOMAIN}_ask"
 # a style for the open views (the service `set_style`): the screens named, or every one (#442)

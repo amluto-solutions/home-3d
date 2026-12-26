@@ -9,7 +9,7 @@ import { BLUEPRINT_FILL, DAY, NEON_LIFT, NEON_OWN, OWN_LIFT, PALETTE_SPREAD, blu
 import type { StyleDef } from "../looks.ts";
 import { FLOOR_LOOK, FLOOR_REAL } from "./build.ts";
 import { outdoorLook } from "./outdoor.ts";
-import { FLOOR_MARK, WALL_TINT } from "./palette.ts";
+import { FLOOR_MARK, SIGN_MARK, WALL_TINT } from "./palette.ts";
 import { PATTERN_FLOORS } from "../surface-materials.ts";
 
 export type { Theme } from "../themes.ts";
@@ -407,8 +407,13 @@ const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
   // a wall colour (#437, geo.ts pushPrism) or an own model's file colour (#652) is marked by its offset: take it off; the
   // natural styles and Realistic let it through (no wall has one in the other looks)
   float own = line ? 0.0 : floor(c.r / ${WALL_TINT.toFixed(1)} + 0.25);
-  bool tint = own > 0.5;
   c -= vec3(own * ${WALL_TINT.toFixed(1)});
+  // a sign (a warning's floor, a padlock: palette.ts SIGN_MARK) is shown as it is in every style
+  if (own == ${SIGN_MARK.toFixed(1)}) {
+    if (uTheme == ${STYLE_LOOK}) return c;
+    own = 0.0;
+  }
+  bool tint = own > 0.5;
   float mx = max(c.r, max(c.g, c.b));
   float mn = min(c.r, min(c.g, c.b));
   float sat = mx > 0.0 ? (mx - mn) / mx : 0.0;
@@ -465,6 +470,9 @@ const THEMED_FN = `vec3 fp3dThemed(vec3 c, bool line) {
 }
 `;
 
+/** The neon look's edges are quieter than its lamps: light is the only bright thing in the house (#807). */
+const NEON_LINE_A = "0.45";
+
 /**
  * Maps a material's colours to the look in `uniform` (0 neon, 1 blueprint, 2 day, 3 realistic, 4 a style). Composes with an
  * existing onBeforeCompile (e.g. the fold patch). `line`: edges are mapped as lines. `level`: the floors' (2) and the walls'
@@ -497,7 +505,7 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
         .replace("#include <common>", `#include <common>\n${GLSL.replace("__FP3D_LOOK__", look)}`)
         .replace(
           "#include <color_fragment>",
-          `#include <color_fragment>\n  diffuseColor.rgb = fp3dThemed(diffuseColor.rgb, ${l});${line ? "\n  if (uTheme == 3) diffuseColor.a *= 0.22;\n  if (uTheme == 4 && uStNatural == 1) diffuseColor.a *= 0.6;" : ""}`,
+          `#include <color_fragment>\n  diffuseColor.rgb = fp3dThemed(diffuseColor.rgb, ${l});${line ? `\n  if (uTheme == 0) diffuseColor.a *= ${NEON_LINE_A};` + "\n  if (uTheme == 3) diffuseColor.a *= 0.22;\n  if (uTheme == 4 && uStNatural == 1) diffuseColor.a *= 0.6;" : ""}`,
         );
       return;
     }
@@ -518,7 +526,7 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
   if (fp3dM > 0.0) {
     vec3 fp3dNear = fp3dZThemed(${nearIn}, ${l});
     diffuseColor.rgb = fp3dM >= 1.0 ? fp3dNear : mix(diffuseColor.rgb, fp3dNear, fp3dM);
-  }${line ? "\n  diffuseColor.a *= mix((uTheme == 3 ? 0.22 : 1.0) * (uTheme == 4 && uStNatural == 1 ? 0.6 : 1.0), uZTheme == 4 && uZsNatural == 1 ? 0.6 : 1.0, fp3dM);" : ""}`,
+  }${line ? `\n  diffuseColor.a *= mix((uTheme == 3 ? 0.22 : uTheme == 0 ? ${NEON_LINE_A} : 1.0) * (uTheme == 4 && uStNatural == 1 ? 0.6 : 1.0), uZTheme == 4 && uZsNatural == 1 ? 0.6 : uZTheme == 0 ? ${NEON_LINE_A} : 1.0, fp3dM);` : ""}`,
       );
   };
   material.customProgramCacheKey = () => `${key()}-themed-${line ? "l" : "s"}${line ? "" : level || ""}${zoomKey(uniform)}`;

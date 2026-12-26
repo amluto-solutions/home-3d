@@ -21,7 +21,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from .camera_looks import PlanCameras, is_camera, match_model
+from .camera_looks import PlanCameras, camera_shapes, is_camera, match_model
 from .packs import CUSTOM_PACK_ID, ITEM_SCHEMA, PackError, no_links, recipe_hash
 
 _LOGGER = logging.getLogger(__name__)
@@ -90,6 +90,11 @@ def used_pack_types(building: dict[str, Any]) -> set[str]:
     return {type_ for type_ in placed_types(building) if type_.startswith(PACK_TYPE_PREFIX)}
 
 
+def without_copy(building: dict[str, Any]) -> set[str]:
+    """The pack item types a plan shows and has no copy of: they are plain boxes while their pack is not installed."""
+    return used_pack_types(building) - (building.get("recipes") or {}).keys()
+
+
 def recipe_copy(pack: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
     """The plan's copy of an installed pack item."""
     entry: dict[str, Any] = {
@@ -113,6 +118,10 @@ def installed_copies(packs: list[dict[str, Any]]) -> dict[str, tuple[dict[str, A
 def _unchanged_but_stale(sent: dict[str, Any], kept: dict[str, Any] | None, base: str | None) -> bool:
     """The client sends the copy it started from while the plan's copy has changed since."""
     return base is not None and kept is not None and sent["hash"] == base and kept.get("hash") != base
+
+
+def _same_origin(sent: dict[str, Any], kept: dict[str, Any]) -> bool:
+    return all(sent.get(key) == kept.get(key) for key in ("pack", "item", "release", "commit"))
 
 
 def with_recipes(
@@ -146,7 +155,15 @@ def with_recipes(
             if type_ in installed:
                 recipes[type_] = recipe_copy(*installed[type_])
                 continue
-        if type_ in own and not _unchanged_but_stale(own[type_], kept.get(type_), (bases or {}).get(type_)):
+        if (
+            type_ in own
+            and type_ in kept
+            and own[type_]["recipe"] == kept[type_]["recipe"]
+            and _same_origin(own[type_], kept[type_])
+        ):
+            # the same values, maybe written in another way (a browser makes 0 of -0.0): copy and hash stay (#817)
+            recipes[type_] = kept[type_]
+        elif type_ in own and not _unchanged_but_stale(own[type_], kept.get(type_), (bases or {}).get(type_)):
             recipes[type_] = own[type_]
         elif type_ in kept:
             recipes[type_] = kept[type_]
@@ -167,14 +184,24 @@ def _camera_copies(
     installed: dict[str, tuple[dict[str, Any], dict[str, Any]]],
 ) -> dict[str, dict[str, Any]]:
     """The copies of the camera models that Protect cameras are drawn as (#735): as the installed pack has them, else
-    the copy the plan has."""
+    the copy the plan has, else the shape that comes with Home 3D (a plan that no pack ever gave a copy, #728)."""
     items = {type_: item for type_, (_, item) in installed.items()}
     items |= {type_: copy["recipe"] for type_, copy in copies.items() if type_ not in items}
-    types = {match_model(model, items.items()) for model in cameras.models}
+    shapes = installed_copies([camera_shapes()])
+    # with the pack installed its own models count, also when they are other ones
+    more = {} if shapes.keys() & installed.keys() else {t: item for t, (_, item) in shapes.items() if t not in items}
+    types = set()
+    for model in cameras.models:
+        type_ = match_model(model, items.items())
+        types.add(type_ if type_ in copies else match_model(model, (items | more).items()))
     if cameras.unknown:
         types |= {type_ for type_, copy in copies.items() if is_camera(copy["recipe"])}
     return {
-        type_: recipe_copy(*installed[type_]) if type_ in installed else copies[type_]
+        type_: recipe_copy(*installed[type_])
+        if type_ in installed
+        else copies[type_]
+        if type_ in copies
+        else recipe_copy(*shapes[type_])
         for type_ in types
         if type_ is not None
     }

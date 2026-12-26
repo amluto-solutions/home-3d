@@ -1,0 +1,11 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "kind": "style",
+  "id": "amluto.style-night",
+  "name": "Night looks",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Two dark looks: Focus, calm greys that let only the lit lamps stand out, and Synthwave, pink lines on deep purple. They came with Home 3D before version 2.0.0 and look the same."
+}

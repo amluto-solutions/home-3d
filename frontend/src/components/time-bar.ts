@@ -4,10 +4,14 @@
 // "while you were away" and the day summary. It lies over the stage; only its own parts take touches.
 // The clock and the playhead follow the replay by writing to the DOM directly – no re-render per tick.
 
+import { backPane } from "../back-pane.ts";
 import { defineElement } from "../define.ts";
-import { css, html, LitElement, nothing, svg } from "lit";
+import { css, html, LitElement, nothing, svg, unsafeCSS } from "lit";
+import { PHONE_MEDIA } from "../phone.ts";
+import { PULL_BAR, SheetPull } from "../sheet-pull.ts";
 import type { Session } from "../timetravel/entry.ts";
 import { CATEGORY, clusterEvents, groupByHour, type Category, type Cluster, type EventKind, type TTEvent } from "../timetravel/events.ts";
+import { dateLanguage } from "../time-format.ts";
 import { formatTime, timeStyleOf } from "../time-text.ts";
 import { parseMoment } from "../timetravel/playback.ts";
 import type { AwayRow, DaySummary, RoomDay } from "../timetravel/summary.ts";
@@ -175,7 +179,11 @@ export class Fp3dTimeBar extends LitElement {
     for (const t of [this.scrubTimer, this.holdTimer, this.labelTimer, this.toastTimer]) clearTimeout(t);
   }
 
+  /** On a phone the events, "away" and the day's page fill the picture: pulled down they go. */
+  private readonly puller = new SheetPull({ on: () => matchMedia(PHONE_MEDIA).matches, close: () => (this._sheet = null) });
+
   protected updated(): void {
+    this.puller.attach(this.renderRoot.querySelector<HTMLElement>(".sheet"));
     if (this.session !== this.listened) {
       this.unlisten?.();
       this.listened = this.session;
@@ -273,7 +281,7 @@ export class Fp3dTimeBar extends LitElement {
 
   private name(entity: string): string {
     const s = this.session!;
-    return s.names.get(entity) ?? (s.opts.live.states[entity]?.attributes.friendly_name as string | undefined) ?? entity;
+    return s.names.get(entity) ?? s.opts.name?.(entity) ?? (s.opts.live.states[entity]?.attributes.friendly_name as string | undefined) ?? entity;
   }
 
   private eventText(e: Pick<TTEvent, "kind" | "entity">): string {
@@ -440,8 +448,7 @@ export class Fp3dTimeBar extends LitElement {
           ${c.events.length > 1 ? html`<span>${c.events.length}</span>` : nothing}
         </button>`,
       )}
-      <div class="head" style="transform:translateX(${this.xOf(this.dragT ?? s.playback?.t ?? s.end).toFixed(1)}px)"></div>
-      ${this._label ? html`<div class="label" style="--x:${this._label.x.toFixed(1)}px">${this._label.lines.map((l) => html`<span>${l}</span>`)}</div>` : nothing}`;
+      <div class="head" style="transform:translateX(${this.xOf(this.dragT ?? s.playback?.t ?? s.end).toFixed(1)}px)"></div>`;
   }
 
   // ---- the side sheet ----
@@ -574,7 +581,7 @@ export class Fp3dTimeBar extends LitElement {
     const hrs = (ms: number) => (ms >= 60000 ? `${num(ms / 3600000)} h` : "–");
     const temp = (r: RoomDay | null | undefined) => (r && r.tMin !== null && r.tMax !== null ? `${num(r.tMin)}–${num(r.tMax)}°` : "–");
     const cells = (r: RoomDay | null | undefined) => html`<td>${r ? hrs(r.lightMs) : "–"}</td><td>${r ? hrs(r.windowMs) : "–"}</td><td>${r ? hrs(r.heatMs) : "–"}</td><td>${temp(r)}</td>`;
-    const date = new Date(day).toLocaleDateString(this.language, { weekday: "short", day: "numeric", month: "numeric", ...zoneOption() });
+    const date = new Date(day).toLocaleDateString(dateLanguage(this.session?.opts.live) ?? this.language, { weekday: "short", day: "numeric", month: "numeric", ...zoneOption() });
     const energy = (d: DaySummary | null) => d?.energy ?? null;
     const e = energy(sum);
     const pe = energy(prev);
@@ -623,8 +630,9 @@ export class Fp3dTimeBar extends LitElement {
     const t = s.t;
     const tab = this._sheet!;
     const tabs: Sheet[] = ["events", "away", "day"];
-    return html`<aside class="sheet" role="dialog" aria-label=${t("tt_sheet")}>
-      <header>
+    return html`<aside class="sheet" role="dialog" aria-label=${t("tt_sheet")} ${backPane("time-sheet", () => (this._sheet = null))}>
+      <header data-pull>
+        <i class="pull" aria-hidden="true"></i>
         ${tabs.map((k) => html`<button class="tab" aria-pressed=${tab === k} title=${k === "away" ? t("tt_away_title") : nothing} @click=${() => (this._sheet = k)}>${t(k === "events" ? "tt_tab_events" : k === "away" ? "tt_tab_away" : "tt_tab_day")}</button>`)}
         <button class="x" title=${t("tt_close")} aria-label=${t("tt_close")} @click=${() => (this._sheet = null)}>×</button>
       </header>
@@ -653,7 +661,7 @@ export class Fp3dTimeBar extends LitElement {
         <span class="badge">⏪ ${t("tt_badge")}${this.demo ? html`<em class="demo" title=${t("demo_hint")}>${t("demo_chip")}</em>` : nothing}</span>
         ${ready
           ? // filled by onTick (written directly, many times a second while playing – no binding inside)
-            html`<b class="clock-time"></b><span class="clock-ago"></span>`
+            html`<b class="clock-time"></b><span class="clock-ago"></span>${this._label ? html`<span class="happened">${this._label.lines.map((l) => html`<span>${l}</span>`)}</span>` : nothing}`
           : html`<span class="clock-msg">${error ?? `${t("tt_loading")} ${Math.round(s.progress * 100)} %`}</span>`}
       </div>
       ${this._toast ? html`<div class="toast" role="alert">${t("tt_readonly")}</div>` : nothing}
@@ -714,8 +722,9 @@ export class Fp3dTimeBar extends LitElement {
     }
     .clock {
       position: absolute;
-      top: 10px;
-      left: 50%;
+      top: calc(10px + var(--fp3d-safe-t, 0px));
+      /* the middle of what a room's panel leaves (panel.ts) */
+      left: var(--fp3d-tt-mid, 50%);
       transform: translateX(-50%);
       display: grid;
       justify-items: center;
@@ -726,7 +735,11 @@ export class Fp3dTimeBar extends LitElement {
       border: 1px solid rgba(255, 176, 32, 0.55);
       box-shadow: var(--fp3d-shadow, none);
       white-space: nowrap;
-      max-width: calc(100% - 260px);
+      max-width: min(calc(100% - 260px), var(--fp3d-tt-w, 100%));
+    }
+    /* the menu lies on it (view-places.ts) */
+    .clock[data-away] {
+      visibility: hidden;
     }
     .badge {
       font-size: 10px;
@@ -759,8 +772,21 @@ export class Fp3dTimeBar extends LitElement {
       white-space: normal;
       text-align: center;
     }
-    .toast,
-    .label {
+    /* what happened there: with the time it belongs to, clear of the rows at the foot (#820) */
+    .happened {
+      display: grid;
+      gap: 2px;
+      margin-top: 5px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 176, 32, 0.45);
+      max-width: 340px;
+      font-size: 14px;
+      line-height: 1.3;
+      white-space: normal;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .toast {
       position: absolute;
       bottom: calc(var(--fp3d-tt-h, 64px) + 4px);
       z-index: 3;
@@ -776,16 +802,6 @@ export class Fp3dTimeBar extends LitElement {
       transform: translateX(-50%);
       color: var(--tt);
       font-weight: 600;
-    }
-    .label {
-      /* above its marker on the track, kept within the track */
-      bottom: calc(100% + 12px);
-      left: clamp(0px, calc(var(--x) - 120px), calc(100% - 240px));
-      width: 240px;
-      box-sizing: border-box;
-      display: grid;
-      gap: 3px;
-      pointer-events: none;
     }
     .bar {
       position: absolute;
@@ -1016,7 +1032,7 @@ export class Fp3dTimeBar extends LitElement {
     }
     .sheet {
       position: absolute;
-      top: 78px;
+      top: calc(78px + var(--fp3d-safe-t, 0px));
       right: 8px;
       bottom: calc(var(--fp3d-tt-h, 64px) + 4px);
       width: min(380px, calc(100% - 16px));
@@ -1037,6 +1053,23 @@ export class Fp3dTimeBar extends LitElement {
       gap: 4px;
       padding: 8px 8px 6px;
       border-bottom: 1px solid var(--fp3d-line, rgba(120, 170, 255, 0.16));
+    }
+    .pull {
+      display: none;
+    }
+    @media ${unsafeCSS(PHONE_MEDIA)} {
+      .sheet header {
+        position: relative;
+        padding-top: 18px;
+        touch-action: none;
+      }
+      .pull {
+        display: block;
+        position: absolute;
+        top: 7px;
+        left: calc(50% - 20px);
+        ${unsafeCSS(PULL_BAR)}
+      }
     }
     .tab {
       flex: 1 1 auto;
@@ -1235,15 +1268,15 @@ export class Fp3dTimeBar extends LitElement {
         padding: 0 9px;
       }
       .clock {
-        top: 8px;
+        top: calc(8px + var(--fp3d-safe-t, 0px));
         padding: 4px 12px 5px;
-        max-width: calc(100% - 120px);
+        max-width: min(calc(100% - 120px), var(--fp3d-tt-w, 100%));
       }
       .clock-time {
         font-size: 19px;
       }
       .sheet {
-        top: 64px;
+        top: calc(64px + var(--fp3d-safe-t, 0px));
       }
     }
     /* a phone: beside the view's clock, which is at the left (#754) */

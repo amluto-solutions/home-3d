@@ -3,6 +3,7 @@
 // does, load-view.ts). Used by the editor (components/editor/lazy.ts), the Settings page and the panel (load-parts.ts).
 
 import { guardImport } from "./guard-import.ts";
+import { watchPart } from "./late-load.ts";
 
 /** Loads `load` once; a failed download is forgotten, so the next call tries again. */
 export function once(load: () => Promise<unknown>): () => Promise<void> {
@@ -17,7 +18,7 @@ export function once(load: () => Promise<unknown>): () => Promise<void> {
     ));
 }
 
-/** Starts loading a part (from a render): a failure is logged, and the next call tries again. */
+/** Starts loading a part (from a render): a failure is logged and said (#779), and the next call tries again. */
 export function need(load: () => Promise<void>): void {
-  load().catch((err: unknown) => console.error("Home 3D: a part of the page failed to load", err));
+  watchPart(load);
 }
