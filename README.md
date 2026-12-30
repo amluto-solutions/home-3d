@@ -15,7 +15,7 @@ A floor plan editor and a live 3D house inside Home Assistant.<br>Free, open sou
 [![Runs locally](https://img.shields.io/badge/cloud-none%20needed-8a2be2)](#privacy)
 [![Home Assistant 2025.1+](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-41BDF5?logo=homeassistant&logoColor=white)](#supported-versions)
 
-**[▶️ Live demo](https://home3d.amluto.com)** · **[🛋️ Packs](https://packs.home3d.amluto.com)** · **[📖 Guide](docs/guide.md)** · **[💬 Discussions](https://github.com/amluto-solutions/home-3d/discussions)** · **[🆕 Releases](https://github.com/amluto-solutions/home-3d/releases)** · **[☕ Buy us a coffee](https://ko-fi.com/amluto)**
+**[▶️ Live demo](https://home3d.amluto.com)** · **[🛋️ Packs](https://packs.home3d.amluto.com)** · **[📖 Guide](docs/guide.md)** · **[💬 Discussions](https://github.com/amluto-solutions/home-3d/discussions)** · **[🆕 Releases](https://github.com/amluto-solutions/home-3d/releases)**
 
 [![The sample house on a computer, step by step: the ground floor in the evening, the lounge, its menu, the TV with its remote, and the same floor in the style Neon and by day](docs/images/readme-hero.webp)](https://home3d.amluto.com)
 
@@ -178,7 +178,7 @@ affiliated with it; see [NOTICE](NOTICE).
 
 ## Support
 
-Home 3D is free and stays free. If it is useful to you, [buy Amluto a coffee](https://ko-fi.com/amluto).
+Home 3D is free. If you find it useful, you're welcome to [buy us a coffee](https://ko-fi.com/amluto). No need to, but thank you if you do.
 
 - **Ideas:** [Discussions → Ideas](https://github.com/amluto-solutions/home-3d/discussions/categories/ideas)
 - **Questions:** [Discussions → Q&A](https://github.com/amluto-solutions/home-3d/discussions/categories/q-a)
