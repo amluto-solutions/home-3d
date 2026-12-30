@@ -310,7 +310,7 @@ def _our_languages() -> list[dict]:
 def test_every_pack_of_ours_meets_the_new_rules() -> None:
     furniture = every_pack()
     languages = _our_languages()
-    assert (len(packs.load_bundled()), len(furniture), len(languages)) == (9, 22, 18)
+    assert (len(packs.load_bundled()), len(furniture), len(languages)) == (9, 26, 18)
     for pack in furniture:
         for item in pack["items"]:
             packs._new_item(item["id"], item)

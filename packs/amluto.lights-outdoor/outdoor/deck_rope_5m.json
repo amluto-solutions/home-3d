@@ -1,0 +1,21 @@
+{
+  "id": "deck_rope_5m",
+  "name": {"en": "Deck edge rope light, 5 m"},
+  "size": [5, 0.035, 0.03],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "strip", "patio", "neon", "path"],
+  "electric": true,
+  "light": "strip",
+  "mount": "floor",
+  "family": "deck_rope",
+  "variant": {"en": "5 m"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.4, "color": "metal", "fix": "dh"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 0.6857, "y": 0.2667, "h": 0.7333, "color": "white", "axis": "x", "glow": true, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

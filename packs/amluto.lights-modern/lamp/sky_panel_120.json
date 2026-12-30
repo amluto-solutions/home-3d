@@ -1,0 +1,21 @@
+{
+  "id": "sky_panel_120",
+  "name": {"en": "Framed ceiling panel, 120 x 30 cm"},
+  "size": [1.2, 0.3, 0.045],
+  "group": "lamp",
+  "room": ["office", "kitchen", "utility"],
+  "tags": ["led", "flush", "diffuser"],
+  "electric": true,
+  "light": "panel",
+  "mount": "ceiling",
+  "family": "sky_panel",
+  "variant": {"en": "120 x 30 cm"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.3556, "h": 0.6444, "color": "metal", "fix": "h"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9708, "d": 0.8833, "y": 0, "h": 0.3556, "color": "white", "glow": true, "round": 0.45, "fix": "h"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

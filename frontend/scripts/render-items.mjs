@@ -6,7 +6,7 @@
 //   HOME3D_BROWSER="C:/Program Files/Google/Chrome Beta/Application/chrome.exe" \
 //     node scripts/render-items.mjs <out-dir> <pack-id> [<pack-id> …] [--looks=neon,realistic] [--times=day,night] [--only=a,b] [--cover=0..100] [--glow=on|off|none]
 //
-// --glow: what the light of a `glow` slot does: on (default), off, or none (nothing linked: as the item is drawn).
+// --glow: state of lamps and glow slots: on (default), off, or none (nothing linked).
 // Writes <out-dir>/<pack-id>/<look>-<time>/<item>.png (and items.json: the item list in pack order with names).
 // Generic data only: no real home, no real entity ids.
 import { createRequire } from "node:module";
@@ -76,8 +76,9 @@ function links(item, n) {
   const extra = {};
   const isScreen = item.parts.some((p) => p.screen);
   const hasGlow = item.parts.some((p) => p.glow);
-  if (item.light) extra.entity = on("light", "light", "on", { brightness: 255, color_mode: "color_temp", color_temp_kelvin: 3000, supported_color_modes: ["color_temp", "hs"] });
-  else if (isScreen || hasGlow) extra.entity = on("media_player", "media", "playing", { app_name: "Spotify", media_title: "Review" });
+  if (item.light) {
+    if (GLOW !== "none") extra.entity = on("light", "light", GLOW, { brightness: 255, color_mode: "color_temp", color_temp_kelvin: 3000, supported_color_modes: ["color_temp", "hs"] });
+  } else if (isScreen || hasGlow) extra.entity = on("media_player", "media", "playing", { app_name: "Spotify", media_title: "Review" });
   else if (item.electric) extra.entity = on("switch", "power", "on");
   if (item.slots?.length) {
     extra.binds = {};
@@ -147,7 +148,7 @@ function planFor(packId) {
     // the figure to the right, a door to the left
     furn.push(furniture("pack:review.scale:figure", cx + w / 2 + 0.55, wallZ + 0.45, FIGURE.size));
     openings.push({ wallKey: row, offset: x + 0.55, width: 0.82, height: 1.98 });
-    shots.push({ id: item.id, name: item.name?.en ?? item.id, cx, cy: base + h / 2, cz: wallZ + d / 2, w, h, d, top: base + h });
+    shots.push({ id: item.id, name: item.name?.en ?? item.id, cx, cy: base + h / 2, cz: wallZ + d / 2, w, h, d, top: base + h, ceilingLight: mount === "ceiling" && !!item.light });
     x += bay;
     maxX = Math.max(maxX, x);
   });
@@ -259,7 +260,8 @@ for (const packId of packIds) {
           const v = view.viewer;
           const T = v.controls.view.target.constructor;
           // close: the item fills the frame; scale: the item, the figure and the door, floor to 2 m
-          const close = { target: new T(s.cx, s.cy, s.cz), radius: Math.max(s.w * 1.3, s.h * 1.7, 0.6) + 0.5 + s.d * 0.5, theta: 0.3, phi: 1.2 };
+          // Look up at ceiling lights to see the lenses instead of the mounting plate.
+          const close = { target: new T(s.cx, s.cy, s.cz), radius: Math.max(s.w * 1.3, s.h * 1.7, 0.6) + 0.5 + s.d * 0.5, theta: 0.3, phi: s.ceilingLight ? 2.05 : 1.2 };
           const top = Math.max(2.05, s.top);
           const scale = { target: new T(s.cx + 0.2, top / 2, s.cz), radius: Math.max(s.w + 1.8, top * 1.35) + 0.6, theta: 0.25, phi: 1.3 };
           v.controls.flyTo(s.kind === "scale" ? scale : close, 0);

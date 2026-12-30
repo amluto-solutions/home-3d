@@ -6,6 +6,7 @@ import { alignLines, itemBox, type AlignLines, type Box, type Guide } from "../.
 import { setCameraSensors } from "../../markers.ts";
 import { announce } from "../../announce.ts";
 import { carryRiders, ridersOf } from "../../geometry/stands-on.ts";
+import { settleMoved } from "./settle.ts";
 import { syncCameraLooks } from "../../model.ts";
 import { touchOnly } from "../../editor-hint.ts";
 import type { I18nKey } from "../../i18n.ts";
@@ -119,7 +120,10 @@ export class PlanViewPart {
     mutate(next, floor as Floor);
     // what stands on a thing goes with it
     const from = base.floors.find((f) => f.id === this._floorId);
-    if (from && floor) carryRiders(from, floor);
+    if (from && floor) {
+      carryRiders(from, floor);
+      settleMoved(from, floor);
+    }
     syncCameraLooks(next, base);
     this.setDoc(next, history ? base : null);
   }
@@ -145,6 +149,7 @@ export class PlanViewPart {
     const floor = all ? { ...from, furniture: from.furniture.map((f) => (f.look_of || all.includes(f.id) ? structuredClone(f) : f)), placements: structuredClone(from.placements) } : structuredClone(from);
     mutate(floor);
     carryRiders(from, floor);
+    settleMoved(from, floor);
     const floors = base.floors.slice();
     floors[i] = floor;
     // camera looks follow their camera on this floor; the shared floors are not touched

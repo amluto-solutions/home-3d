@@ -1,0 +1,24 @@
+{
+  "id": "screen_tape_43",
+  "name": {"en": "TV backlight strip, 43 in"},
+  "size": [0.903, 0.018, 0.494],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "led strip", "bias light", "rgb", "gaming", "screen"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 0.88,
+  "family": "screen_tape",
+  "variant": {"en": "43 in"},
+  "role_names": {"white": "shade"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0506, "color": "white", "glow": true, "round": 0.45, "fix": "dh"},
+    {"shape": "rbox", "x": -0.4862, "z": 0.0, "w": 0.0277, "d": 1, "y": 0.0506, "h": 0.8988, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9494, "h": 0.0506, "color": "white", "glow": true, "round": 0.45, "fix": "dh"},
+    {"shape": "rbox", "x": 0.4862, "z": 0.0, "w": 0.0277, "d": 1, "y": 0.0506, "h": 0.8988, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

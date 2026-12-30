@@ -1,0 +1,25 @@
+{
+  "id": "floor_organ",
+  "name": {"en": "Organ pipe floor light"},
+  "size": [0.26, 0.26, 1.45],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "rgb", "ambient", "corner", "tower"],
+  "electric": true,
+  "light": "floor",
+  "mount": "floor",
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case", "wood": "base"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0241, "color": "metal", "fix": "h"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.7692, "d": 0.7692, "y": 0.0241, "h": 0.0103, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": -0.2308, "z": -0.0385, "w": 0.1731, "d": 0.1154, "y": 0.0345, "h": 0.6207, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": -0.2308, "z": 0.0462, "w": 0.1308, "d": 0.0538, "y": 0.0345, "h": 0.6138, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": -0.0385, "w": 0.1731, "d": 0.1154, "y": 0.0345, "h": 0.9655, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0462, "w": 0.1308, "d": 0.0538, "y": 0.0345, "h": 0.9586, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "box", "x": 0.2308, "z": -0.0385, "w": 0.1731, "d": 0.1154, "y": 0.0345, "h": 0.7931, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": 0.2308, "z": 0.0462, "w": 0.1308, "d": 0.0538, "y": 0.0345, "h": 0.7862, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

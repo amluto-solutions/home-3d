@@ -8,6 +8,11 @@
     },
     { "id": "garden", "name": { "en": "Garden" }, "packs": ["amluto.outdoor-plants", "amluto.outdoor-hardscape"] },
     {
+      "id": "lights",
+      "name": { "en": "Lights" },
+      "packs": ["amluto.lights-strips", "amluto.lights-modern", "amluto.lights-outdoor", "amluto.lights-christmas"]
+    },
+    {
       "id": "hobbies",
       "name": { "en": "Hobbies" },
       "packs": ["amluto.games", "amluto.hobby", "amluto.makers", "amluto.workshop"]

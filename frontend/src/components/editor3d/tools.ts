@@ -3,6 +3,7 @@
 
 import { bar } from "./bar.ts";
 import { fit } from "./fit.ts";
+import { height } from "./height.ts";
 import { held } from "./hold.ts";
 import { library } from "./library.ts";
 import { move } from "./move.ts";
@@ -15,4 +16,4 @@ import { view } from "./view.ts";
 import { walls } from "./walls.ts";
 import { warnings } from "./warnings.ts";
 
-export const TOOLS: readonly HouseTool[] = [library, paint, bar, held(walls), openings, fit, warnings, small, view, move, select];
+export const TOOLS: readonly HouseTool[] = [library, paint, height, bar, held(walls), openings, fit, warnings, small, view, move, select];

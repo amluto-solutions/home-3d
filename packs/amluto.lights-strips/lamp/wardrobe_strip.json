@@ -1,0 +1,22 @@
+{
+  "id": "wardrobe_strip",
+  "name": {"en": "Wardrobe hanging rail LED strip"},
+  "size": [1, 0.055, 0.04],
+  "group": "lamp",
+  "room": ["bedroom", "wardrobe", "dressing"],
+  "tags": ["led", "closet", "clothes"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 1.75,
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.1273, "w": 1, "d": 0.7273, "y": 0.1, "h": 0.9, "color": "metal", "axis": "x", "fix": "dh"},
+    {"shape": "box", "x": -0.488, "z": 0.0, "w": 0.024, "d": 1, "y": 0, "h": 1, "color": "dark", "fix": "wdh"},
+    {"shape": "box", "x": 0.488, "z": 0.0, "w": 0.024, "d": 1, "y": 0, "h": 1, "color": "dark", "fix": "wdh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2182, "w": 0.95, "d": 0.5636, "y": 0, "h": 0.375, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

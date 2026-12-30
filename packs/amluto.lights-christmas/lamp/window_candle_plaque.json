@@ -1,0 +1,20 @@
+{
+  "id": "window_candle_plaque",
+  "name": {"en": "Candle window light"},
+  "size": [0.36, 0.034, 0.36],
+  "group": "lamp",
+  "room": ["living", "dining", "hall", "kids"],
+  "tags": ["led", "christmas", "festive", "silhouette", "plaque"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.24,
+  "role_names": {"white": "shade", "wood": "base"},
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": -0.2059, "w": 0.64, "d": 0.5882, "y": 0, "h": 1, "color": "wood", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.1], [0.0781, 0.1], [0.2188, 0.24], [0.1562, 0.35], [-0.0625, 0.5], [-0.2031, 0.26], [-0.0781, 0.1], [-0.5, 0.1]], "glow": false},
+    {"shape": "poly", "x": 0.0, "z": 0.2941, "w": 0.5476, "d": 0.4118, "y": 0.0722, "h": 0.8556, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.1], [0.0781, 0.1], [0.2188, 0.24], [0.1562, 0.35], [-0.0625, 0.5], [-0.2031, 0.26], [-0.0781, 0.1], [-0.5, 0.1]], "glow": true}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

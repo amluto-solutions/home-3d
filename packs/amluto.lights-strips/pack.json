@@ -1,0 +1,10 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "id": "amluto.lights-strips",
+  "name": "LED strips & neon",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Fit LED strips to walls, ceilings, steps, shelving and screens, or draw a neon skyline above a desk."
+}

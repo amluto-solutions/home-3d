@@ -1,0 +1,20 @@
+{
+  "id": "winter_stake_fir",
+  "name": {"en": "Fir tree path stake"},
+  "size": [0.26, 0.08, 0.64],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "christmas", "festive", "lawn", "marker"],
+  "electric": true,
+  "light": "garden",
+  "mount": "floor",
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.3077, "d": 1, "y": 0, "h": 0.0312, "color": "metal", "fix": "h"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0846, "d": 0.275, "y": 0.0312, "h": 0.7656, "color": "metal", "fix": "wd"},
+    {"shape": "poly", "x": 0.0, "z": 0.275, "w": 1, "d": 0.275, "y": 0.5938, "h": 0.4062, "color": "white", "axis": "z", "pts": [[0.0, 0.5], [0.32, 0.12], [0.17, 0.12], [0.4, -0.14], [0.23, -0.14], [0.5, -0.4], [0.08, -0.4], [0.08, -0.5], [-0.08, -0.5], [-0.08, -0.4], [-0.5, -0.4], [-0.23, -0.14], [-0.4, -0.14], [-0.17, -0.14], [-0.32, 0.12]], "glow": true}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

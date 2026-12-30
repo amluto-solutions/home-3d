@@ -1,0 +1,20 @@
+{
+  "id": "tread_strip",
+  "name": {"en": "Stair nosing LED strip"},
+  "size": [0.8, 0.055, 0.04],
+  "group": "lamp",
+  "room": ["hall", "landing"],
+  "tags": ["led", "staircase", "step"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 0.16,
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": -0.0909, "w": 1, "d": 0.8182, "y": 0, "h": 1, "color": "metal", "tx": 0.0, "tz": -0.1818, "tw": 1, "td": 0.6364, "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2182, "w": 0.9375, "d": 0.5636, "y": 0, "h": 0.375, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "cove_strip",
+  "name": {"en": "Cornice LED strip"},
+  "size": [3, 0.055, 0.04],
+  "group": "lamp",
+  "room": ["living", "bedroom", "hall", "dining"],
+  "tags": ["led", "cove", "ceiling", "uplight"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 2.28,
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": -0.1818, "w": 1, "d": 0.6364, "y": 0, "h": 1, "color": "metal", "tx": 0.0, "tz": -0.0909, "tw": 1, "td": 0.8182, "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2182, "w": 0.9833, "d": 0.5636, "y": 0.625, "h": 0.375, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

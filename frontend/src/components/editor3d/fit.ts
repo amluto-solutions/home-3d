@@ -98,7 +98,9 @@ function live(h: House, step: LiveStep | null): void {
   // a wall, a door or a window is pulled: what it takes along is looked at when it is let go
   const was = step.base.floors.find((f) => f.id === floor.id);
   const built = was && (was.rooms !== floor.rooms || was.openings !== floor.openings || was.walls !== floor.walls);
-  if (built || !items.length) return clear(h);
+  // it goes only up or down: whether it fits there is for the eye, and the word would lie over the arrow
+  const lifted = items.every((f) => was?.furniture.some((m) => m.id === f.id && m.x === f.x && m.z === f.z && m.rotation === f.rotation && (m.mount_y ?? null) !== (f.mount_y ?? null)));
+  if (built || !items.length || lifted) return clear(h);
   if (drag?.base !== step.base) {
     const base = step.base.floors.find((f) => f.id === floor.id) ?? floor;
     clear(h);

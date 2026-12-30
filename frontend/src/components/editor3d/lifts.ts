@@ -8,6 +8,7 @@
 
 import type { BufferAttribute, BufferGeometry, Mesh, Object3D } from "three";
 import type { Floor } from "../../model.ts";
+import { mountBase } from "../../packs.ts";
 import type { House } from "./house.ts";
 import type { FloorDrawn } from "./viewer.ts";
 
@@ -15,6 +16,8 @@ export interface Pose {
   x: number;
   z: number;
   rotation: number;
+  /** Height above the floor (m). */
+  y?: number;
 }
 
 /** More things than this changed place at once (another floor plan, a whole room): the floor is built anew instead. */
@@ -35,12 +38,14 @@ export function shift(from: Pose, to: Pose): { x: number; z: number; turn: numbe
 /** The furniture and devices of a floor by id with their poses. */
 export function posesOf(floor: Pick<Floor, "furniture" | "placements">): Map<string, Pose> {
   const out = new Map<string, Pose>();
-  for (const f of floor.furniture) out.set(f.id, f);
-  for (const p of floor.placements) out.set(p.entity_id, { x: p.x, z: p.z, rotation: p.rotation ?? 0 });
+  for (const f of floor.furniture) out.set(f.id, { x: f.x, z: f.z, rotation: f.rotation, y: mountBase(floor as Floor, f) });
+  for (const p of floor.placements) out.set(p.entity_id, { x: p.x, z: p.z, rotation: p.rotation ?? 0, y: p.y ?? 0 });
   return out;
 }
 
-const same = (a: Pose, b: Pose) => Math.abs(a.x - b.x) < 5e-4 && Math.abs(a.z - b.z) < 5e-4 && Math.abs(a.rotation - b.rotation) < 0.01;
+/** How much higher `b` is. */
+const up = (a: Pose, b: Pose) => (b.y ?? 0) - (a.y ?? 0);
+const same = (a: Pose, b: Pose) => Math.abs(a.x - b.x) < 5e-4 && Math.abs(a.z - b.z) < 5e-4 && Math.abs(a.rotation - b.rotation) < 0.01 && Math.abs(up(a, b)) < 5e-4;
 
 /** Copies the vertices of `ranges` out of a geometry; every attribute goes along. */
 function cut(geo: BufferGeometry, ranges: readonly [number, number][], to: BufferGeometry): BufferGeometry {
@@ -76,7 +81,7 @@ interface Lift {
   pose: Pose;
   parts: Part[];
   /** Meshes of the item's own (a rack's gear, a picture, an own model, live parts) as they stood. */
-  whole: Map<Object3D, { x: number; z: number; turn: number }>;
+  whole: Map<Object3D, { x: number; y: number; z: number; turn: number }>;
   hidden: boolean;
 }
 
@@ -146,10 +151,12 @@ export class Lifts {
     const l = this.h.viewer.ghostIds.map((id) => this.held.get(id)).find((x) => x);
     if (!l) {
       box.rotation.y = 0;
+      box.position.y = 0;
       return false;
     }
     const s = shift(l.built, l.pose);
     box.position.x = s.x;
+    box.position.y = up(l.built, l.pose);
     box.position.z = s.z;
     box.rotation.y = s.turn;
     return true;
@@ -178,7 +185,7 @@ export class Lifts {
       this.take(l, id, fv.lampMesh, lampRanges(fv, id), from);
     }
     l.hidden = !to;
-    if (to) l.pose = { x: to.x, z: to.z, rotation: to.rotation };
+    if (to) l.pose = { x: to.x, z: to.z, rotation: to.rotation, y: to.y };
     this.place(id, l);
   }
 
@@ -206,16 +213,17 @@ export class Lifts {
   private place(id: string, l: Lift): void {
     for (const p of l.parts) {
       const s = shift(p.from, l.pose);
-      p.own.position.set(s.x, 0, s.z);
+      p.own.position.set(s.x, up(p.from, l.pose), s.z);
       p.own.rotation.y = s.turn;
       p.own.visible = !l.hidden && p.src.visible;
     }
     for (const o of this.wholes(l.fv, id)) {
-      if (!l.whole.has(o)) l.whole.set(o, { x: o.position.x, z: o.position.z, turn: o.rotation.y });
+      if (!l.whole.has(o)) l.whole.set(o, { x: o.position.x, y: o.position.y, z: o.position.z, turn: o.rotation.y });
       const at = l.whole.get(o)!;
       const s = shift(l.built, l.pose);
       const c = Math.cos(s.turn);
       const n = Math.sin(s.turn);
+      o.position.y = at.y + up(l.built, l.pose);
       o.position.x = s.x + at.x * c + at.z * n;
       o.position.z = s.z - at.x * n + at.z * c;
       o.rotation.y = at.turn + s.turn;
@@ -252,6 +260,7 @@ export class Lifts {
     }
     for (const [o, at] of l.whole) {
       o.position.x = at.x;
+      o.position.y = at.y;
       o.position.z = at.z;
       o.rotation.y = at.turn;
       if (l.hidden) o.visible = true;

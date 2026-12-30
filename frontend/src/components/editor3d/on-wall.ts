@@ -6,7 +6,8 @@ import { hangsOnWall } from "../../geometry/stands-on.ts";
 import { nearestSide, onFace, OUTDOOR, poseOn, sidesOf, wallOf, type Side, type WallPose } from "../../geometry/wall-spot.ts";
 import { furnitureSize, packInfo } from "../../packs.ts";
 import type { PlaceTarget } from "../editor/helpers.ts";
-import { bodiesOf } from "../editor/place-rules.ts";
+import { bodiesOf } from "../editor/bodies.ts";
+import { isSmallThing, topsUnder } from "../editor/settle.ts";
 import { surfaceHeight } from "../../model.ts";
 import type { Guide } from "../../geometry/snap-guides.ts";
 import type { House } from "./house.ts";
@@ -55,7 +56,7 @@ function wallSpot(h: House, floor: Floor, f: Furniture, q: At, step: (s: number)
 }
 
 /** On a shelf, a table or a deep sill under the pointer: the place there, and its height where the thing finds none itself. */
-function topSpot(h: House, floor: Floor, f: Furniture, q: At): { at: Vec2; y?: number } | null {
+export function topSpot(h: House, floor: Floor, f: Furniture, q: At): { at: Vec2; y?: number } | null {
   // (a bay is seen through the window or the hole it stands behind)
   const hit = h.viewer.itemAt(q.x, q.y);
   const under = hit?.id && hit.fv === h.floorDrawn ? floor.furniture.find((m) => m.id === hit.id) : undefined;
@@ -65,6 +66,12 @@ function topSpot(h: House, floor: Floor, f: Furniture, q: At): { at: Vec2; y?: n
   const info = packInfo(f.type);
   const small = info?.mount === "surface" || f.type === "lamp_table";
   if (small && surfaceHeight(floor, at[0], at[1], f.h) > 0) return { at };
+  if (isSmallThing(f)) {
+    // the top, or the board of a shelf the pointer is on; its front is no place
+    const tops = topsUnder(floor, { ...f, x: at[0], z: at[1] }).find((t) => t.on.id === under.id)?.tops ?? [];
+    const board = tops.find((v) => Math.abs(v - y) < 0.03);
+    if (board !== undefined) return { at, y: board };
+  }
   if (packInfo(under.type)?.group !== "architecture" || (!small && Math.max(f.w, f.d) > SMALL)) return null;
   let best: { at: Vec2; y: number } | null = null;
   for (const b of bodiesOf(floor, under)) {

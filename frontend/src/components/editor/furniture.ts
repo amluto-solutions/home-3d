@@ -7,6 +7,7 @@ import { guard } from "lit/directives/guard.js";
 import { hasScreen, kindOf } from "../../devices.ts";
 import { furnitureSymbol } from "../furniture2d.ts";
 import { snapToWall, wallSnap } from "../../geometry/snap.ts";
+import { settleNew } from "./settle.ts";
 import { carryRiders, hangsOnWall, ridersOf, takeAway } from "../../geometry/stands-on.ts";
 import { besideOnWall, hangInView } from "../../geometry/wall-spot.ts";
 import { snapPoint, snapTolerance, type Guide } from "../../geometry/snap-guides.ts";
@@ -417,7 +418,9 @@ export class FurniturePart {
       const b = bounds(room.points);
       rotation = (a && c ? Math.abs(c[1] - a[1]) > Math.abs(c[0] - a[0]) : b.x1 - b.x0 > b.z1 - b.z0) ? 90 : 0;
     }
-    return { id: uid("furniture"), type, x: round(x), z: round(z), rotation, w, d, h, variant: null, ...(mirror ? { mirror: true } : {}), ...(target?.y === undefined ? {} : { mount_y: target.y }) };
+    const item: Furniture = { id: uid("furniture"), type, x: round(x), z: round(z), rotation, w, d, h, variant: null, ...(mirror ? { mirror: true } : {}), ...(target?.y === undefined ? {} : { mount_y: target.y }) };
+    settleNew(floor, item);
+    return item;
   }
 
   /**

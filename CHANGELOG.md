@@ -2,6 +2,15 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.10.0 (30 December 2026)
+
+The plan format is still 10. Your plan opens as it is: nothing in it moves by itself.
+
+- **Things stand on your furniture:** a plant, a vase, a speaker or a box goes on top of the chest, shelf or cabinet you put it on, also when no pack said that you can. Before, much of it stayed on the floor. It happens when you place or move a thing. Bins, stools and pet bowls still go under a table.
+- **Onto the right one:** in the 3D house a small thing goes where the pointer is, on the tabletop or on a board of the shelf, and no longer to the floor behind it.
+- **Up and down:** the thing you choose in the 3D house has an arrow over it. Pull it to change the height. It stops at the floor, at the top of what is under it, at each shelf board and under the ceiling. Hold Shift for any height. The panel still has **Height above floor**, and **Automatic height** takes yours away.
+- **100 new lights** in four packs: LED strips and neon, modern indoor lights, outdoor lights and Christmas lights. The furniture search finds them and offers the pack.
+
 ## Home 3D 2.9.1 (30 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

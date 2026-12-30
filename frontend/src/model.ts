@@ -2360,7 +2360,7 @@ export function isLamp(type: string): boolean {
 }
 
 /** Furniture a table lamp can stand on. */
-const SURFACES = new Set<string>([
+export const SURFACES = new Set<string>([
   "table",
   "table_round",
   "coffee_table",

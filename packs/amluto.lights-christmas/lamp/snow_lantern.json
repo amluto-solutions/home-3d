@@ -1,0 +1,23 @@
+{
+  "id": "snow_lantern",
+  "name": {"en": "Snowball lantern"},
+  "size": [0.21, 0.21, 0.315],
+  "group": "lamp",
+  "room": ["living", "dining", "hall", "kids"],
+  "tags": ["led", "christmas", "festive", "winter", "lantern"],
+  "electric": true,
+  "light": "table",
+  "mount": "surface",
+  "role_names": {"white": "shade", "metal": "frame", "wood": "base"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.1111, "color": "wood", "fix": "h"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.9524, "d": 0.9524, "y": 0.0794, "h": 0.6349, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.5714, "d": 0.5714, "y": 0.6667, "h": 0.0794, "color": "metal", "fix": "h"},
+    {"shape": "box", "x": -0.1857, "z": 0.0, "w": 0.0571, "d": 0.0571, "y": 0.746, "h": 0.2159, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.1857, "z": 0.0, "w": 0.0571, "d": 0.0571, "y": 0.746, "h": 0.2159, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.4286, "d": 0.0571, "y": 0.9619, "h": 0.0381, "color": "metal", "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

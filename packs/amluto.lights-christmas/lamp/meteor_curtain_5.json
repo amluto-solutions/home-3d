@@ -1,0 +1,31 @@
+{
+  "id": "meteor_curtain_5",
+  "name": {"en": "Meteor light curtain, 100 cm"},
+  "size": [1.0, 0.035, 1.2],
+  "group": "lamp",
+  "room": ["living", "dining", "hall", "kids"],
+  "tags": ["led", "christmas", "festive", "outdoor", "window", "hanging", "snowfall"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 1.02,
+  "family": "meteor_curtain",
+  "variant": {"en": "100 cm"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.975, "h": 0.025, "color": "metal", "fix": "dh"},
+    {"shape": "cyl", "x": -0.4, "z": 0.0, "w": 0.008, "d": 0.2286, "y": 0.2583, "h": 0.7167, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": -0.4, "z": 0.0, "w": 0.028, "d": 0.8, "y": 0, "h": 0.2583, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "cyl", "x": -0.2, "z": 0.0, "w": 0.008, "d": 0.2286, "y": 0.6917, "h": 0.2833, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": -0.2, "z": 0.0, "w": 0.028, "d": 0.8, "y": 0.4333, "h": 0.2583, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.008, "d": 0.2286, "y": 0.45, "h": 0.525, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.028, "d": 0.8, "y": 0.1917, "h": 0.2583, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "cyl", "x": 0.2, "z": 0.0, "w": 0.008, "d": 0.2286, "y": 0.875, "h": 0.1, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": 0.2, "z": 0.0, "w": 0.028, "d": 0.8, "y": 0.6167, "h": 0.2583, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "cyl", "x": 0.4, "z": 0.0, "w": 0.008, "d": 0.2286, "y": 0.5583, "h": 0.4167, "color": "dark", "fix": "wd"},
+    {"shape": "rbox", "x": 0.4, "z": 0.0, "w": 0.028, "d": 0.8, "y": 0.3, "h": 0.2583, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

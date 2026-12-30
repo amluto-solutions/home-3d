@@ -17,6 +17,15 @@ from custom_components.home_3d.const import DOMAIN
 from custom_components.home_3d.packs_left import PACKS_LEFT
 from tests.all_packs import left_packs
 
+NEVER_SHIPPED = (
+    "amluto.easter",
+    "amluto.lights-christmas",
+    "amluto.lights-modern",
+    "amluto.lights-outdoor",
+    "amluto.lights-strips",
+    "amluto.valentine",
+)
+
 
 def test_the_names_list_is_up_to_date() -> None:
     assert build_bundled.NAMES.read_bytes() == build_bundled.names_text(), "run python tools/build_bundled.py"
@@ -47,12 +56,9 @@ def test_the_list_names_every_item_of_the_packs_that_do_not_ship() -> None:
 
 
 def test_the_names_of_the_packs_that_left_are_those_of_the_list() -> None:
-    """The message to an editor (#729) and the search name them alike; the seasonal packs never shipped."""
+    """The message to an editor (#729) and the search name them alike; NEVER_SHIPPED came as packs only."""
     names = {pack["id"]: pack["name"] for pack in pack_names.load_names(set())}
-    assert names == PACKS_LEFT | {
-        "amluto.easter": names["amluto.easter"],
-        "amluto.valentine": names["amluto.valentine"],
-    }
+    assert names == PACKS_LEFT | {pack_id: names[pack_id] for pack_id in NEVER_SHIPPED}
 
 
 def test_only_packs_that_are_not_installed_are_named() -> None:
@@ -85,7 +91,7 @@ async def test_everybody_may_ask_for_the_names(
         return [pack["id"] for pack in answer["result"]["packs"]]
 
     # only the packs that do not come with Home 3D, and of those only the ones that are not added yet
-    everything = sorted([*PACKS_LEFT, "amluto.easter", "amluto.valentine"])
+    everything = sorted([*PACKS_LEFT, *NEVER_SHIPPED])
     assert await ask() == everything
     [hobby] = left_packs("amluto.hobby")
     added = {key: value for key, value in hobby.items() if key != "bundled"}

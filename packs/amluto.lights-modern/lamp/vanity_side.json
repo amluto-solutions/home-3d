@@ -1,0 +1,20 @@
+{
+  "id": "vanity_side",
+  "name": {"en": "Bathroom mirror side light"},
+  "size": [0.055, 0.075, 0.55],
+  "group": "lamp",
+  "room": ["bath", "ensuite", "dressing"],
+  "tags": ["led", "vanity", "shaving", "mirror"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.27,
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.24, "w": 1, "d": 0.52, "y": 0, "h": 1, "color": "metal", "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.26, "w": 0.8182, "d": 0.48, "y": 0.0091, "h": 0.9818, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "eaves_pods_3",
+  "name": {"en": "Permanent eaves lights, 3 pods"},
+  "size": [1.2, 0.065, 0.06],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "soffit", "roofline", "rgb", "christmas"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 2.32,
+  "family": "eaves_pods",
+  "variant": {"en": "3 pods"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4, "w": 1, "d": 0.2, "y": 0.5833, "h": 0.2833, "color": "metal", "fix": "dh"},
+    {"shape": "box", "x": -0.3333, "z": 0.0, "w": 0.07, "d": 1, "y": 0.3333, "h": 0.6667, "color": "dark", "fix": "wdh"},
+    {"shape": "sphere", "x": -0.3333, "z": 0.0923, "w": 0.0433, "d": 0.8, "y": 0, "h": 0.6, "color": "white", "glow": true, "fix": "wdh"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.07, "d": 1, "y": 0.3333, "h": 0.6667, "color": "dark", "fix": "wdh"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0923, "w": 0.0433, "d": 0.8, "y": 0, "h": 0.6, "color": "white", "glow": true, "fix": "wdh"},
+    {"shape": "box", "x": 0.3333, "z": 0.0, "w": 0.07, "d": 1, "y": 0.3333, "h": 0.6667, "color": "dark", "fix": "wdh"},
+    {"shape": "sphere", "x": 0.3333, "z": 0.0923, "w": 0.0433, "d": 0.8, "y": 0, "h": 0.6, "color": "white", "glow": true, "fix": "wdh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

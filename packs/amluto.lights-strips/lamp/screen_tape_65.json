@@ -1,0 +1,24 @@
+{
+  "id": "screen_tape_65",
+  "name": {"en": "TV backlight strip, 65 in"},
+  "size": [1.365, 0.018, 0.747],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "led strip", "bias light", "rgb", "gaming", "screen"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 0.88,
+  "family": "screen_tape",
+  "variant": {"en": "65 in"},
+  "role_names": {"white": "shade"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0335, "color": "white", "glow": true, "round": 0.45, "fix": "dh"},
+    {"shape": "rbox", "x": -0.4908, "z": 0.0, "w": 0.0183, "d": 1, "y": 0.0335, "h": 0.9331, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9665, "h": 0.0335, "color": "white", "glow": true, "round": 0.45, "fix": "dh"},
+    {"shape": "rbox", "x": 0.4908, "z": 0.0, "w": 0.0183, "d": 1, "y": 0.0335, "h": 0.9331, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

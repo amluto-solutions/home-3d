@@ -1,0 +1,20 @@
+{
+  "id": "wall_tiles_diamond",
+  "name": {"en": "Diamond LED wall panel"},
+  "size": [0.24, 0.028, 0.24],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "rgb", "gaming", "modular", "tiles", "geometric"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.35,
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": -0.1786, "w": 1, "d": 0.6429, "y": 0, "h": 1, "color": "metal", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, -0.0]]},
+    {"shape": "poly", "x": 0.0, "z": 0.3214, "w": 0.9167, "d": 0.3571, "y": 0.0417, "h": 0.9167, "color": "white", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, 0.0]], "glow": true}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

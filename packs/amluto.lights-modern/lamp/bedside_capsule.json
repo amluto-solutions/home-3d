@@ -1,0 +1,19 @@
+{
+  "id": "bedside_capsule",
+  "name": {"en": "Bedside capsule lamp"},
+  "size": [0.124, 0.124, 0.22],
+  "group": "lamp",
+  "room": ["bedroom", "kids", "nursery"],
+  "tags": ["led", "rgb", "night", "touch"],
+  "electric": true,
+  "light": "table",
+  "mount": "surface",
+  "role_names": {"white": "shade", "wood": "base"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.2273, "color": "wood", "fix": "h"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.2273, "h": 0.7727, "color": "white", "glow": true, "profile": [[1, 0], [1, 0.69], [0.94, 0.82], [0.78, 0.92], [0.5, 0.98], [0, 1]]}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

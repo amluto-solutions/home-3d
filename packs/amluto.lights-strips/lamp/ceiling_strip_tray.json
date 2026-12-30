@@ -1,0 +1,24 @@
+{
+  "id": "ceiling_strip_tray",
+  "name": {"en": "Perimeter ceiling LED strip"},
+  "size": [2, 1.5, 0.026],
+  "group": "lamp",
+  "room": ["living", "bedroom", "hall", "dining"],
+  "tags": ["led", "led strip", "strip light", "cove", "corner", "tape"],
+  "electric": true,
+  "light": "ceiling",
+  "mount": "ceiling",
+  "role_names": {"white": "shade"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.4867, "w": 1, "d": 0.0267, "y": 0, "h": 1, "color": "white", "glow": true, "round": 0.45, "fix": "dh"},
+    {"shape": "rbox", "x": -0.49, "z": 0.0, "w": 0.02, "d": 0.9467, "y": 0, "h": 1, "color": "white", "glow": true, "round": 0.45, "fix": "wh"},
+    {"shape": "rbox", "x": 0.49, "z": 0.0, "w": 0.02, "d": 0.9467, "y": 0, "h": 1, "color": "white", "glow": true, "round": 0.45, "fix": "wh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4867, "w": 1, "d": 0.0267, "y": 0, "h": 1, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": -0.4867, "w": 1.0, "d": 0.0267},
+    {"shape": "rect", "x": -0.49, "z": 0.0, "w": 0.02, "d": 0.9467},
+    {"shape": "rect", "x": 0.49, "z": 0.0, "w": 0.02, "d": 0.9467},
+    {"shape": "rect", "x": 0.0, "z": 0.4867, "w": 1.0, "d": 0.0267}
+  ]
+}

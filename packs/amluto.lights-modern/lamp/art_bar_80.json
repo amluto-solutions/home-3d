@@ -1,0 +1,24 @@
+{
+  "id": "art_bar_80",
+  "name": {"en": "Picture light, 80 cm"},
+  "size": [0.8, 0.19, 0.095],
+  "group": "lamp",
+  "room": ["living", "bedroom", "hall", "dining"],
+  "tags": ["led", "gallery", "painting", "frame"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.92,
+  "family": "art_bar",
+  "variant": {"en": "80 cm"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.4316, "w": 0.1688, "d": 0.1368, "y": 0, "h": 1, "color": "metal", "fix": "wdh"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.0312, "d": 0.7895, "y": 0.4211, "h": 0.2105, "color": "metal", "fix": "wh"},
+    {"shape": "cyl", "x": 0.0, "z": 0.3632, "w": 1, "d": 0.2737, "y": 0.3158, "h": 0.5474, "color": "metal", "axis": "x", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4, "w": 0.975, "d": 0.1842, "y": 0.1895, "h": 0.2105, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "step_hood",
+  "name": {"en": "Step marker light"},
+  "size": [0.16, 0.07, 0.1],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "hood", "shield", "path"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 0.1,
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3571, "w": 1, "d": 0.2857, "y": 0, "h": 1, "color": "metal", "fix": "dh"},
+    {"shape": "loft", "x": 0.0, "z": 0.1429, "w": 1, "d": 0.7143, "y": 0.45, "h": 0.55, "color": "dark", "tx": 0.0, "tz": -0.1429, "tw": 1, "td": 0.1429, "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0571, "w": 0.8438, "d": 0.5429, "y": 0.2, "h": 0.25, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

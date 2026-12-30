@@ -1,0 +1,26 @@
+{
+  "id": "porch_louvres_4",
+  "name": {"en": "Porch wall light, 4 louvres"},
+  "size": [0.16, 0.095, 0.28],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "sconce", "entrance", "slats"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.58,
+  "family": "porch_louvres",
+  "variant": {"en": "4 louvres"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3158, "w": 1, "d": 0.3684, "y": 0, "h": 1, "color": "metal", "fix": "d"},
+    {"shape": "rbox", "x": 0.0, "z": 0.1053, "w": 0.875, "d": 0.4737, "y": 0.0357, "h": 0.9286, "color": "white", "glow": true, "round": 0.45, "fix": "d"},
+    {"shape": "box", "x": 0.0, "z": 0.4211, "w": 1, "d": 0.1579, "y": 0.1429, "h": 0.0714, "color": "dark", "fix": "dh"},
+    {"shape": "box", "x": 0.0, "z": 0.4211, "w": 1, "d": 0.1579, "y": 0.3571, "h": 0.0714, "color": "dark", "fix": "dh"},
+    {"shape": "box", "x": 0.0, "z": 0.4211, "w": 1, "d": 0.1579, "y": 0.5714, "h": 0.0714, "color": "dark", "fix": "dh"},
+    {"shape": "box", "x": 0.0, "z": 0.4211, "w": 1, "d": 0.1579, "y": 0.7857, "h": 0.0714, "color": "dark", "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

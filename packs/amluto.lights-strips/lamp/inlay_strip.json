@@ -1,0 +1,19 @@
+{
+  "id": "inlay_strip",
+  "name": {"en": "Floor inlay LED strip"},
+  "size": [1.5, 0.045, 0.016],
+  "group": "lamp",
+  "room": ["living", "bedroom", "hall", "dining"],
+  "tags": ["led", "led strip", "strip light", "linear", "recessed"],
+  "electric": true,
+  "light": "strip",
+  "mount": "floor",
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.625, "color": "metal", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9933, "d": 0.5778, "y": 0.625, "h": 0.375, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

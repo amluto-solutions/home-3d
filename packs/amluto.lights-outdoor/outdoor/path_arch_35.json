@@ -1,0 +1,23 @@
+{
+  "id": "path_arch_35",
+  "name": {"en": "Open arch path light, 35 cm"},
+  "size": [0.18, 0.08, 0.35],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "driveway", "gate", "frame"],
+  "electric": true,
+  "light": "bollard",
+  "mount": "floor",
+  "family": "path_arch",
+  "variant": {"en": "35 cm"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": -0.4222, "z": 0.0, "w": 0.1556, "d": 1, "y": 0, "h": 0.8914, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.4222, "z": 0.0, "w": 0.1556, "d": 1, "y": 0, "h": 0.8914, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8914, "h": 0.1086, "color": "metal", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.6889, "d": 0.8, "y": 0.8257, "h": 0.0657, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

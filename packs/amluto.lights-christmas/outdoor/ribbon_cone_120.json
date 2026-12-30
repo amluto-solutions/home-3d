@@ -1,0 +1,28 @@
+{
+  "id": "ribbon_cone_120",
+  "name": {"en": "Ribbon light tree, 120 cm"},
+  "size": [0.576, 0.576, 1.2],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "christmas", "festive", "outdoor", "cone", "tree"],
+  "electric": true,
+  "light": "garden",
+  "mount": "floor",
+  "family": "ribbon_cone",
+  "variant": {"en": "120 cm"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.0292, "color": "metal", "fix": "h"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0608, "d": 0.0608, "y": 0.0292, "h": 0.9042, "color": "metal", "fix": "wd"},
+    {"shape": "loft", "x": 0.0, "z": 0.44, "w": 0.066, "d": 0.066, "y": 0.0292, "h": 0.8875, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0312, "td": 0.0312, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": 0.3811, "z": 0.22, "w": 0.066, "d": 0.066, "y": 0.0292, "h": 0.8875, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0312, "td": 0.0312, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": 0.3811, "z": -0.22, "w": 0.066, "d": 0.066, "y": 0.0292, "h": 0.8875, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0312, "td": 0.0312, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": 0.0, "z": -0.44, "w": 0.066, "d": 0.066, "y": 0.0292, "h": 0.8875, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0312, "td": 0.0312, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": -0.3811, "z": -0.22, "w": 0.066, "d": 0.066, "y": 0.0292, "h": 0.8875, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0312, "td": 0.0312, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": -0.3811, "z": 0.22, "w": 0.066, "d": 0.066, "y": 0.0292, "h": 0.8875, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0312, "td": 0.0312, "glow": true, "fix": "wd"},
+    {"shape": "poly", "x": 0.0, "z": 0.0399, "w": 0.3125, "d": 0.0486, "y": 0.85, "h": 0.15, "color": "white", "axis": "z", "pts": [[0.0, 0.5], [0.0765, 0.1848], [0.3536, 0.3536], [0.1848, 0.0765], [0.5, 0.0], [0.1848, -0.0765], [0.3536, -0.3536], [0.0765, -0.1848], [0.0, -0.5], [-0.0765, -0.1848], [-0.3536, -0.3536], [-0.1848, -0.0765], [-0.5, 0.0], [-0.1848, 0.0765], [-0.3536, 0.3536], [-0.0765, 0.1848]], "glow": true}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

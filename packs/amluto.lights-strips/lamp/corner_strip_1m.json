@@ -1,0 +1,22 @@
+{
+  "id": "corner_strip_1m",
+  "name": {"en": "Vertical corner LED strip, 1 m"},
+  "size": [0.036, 0.028, 1],
+  "group": "lamp",
+  "room": ["living", "bedroom", "hall", "dining"],
+  "tags": ["led", "led strip", "strip light", "rgb", "upright", "corner", "channel"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 0.15,
+  "family": "corner_strip",
+  "variant": {"en": "1 m"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2857, "w": 1, "d": 0.4286, "y": 0, "h": 1, "color": "metal", "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2143, "w": 0.6111, "d": 0.5714, "y": 0, "h": 1, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

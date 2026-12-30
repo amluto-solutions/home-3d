@@ -1,0 +1,22 @@
+{
+  "id": "fence_cap_15",
+  "name": {"en": "Fence post cap light, 15 cm"},
+  "size": [0.15, 0.15, 0.095],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "solar", "railing", "gate"],
+  "electric": true,
+  "light": "garden",
+  "mount": "surface",
+  "family": "fence_cap",
+  "variant": {"en": "15 cm"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9, "d": 0.9, "y": 0, "h": 0.2632, "color": "metal", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.8, "d": 0.8, "y": 0.2632, "h": 0.4211, "color": "white", "glow": true},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.6842, "h": 0.3158, "color": "dark", "tx": 0.0, "tz": 0.0, "tw": 0.48, "td": 0.48, "fix": "h"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

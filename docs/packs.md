@@ -1245,6 +1245,10 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, offline):
 | Pack | Name in the library | What goes in it |
 |---|---|---|
 | `amluto.living` | Living | sofa, seating, table, lamp, media |
+| `amluto.lights-strips` | LED strips & neon | 25 lights for screens, walls, stairs, ceilings and cabinets, including five neon rope designs |
+| `amluto.lights-modern` | Modern indoor lights | 30 lights including wall panels, corner lamps, track spots, recessed downlights, pendants, picture and mirror lights |
+| `amluto.lights-outdoor` | Outdoor lights | 20 garden lights including eaves pods, deck ropes, floodlights, path lights, fence caps and pergola pendants |
+| `amluto.lights-christmas` | Christmas lights | 25 lights including window silhouettes, garlands, meteor curtains, icicles, ribbon trees and walkway arches |
 | `amluto.bedroom` | Bedroom & kids | bed, kids, storage |
 | `amluto.kitchen-bath` | Kitchen & bath | kitchen, appliance, bath |
 | `amluto.office` | Office & tech | office, tech (cameras, computers; not 3D printers) |
@@ -1262,6 +1266,9 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, offline):
 | `amluto.festive` | Festive & Christmas | deco, outdoor, plant, cushion (148 items): 29 Christmas trees (classic, pencil, flocked, blue spruce, tinsel, sparse alpine, wooden slat, ring and wall trees, a 4 m outdoor pine), baubles and hanging ornaments, stockings, wreaths, an Advent wreath, garlands, string, icicle, net and micro lights, presents, table and mantel pieces, figures, garden and porch decorations, signs, a cushion and a rug, a nativity and a lit village; made by `tools/gen_festive.py` |
 | `amluto.halloween` | Halloween | deco: jack-o'-lanterns with carved faces that glow from inside, pumpkins, gourds and a hay bale, spooky string lights, a bat garland, a cobweb corner, a hanging ghost, gravestones, skeletons, a glowing cauldron, a broom, inflatables, a wreath, a doormat, a lantern, a candelabra, lit window silhouettes, a sweet bowl and a witch's hat; made by `tools/gen_halloween.py` |
 | `amluto.celebrations` | Celebrations & home bar | deco, outdoor, table, seating, storage, appliance, vase, candle: Easter (egg tree, basket, bunnies, wreath, bunting), Bonfire Night (a bonfire with flickering flames, a Guy, a sparkler bucket, a firework rack, fire lanterns), birthdays (balloon bunches and arches, number balloons 0-9, a banner, a cake with candles, party and gift tables), Valentine's Day, New Year (champagne, a lit sign, confetti cannons) and a home bar (bar cart, counter, stools, back shelves, kegerator, wine fridge); made by `tools/gen_celebrations.py` |
+
+The four Lights packs are made by `python tools/gen_lights.py`. Each item links to one light or switch.
+The whole strip, string or fitting follows the same entity. For separate colours, place and link separate items.
 
 Printers in the makers pack work like any other printer item: an item whose id contains `3d_printer` and is
 `electric` shows the progress ring, chamber light (a part with `glow`) and camera of the Home Assistant device it is

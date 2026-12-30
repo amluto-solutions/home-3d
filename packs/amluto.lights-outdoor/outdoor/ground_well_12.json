@@ -1,0 +1,23 @@
+{
+  "id": "ground_well_12",
+  "name": {"en": "Recessed ground uplight, 12 cm"},
+  "size": [0.12, 0.12, 0.025],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "driveway", "deck", "well", "flush"],
+  "electric": true,
+  "light": "uplight",
+  "mount": "floor",
+  "family": "ground_well",
+  "variant": {"en": "12 cm"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.72, "color": "metal", "fix": "h"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.74, "d": 0.74, "y": 0.72, "h": 0.28, "color": "white", "glow": true, "fix": "h"},
+    {"shape": "cyl", "x": -0.43, "z": 0.0, "w": 0.0417, "d": 0.0417, "y": 0.72, "h": 0.08, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.43, "z": 0.0, "w": 0.0417, "d": 0.0417, "y": 0.72, "h": 0.08, "color": "dark", "fix": "wdh"}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "sky_panel_60",
+  "name": {"en": "Framed ceiling panel, 60 x 60 cm"},
+  "size": [0.6, 0.6, 0.045],
+  "group": "lamp",
+  "room": ["office", "kitchen", "utility"],
+  "tags": ["led", "flush", "diffuser"],
+  "electric": true,
+  "light": "panel",
+  "mount": "ceiling",
+  "family": "sky_panel",
+  "variant": {"en": "60 x 60 cm"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.3556, "h": 0.6444, "color": "metal", "fix": "h"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9417, "d": 0.9417, "y": 0, "h": 0.3556, "color": "white", "glow": true, "round": 0.45, "fix": "h"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

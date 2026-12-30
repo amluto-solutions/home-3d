@@ -1,0 +1,10 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "id": "amluto.lights-outdoor",
+  "name": "Outdoor lights",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Light a roofline with permanent pods, edge the deck with rope lights or add floodlights, fence caps and path markers."
+}

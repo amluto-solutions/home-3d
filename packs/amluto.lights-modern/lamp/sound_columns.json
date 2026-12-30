@@ -1,0 +1,25 @@
+{
+  "id": "sound_columns",
+  "name": {"en": "Equaliser desk light"},
+  "size": [0.42, 0.08, 0.22],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "rgb", "music", "gaming", "sound", "bars"],
+  "electric": true,
+  "light": "table",
+  "mount": "surface",
+  "role_names": {"white": "shade", "wood": "base"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.1591, "color": "wood", "fix": "h"},
+    {"shape": "rbox", "x": -0.3929, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.25, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": -0.2619, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.5455, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": -0.131, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.4091, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.8409, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": 0.131, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.6591, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": 0.2619, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.2727, "color": "white", "glow": true, "round": 0.45, "fix": "wd"},
+    {"shape": "rbox", "x": 0.3929, "z": 0.0, "w": 0.0952, "d": 0.5, "y": 0.1591, "h": 0.4773, "color": "white", "glow": true, "round": 0.45, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

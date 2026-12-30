@@ -1,0 +1,26 @@
+{
+  "id": "ice_crystals_5",
+  "name": {"en": "Crystal icicle lights, 5 drops"},
+  "size": [1.1, 0.06, 0.46],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "christmas", "festive", "gutter", "roofline", "drops"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 1.93,
+  "family": "ice_crystals",
+  "variant": {"en": "5 drops"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.25, "w": 1, "d": 0.5, "y": 0.9457, "h": 0.0543, "color": "metal", "fix": "dh"},
+    {"shape": "loft", "x": -0.4, "z": 0.0, "w": 0.0045, "d": 0.0833, "y": 0, "h": 0.9457, "color": "white", "tx": -0.4, "tz": 0.0, "tw": 0.0545, "td": 1, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": -0.2, "z": 0.0, "w": 0.0045, "d": 0.0833, "y": 0.4565, "h": 0.4891, "color": "white", "tx": -0.2, "tz": 0.0, "tw": 0.0545, "td": 1, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.0045, "d": 0.0833, "y": 0.2391, "h": 0.7065, "color": "white", "tx": 0.0, "tz": 0.0, "tw": 0.0545, "td": 1, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": 0.2, "z": 0.0, "w": 0.0045, "d": 0.0833, "y": 0.5217, "h": 0.4239, "color": "white", "tx": 0.2, "tz": 0.0, "tw": 0.0545, "td": 1, "glow": true, "fix": "wd"},
+    {"shape": "loft", "x": 0.4, "z": 0.0, "w": 0.0045, "d": 0.0833, "y": 0, "h": 0.9457, "color": "white", "tx": 0.4, "tz": 0.0, "tw": 0.0545, "td": 1, "glow": true, "fix": "wd"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

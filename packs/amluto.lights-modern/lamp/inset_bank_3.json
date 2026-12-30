@@ -1,0 +1,29 @@
+{
+  "id": "inset_bank_3",
+  "name": {"en": "Recessed spotlight, 3 lenses"},
+  "size": [0.375, 0.125, 0.024],
+  "group": "lamp",
+  "room": ["kitchen", "bath", "hall"],
+  "tags": ["led", "flush", "downlight", "inset"],
+  "electric": true,
+  "light": "downlight",
+  "mount": "ceiling",
+  "family": "inset_bank",
+  "variant": {"en": "3"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.5417, "h": 0.4583, "color": "metal", "fix": "h"},
+    {"shape": "cyl", "x": -0.3333, "z": 0.0, "w": 0.28, "d": 0.84, "y": 0.2083, "h": 0.3333, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": -0.3333, "z": 0.0, "w": 0.2107, "d": 0.632, "y": 0, "h": 0.2083, "color": "white", "fix": "wdh", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.28, "d": 0.84, "y": 0.2083, "h": 0.3333, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2107, "d": 0.632, "y": 0, "h": 0.2083, "color": "white", "fix": "wdh", "glow": true},
+    {"shape": "cyl", "x": 0.3333, "z": 0.0, "w": 0.28, "d": 0.84, "y": 0.2083, "h": 0.3333, "color": "dark", "fix": "wdh"},
+    {"shape": "cyl", "x": 0.3333, "z": 0.0, "w": 0.2107, "d": 0.632, "y": 0, "h": 0.2083, "color": "white", "fix": "wdh", "glow": true}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true},
+    {"shape": "circle", "x": -0.3333, "z": 0, "r": 0.38},
+    {"shape": "circle", "x": 0.0, "z": 0, "r": 0.38},
+    {"shape": "circle", "x": 0.3333, "z": 0, "r": 0.38}
+  ]
+}

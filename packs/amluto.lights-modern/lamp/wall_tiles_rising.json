@@ -1,0 +1,24 @@
+{
+  "id": "wall_tiles_rising",
+  "name": {"en": "Rising LED wall panel"},
+  "size": [0.48, 0.028, 0.48],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "rgb", "gaming", "modular", "tiles", "geometric"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.35,
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "poly", "x": -0.25, "z": -0.1786, "w": 0.5, "d": 0.6429, "y": 0, "h": 0.5, "color": "metal", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, -0.0]]},
+    {"shape": "poly", "x": -0.25, "z": 0.3214, "w": 0.4583, "d": 0.3571, "y": 0.0208, "h": 0.4583, "color": "white", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, 0.0]], "glow": true},
+    {"shape": "poly", "x": 0.0, "z": -0.1786, "w": 0.5, "d": 0.6429, "y": 0.25, "h": 0.5, "color": "metal", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, -0.0]]},
+    {"shape": "poly", "x": 0.0, "z": 0.3214, "w": 0.4583, "d": 0.3571, "y": 0.2708, "h": 0.4583, "color": "white", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, -0.0]], "glow": true},
+    {"shape": "poly", "x": 0.25, "z": -0.1786, "w": 0.5, "d": 0.6429, "y": 0.5, "h": 0.5, "color": "metal", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, 0.0]]},
+    {"shape": "poly", "x": 0.25, "z": 0.3214, "w": 0.4583, "d": 0.3571, "y": 0.5208, "h": 0.4583, "color": "white", "axis": "z", "pts": [[0.0, 0.5], [0.5, 0.0], [0.0, -0.5], [-0.5, 0.0]], "glow": true}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "linear_drop_180",
+  "name": {"en": "Linear pendant, 180 cm"},
+  "size": [1.8, 0.075, 0.8],
+  "group": "lamp",
+  "room": ["dining", "kitchen", "office"],
+  "tags": ["led", "island", "table", "suspended"],
+  "electric": true,
+  "light": "pendant",
+  "mount": "ceiling",
+  "family": "linear_drop",
+  "variant": {"en": "180 cm"},
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case", "wood": "base"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.68, "d": 0.8, "y": 0.9562, "h": 0.0438, "color": "metal", "fix": "dh"},
+    {"shape": "cyl", "x": -0.29, "z": 0.0, "w": 0.005, "d": 0.12, "y": 0.0875, "h": 0.8687, "color": "dark", "fix": "wd"},
+    {"shape": "cyl", "x": 0.29, "z": 0.0, "w": 0.005, "d": 0.12, "y": 0.0875, "h": 0.8687, "color": "dark", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.035, "h": 0.0525, "color": "wood", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9911, "d": 0.7733, "y": 0, "h": 0.035, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

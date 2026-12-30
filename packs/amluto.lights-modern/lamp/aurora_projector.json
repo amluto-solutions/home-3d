@@ -1,0 +1,20 @@
+{
+  "id": "aurora_projector",
+  "name": {"en": "Aurora projector lamp"},
+  "size": [0.16, 0.16, 0.13],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "stars", "galaxy", "night", "sky"],
+  "electric": true,
+  "light": "uplight",
+  "mount": "surface",
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.875, "d": 0.875, "y": 0, "h": 0.2692, "color": "metal", "fix": "h"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.1538, "h": 0.7692, "color": "dark"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.5625, "d": 0.5625, "y": 0.6923, "h": 0.3077, "color": "white", "glow": true}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

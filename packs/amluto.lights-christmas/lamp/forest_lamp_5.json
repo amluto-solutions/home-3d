@@ -1,0 +1,25 @@
+{
+  "id": "forest_lamp_5",
+  "name": {"en": "Winter forest lamp, 5 trees"},
+  "size": [0.65, 0.115, 0.245],
+  "group": "lamp",
+  "room": ["living", "dining", "hall", "kids"],
+  "tags": ["led", "christmas", "festive", "alpine", "mantel", "village"],
+  "electric": true,
+  "light": "table",
+  "mount": "surface",
+  "family": "forest_lamp",
+  "variant": {"en": "5 trees"},
+  "role_names": {"white": "shade", "wood": "base"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.1429, "color": "wood", "fix": "h"},
+    {"shape": "lathe", "x": -0.4, "z": 0.0, "w": 0.1692, "d": 0.9565, "y": 0.1429, "h": 0.5714, "color": "white", "glow": true, "profile": [[0.2, 0], [0.2, 0.12], [1, 0.12], [0.55, 0.44], [0.81, 0.44], [0.31, 0.72], [0.56, 0.72], [0, 1]]},
+    {"shape": "lathe", "x": -0.2, "z": 0.0, "w": 0.1692, "d": 0.9565, "y": 0.1429, "h": 0.8571, "color": "white", "glow": true, "profile": [[0.2, 0], [0.2, 0.12], [1, 0.12], [0.55, 0.44], [0.81, 0.44], [0.31, 0.72], [0.56, 0.72], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.1692, "d": 0.9565, "y": 0.1429, "h": 0.6939, "color": "white", "glow": true, "profile": [[0.2, 0], [0.2, 0.12], [1, 0.12], [0.55, 0.44], [0.81, 0.44], [0.31, 0.72], [0.56, 0.72], [0, 1]]},
+    {"shape": "lathe", "x": 0.2, "z": 0.0, "w": 0.1692, "d": 0.9565, "y": 0.1429, "h": 0.4898, "color": "white", "glow": true, "profile": [[0.2, 0], [0.2, 0.12], [1, 0.12], [0.55, 0.44], [0.81, 0.44], [0.31, 0.72], [0.56, 0.72], [0, 1]]},
+    {"shape": "lathe", "x": 0.4, "z": 0.0, "w": 0.1692, "d": 0.9565, "y": 0.1429, "h": 0.7755, "color": "white", "glow": true, "profile": [[0.2, 0], [0.2, 0.12], [1, 0.12], [0.55, 0.44], [0.81, 0.44], [0.31, 0.72], [0.56, 0.72], [0, 1]]}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

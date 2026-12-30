@@ -7,7 +7,8 @@ import type { Floor, Vec2 } from "../../model.ts";
 import { itemSpot } from "../editor/item-snap.ts";
 import { patchItem, round } from "../editor/helpers.ts";
 import type { House } from "./house.ts";
-import { cardSpot, hangWay } from "./on-wall.ts";
+import { isSmallThing } from "../editor/settle.ts";
+import { cardSpot, hangWay, topSpot } from "./on-wall.ts";
 import { chooseItem, meant } from "./select.ts";
 import type { Drag, HouseTool, Point } from "./types.ts";
 
@@ -57,7 +58,14 @@ function press(h: House, p: Point): Drag | "view" | null {
     const item = floor.furniture.find((f) => f.id === id)!;
     const lines = ed.alignLinesFor(floor, id);
     const tolerance = snapTolerance(1 / h.metresPerPixel([item.x, item.z]));
+    const small = isSmallThing(item);
     step = ([x, z], q) => {
+      // over a table or a shelf the thing goes where the pointer is on it, not to the floor behind it
+      const top = small ? topSpot(h, floor, item, q) : null;
+      if (top) {
+        const to = { x: onGrid(top.at[0], true), z: onGrid(top.at[1], true), ...(top.y === undefined ? {} : { mount_y: round(top.y) }) };
+        return { change: (f) => patchItem(f.furniture.find((m) => m.id === id), to) };
+      }
       const { guides, ...pose } = itemSpot(floor, item, x, z, { grid, free: q.free, lines, tolerance, wallInterior: base.settings.wall_interior });
       return { change: (f) => patchItem(f.furniture.find((m) => m.id === id), pose), guides };
     };

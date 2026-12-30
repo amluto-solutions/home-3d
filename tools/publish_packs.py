@@ -334,6 +334,9 @@ def readme(packs: list[dict], bundled: set[str] | None = None, pictures: Path | 
         "[Tell us in the Home 3D repository](https://github.com/amluto-solutions/home-3d/issues/new/choose). The",
         "folders here are made from the packs there, so a change made here is lost with the next release.",
         "",
+        "The packs are free. If you find them useful, you're welcome to "
+        "[buy us a coffee](https://ko-fi.com/amluto). No need to, but thank you if you do.",
+        "",
         "## Licence",
         "",
         "Made by Amluto Solutions Ltd. MIT, see [LICENSE](LICENSE).",

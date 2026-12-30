@@ -1,0 +1,20 @@
+{
+  "id": "vanity_top",
+  "name": {"en": "Over-mirror bathroom light"},
+  "size": [0.75, 0.075, 0.055],
+  "group": "lamp",
+  "room": ["bath", "ensuite", "dressing"],
+  "tags": ["led", "vanity", "shaving", "mirror"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.9,
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.24, "w": 1, "d": 0.52, "y": 0, "h": 1, "color": "metal", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.26, "w": 0.9867, "d": 0.48, "y": 0.0909, "h": 0.8182, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

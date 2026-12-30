@@ -1,0 +1,1 @@
+import{a as e}from"./home-3d-editor-chunk-ICZ6UAZF.js";var o="f06d37ea3f79",t=new URL(import.meta.url),d=new URL(`./home-3d-3d.js?v=${o}`,t).href,r;function i(){return r??=e(import(d)),r}export{i as a};

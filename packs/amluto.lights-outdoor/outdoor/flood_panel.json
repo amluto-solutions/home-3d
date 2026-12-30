@@ -1,0 +1,22 @@
+{
+  "id": "flood_panel",
+  "name": {"en": "Garden floodlight"},
+  "size": [0.18, 0.125, 0.16],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "security", "driveway"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 2.05,
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.36, "w": 0.7, "d": 0.28, "y": 0.1875, "h": 0.625, "color": "metal", "fix": "dh"},
+    {"shape": "box", "x": 0.0, "z": -0.128, "w": 0.2778, "d": 0.32, "y": 0.3125, "h": 0.375, "color": "metal", "fix": "wh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2, "w": 1, "d": 0.44, "y": 0, "h": 1, "color": "dark", "fix": "d"},
+    {"shape": "rbox", "x": 0.0, "z": 0.46, "w": 0.8333, "d": 0.08, "y": 0.1125, "h": 0.775, "color": "white", "glow": true, "round": 0.45, "fix": "d"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

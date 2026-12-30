@@ -1,0 +1,21 @@
+{
+  "id": "patio_round",
+  "name": {"en": "Globe pergola pendant"},
+  "size": [0.22, 0.22, 0.65],
+  "group": "outdoor",
+  "room": ["garden", "porch", "terrace", "balcony"],
+  "tags": ["led", "outdoor", "terrace", "hanging", "lantern"],
+  "electric": true,
+  "light": "pendant",
+  "mount": "ceiling",
+  "role_names": {"white": "shade", "metal": "frame", "dark": "case"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.8, "d": 0.8, "y": 0.9538, "h": 0.0462, "color": "metal", "fix": "h"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.0545, "d": 0.0545, "y": 0.3385, "h": 0.6154, "color": "dark", "fix": "wd"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.2955, "d": 0.2955, "y": 0.32, "h": 0.0554, "color": "metal", "fix": "wdh"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0, "h": 0.3385, "color": "white", "glow": true}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

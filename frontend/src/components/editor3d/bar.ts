@@ -15,6 +15,7 @@ import { barButtons, STYLE } from "../editor/item-bar-view.ts";
 import { setFoldOpen } from "../editor/item-sections.ts";
 import { itemSpot } from "../editor/item-snap.ts";
 import type { ItemAct } from "../editor/selection.ts";
+import { arrowOver } from "./height.ts";
 import type { House } from "./house.ts";
 import { placeKnob, type Knob } from "./lay-out.ts";
 import type { P3 } from "./marks.ts";
@@ -100,7 +101,7 @@ function chosen(h: House): Chosen | null {
     radius,
     front: items.length > 1 ? 0 : items[0].rotation,
     locked: ids.some((id) => ed.isFixedItem("furniture", id)),
-    corners: cornersOf(plan, items),
+    corners: [...cornersOf(plan, items), ...arrowOver(h)],
   };
 }
 

@@ -1,0 +1,22 @@
+{
+  "id": "eclipse_solo",
+  "name": {"en": "Single eclipse wall light"},
+  "size": [0.18, 0.065, 0.18],
+  "group": "lamp",
+  "room": ["living", "bedroom", "hall", "dining"],
+  "tags": ["led", "halo", "disc", "sconce"],
+  "electric": true,
+  "light": "wall",
+  "mount": "wall",
+  "wall_y": 1.55,
+  "family": "eclipse_wall",
+  "variant": {"en": "Single"},
+  "role_names": {"white": "shade", "wood": "base"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": -0.1385, "w": 1, "d": 0.7231, "y": 0, "h": 1, "color": "white", "axis": "z", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.3615, "w": 0.7556, "d": 0.2769, "y": 0.1222, "h": 0.7556, "color": "wood", "axis": "z", "fix": "d"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

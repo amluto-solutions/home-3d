@@ -1,0 +1,22 @@
+{
+  "id": "tape_channel_2m",
+  "name": {"en": "LED strip in a wall channel, 2 m"},
+  "size": [2, 0.018, 0.024],
+  "group": "lamp",
+  "room": ["living", "bedroom", "games", "cinema", "office"],
+  "tags": ["led", "led strip", "strip light", "rgb", "tape", "diffuser", "accent"],
+  "electric": true,
+  "light": "strip",
+  "mount": "wall",
+  "wall_y": 1.6,
+  "family": "tape_channel",
+  "variant": {"en": "2 m"},
+  "role_names": {"white": "shade", "metal": "frame"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2778, "w": 1, "d": 0.4444, "y": 0, "h": 1, "color": "metal", "fix": "dh"},
+    {"shape": "rbox", "x": 0.0, "z": 0.2222, "w": 1, "d": 0.5556, "y": 0.125, "h": 0.75, "color": "white", "glow": true, "round": 0.45, "fix": "dh"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": true}
+  ]
+}

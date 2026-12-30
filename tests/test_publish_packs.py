@@ -188,11 +188,11 @@ def test_the_readme_says_which_packs_come_with_home_3d(tmp_path: Path) -> None:
         else:
             assert f" | {'Yes' if pack['id'] in shipped else 'No'} | " in row
     # one table for each kind; what there is to install stands first
-    for kind, count in (("Furniture", 22), ("Languages", 18)):
+    for kind, count in (("Furniture", 26), ("Languages", 18)):
         table = readme.split(f"## {kind}\n")[1].split("\n## ")[0]
         answers = [" | No | " in line for line in table.splitlines() if line.startswith("| [")]
         assert len(answers) == count and answers == sorted(answers, reverse=True)
-    assert "9 of the 22 come with Home 3D." in readme
+    assert "9 of the 26 come with Home 3D." in readme
     assert f"{sum(len(p.get('items', ())) for p in listed):,} free items" in readme
     assert f"18 languages in {len(listed)} packs" in readme
 
