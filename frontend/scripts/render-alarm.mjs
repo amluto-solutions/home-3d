@@ -131,7 +131,7 @@ const setup = async (states) =>
   page.evaluate(
     async ({ states, look }) => {
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       const s = { ...panel.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 30, azimuth: 180 } } };
       for (const st of states) s[st.entity_id] = st;
       const base = panel.hass;
@@ -148,13 +148,13 @@ const setup = async (states) =>
     { states, look: LOOK },
   );
 
-const viewOf = 'document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d")';
+const viewOf = 'document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d")';
 const look = () =>
   page.evaluate(`(() => {
     const view = ${viewOf};
     let n = 0;
     view.viewer?.scene?.traverse?.((o) => { if (o.name === "fp3d-alarm-map") n++; });
-    const el = view.shadowRoot.querySelector("fp3d-alarm-panel");
+    const el = view.shadowRoot.querySelector("h3d-alarm-panel");
     const q = (s) => [...(el?.shadowRoot.querySelectorAll(s) ?? [])].map((x) => x.textContent.replace(/\\s+/g, " ").trim());
     return { meshes: n, chip: el?.shadowRoot.querySelector(".chip")?.getAttribute("aria-label") ?? null, banner: q(".banner").join(""), arm: q(".mode"), lines: q(".line") };
   })()`);
@@ -173,7 +173,7 @@ await sleep(1800);
 console.log("disarmed-open:", JSON.stringify(await look()));
 await page.screenshot({ path: join(outDir, "alarm-disarmed-open.png") });
 // a press on Away: no code is asked (code_arm_required false), the call goes to Home Assistant
-await page.evaluate(`(() => { const el = ${viewOf}.shadowRoot.querySelector("fp3d-alarm-panel"); [...el.shadowRoot.querySelectorAll(".mode")].find((b) => b.textContent.includes("Away"))?.click(); })()`);
+await page.evaluate(`(() => { const el = ${viewOf}.shadowRoot.querySelector("h3d-alarm-panel"); [...el.shadowRoot.querySelectorAll(".mode")].find((b) => b.textContent.includes("Away"))?.click(); })()`);
 await sleep(300);
 console.log("calls:", JSON.stringify(calls));
 
@@ -195,7 +195,7 @@ await page.evaluate(async (floorId) => {
 await sleep(1500);
 await openCard(true);
 await sleep(300);
-await page.evaluate(`(() => { const el = ${viewOf}.shadowRoot.querySelector("fp3d-alarm-panel"); el.shadowRoot.querySelector(".mode.disarm")?.click(); })()`);
+await page.evaluate(`(() => { const el = ${viewOf}.shadowRoot.querySelector("h3d-alarm-panel"); el.shadowRoot.querySelector(".mode.disarm")?.click(); })()`);
 await fly([6, 0, 4], 14, 0, 0.62);
 await sleep(2000);
 console.log("triggered:", JSON.stringify(await look()));

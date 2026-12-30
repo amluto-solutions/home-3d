@@ -162,14 +162,14 @@ export class Fp3dTimeBar extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    window.addEventListener("fp3d-replay-blocked", this.onBlocked);
+    window.addEventListener("home3d-replay-blocked", this.onBlocked);
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keydown", this.onEscape, true);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    window.removeEventListener("fp3d-replay-blocked", this.onBlocked);
+    window.removeEventListener("home3d-replay-blocked", this.onBlocked);
     window.removeEventListener("keydown", this.onKey);
     window.removeEventListener("keydown", this.onEscape, true);
     this.unlisten?.();
@@ -1326,4 +1326,4 @@ export class Fp3dTimeBar extends LitElement {
   `;
 }
 
-defineElement("fp3d-time-bar", Fp3dTimeBar);
+defineElement("h3d-time-bar", Fp3dTimeBar);

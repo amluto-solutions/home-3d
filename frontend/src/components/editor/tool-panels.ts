@@ -24,8 +24,8 @@ export class ToolPanelPart {
     need(loadToolPanel);
     let t = TEXTS.get(this);
     if (!t) TEXTS.set(this, (t = (k, p) => this.t(k, p)));
-    return html`<fp3d-tool-panel
-      class="fp3d-tool-panel"
+    return html`<h3d-tool-panel
+      class="h3d-tool-panel"
       ?sheet=${this._phone}
       .group=${group}
       .cards=${cards}
@@ -38,7 +38,7 @@ export class ToolPanelPart {
       @tool-pick=${(e: CustomEvent<{ id: string }>) => this.pickToolCard(e.detail.id)}
       @tool-free=${(e: CustomEvent<{ free: boolean }>) => this.setAreaFree(e.detail.free)}
       @tool-close=${(e: CustomEvent<{ refocus: boolean }>) => this.closeToolPanel(e.detail.refocus)}
-    ></fp3d-tool-panel>`;
+    ></h3d-tool-panel>`;
   }
 
   /** A card picked: its tool with its kind or shape; the panel closes. */

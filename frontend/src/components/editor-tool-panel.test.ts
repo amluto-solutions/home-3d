@@ -22,7 +22,7 @@ function props(v: unknown, out: Record<string, unknown> = {}): Record<string, un
     const r = v as { strings: readonly string[]; values: unknown[] };
     r.values.forEach((x, i) => {
       const m = /[.?]([a-z]+)=$/.exec(r.strings[i]!);
-      if (m && r.strings.slice(0, i + 1).join("").includes("<fp3d-tool-panel")) out[m[1]!] ??= x;
+      if (m && r.strings.slice(0, i + 1).join("").includes("<h3d-tool-panel")) out[m[1]!] ??= x;
       props(x, out);
     });
   }
@@ -38,12 +38,12 @@ async function editor() {
 test("Build and Outside open a panel of cards, not a menu of chips; closed, there is none (#402)", async () => {
   const el = await editor();
   let bar = flat(el.renderToolBar(el.floor));
-  assert.doesNotMatch(bar, /fp3d-tool-panel|fp3d-menu-sub/);
+  assert.doesNotMatch(bar, /h3d-tool-panel|fp3d-menu-sub/);
   assert.match(bar, /data-group=build aria-label= aria-pressed= aria-haspopup="dialog"/);
   el._toolMenu = "build";
   const tpl = el.renderToolBar(el.floor);
   bar = flat(tpl);
-  assert.match(bar, /<fp3d-tool-panel/);
+  assert.match(bar, /<h3d-tool-panel/);
   assert.doesNotMatch(bar, /fp3d-menu-sub|role="menu"/);
   const p = props(tpl);
   assert.equal(p.group, "build");

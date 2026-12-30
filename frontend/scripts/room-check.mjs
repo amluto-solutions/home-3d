@@ -17,8 +17,8 @@ let good = 0;
 
 const PAGE = `
 globalThis.R = {
-  view: () => H.all("fp3d-view3d")[0],
-  panel: () => H.all("fp3d-room-panel")[0],
+  view: () => H.all("h3d-view3d")[0],
+  panel: () => H.all("h3d-room-panel")[0],
   open(id) { const p = H.panel(); const f = p.data.building.floors.find((f) => f.rooms.some((r) => r.id === id)); p._floorId = f?.id ?? null; p._roomId = id; },
   box(el) { const r = el?.getBoundingClientRect(); return r && r.width ? { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } : null; },
   set: (id, state, attributes = {}) => window.home3dDemo.fake.patch({ [id]: { state, attributes } }),
@@ -27,7 +27,7 @@ globalThis.R = {
   /** The sheet: what of its list is on screen and on top. */
   sheet() {
     const p = R.panel(), s = p.shadowRoot, body = s.querySelector(".fp3d-rp-body"), rows = [...s.querySelectorAll(".fp3d-rp-body .fp3d-rp-row, .fp3d-rp-body .fp3d-rp-tv")];
-    const bar = H.all("fp3d-view-bar")[0]?.shadowRoot, foot = R.box(bar?.querySelector(".foot")), dock = R.box(bar?.querySelector(".dock")), first = R.box(bar?.querySelector(".rows"));
+    const bar = H.all("h3d-view-bar")[0]?.shadowRoot, foot = R.box(bar?.querySelector(".foot")), dock = R.box(bar?.querySelector(".dock")), first = R.box(bar?.querySelector(".rows"));
     return { open: !p.compact, body: R.box(body), sheet: R.box(s.querySelector(".fp3d-rp")), foot, dock, slots: Math.max(0, ...[...(bar?.querySelectorAll(".dock .slot") ?? [])].map((e) => R.box(e)?.y1 ?? 0)), rows: rows.filter((r) => H.seen(r.querySelector(".fp3d-rp-name") ?? r)).length, of: rows.length, host: R.box(H.panel()), h: innerHeight, saved: p.parentElement.style.getPropertyValue("--fp3d-sheet-h"), clip: body.scrollHeight - body.clientHeight, view: R.box(R.view()) };
   },
 };`;
@@ -88,7 +88,7 @@ async function tv(device, look) {
   const phone = device === "phone";
   const page = await start(device, LOOKS[look]);
   const at = `${device} ${look}`;
-  const now = () => page.evaluate(() => ({ cards: R.cards(), pins: R.pins().filter((p) => !p.dim), row: [...R.panel().shadowRoot.querySelectorAll(".fp3d-rp-tv")].map((e) => e.textContent.replace(/\s+/g, " ").trim()), panel: R.box(R.panel().shadowRoot.querySelector(".fp3d-rp")), clock: R.box(H.all(".fp3d-clock")[0]), foot: R.box(H.all("fp3d-view-bar")[0]?.shadowRoot.querySelector(".foot")) }));
+  const now = () => page.evaluate(() => ({ cards: R.cards(), pins: R.pins().filter((p) => !p.dim), row: [...R.panel().shadowRoot.querySelectorAll(".fp3d-rp-tv")].map((e) => e.textContent.replace(/\s+/g, " ").trim()), panel: R.box(R.panel().shadowRoot.querySelector(".fp3d-rp")), clock: R.box(H.all(".fp3d-clock")[0]), foot: R.box(H.all("h3d-view-bar")[0]?.shadowRoot.querySelector(".foot")) }));
   await shot(page, `${device}-${look}-house`);
   await page.evaluate((r) => R.open(r), BED);
   await sleep(3000);
@@ -127,7 +127,7 @@ async function tv(device, look) {
   await sleep(500);
   await page.evaluate(() => R.panel().shadowRoot.querySelector(".fp3d-rp-tv")?.click());
   await sleep(1500);
-  check(`${at}: the row opens the TV view, on top of the panel`, await page.evaluate(() => { const v = H.all("fp3d-tv-view")[0]; const b = v && H.button("Close", v); return !!b && H.seen(b); }));
+  check(`${at}: the row opens the TV view, on top of the panel`, await page.evaluate(() => { const v = H.all("h3d-tv-view")[0]; const b = v && H.button("Close", v); return !!b && H.seen(b); }));
   await shot(page, `${device}-${look}-tv-view`);
   await page.evaluate(() => R.view().zoomTo(null));
   await page.evaluate((r) => { R.panel().compact = !!R.panel().collapsible; R.open(r); }, LOUNGE);

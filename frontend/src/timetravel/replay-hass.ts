@@ -63,7 +63,7 @@ function withoutKeys(attrs: Record<string, unknown>, keys: readonly string[] | u
 }
 
 function refuse(what: string): never {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("fp3d-replay-blocked", { detail: { what } }));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("home3d-replay-blocked", { detail: { what } }));
   throw new ReplayReadOnly(what);
 }
 

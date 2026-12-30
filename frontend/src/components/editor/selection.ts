@@ -599,7 +599,7 @@ export class SelectionPart {
     const some = !fixed && items.some((m) => this.isFixedItem("furniture", m.id));
     return html`<section>
       <div class="fp3d-h3row"><h3>${block ? `▣ ${this.t("block_title")}` : this.t("multi_title", { n: items.length })}</h3></div>
-      <p class="fp3d-sub">${touchOnly() && !block && this._multiMode ? this.t("multi_hint_on_touch") : touchWording(touchOnly(), block ? "block_hint" : "multi_hint", (k, p) => this.t(k, p))}</p>
+      <p class="fp3d-sub">${this._multiMode && this.planHidden() ? "" : touchOnly() && !block && this._multiMode ? this.t("multi_hint_on_touch") : touchWording(touchOnly(), block ? "block_hint" : "multi_hint", (k, p) => this.t(k, p))}</p>
       ${some ? html`<p class="fp3d-sub fp3d-wv-fixnote">${this.t("block_some_fixed")}</p>` : nothing}
       <div class="fp3d-block-parts">
         ${items.map(
@@ -655,7 +655,7 @@ export class SelectionPart {
   /** Align and distribute buttons (#235): a bundle of their own, loaded the first time several items are chosen. */
   renderAlignTools(this: Fp3dEditor, count: number, fixed: boolean) {
     void loadAlign();
-    return html`<fp3d-align .host=${this} .count=${count} .fixed=${fixed}></fp3d-align>`;
+    return html`<h3d-align .host=${this} .count=${count} .fixed=${fixed}></h3d-align>`;
   }
 
   /** Touch has no shift key: this switch makes taps add items and a drag on empty ground draw a frame. */

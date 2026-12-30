@@ -110,7 +110,7 @@ test("every section has a line icon of the one family, no glyphs, and the page d
   for (const s of SECTIONS) assert.ok(SETTINGS_ICONS.includes(s.icon), `${s.id}: ${s.icon}`);
   const code = src("./settings-page.ts");
   for (const glyph of ["⌕", "🔒", "⚙", "⌂", "◐", "★", "✦", "≋"]) assert.ok(!code.includes(glyph), `settings-page.ts still draws ${glyph}`);
-  assert.match(flat(show(page(), "general")), /<fp3d-line-icon/);
+  assert.match(flat(show(page(), "general")), /<h3d-line-icon/);
   // the icons come with the page's pickers chunk (its first open stays in budget)
   assert.match(src("./pickers.ts"), /settings-icons\.ts/);
 });
@@ -281,11 +281,11 @@ test("each extension's own settings are on its card on the Extensions tab, folde
     el._open = new Set();
     let text = flat(el.renderModules());
     assert.ok(text.includes("sample.module") && text.includes(t("ext_module_settings")));
-    assert.ok(!text.includes("<fp3d-editor"), "folded");
+    assert.ok(!text.includes("<h3d-editor"), "folded");
     for (const h of handlers(el.renderModules(), /@click=$/)) h();
     assert.ok(el._open.has("mod:sample.module"));
     text = flat(el.renderModules());
-    assert.match(text, /<fp3d-editor/);
+    assert.match(text, /<h3d-editor/);
     // the editor draws the module's fields for that topic, and a change goes to the module
     const ed = await makeEditor([]);
     const fields = ed.renderTopic("module:sample.module");

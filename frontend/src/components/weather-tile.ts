@@ -99,4 +99,4 @@ export class Fp3dWeatherTile extends LitElement {
   ];
 }
 
-defineElement("fp3d-weather-tile", Fp3dWeatherTile);
+defineElement("h3d-weather-tile", Fp3dWeatherTile);

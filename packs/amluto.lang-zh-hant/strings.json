@@ -4948,7 +4948,7 @@
  "plan_import_lead": "從其他程式的檔案匯入房間、牆體、門、窗戶和家具。檔案在此瀏覽器中讀取；在你按下「匯入」之前不會有任何更改。",
  "plan_import_drop": "將檔案拖放到這裡",
  "plan_import_choose": "選擇檔案…",
- "plan_import_formats": "Sweet Home 3D（.sh3d）· iPhone 或 iPad RoomPlan 掃描（.json）· CAD 圖紙（.dxf）· 3D 模型（.glb、.gltf、.obj、.stl）· Floorplanner（.json）· Valetudo 機器人地圖（.json）· Home 3D 匯入格式或 Home 3D 平面圖（.json）",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D（.sh3d）· iPhone 或 iPad RoomPlan 掃描（.json）· CAD 圖紙（.dxf）· 3D 模型（.glb、.gltf、.obj、.stl）· Floorplanner（.json）· Valetudo 機器人地圖（.json）· Home 3D 匯入格式或 Home 3D 平面圖（.json）",
  "plan_import_reading": "正在讀取 {name}…",
  "plan_import_ai": "複製給 AI 的提示詞",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "新尺寸：{size}",
  "note_plan_unlocked": "房間和牆體已解鎖",
  "spot_opening": "擋住了窗戶或門",
- "note_deleted_with": "已刪除：{name} 及其上的物件（{n}）"
+ "note_deleted_with": "已刪除：{name} 及其上的物件（{n}）",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "你的 NeonPlan 3D 平面圖，從此 Home Assistant 讀取。NeonPlan 3D 中的內容不會有任何改變。",
+ "plan_import_neon_plans": "NeonPlan 3D 中的平面圖",
+ "plan_import_e_neon_failed": "NeonPlan 3D 沒有提供其平面圖。只有管理員可以讀取。你也可以在 NeonPlan 3D 中儲存備份，然後在此選擇該檔案。",
+ "plan_import_w_neon_items": "NeonPlan 3D 擴充包中的 {n} 項物件已替換為你庫中最接近的項目，位置和尺寸不變。",
+ "plan_import_w_neon_top_hung": "{n} 扇上懸窗已改為一般窗戶。",
+ "plan_import_w_neon_wall_slope": "{n} 面頂部傾斜的牆已改為平直，高度取其最高點。",
+ "plan_import_w_neon_gates": "{n} 個圍欄門已省略。圍欄保持完整。",
+ "plan_import_w_neon_frames": "{n} 個數位相框已匯入，但不含即時內容。",
+ "plan_import_w_neon_styles": "你的 NeonPlan 3D 樣式已省略。請在 Home 3D 中選擇一種樣式。",
+ "plan_import_w_neon_map": "房屋周圍的地圖已被省略。請在設定中重新載入。"
 }

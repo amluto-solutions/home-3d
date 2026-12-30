@@ -243,7 +243,7 @@ export class TouchPart {
     // on a phone the toolbar with its "Select several" and its cross is not there
     if (this._multiMode && this._phone) {
       const n = this._furnitureId || this._multiOut.length ? this.selection().length + this._multiOut.length : 0;
-      return { text: n ? this.t("multi_title", { n }) : this.t("tool_multi"), acts: [[this.t("close"), () => this.toggleMultiMode()]] };
+      return { text: n > 1 ? this.t("multi_title", { n }) : `${this.t("tool_multi")}${n ? " (1)" : ""}`, acts: [[this.t("close"), () => this.toggleMultiMode()]] };
     }
     const note = this.live.note;
     if (note?.doc === this._doc) return note;

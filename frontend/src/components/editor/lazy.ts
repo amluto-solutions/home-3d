@@ -28,7 +28,7 @@ export const loadLibrary = loadParts;
 export const loadRackSheet = loadParts;
 export const loadMultiSelect = loadParts;
 export const loadTimeField = loadParts;
-/** The Extensions page (fp3d-extensions), drawn by the panel once the editor bundle and this chunk are there. */
+/** The Extensions page (h3d-extensions), drawn by the panel once the editor bundle and this chunk are there. */
 export const loadExtensions = loadParts;
 /** The item picker (#293): a chunk of its own, as only an open Item field draws it. */
 export const loadItemPicker = once(() => import("../item-picker.ts"));

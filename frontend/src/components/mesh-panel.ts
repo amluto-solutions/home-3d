@@ -445,4 +445,4 @@ export class Fp3dMeshPanel extends LitElement {
   ];
 }
 
-defineElement("fp3d-mesh-panel", Fp3dMeshPanel);
+defineElement("h3d-mesh-panel", Fp3dMeshPanel);

@@ -288,7 +288,7 @@ export class PackBrowser extends LitElement {
     }
     if (this._set) {
       need(loadPackAdder);
-      return html`<div ${backPane("packs-set", () => this.closeSet())}><fp3d-pack-adder .hass=${this.hass} .wanted=${this._set.wanted} .heading=${this._set.name} @adder-close=${() => this.closeSet()}></fp3d-pack-adder></div>`;
+      return html`<div ${backPane("packs-set", () => this.closeSet())}><h3d-pack-adder .hass=${this.hass} .wanted=${this._set.wanted} .heading=${this._set.name} @adder-close=${() => this.closeSet()}></h3d-pack-adder></div>`;
     }
     const open = this._open ? index.packs.find((p) => p.id === this._open) : undefined;
     return html`${index.stale ? html`<p class="pb-note">${this.t("pb_stale", { time: formatDateTime(index.fetched_at * 1000, timeStyleOf(this.hass)) })}</p>` : nothing}
@@ -612,7 +612,7 @@ export class PackBrowser extends LitElement {
       ${status.state !== "available" && !status.removable ? html`<span class="state">✓ ${this.t("pb_bundled")}</span>` : nothing}
       ${!free && (status.state === "available" || (status.state === "installed" && status.removable)) ? html`<span class="state" role="status">✓ ${this.here(entry) ?? this.t("add_added")}</span>` : nothing}
       ${status.removable ? html`<button class="fp3d-btn fp3d-danger" ?disabled=${busy} @click=${() => void this.removeEntry(entry)}>${this.t("pack_remove")}</button>` : nothing}
-      ${here ? html`<fp3d-pack-choice roomy .hass=${this.hass} .pack=${here} @pack-remove=${() => void this.removeEntry(entry)}></fp3d-pack-choice>` : nothing}
+      ${here ? html`<h3d-pack-choice roomy .hass=${this.hass} .pack=${here} @pack-remove=${() => void this.removeEntry(entry)}></h3d-pack-choice>` : nothing}
     </div>`;
   }
 
@@ -641,7 +641,7 @@ export class PackBrowser extends LitElement {
           .join(" · ")}
       </p>
       ${choices.length
-        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></fp3d-item-ticks>`
+        ? html`<h3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></h3d-item-ticks>`
         : nothing}
       ${update && !p.pack.kind ? html`<p class="sub">${this.t("pp_placed_hint")}</p>` : nothing}
       <div class="acts">
@@ -921,4 +921,4 @@ export class PackBrowser extends LitElement {
   ];
 }
 
-defineElement("fp3d-pack-browser", PackBrowser);
+defineElement("h3d-pack-browser", PackBrowser);

@@ -108,7 +108,7 @@ await page.evaluate(
   { states: STATES, entities: ENTITIES, areas: AREAS, look: LOOK, floorId: ground.id },
 );
 
-const view = () => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+const view = () => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d");
 for (const flat of [false, true]) {
   await page.evaluate(async (flat) => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
@@ -122,7 +122,7 @@ for (const flat of [false, true]) {
         const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
         panel._heat = mode;
         await panel.updateComplete;
-        const view = panel.shadowRoot.querySelector("fp3d-view3d");
+        const view = panel.shadowRoot.querySelector("h3d-view3d");
         view.hass = panel.hass;
         await view.updateComplete;
         const v = view.viewer;
@@ -149,7 +149,7 @@ await page.evaluate(async () => {
 });
 await sleep(3000);
 const left = await page.evaluate(() => {
-  const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+  const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
   return v.floors?.map((f) => !!f.heat).join(",");
 });
 console.log("heat meshes after off:", left);

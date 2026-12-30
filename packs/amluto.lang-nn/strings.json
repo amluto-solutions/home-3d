@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Rom, veggar, dører, vindauge og møblar frå ei fil frå eit anna program. Fila blir lesen her i nettlesaren; ingenting blir endra før du trykkjer Importer.",
  "plan_import_drop": "Slepp fila her",
  "plan_import_choose": "Vel ei fil …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · RoomPlan-skanning frå iPhone eller iPad (.json) · CAD-teikning (.dxf) · 3D-modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkart (.json) · importformatet til Home 3D eller ein Home 3D-plan (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · RoomPlan-skanning frå iPhone eller iPad (.json) · CAD-teikning (.dxf) · 3D-modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkart (.json) · importformatet til Home 3D eller ein Home 3D-plan (.json)",
  "plan_import_reading": "Les {name} …",
  "plan_import_ai": "Kopier ledeteksten for ein KI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Ny storleik: {size}",
  "note_plan_unlocked": "Rom og veggar er låste opp",
  "spot_opening": "Heng framfor eit vindauge eller ei dør",
- "note_deleted_with": "Sletta: {name} og det som stod på den ({n})"
+ "note_deleted_with": "Sletta: {name} og det som stod på den ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Planteikningane dine i NeonPlan 3D, lesne frå denne Home Assistant. Ingenting blir endra i NeonPlan 3D.",
+ "plan_import_neon_plans": "Planteikningar i NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D leverte ikkje planteikningane sine. Berre ein administrator kan lese dei. Du kan òg lagre ein sikkerheitskopi i NeonPlan 3D og velje den fila her.",
+ "plan_import_w_neon_items": "{n} ting frå NeonPlan 3D-pakkar vart erstatta med det næraste i biblioteket ditt, på same stad og i same storleik.",
+ "plan_import_w_neon_top_hung": "{n} topphengsla vindauge vart vanlege vindauge.",
+ "plan_import_w_neon_wall_slope": "{n} veggar med skrå overkant vart gjorde rette, i same høgd som det høgaste punktet.",
+ "plan_import_w_neon_gates": "{n} portar i gjerde vart utelatne. Gjerda er heile.",
+ "plan_import_w_neon_frames": "{n} digitale bilderammer vart importerte utan live-innhaldet.",
+ "plan_import_w_neon_styles": "Stilane dine frå NeonPlan 3D vart utelatne. Vel ein stil i Home 3D.",
+ "plan_import_w_neon_map": "Kartet rundt huset vart utelate. Last det inn på nytt i innstillingane."
 }

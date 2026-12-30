@@ -540,4 +540,4 @@ export class ItemPicker extends LitElement {
   ];
 }
 
-defineElement("fp3d-item-picker", ItemPicker);
+defineElement("h3d-item-picker", ItemPicker);

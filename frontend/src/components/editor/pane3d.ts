@@ -147,7 +147,7 @@ export class Pane3dPart {
 
   /** What is in hand works on the plan alone (drawing walls, a frame, the roof, a point asked for): it shows for that long. */
   needsPlan(this: Fp3dEditor): boolean {
-    return (this._tool !== "select" && this._tool !== "furniture") || this._multiMode || !!this._find || (!this._placing && this.touchPicks());
+    return (this._tool !== "select" && this._tool !== "furniture") || !!this._find || (!this._placing && this.touchPicks());
   }
 
   /** The 3D house has the editor to itself: the plan is laid out under it, unseen. */
@@ -422,7 +422,7 @@ export class Pane3dPart {
         ? nothing
         : html`<button class="fp3d-3d-fold" title=${this.t("split_fold_hint")} aria-label=${this.t("split_fold_hint")} @click=${() => this.toggleSplit()}>✕ 3D</button>`}
       ${this.render3dBar()}
-      <fp3d-view3d
+      <h3d-view3d
         ${ref(this.view3dRef.pane)}
         .walkable=${false}
         .onViewer=${this.onViewer3d}
@@ -467,7 +467,7 @@ export class Pane3dPart {
         @device-move=${this.onDeviceMoved3d}
         @floor-tap=${this.onFloorTap3d}
         @room-tap=${this.onRoomTap3d}
-      ></fp3d-view3d>
+      ></h3d-view3d>
       <div class="fp3d-house"></div>
       ${houseChunk()?.renderPad(this)}
       ${this.planHidden() ? html`${this.renderAgentLine()} ${this.renderHint()}` : nothing}

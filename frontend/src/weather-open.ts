@@ -24,7 +24,7 @@ export function openWeather(from: Node, entity: string, look: ClockLook | null =
   need(loadWeatherPage);
   void loadWeatherPage().then(
     // the panel keeps its accent colour and its place beside the phone's own bars in this box
-    () => root.host.isConnected && !root.querySelector("fp3d-weather-page") && (root.querySelector(".fp3d-app") ?? root).append(Object.assign(document.createElement("fp3d-weather-page"), { entity, look })),
+    () => root.host.isConnected && !root.querySelector("h3d-weather-page") && (root.querySelector(".fp3d-app") ?? root).append(Object.assign(document.createElement("h3d-weather-page"), { entity, look })),
     () => undefined,
   );
 }

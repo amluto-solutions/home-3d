@@ -34,7 +34,7 @@ const PATHS: Record<string, TemplateResult> = {
   close: svg`<path d="M6 6l12 12M18 6 6 18"/>`,
 };
 
-/** `<fp3d-line-icon name="sun">`: one icon of the family, hidden from screen readers. */
+/** `<h3d-line-icon name="sun">`: one icon of the family, hidden from screen readers. */
 export class LineIcon extends LitElement {
   static properties = { name: {} };
   declare name: string;
@@ -66,7 +66,7 @@ export class LineIcon extends LitElement {
   `;
 }
 
-defineElement("fp3d-line-icon", LineIcon);
+defineElement("h3d-line-icon", LineIcon);
 
 /** The names drawn (a test checks every section's icon is one of them). */
 export const SETTINGS_ICONS: readonly string[] = Object.keys(PATHS);

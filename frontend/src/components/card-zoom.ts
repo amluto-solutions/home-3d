@@ -29,19 +29,19 @@ export function zoomScale(cardW: number, cardH: number, spaceW: number, spaceH: 
  * phone it is narrower, so it grows more across the width.
  */
 const CARD_CSS = `
-fp3d-card-zoom > .fp3d-holo { position: relative !important; display: block !important; transform: none !important; cursor: default; will-change: auto; width: 260px; margin: auto; }
-fp3d-card-zoom > .fp3d-holo-link, fp3d-card-zoom .fp3d-holo-hide, fp3d-card-zoom .fp3d-holo-minor-btn { display: none !important; }
-fp3d-card-zoom .fp3d-holo-track { flex-direction: column; align-items: stretch; text-align: center; }
-fp3d-card-zoom .fp3d-holo-cover { width: 100%; height: auto; max-height: 170px; aspect-ratio: 16 / 10; object-fit: contain; background: rgba(8, 16, 34, 0.4); }
-fp3d-card-zoom .fp3d-holo-cover-none { height: 90px; aspect-ratio: auto; font-size: 40px; }
-fp3d-card-zoom .fp3d-holo-titles b, fp3d-card-zoom .fp3d-holo-titles span { max-width: none; white-space: normal; overflow-wrap: anywhere; }
-fp3d-card-zoom .fp3d-holo-curve { width: 100%; height: auto; }
-fp3d-card-zoom .fp3d-holo-media-controls { justify-content: center; flex-wrap: wrap; }
-@media (max-width: 600px) { fp3d-card-zoom > .fp3d-holo { width: 220px; } }
-fp3d-card-zoom > .fp3d-holo-printer { width: min(560px, calc(100vw - 48px)); }
-fp3d-card-zoom[tall] .fp3d-holo-curve { display: block; margin: 4px 0; }
-fp3d-card-zoom[tall] .fp3d-holo-curve * { vector-effect: non-scaling-stroke; }
-fp3d-card-zoom[tall] .fp3d-holo-curve circle { display: none; }
+h3d-card-zoom > .fp3d-holo { position: relative !important; display: block !important; transform: none !important; cursor: default; will-change: auto; width: 260px; margin: auto; }
+h3d-card-zoom > .fp3d-holo-link, h3d-card-zoom .fp3d-holo-hide, h3d-card-zoom .fp3d-holo-minor-btn { display: none !important; }
+h3d-card-zoom .fp3d-holo-track { flex-direction: column; align-items: stretch; text-align: center; }
+h3d-card-zoom .fp3d-holo-cover { width: 100%; height: auto; max-height: 170px; aspect-ratio: 16 / 10; object-fit: contain; background: rgba(8, 16, 34, 0.4); }
+h3d-card-zoom .fp3d-holo-cover-none { height: 90px; aspect-ratio: auto; font-size: 40px; }
+h3d-card-zoom .fp3d-holo-titles b, h3d-card-zoom .fp3d-holo-titles span { max-width: none; white-space: normal; overflow-wrap: anywhere; }
+h3d-card-zoom .fp3d-holo-curve { width: 100%; height: auto; }
+h3d-card-zoom .fp3d-holo-media-controls { justify-content: center; flex-wrap: wrap; }
+@media (max-width: 600px) { h3d-card-zoom > .fp3d-holo { width: 220px; } }
+h3d-card-zoom > .fp3d-holo-printer { width: min(560px, calc(100vw - 48px)); }
+h3d-card-zoom[tall] .fp3d-holo-curve { display: block; margin: 4px 0; }
+h3d-card-zoom[tall] .fp3d-holo-curve * { vector-effect: non-scaling-stroke; }
+h3d-card-zoom[tall] .fp3d-holo-curve circle { display: none; }
 `;
 
 export class Fp3dCardZoom extends LitElement {
@@ -277,4 +277,4 @@ export class Fp3dCardZoom extends LitElement {
   `;
 }
 
-defineElement("fp3d-card-zoom", Fp3dCardZoom);
+defineElement("h3d-card-zoom", Fp3dCardZoom);

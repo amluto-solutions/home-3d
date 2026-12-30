@@ -102,7 +102,7 @@ await page.evaluate(() => window.check.start());
 // the panel chrome out of the way: only the 3D canvas is captured
 await page.evaluate(() => {
   const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-  const view = panel.shadowRoot.querySelector("fp3d-view3d");
+  const view = panel.shadowRoot.querySelector("h3d-view3d");
   for (const root of [panel.shadowRoot, view.shadowRoot]) {
     const st = document.createElement("style");
     st.textContent = "*{visibility:hidden!important}canvas{visibility:visible!important}";
@@ -114,7 +114,7 @@ for (const look of LOOKS) {
   const reads = await page.evaluate(async (look) => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     const now = new Date();
     const day = (n, h, m = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, h, m).toISOString();
     const ymd = (n) => {
@@ -194,14 +194,14 @@ for (const look of LOOKS) {
   console.log(`${look}: ${reads.join(", ")}`);
   const shoot = async (name, cam) => {
     await page.evaluate(async (cam) => {
-      const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+      const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d");
       const v = view.viewer;
       const T = v.controls.view.target.constructor;
       v.controls.flyTo({ target: new T(cam.x, cam.y, cam.z), radius: cam.r, theta: cam.theta ?? 0, phi: cam.phi ?? 1.45 }, 0);
       v.invalidate?.();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400))));
     }, cam);
-    const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("canvas"));
+    const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("canvas"));
     await canvas.asElement().screenshot({ path: join(outDir, `${name}.png`) });
   };
   await shoot(`boards-${look}`, { x: 3, y: 1.35, z: 0, r: 4.6, theta: 0.12, phi: 1.42 });

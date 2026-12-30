@@ -273,4 +273,4 @@ export class Fp3dDimBar extends LitElement {
   ];
 }
 
-defineElement("fp3d-dim-bar", Fp3dDimBar);
+defineElement("h3d-dim-bar", Fp3dDimBar);

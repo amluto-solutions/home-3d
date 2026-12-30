@@ -247,7 +247,7 @@ function renderState(host: Fp3dEditor, b: RuleBlock, c: StateCondition, put: (c:
   const selfLabel = b.self ? host.t("rules_this_item", { name: entityName(host.hass, b.self) }) : host.t("rules_this_item_none");
   const number = c.when === "above" || c.when === "below";
   const label = (w: RuleWhen) => host.t(w === "on" ? "rules_is_on" : w === "off" ? "rules_is_off" : w === "state" ? "rules_is_state" : w === "above" ? "rules_is_above" : "rules_is_below");
-  return html`<fp3d-entity-picker
+  return html`<h3d-entity-picker
       .options=${host.entityOptions(() => true)}
       .fixed=${b.selfPick || self ? [{ id: THIS_ITEM, label: selfLabel }] : []}
       .value=${c.entity}
@@ -260,7 +260,7 @@ function renderState(host: Fp3dEditor, b: RuleBlock, c: StateCondition, put: (c:
         const v = e.detail.value;
         if (v && v !== "none" && v !== "__auto") put({ ...c, entity: v });
       }}
-    ></fp3d-entity-picker>
+    ></h3d-entity-picker>
     <div class="fp3d-rule-row">
       <select
         aria-label=${host.t("rules_when")}

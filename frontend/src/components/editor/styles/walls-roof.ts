@@ -1,5 +1,5 @@
 // Wall view side and dimensions, the Walls block, roof sections, cables, energy markers and solar fields.
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 
 import { css } from "lit";
 

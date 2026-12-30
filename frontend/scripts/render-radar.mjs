@@ -113,7 +113,7 @@ const push = (states) =>
       panel.hass = hass;
       if (panel._theme !== look) panel._theme = look;
       await panel.updateComplete;
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       view.hass = hass;
       await view.updateComplete;
     },
@@ -122,7 +122,7 @@ const push = (states) =>
 
 const dots = () =>
   page.evaluate(() => {
-    const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+    const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d");
     const out = [];
     view.viewer?.scene?.traverse?.((o) => {
       if (o.name === "fp3d-radar" && o.isMesh && o.renderOrder === 6 && o.visible) out.push([+o.position.x.toFixed(2), +o.position.z.toFixed(2)]);
@@ -147,19 +147,19 @@ for (const flat of [false, true]) {
   await push(STATES);
   if (!flat) {
     await page.evaluate(() => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       const T = v.controls.view.target.constructor;
       v.controls.flyTo({ target: new T(10, 0.4, 2.4), radius: 9, theta: 0.15, phi: 0.5 }, 0);
     });
   } else {
     // closer on the lounge
     await page.evaluate(() => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       for (let i = 0; i < 5; i++) v.navigate("in");
     });
     await sleep(400);
     await page.evaluate(() => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       v.focus(v.overlay().floorId, 10, 2.4, 0, null);
     });
   }

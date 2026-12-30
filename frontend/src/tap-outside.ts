@@ -46,7 +46,7 @@ const GOES = "[data-goes]";
 const OURS = /^HOME-3D/;
 const TYPES = ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "click", "contextmenu"] as const;
 
-const shared = (): Shared => ((globalThis as Record<string, unknown>).__fp3dOutside ??= { open: [], press: null, until: 0, listening: false }) as Shared;
+const shared = (): Shared => ((globalThis as Record<string, unknown>).__home3dOutside ??= { open: [], press: null, until: 0, listening: false }) as Shared;
 
 function insideOf(entry: Entry): Element[] {
   const at = typeof entry.inside === "function" ? entry.inside() : entry.inside;
@@ -193,4 +193,4 @@ export function quietTaps(ms = QUIET_MS): void {
   s.last = null;
   s.until = now() + ms;
 }
-(globalThis as Record<string, unknown>).__fp3dQuiet = quietTaps;
+(globalThis as Record<string, unknown>).__home3dQuiet = quietTaps;

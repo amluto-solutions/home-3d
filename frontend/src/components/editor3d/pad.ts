@@ -43,6 +43,6 @@ export function renderPad(ed: Fp3dEditor) {
   const use = (used: boolean) => () => p.used !== used && set({ used });
   return html`<div class="fp3d-pad" @pointerenter=${use(true)} @pointerleave=${use(false)} @focusin=${use(true)} @focusout=${use(false)}>
     <button class="fp3d-pad-btn" aria-label="${name}: ${ed.t("close")}" title=${ed.t("close")} aria-expanded="true" @click=${() => set({ open: false, used: false })}>${uiIcon("x")}</button>
-    <fp3d-view-nav .turn=${true} .t=${(k: string) => ed.t(k as never)} @nav=${(e: CustomEvent<NavAction>) => (e.stopPropagation(), (ed.viewer3d as { navigate(act: NavAction): void } | null)?.navigate(e.detail))}></fp3d-view-nav>
+    <h3d-view-nav .turn=${true} .t=${(k: string) => ed.t(k as never)} @nav=${(e: CustomEvent<NavAction>) => (e.stopPropagation(), (ed.viewer3d as { navigate(act: NavAction): void } | null)?.navigate(e.detail))}></h3d-view-nav>
   </div>`;
 }

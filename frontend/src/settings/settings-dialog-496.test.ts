@@ -95,7 +95,7 @@ test("one dialog: the groups and their topics on the left, in order, the chosen 
   assert.match(text, /aria-current=page @click=>Scene</);
   // the topics carry no symbols (upstream: the groups without icons)
   const nav = text.slice(text.indexOf('<nav class="st-nav"'), text.indexOf("</nav>"));
-  assert.equal((nav.match(/<fp3d-line-icon/g) ?? []).length, 1, "only the search box's icon");
+  assert.equal((nav.match(/<h3d-line-icon/g) ?? []).length, 1, "only the search box's icon");
 });
 
 test("a narrow window shows the topics as a choice with the same groups; choosing one opens it", () => {
@@ -129,7 +129,7 @@ test("card templates: the topics fold away; 'All settings' brings them back, ano
   assert.match(text, /class="st st-wide st-folded/);
   assert.match(text, /class="fp3d-btn st-fold" aria-expanded=false/);
   assert.ok(text.includes(t("st_topics_all")));
-  assert.match(text, /<fp3d-card-templates /);
+  assert.match(text, /<h3d-card-templates /);
   const fold = () => handlers(p.render(), /@click=$/).find((h) => String(h).includes("_navOpen"))!;
   fold()();
   assert.equal(p._navOpen, true);

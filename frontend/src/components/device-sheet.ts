@@ -295,7 +295,7 @@ export class Fp3dDeviceSheet extends LitElement {
 
   private bar(o: { value: number; label: string; text?: (v: number) => string; min?: number; max?: number; step?: number; thin?: boolean; fixed?: boolean; shade?: boolean; slide?: (v: number) => void; set?: (v: number) => void }) {
     const at = (e: Event) => (e as CustomEvent<{ value: number }>).detail.value;
-    return html`<fp3d-big-bar
+    return html`<h3d-big-bar
       .value=${o.value}
       .min=${o.min ?? 0}
       .max=${o.max ?? 100}
@@ -307,7 +307,7 @@ export class Fp3dDeviceSheet extends LitElement {
       ?shade=${!!o.shade}
       @slide=${(e: Event) => o.slide?.(at(e))}
       @set=${(e: Event) => o.set?.(at(e))}
-    ></fp3d-big-bar>`;
+    ></h3d-big-bar>`;
   }
 
   private chip(text: unknown, on: boolean, act: () => void) {
@@ -567,7 +567,7 @@ export class Fp3dDeviceSheet extends LitElement {
     // a lock that wants a code gets it in Home Assistant's own dialog
     const open = () => (st.attributes.code_format ? this.settings() : this.call("unlock"));
     const ask = async () => (await this.question(this.t("door_unlock_confirm", { name: this.name }), this.t("door_unlock_btn"))) && open();
-    return html`<fp3d-slide-act .label=${this.t("ds_unlock")} @act=${open} @ask=${() => void ask()}></fp3d-slide-act>`;
+    return html`<h3d-slide-act .label=${this.t("ds_unlock")} @act=${open} @ask=${() => void ask()}></h3d-slide-act>`;
   }
 
   // --- plugs, fans, the rest ---
@@ -686,7 +686,7 @@ export class Fp3dDeviceSheet extends LitElement {
   private past() {
     const { entity } = this.args;
     const unit = /^(climate|water_heater)\./.test(entity) ? "°" : String(this.hass.states[entity]?.attributes.unit_of_measurement ?? "");
-    return html`<fp3d-device-hours .hass=${this.hass} .hours=${this._hours} .unit=${unit}></fp3d-device-hours>`;
+    return html`<h3d-device-hours .hass=${this.hass} .hours=${this._hours} .unit=${unit}></h3d-device-hours>`;
   }
 
   /** The large control and the main button. */
@@ -811,4 +811,4 @@ export class Fp3dDeviceSheet extends LitElement {
   static styles = sheetStyles;
 }
 
-defineElement("fp3d-device-sheet", Fp3dDeviceSheet);
+defineElement("h3d-device-sheet", Fp3dDeviceSheet);

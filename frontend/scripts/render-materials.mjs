@@ -85,7 +85,7 @@ for (const look of LOOKS) {
   const quality = look === "tablet" ? "low" : "high";
   await page.evaluate(async ({ theme, quality }) => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     for (const root of [panel.shadowRoot, view.shadowRoot]) {
       if (root.querySelector("style[data-review]")) continue;
       const st = document.createElement("style");
@@ -102,7 +102,7 @@ for (const look of LOOKS) {
     await new Promise((r) => setTimeout(r, 7000));
   }, { theme, quality });
   const state = await page.evaluate(() => {
-    const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+    const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
     return { low: v.low, fx: !!v.surfaceFx };
   });
   console.log(look, JSON.stringify(state));
@@ -120,7 +120,7 @@ for (const look of LOOKS) {
   for (const [name, kind, tx, ty, tz, theta, phi, radius] of shots) {
     await page.evaluate(
       async ({ kind, tx, ty, tz, theta, phi, radius }) => {
-        const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+        const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
         v.keepRoof = kind !== "floor";
         v.__walls ??= v.updateWalls;
         v.updateWalls = kind === "solid" ? function () { for (const fv of this.floors) { fv.mask.standing.value = 0xffff; fv.mask.glass.value = 0; } } : v.__walls;
@@ -133,7 +133,7 @@ for (const look of LOOKS) {
       },
       { kind, tx, ty, tz, theta, phi, radius },
     );
-    const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("canvas"));
+    const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("canvas"));
     await canvas.asElement().screenshot({ path: join(dir, `${name}.png`) });
   }
   console.log(`${look}: ${shots.length} shots`);

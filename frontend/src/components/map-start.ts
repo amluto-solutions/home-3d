@@ -23,7 +23,7 @@ export interface Osm {
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 const STYLE = css`
-fp3d-map-start {
+h3d-map-start {
   display: block;
   position: absolute;
   top: 10px;
@@ -39,27 +39,27 @@ fp3d-map-start {
   color: var(--fp3d-text);
   font-size: 13.5px;
 }
-fp3d-map-start h3 {
+h3d-map-start h3 {
   margin: 0 0 6px;
   font-size: 15px;
 }
-fp3d-map-start p {
+h3d-map-start p {
   margin: 0 0 8px;
 }
-fp3d-map-start .fp3d-map-start-small {
+h3d-map-start .fp3d-map-start-small {
   color: var(--fp3d-muted, #94a3b8);
   font-size: 12px;
 }
-fp3d-map-start .fp3d-map-start-warn {
+h3d-map-start .fp3d-map-start-warn {
   color: var(--fp3d-warn, #ffd166);
 }
-fp3d-map-start .fp3d-map-start-buttons {
+h3d-map-start .fp3d-map-start-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 @media (max-width: 700px) {
-  fp3d-map-start {
+  h3d-map-start {
     top: 6px;
     left: 8px;
     right: 8px;
@@ -173,4 +173,4 @@ export class MapStart extends LitElement {
   }
 }
 
-defineElement("fp3d-map-start", MapStart);
+defineElement("h3d-map-start", MapStart);

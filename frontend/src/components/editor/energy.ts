@@ -330,7 +330,7 @@ export class EnergyPart {
   /** Sidebar of the energy tool: the selected solar field, or the overview (fields, strings). */
   renderEnergyPanel(this: Fp3dEditor) {
     const field = this._solarId ? this._doc.settings.roof.solar?.find((x) => x.id === this._solarId) : undefined;
-    if (field) return this.renderSolarForm(field);
+    if (field) return html`${this.renderSolarForm(field)}${this.deleteRow(field.name ?? "", () => this.deleteSolar())}`;
     const device = this._furnitureId ? this.floor?.furniture.find((x) => x.id === this._furnitureId && isEnergyDevice(x.type)) : undefined;
     if (device)
       return html`<button class="fp3d-btn fp3d-back" @click=${() => this.selectItem("furniture", null)}>‹ ${this.t("tool_energy")}</button>
@@ -751,7 +751,7 @@ export class EnergyPart {
         ${this.t("chips_hide_energy")}</label
       >
       ${chips.map(
-        (c, i) => html`<div class="fp3d-form fp3d-chip-row" data-chip=${c.id}>
+        (c, i) => html`<div class="fp3d-form h3d-chip-row" data-chip=${c.id}>
           ${this.entitySelect(this.t("chip_entity"), c.entity, undefined, options, (v) => v && v !== "none" && set(c.id, { entity: v }))}
           <label class="fp3d-field"
             ><span>${this.t("chip_label")}</span>
@@ -919,7 +919,7 @@ export class EnergyPart {
   /** A searchable multi-select of money sensors (#323). */
   moneySelect(this: Fp3dEditor, options: EntityOption[], value: string[], label: string, onChange: (ids: string[]) => void) {
     need(loadMultiSelect);
-    return html`<fp3d-multi-select
+    return html`<h3d-multi-select
       .options=${options}
       .value=${value}
       .locked=${[]}
@@ -933,7 +933,7 @@ export class EnergyPart {
         ev.stopPropagation();
         onChange(ev.detail.value);
       }}
-    ></fp3d-multi-select>`;
+    ></h3d-multi-select>`;
   }
 
   /** "Use Home Assistant's Energy dashboard setup" (#323): its grid's price and cost sources become the existing sensors. */

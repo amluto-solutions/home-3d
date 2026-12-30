@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BackLayers } from "./back-stack.ts";
 
-const openers = () => (globalThis as unknown as Record<string, { openers: Map<string, unknown> }>)["__fp3dBackStack"]?.openers;
+const openers = () => (globalThis as unknown as Record<string, { openers: Map<string, unknown> }>)["__home3dBackStack"]?.openers;
 
 test("closeAll removes the openers the owner set, not those of a newer owner of the same key (#384)", () => {
   const a = new BackLayers("t384");

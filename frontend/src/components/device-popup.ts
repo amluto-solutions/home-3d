@@ -148,4 +148,4 @@ export class Fp3dDevicePopup extends LitElement {
   ];
 }
 
-defineElement("fp3d-device-popup", Fp3dDevicePopup);
+defineElement("h3d-device-popup", Fp3dDevicePopup);

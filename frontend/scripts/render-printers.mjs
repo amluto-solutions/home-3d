@@ -116,7 +116,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await page.evaluate(
   async ({ entities, look, floorId }) => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     const s = { ...panel.hass.states, "sun.sun": { entity_id: "sun.sun", state: "below_horizon", attributes: { elevation: -10, azimuth: 300 } } };
     const reg = { ...(panel.hass.entities ?? {}) };
     for (const [st, device] of entities) {

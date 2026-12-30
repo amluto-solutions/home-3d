@@ -2,7 +2,7 @@
 // opens Home Assistant's own view of the camera; the small house on a tile shows where the camera stands (#844). A tall
 // picture has a tall tile. A chunk of its own: it loads the first time the wall opens.
 //
-//   <fp3d-camera-wall .hass .building .win .every>
+//   <h3d-camera-wall .hass .building .win .every>
 //     wall-close   wall-house (entity: its place in the house)
 //
 // It draws its own pictures: only tiles on the screen, few at a time, no larger than the tile, so 21 cameras do not
@@ -221,7 +221,7 @@ export class Fp3dCameraWall extends LitElement {
     const live = `${c.name}: ${t("camera_live")}`;
     const house = `${c.name}: ${t("camera_in_house")}`;
     return html`<div class="cam ${hero ? "hero" : ""} ${tall.has(c.id) ? "tall" : ""} ${sees ? "sees" : ""}">
-      <fp3d-still .every=${this.every} .url=${(tick: number, width: number) => (this.hass ? stillUrl(this.hass, c.id, tick, width) : null)} @still-shape=${shape}></fp3d-still>
+      <h3d-still .every=${this.every} .url=${(tick: number, width: number) => (this.hass ? stillUrl(this.hass, c.id, tick, width) : null)} @still-shape=${shape}></h3d-still>
       <button class="open" aria-label=${live} title=${t("camera_live")} @click=${() => openMoreInfo(this, c.big)}></button>
       <span class="name">${c.name}</span>${sees ? html`<span class="seen">${t("camera_seen")}</span>` : nothing}
       <button class="house" aria-label=${house} title=${t("camera_in_house")} @click=${() => this.send("wall-house", c.big)}>${icon(ICON.house, 22)}</button>
@@ -382,27 +382,27 @@ export class Fp3dCameraWall extends LitElement {
         background: rgba(0, 0, 0, 0.55);
         color: #fff;
       }
-      fp3d-still {
+      h3d-still {
         display: block;
         width: 100%;
         height: 100%;
       }
-      fp3d-still img {
+      h3d-still img {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: cover;
       }
-      fp3d-still[data-tall] {
+      h3d-still[data-tall] {
         position: relative;
       }
-      fp3d-still[data-tall] :is(img, canvas) {
+      h3d-still[data-tall] :is(img, canvas) {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
       }
-      fp3d-still[data-tall] img {
+      h3d-still[data-tall] img {
         object-fit: contain;
       }
       /* words over a picture: white on their own shade, whatever the style */
@@ -531,5 +531,5 @@ export class Fp3dCameraWall extends LitElement {
   ];
 }
 
-defineElement("fp3d-still", Fp3dStill);
-defineElement("fp3d-camera-wall", Fp3dCameraWall);
+defineElement("h3d-still", Fp3dStill);
+defineElement("h3d-camera-wall", Fp3dCameraWall);

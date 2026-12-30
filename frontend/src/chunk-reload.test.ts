@@ -63,9 +63,9 @@ test("guardImport passes a value through and rethrows a failure", async () => {
 test("a failed import in a lazy bundle reaches the guard the main bundle installed", async () => {
   const seen: unknown[] = [];
   installChunkReloadGuard();
-  const hook = (globalThis as Record<string, unknown>).__fp3dImportFailed as (e: unknown) => void;
+  const hook = (globalThis as Record<string, unknown>).__home3dImportFailed as (e: unknown) => void;
   assert.equal(typeof hook, "function");
-  (globalThis as Record<string, unknown>).__fp3dImportFailed = (e: unknown) => void seen.push(e);
+  (globalThis as Record<string, unknown>).__home3dImportFailed = (e: unknown) => void seen.push(e);
   const err = new TypeError("Failed to fetch dynamically imported module");
   await assert.rejects(guardImport(Promise.reject(err)), TypeError);
   assert.deepEqual(seen, [err]);

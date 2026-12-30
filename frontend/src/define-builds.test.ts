@@ -47,13 +47,13 @@ test("the panel and the card never run two builds in one page: a copy of another
   assert.equal(current.defineElement("home-3d-panel", cls()), false);
   assert.equal(current.defineElement("home-3d-card", cls()), false);
   // not even an element the old build has no class for: its chunks would mix with the old panel
-  assert.equal(current.defineElement("fp3d-view3d", cls()), false);
+  assert.equal(current.defineElement("h3d-view3d", cls()), false);
   assert.equal(current.mayDefine(), false);
   assert.equal(reg.get("home-3d-panel"), oldPanel);
   assert.equal(reg.get("home-3d-card"), oldCard);
-  assert.equal(reg.get("fp3d-view3d"), undefined);
+  assert.equal(reg.get("h3d-view3d"), undefined);
   // the page's build goes on defining its lazy elements
-  assert.equal(old.defineElement("fp3d-view3d", cls()), true);
+  assert.equal(old.defineElement("h3d-view3d", cls()), true);
 });
 
 test("a second copy of the same build is a second copy as before (#218): it defines what is not taken", async () => {

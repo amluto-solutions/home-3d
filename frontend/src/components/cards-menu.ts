@@ -142,4 +142,4 @@ export class Fp3dCardsMenu extends LitElement {
   ];
 }
 
-defineElement("fp3d-cards-menu", Fp3dCardsMenu);
+defineElement("h3d-cards-menu", Fp3dCardsMenu);

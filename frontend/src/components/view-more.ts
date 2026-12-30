@@ -236,7 +236,7 @@ export class Fp3dViewMore extends LitElement {
 
   /** Escape goes one step back inside a page that has steps of its own. True: it did. */
   stepBack(): boolean {
-    return !!this.renderRoot.querySelector<HTMLElement & { up?(): boolean }>("fp3d-tile-editor")?.up?.();
+    return !!this.renderRoot.querySelector<HTMLElement & { up?(): boolean }>("h3d-tile-editor")?.up?.();
   }
 
   private favs(): string[] {
@@ -353,7 +353,7 @@ export class Fp3dViewMore extends LitElement {
     need(loadViewPanel);
     const c = this.ctx;
     const context = { floors: b.floors.length, floorOpen: !!c.floorId, roof: b.settings.roof.type !== "none", plan2d: c.plan2d, kiosk: c.tablet, vacuums: !!b.settings.vacuum_maps?.length, haMenu: c.haMenu, admin: meshAllowed(this.hass) };
-    return html`<fp3d-view-panel .hass=${this.hass} .context=${context}></fp3d-view-panel>`;
+    return html`<h3d-view-panel .hass=${this.hass} .context=${context}></h3d-view-panel>`;
   }
 
   /** The rooms where something is on, then every room by floor with its lights and its temperature. */
@@ -430,13 +430,13 @@ export class Fp3dViewMore extends LitElement {
             this.style.minHeight ||= `${this.offsetHeight}px`;
             this._q = (e.target as HTMLInputElement).value;
           }}
-          @keydown=${(e: KeyboardEvent) => this.renderRoot.querySelector<Fp3dResults>("fp3d-results")?.key(e)}
+          @keydown=${(e: KeyboardEvent) => this.renderRoot.querySelector<Fp3dResults>("h3d-results")?.key(e)}
         />
         ${mic}${this.x()}
       </div>
       <div class="scroll">
         ${q
-          ? html`<fp3d-results
+          ? html`<h3d-results
               .hass=${this.hass}
               .building=${this.building}
               .q=${q}
@@ -446,7 +446,7 @@ export class Fp3dViewMore extends LitElement {
                 this.show(null);
                 this.dispatchEvent(new CustomEvent("bar-find", { detail: e.detail, bubbles: true, composed: true }));
               }}
-            ></fp3d-results>`
+            ></h3d-results>`
           : this.column && this.favs().length
             ? html`<h3>${this.t("home_favs")}</h3>${this.favsBody()}`
             : this.roomList()}
@@ -492,7 +492,7 @@ export class Fp3dViewMore extends LitElement {
         return of(t("home_views"), this.views());
       case "recent":
         need(loadRecentChanges);
-        return of(t("chg_title"), html`<fp3d-recent-changes .hass=${hass} .canEdit=${this.ctx.canEdit} .phone=${this.phone} @recent-plan=${() => this.run("settings", "backup")}></fp3d-recent-changes>`);
+        return of(t("chg_title"), html`<h3d-recent-changes .hass=${hass} .canEdit=${this.ctx.canEdit} .phone=${this.phone} @recent-plan=${() => this.run("settings", "backup")}></h3d-recent-changes>`);
       case "change":
         return of(t("home_change_house"), this.change());
       case "lights":
@@ -513,7 +513,7 @@ export class Fp3dViewMore extends LitElement {
         need(loadTileEditor);
         return {
           name: t("home_first_screen"),
-          page: html`<fp3d-tile-editor
+          page: html`<h3d-tile-editor
             class=${this.phone ? "phone" : ""}
             .hass=${hass}
             .building=${b}
@@ -530,7 +530,7 @@ export class Fp3dViewMore extends LitElement {
             @tiles-save=${(e: CustomEvent<TilesSave>) => this.do("tiles", JSON.stringify(e.detail))}
             @tiles-back=${() => this.show(this.parent)}
             @tiles-close=${() => this.show(null)}
-          ></fp3d-tile-editor>`,
+          ></h3d-tile-editor>`,
         };
     }
     return of(t("nav_more"), this.more());
@@ -538,7 +538,7 @@ export class Fp3dViewMore extends LitElement {
 
   private now() {
     const hass = this.hass!;
-    return html`<fp3d-now-list
+    return html`<h3d-now-list
       mode="page"
       .items=${this.input ? nowItems(this.input, nowWords(hass)) : []}
       .labels=${nowLabels(hass)}
@@ -547,7 +547,7 @@ export class Fp3dViewMore extends LitElement {
       @now-hide=${(e: CustomEvent<NowTarget & { kind?: string }>) => this.do("alert-dismiss", JSON.stringify({ kind: e.detail.kind, entity: e.detail.entity }))}
       .mayHide=${this.ctx.canEdit}
       @now-act=${(e: CustomEvent<NowAction>) => nowAct(hass, e.detail)}
-    ></fp3d-now-list>`;
+    ></h3d-now-list>`;
   }
 
   protected render() {
@@ -711,4 +711,4 @@ export class Fp3dViewMore extends LitElement {
   ];
 }
 
-defineElement("fp3d-view-more", Fp3dViewMore);
+defineElement("h3d-view-more", Fp3dViewMore);

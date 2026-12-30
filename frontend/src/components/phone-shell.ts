@@ -280,7 +280,7 @@ export class Fp3dPhoneShell extends LitElement {
     const unit = tempUnit(hass);
 
     return html`${this.mode !== "bar"
-        ? html`<fp3d-now-list
+        ? html`<h3d-now-list
             class="list"
             .items=${items}
             .stops=${this.stops}
@@ -291,10 +291,10 @@ export class Fp3dPhoneShell extends LitElement {
             @now-go=${(e: CustomEvent<NowTarget>) => this.go(e.detail)}
             @now-act=${(e: CustomEvent<NowAction>) => nowAct(hass, e.detail)}
             @now-fav=${(e: CustomEvent<string>) => this.fav(e.detail)}
-          ></fp3d-now-list>`
+          ></h3d-now-list>`
         : nothing}
       ${this.mode !== "check"
-        ? html`<fp3d-phone-nav
+        ? html`<h3d-phone-nav
             class="nav"
             .slots=${slots}
             .floors=${floors}
@@ -320,7 +320,7 @@ export class Fp3dPhoneShell extends LitElement {
             @nav-device=${(e: CustomEvent<string>) => ((this._sheet = null), this.view()?.openDevice?.(e.detail))}
             @nav-group=${(e: CustomEvent<{ entities: string[]; on: boolean }>) => this.switchGroup(e.detail.entities, e.detail.on)}
             @nav-more=${(e: CustomEvent<string>) => this.tapMore(e.detail)}
-          ></fp3d-phone-nav>`
+          ></h3d-phone-nav>`
         : nothing}`;
   }
 
@@ -357,4 +357,4 @@ export class Fp3dPhoneShell extends LitElement {
   `;
 }
 
-defineElement("fp3d-phone-shell", Fp3dPhoneShell);
+defineElement("h3d-phone-shell", Fp3dPhoneShell);

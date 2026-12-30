@@ -141,4 +141,4 @@ export class Fp3dViewPanel extends LitElement {
   ];
 }
 
-defineElement("fp3d-view-panel", Fp3dViewPanel);
+defineElement("h3d-view-panel", Fp3dViewPanel);

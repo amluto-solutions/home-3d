@@ -241,12 +241,12 @@ export class FieldsPart {
     const name = value ? (value.startsWith("mdi:") ? value : `mdi:${value}`) : "";
     // the picker (#327) is a lazy chunk; until it is there the plain text box does the job
     need(loadIconPicker);
-    if (customElements.get("fp3d-icon-picker"))
+    if (customElements.get("h3d-icon-picker"))
       return html`<div class="fp3d-field fp3d-wide" title=${this.t("marker_icon_hint")}>
         ${this.t("marker_icon")}
-        <fp3d-icon-picker .value=${value ?? null} .hass=${this.hass} .label=${this.t("marker_icon")} .placeholder=${placeholder} .searchText=${this.t("icon_search")} .noneText=${this.t("icon_none")} .disabled=${!this.isEditor} @icon-change=${(e: CustomEvent<{ value: string | null }>) => onChange(e.detail.value)}></fp3d-icon-picker>
+        <h3d-icon-picker .value=${value ?? null} .hass=${this.hass} .label=${this.t("marker_icon")} .placeholder=${placeholder} .searchText=${this.t("icon_search")} .noneText=${this.t("icon_none")} .disabled=${!this.isEditor} @icon-change=${(e: CustomEvent<{ value: string | null }>) => onChange(e.detail.value)}></h3d-icon-picker>
       </div>`;
-    void customElements.whenDefined("fp3d-icon-picker").then(() => this.requestUpdate());
+    void customElements.whenDefined("h3d-icon-picker").then(() => this.requestUpdate());
     return html`<label class="fp3d-field fp3d-wide" title=${this.t("marker_icon_hint")}
       >${this.t("marker_icon")}
       <span class="fp3d-icon-row">
@@ -314,7 +314,7 @@ export class FieldsPart {
   /** A time of day picker (#225) in the profile's 12 or 24 hours; "" is no time. */
   timeField(this: Fp3dEditor, label: string, value: string, disabled: boolean, onChange: (v: string) => void) {
     need(loadTimeField);
-    return html`<fp3d-time-field
+    return html`<h3d-time-field
       .value=${value}
       .hour12=${uses12Hours(this.hass?.locale, this.hass?.language)}
       .clearable=${true}
@@ -323,7 +323,7 @@ export class FieldsPart {
       .minuteLabel=${this.t("time_minute")}
       ?disabled=${disabled}
       @change=${(e: CustomEvent<{ value: string }>) => onChange(e.detail.value)}
-    ></fp3d-time-field>`;
+    ></h3d-time-field>`;
   }
 
   /** Whether the typed target of "Open a page" is a path (or empty); a text that is none is refused with `key` as the reason (#817). */
@@ -360,7 +360,7 @@ export class FieldsPart {
     const current = value === null ? (autoLabel !== null ? "__auto" : "none") : value;
     return html`<label class="fp3d-field fp3d-wide"
       >${label}
-      <fp3d-entity-picker
+      <h3d-entity-picker
         .options=${options}
         .fixed=${fixed}
         .value=${current}
@@ -376,7 +376,7 @@ export class FieldsPart {
           e.stopPropagation();
           onChange(e.detail.value === "__auto" ? null : e.detail.value);
         }}
-      ></fp3d-entity-picker></label
+      ></h3d-entity-picker></label
     >`;
   }
 }

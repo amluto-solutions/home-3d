@@ -12,7 +12,7 @@ async function fitted(left: number, width: number, column: number): Promise<numb
   const moved = () => Number(/translateX\((-?[\d.]+)px\)/.exec(style.transform)?.[1] ?? 0);
   const menu = {
     style,
-    closest: (s: string) => s === ".fp3d-editor" && ({ getBoundingClientRect: () => ({ left: 0, right: column, width: column }) }),
+    closest: (s: string) => s === ".h3d-editor" && ({ getBoundingClientRect: () => ({ left: 0, right: column, width: column }) }),
     getBoundingClientRect: () => {
       const w = Math.min(width, parseFloat(style.maxWidth) + 14);
       return { left: left + moved(), right: left + moved() + w, width: w };

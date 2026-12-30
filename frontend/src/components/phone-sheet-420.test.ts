@@ -191,3 +191,37 @@ test("the library is there again after Undo of what was added, and \"Furniture\"
   el.phoneTool("furniture");
   assert.deepEqual([el._sheet, el.showsLibrary()], ["half", true]);
 });
+
+test("a room's more menu opens beside its \"i\" buttons, and Delete stands at the end of its panel (#943)", async () => {
+  const el = await phone();
+  el.selectItem("room", "g");
+  el.syncSheet();
+  el._sheet = "full";
+  const press = (r: { strings: readonly string[]; values: unknown[] }): boolean => {
+    let before = "";
+    return r.strings.some((s, i) => {
+      before += s;
+      const v = r.values[i];
+      if (/@click=$/.test(s) && /<button[^<]*fp3d-item-more[^<]*$/.test(before) && typeof v === "function") return (v as () => void)(), true;
+      const inside = (Array.isArray(v) ? v : [v]).some((x) => !!x && typeof x === "object" && "strings" in x && press(x as typeof r));
+      return inside;
+    });
+  };
+  assert.ok(press(el.renderSheet(el.floor) as unknown as { strings: readonly string[]; values: unknown[] }), "the three dots are there");
+  for (const draw of ["first", "second"]) {
+    const sheet = flat(el.renderSheet(el.floor));
+    assert.match(sheet, /class="fp3d-info"/, "the panel has \"i\" buttons");
+    assert.match(headOf(sheet), /role="menuitem" class=fp3d-ctx-danger[^]*Delete/, `the menu is open on the ${draw} draw`);
+  }
+  assert.match(flat(el.renderSheet(el.floor)), /fp3d-delete-row"><button type="button" class="fp3d-btn fp3d-danger"[^]*Delete: Garage/);
+  await el.deleteRoom();
+  assert.equal(el.floor!.rooms.length, 0);
+  assert.equal(el.floor!.furniture.length, 1, "the furniture stays");
+  const acts = el.live.note!.acts;
+  assert.equal(acts[1]?.[0], "Delete: Items (1)");
+  acts[1][1]();
+  assert.equal(el.floor!.furniture.length, 0);
+  el.undo();
+  el.undo();
+  assert.equal(el.floor!.rooms.length + el.floor!.furniture.length, 2, "two steps back bring all of it back");
+});

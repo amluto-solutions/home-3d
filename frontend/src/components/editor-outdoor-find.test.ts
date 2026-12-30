@@ -58,10 +58,10 @@ test("the floor page lists the outdoor areas like its items (#401)", async () =>
   const shut = flat(el.renderOutdoorList());
   assert.match(shut, /Outdoor areas \(4\)/, "the fold's title counts the areas while it is closed (#413)");
   assert.match(shut, /data-fold=out-list/);
-  assert.doesNotMatch(shut, /<fp3d-item-list/, "the fold is closed at first (#413)");
+  assert.doesNotMatch(shut, /<h3d-item-list/, "the fold is closed at first (#413)");
   el.outdoorListOpen = true;
   const out = flat(el.renderOutdoorList());
-  assert.match(out, /<fp3d-item-list/, "opened, it holds the same list as the items");
+  assert.match(out, /<h3d-item-list/, "opened, it holds the same list as the items");
 });
 
 test("from upstairs the garden shows faintly; a tap on it asks, and yes goes down and chooses it (#401)", async () => {
@@ -149,7 +149,7 @@ function bound(v: unknown, name: string): unknown {
   } else if (v && typeof v === "object" && "strings" in (v as object)) {
     const r = v as { strings: readonly string[]; values: unknown[] };
     for (let i = 0; i < r.values.length; i++) {
-      if (r.strings[i]!.endsWith(`${name}=`) && r.strings.slice(0, i + 1).join("").includes("<fp3d-tool-panel")) return r.values[i];
+      if (r.strings[i]!.endsWith(`${name}=`) && r.strings.slice(0, i + 1).join("").includes("<h3d-tool-panel")) return r.values[i];
       const hit = bound(r.values[i], name);
       if (hit !== undefined) return hit;
     }

@@ -135,7 +135,7 @@ export class Fp3dChoiceList extends LitElement {
   }
 
   private t(key: I18nKey): string {
-    return translate({ language: (globalThis as { __fp3dShown?: string }).__fp3dShown } as HomeAssistant, key);
+    return translate({ language: (globalThis as { __home3dShown?: string }).__home3dShown } as HomeAssistant, key);
   }
 
   /** Opens at this field; a second time at the same one it closes. */
@@ -505,4 +505,4 @@ export class Fp3dChoiceList extends LitElement {
   ];
 }
 
-defineElement("fp3d-choice-list", Fp3dChoiceList);
+defineElement("h3d-choice-list", Fp3dChoiceList);

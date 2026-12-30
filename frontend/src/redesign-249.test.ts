@@ -81,13 +81,13 @@ test("the pages have one header row: back to the 3D view, the page's name, the s
   assert.match(header, /class="fp3d-to-view"/);
   assert.match(header, /<h1>Extensions<\/h1>/);
   assert.match(header, /class="fp3d-save[^"]*" role="status" aria-live="polite"/);
-  assert.doesNotMatch(header, /<fp3d-home-switcher/);
+  assert.doesNotMatch(header, /<h3d-home-switcher/);
   for (const h of handlers(p.renderHeader(0), /fp3d-to-view" @click=$/)) h();
   assert.equal(p._mode, "view");
   p._mode = "editor";
   const ed = flat(p.renderHeader(0));
   assert.match(ed, /<h1>Editor<\/h1>/);
-  assert.equal(ed.split("<fp3d-home-switcher").length, 2, "the editor says which home it changes (#296)");
+  assert.equal(ed.split("<h3d-home-switcher").length, 2, "the editor says which home it changes (#296)");
   assert.equal(settingById("about.version")?.section, "advanced", "the version is in Settings › Advanced › About");
 });
 
@@ -223,7 +223,7 @@ test("Build and Outside keep every drawing tool and choice: each panel has a car
     ["outside", ["outdoor", "pool"]],
   ] as const) {
     el._toolMenu = menu;
-    assert.match(flat(el.renderToolBar(el.floor)), /<fp3d-tool-panel/);
+    assert.match(flat(el.renderToolBar(el.floor)), /<h3d-tool-panel/);
     for (const t of tools) assert.ok(cardsOf(menu, true).some((c) => c.tool === t), t);
   }
 });

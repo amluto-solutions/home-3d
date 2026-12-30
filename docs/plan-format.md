@@ -6,7 +6,7 @@ everything properly (doors and windows on their walls, rooms joined, furniture m
 
 > **Importing in the editor:** the floor menu's **Import a plan …** (also on an empty home's start list, in
 > **Settings → Backup → Plans from other programs**, or drop a file on the plan) reads this format and other
-> programs' files: Sweet Home 3D `.sh3d`, iPhone/iPad RoomPlan JSON, CAD `.dxf`, 3D models `.glb`/`.gltf`/`.obj`/`.stl`,
+> programs' files: NeonPlan 3D `.json`, Sweet Home 3D `.sh3d`, iPhone/iPad RoomPlan JSON, CAD `.dxf`, 3D models `.glb`/`.gltf`/`.obj`/`.stl`,
 > Floorplanner exports, Valetudo maps and complete Home 3D plans. See [Importing other programs' plans](#importing-other-programs-plans)
 > below and [ai-import.md](ai-import.md).
 
@@ -101,6 +101,7 @@ result in the home.
    | --- | --- |
    | `.sh3d` | Sweet Home 3D 5.3 or newer (an older file: open and save it in a newer Sweet Home 3D first) |
    | `.json` | Apple RoomPlan (a CapturedRoom or CapturedStructure export of a LiDAR scan app), Floorplanner (JSON/FML export), a Valetudo robot map, this simple format, or a Home 3D plan |
+   | `.json` | NeonPlan 3D: a backup, or one exported plan. With NeonPlan 3D in the same Home Assistant no file is needed: choose **NeonPlan 3D** at the top of the dialog (administrators) |
    | `.dxf` | CAD (AutoCAD, LibreCAD, ArchiCAD, Revit, magicplan …): walls, rooms, doors and windows by their layer names |
    | `.glb`, `.gltf`, `.obj`, `.stl` | a 3D model (Blender, SketchUp …), cut through on each storey: walls, rooms between them, doors and windows from the gaps. A `.gltf` that uses other files must be exported as one `.glb`. |
 
@@ -121,7 +122,8 @@ result in the home.
      Move it into place with the selection.
    - **A new home**: the whole plan as a home of its own, named after the file. The home being edited stays as it is.
 
-New floors and an addition to a floor are one step: **Undo** takes them away again. Every imported room, wall, door,
+New floors and an addition to a floor are one step: **Undo** takes them away again. A NeonPlan 3D plan that becomes a new home, or fills
+an empty one, brings its roof, settings and links as well. Every other imported room, wall, door,
 window and item gets a new id, so the same file can be imported twice. Then link the rooms to Home Assistant areas
 and place your devices.
 

@@ -7,7 +7,7 @@
   "name": "Magyar",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 37,
+  "release": 38,
   "description": "Hungarian texts for Home 3D.",
-  "release_note": "The texts of the home switcher."
+  "release_note": "The texts of the import from NeonPlan 3D."
 }

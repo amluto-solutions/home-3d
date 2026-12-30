@@ -68,7 +68,7 @@ async function open(phone) {
   // an empty home opens on the editor, so the harness's wait for the 3D view runs out: the editor is there anyway
   await page.evaluate(() => window.check.start().catch(() => null));
   await page.evaluate(() => window.check.editor());
-  const ed = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-editor"));
+  const ed = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-editor"));
   const shot = async (name) => {
     await sleep(250);
     await page.screenshot({ path: join(outDir, `rooms-${name}.png`) });

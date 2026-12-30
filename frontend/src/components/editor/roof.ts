@@ -42,7 +42,11 @@ export class RoofPart {
       const before = roofFaces(doc);
       // a flat roof stays flat as sections
       const flat = doc.settings.roof.type === "flat";
-      if (regenerate || !has) doc.settings.roof.sections = roofSectionsFromRooms(doc, () => uid("roof")).map((s) => (flat ? { ...s, shape: "flat" as const } : s));
+      // the one roof stands on the highest floor alone: a lower part without a roof (a terrace over the garage) keeps
+      // none, until all are proposed anew (#948)
+      const single = !["custom", "none"].includes(doc.settings.roof.type ?? "none");
+      const top = single && !regenerate ? doc.floors.filter((f) => f.rooms.some((r) => r.points.length > 2)).sort((a, b) => b.elevation - a.elevation).slice(0, 1) : doc.floors;
+      if (regenerate || !has) doc.settings.roof.sections = roofSectionsFromRooms({ ...doc, floors: top }, () => uid("roof")).map((s) => (flat ? { ...s, shape: "flat" as const } : s));
       doc.settings.roof.type = "custom";
       keepOnRoof(doc, before);
     });
@@ -339,8 +343,8 @@ export class RoofPart {
     const admin = this.isEditor;
     const sec = roof.type === "custom" ? this.roofSection : undefined;
     const win = this._roofWinId ? roof.windows?.find((x) => x.id === this._roofWinId) : undefined;
-    if (win) return this.renderRoofWindowForm(win);
-    if (sec) return this.renderRoofSectionForm(sec);
+    if (win) return html`${this.renderRoofWindowForm(win)}${this.deleteRow(win.name ?? "", () => this.deleteRoofWindow())}`;
+    if (sec) return html`${this.renderRoofSectionForm(sec)}${this.deleteRow("", () => this.deleteRoofSection())}`;
     const sections = roof.type === "custom" ? (roof.sections ?? []) : [];
     return html`${this.renderRoofBasics()}
     <section>

@@ -1,5 +1,5 @@
 // The editor's frame: host, settings links, layout, side strip, toolbar, picture rules, the 3D pane and the canvas.
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 
 import { css, unsafeCSS } from "lit";
 import { COMPACT_MAX_PX } from "../../../phone.ts";
@@ -59,7 +59,7 @@ export const shellStyles = css`
         background: none;
       }
       /* the toolbar is one row across the plan and the sidebar (#249); the plan and the sidebar share the row below */
-      .fp3d-editor {
+      .h3d-editor {
         position: relative;
         display: grid;
         grid-template-columns: 1fr var(--fp3d-side-w, 320px);
@@ -67,10 +67,10 @@ export const shellStyles = css`
         height: 100%;
         min-height: 0;
       }
-      .fp3d-editor > .fp3d-toolbar {
+      .h3d-editor > .fp3d-toolbar {
         grid-column: 1 / -1;
       }
-      .fp3d-editor:has(> .fp3d-side-strip) {
+      .h3d-editor:has(> .fp3d-side-strip) {
         grid-template-columns: 1fr 52px;
       }
       .fp3d-side-strip {
@@ -130,7 +130,7 @@ export const shellStyles = css`
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
         z-index: 30;
       }
-      .fp3d-editor:has(> aside.fp3d-side[data-floating]:not(.fp3d-side-overlay)) {
+      .h3d-editor:has(> aside.fp3d-side[data-floating]:not(.fp3d-side-overlay)) {
         grid-template-columns: 1fr;
       }
       /* while the panel is dragged the plan and the 3D pane beside it do not take the pointer */
@@ -161,7 +161,7 @@ export const shellStyles = css`
         border-radius: 999px;
         padding: 4px 10px;
       }
-      .fp3d-editor.fp3d-narrow {
+      .h3d-editor.fp3d-narrow {
         grid-template-columns: 1fr;
         grid-template-rows: auto minmax(360px, 62vh) auto;
         height: auto;
@@ -310,7 +310,7 @@ export const shellStyles = css`
       /* a warning that comes never makes the row higher: where it is narrow only the sign and the number show (the words
          are on a second line that is cut away; they stay for a screen reader) */
       @media (max-width: ${unsafeCSS(COMPACT_MAX_PX)}px) {
-        .fp3d-editor > .fp3d-toolbar > .fp3d-warn.fp3d-warnings > button.fp3d-warn-count {
+        .h3d-editor > .fp3d-toolbar > .fp3d-warn.fp3d-warnings > button.fp3d-warn-count {
           display: block;
           width: 58px;
           height: 40px;
@@ -320,7 +320,7 @@ export const shellStyles = css`
           white-space: normal;
           overflow: hidden;
         }
-        .fp3d-editor > .fp3d-toolbar > .fp3d-warn.fp3d-warnings > button.fp3d-warn-count > svg {
+        .h3d-editor > .fp3d-toolbar > .fp3d-warn.fp3d-warnings > button.fp3d-warn-count > svg {
           vertical-align: -3px;
         }
       }
@@ -471,7 +471,7 @@ export const shellStyles = css`
         container-type: size;
         container-name: fp3d;
       }
-      .fp3d-editor-3d fp3d-view3d {
+      .fp3d-editor-3d h3d-view3d {
         display: block;
         height: 100%;
         min-height: 0;

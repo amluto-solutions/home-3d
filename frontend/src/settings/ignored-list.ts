@@ -66,4 +66,4 @@ export class IgnoredList extends LitElement {
   }
 }
 
-defineElement("fp3d-ignored-list", IgnoredList);
+defineElement("h3d-ignored-list", IgnoredList);

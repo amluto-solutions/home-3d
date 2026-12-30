@@ -282,4 +282,4 @@ export class Fp3dRoomChoose extends LitElement {
   ];
 }
 
-defineElement("fp3d-room-choose", Fp3dRoomChoose);
+defineElement("h3d-room-choose", Fp3dRoomChoose);

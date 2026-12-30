@@ -20,7 +20,7 @@ import { placeKnob, type Knob } from "./lay-out.ts";
 import type { P3 } from "./marks.ts";
 import { move } from "./move.ts";
 import { hangTo } from "./on-wall.ts";
-import { tap as choose } from "./select.ts";
+import { meant, tap as choose } from "./select.ts";
 import { FLAT } from "../../geometry/stands-on.ts";
 import type { Drag, HouseTool, Point } from "./types.ts";
 
@@ -301,9 +301,13 @@ function turn(h: House, c: Chosen, p: Point): Drag | null {
 }
 
 function press(h: House, p: Point): Drag | "view" | null {
-  if (several && p.type === "mouse" && h.ed.isEditor && !h.ed._placing) {
-    const hit = p.hit();
+  const mode = h.ed._multiMode;
+  if (((several && p.type === "mouse") || mode) && h.ed.isEditor && !h.ed._placing) {
+    const hit = p.type === "mouse" ? p.hit() : p.near();
     if (hit?.kind !== "furniture") return null;
+    const id = mode ? meant(h, hit.id) : hit.id;
+    // a finger moves only what is chosen already, else it turns the house: its tap comes to tap() below
+    if (p.type === "touch" && !h.ed.selection().includes(id)) return null;
     // a click adds it or takes it away; a drag with Shift moves it without snapping, as before
     let drag: Drag | "view" | null | undefined;
     const held = () => (typeof drag === "object" ? drag : null);
@@ -313,7 +317,7 @@ function press(h: House, p: Point): Drag | "view" | null {
         held()?.move(q);
       },
       drop(moved) {
-        if (!moved) h.ed.toggleMulti(hit.id);
+        if (!moved) h.ed.toggleMulti(id);
         held()?.drop(moved);
       },
       cancel: () => held()?.cancel(),
@@ -329,6 +333,12 @@ function press(h: House, p: Point): Drag | "view" | null {
 
 function tap(h: House, p: Point): boolean {
   const c = chosen(h);
+  // "Select several" (#943): a finger's tap adds a thing or takes it away, one beside them keeps what is chosen
+  if (h.ed._multiMode && h.ed.isEditor && !(c && isArmed(h, c))) {
+    const hit = p.near();
+    if (hit?.kind === "furniture") h.ed.toggleMulti(meant(h, hit.id));
+    return true;
+  }
   // a click with Shift or Ctrl that meets nothing keeps what is chosen
   if (c && several && !isArmed(h, c) && p.hit()?.kind !== "furniture") return true;
   if (!c || !isArmed(h, c)) return false;

@@ -130,7 +130,7 @@ export class PackChoice extends LitElement {
     need(loadItemTicks);
     return html`<div class="pc-list" role="group" tabindex="-1" aria-label=${`${this.t("pi_choose")}: ${this.pack.name}`}>
       <p class="pc-sub" role="status">${this.t("pi_some", { n: this._picks.size, total: this._items.length })}</p>
-      <fp3d-item-ticks .hass=${this.hass} .items=${this._items} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></fp3d-item-ticks>
+      <h3d-item-ticks .hass=${this.hass} .items=${this._items} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></h3d-item-ticks>
       ${error}
       <div class="pc-bar">
         <button class="fp3d-btn fp3d-primary" ?disabled=${this._busy} @click=${() => void this.save()}>${this.t("ie_save")}</button>
@@ -205,4 +205,4 @@ export class PackChoice extends LitElement {
   ];
 }
 
-defineElement("fp3d-pack-choice", PackChoice);
+defineElement("h3d-pack-choice", PackChoice);

@@ -45,7 +45,7 @@ function rendered(el: El, b: Building, hass: HomeAssistant) {
   el.render();
   el.hassWatch.end();
   const view = { hass: el.shownHass };
-  el.renderRoot = { querySelectorAll: (sel: string) => (sel.split(",").includes("fp3d-view3d") ? [view] : []) };
+  el.renderRoot = { querySelectorAll: (sel: string) => (sel.split(",").includes("h3d-view3d") ? [view] : []) };
   return view;
 }
 

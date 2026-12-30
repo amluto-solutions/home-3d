@@ -209,4 +209,4 @@ export class ItemTicks extends LitElement {
   ];
 }
 
-defineElement("fp3d-item-ticks", ItemTicks);
+defineElement("h3d-item-ticks", ItemTicks);

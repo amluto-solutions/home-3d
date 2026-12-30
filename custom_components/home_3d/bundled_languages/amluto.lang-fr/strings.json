@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Pièces, murs, portes, fenêtres et meubles depuis le fichier d'un autre logiciel. Le fichier est lu ici, dans le navigateur ; rien ne change tant que tu n'appuies pas sur Importer.",
  "plan_import_drop": "Dépose le fichier ici",
  "plan_import_choose": "Choisir un fichier …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · scan RoomPlan d'iPhone ou d'iPad (.json) · dessin CAD (.dxf) · modèle 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · carte de robot Valetudo (.json) · le format d'import Home 3D ou un plan Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · scan RoomPlan d'iPhone ou d'iPad (.json) · dessin CAD (.dxf) · modèle 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · carte de robot Valetudo (.json) · le format d'import Home 3D ou un plan Home 3D (.json)",
  "plan_import_reading": "Lecture de {name} …",
  "plan_import_ai": "Copier l'invite pour une IA",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nouvelle taille : {size}",
  "note_plan_unlocked": "Les pièces et les murs sont déverrouillés",
  "spot_opening": "Chevauche une fenêtre ou une porte",
- "note_deleted_with": "Supprimés : {name} et ce qui était posé dessus ({n})"
+ "note_deleted_with": "Supprimés : {name} et ce qui était posé dessus ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Tes plans NeonPlan 3D, lus depuis cette instance Home Assistant. Rien ne change dans NeonPlan 3D.",
+ "plan_import_neon_plans": "Plans dans NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D n'a pas transmis ses plans. Seul un administrateur peut les lire. Tu peux aussi enregistrer une sauvegarde dans NeonPlan 3D et choisir ce fichier ici.",
+ "plan_import_w_neon_items": "{n} objets des packs NeonPlan 3D ont été remplacés par l'objet le plus proche de ta bibliothèque, au même endroit et à la même taille.",
+ "plan_import_w_neon_top_hung": "{n} fenêtres à l'italienne sont devenues des fenêtres normales.",
+ "plan_import_w_neon_wall_slope": "{n} murs au sommet incliné sont devenus droits, à la hauteur de leur point le plus haut.",
+ "plan_import_w_neon_gates": "{n} portillons de clôture ont été écartés. Les clôtures sont continues.",
+ "plan_import_w_neon_frames": "{n} cadres photo numériques ont été importés sans leur contenu en direct.",
+ "plan_import_w_neon_styles": "Tes styles NeonPlan 3D ont été écartés. Choisis un style dans Home 3D.",
+ "plan_import_w_neon_map": "La carte autour de la maison a été écartée. Charge-la de nouveau dans les paramètres."
 }

@@ -48,5 +48,5 @@ test("the pad is not drawn, and its chunk not asked for, unless the View option 
   assert.equal(el.navButtons, false);
   assert.equal(flat(el.renderViewNav()), "");
   el.navButtons = true;
-  assert.ok(flat(el.renderViewNav()).includes("fp3d-view-nav"));
+  assert.ok(flat(el.renderViewNav()).includes("h3d-view-nav"));
 });

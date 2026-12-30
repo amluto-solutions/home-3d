@@ -61,32 +61,32 @@ export class AskQueue {
   }
 }
 
-type AskGlobal = { __fp3dAskHost?: AskHost | null; __fp3dAskFactory?: () => AskHost | null; __fp3dAskLoad?: () => Promise<unknown> };
+type AskGlobal = { __home3dAskHost?: AskHost | null; __home3dAskFactory?: () => AskHost | null; __home3dAskLoad?: () => Promise<unknown> };
 const g = globalThis as AskGlobal;
 
 /** Sets the host every question goes to (tests; the dialog element registers a factory instead). */
 export function setAskHost(host: AskHost | null): void {
-  g.__fp3dAskHost = host;
+  g.__home3dAskHost = host;
 }
 
 /** The dialog element's module calls this once; the first question creates the dialog. */
 export function registerAskFactory(factory: () => AskHost | null): void {
-  if (!g.__fp3dAskFactory) g.__fp3dAskFactory = factory;
+  if (!g.__home3dAskFactory) g.__home3dAskFactory = factory;
 }
 
 /** Fetches the dialog's module with the first question, for a page that seldom asks (the 3D view). Without it the answer is no. */
 export function askWith(load: () => Promise<unknown>): void {
-  g.__fp3dAskLoad ??= load;
+  g.__home3dAskLoad ??= load;
 }
 
 function host(): AskHost | null {
-  return g.__fp3dAskHost ?? g.__fp3dAskFactory?.() ?? null;
+  return g.__home3dAskHost ?? g.__home3dAskFactory?.() ?? null;
 }
 
 const NO: AskAnswer = { ok: false, value: "" };
 
 async function send(req: AskRequest): Promise<AskAnswer> {
-  if (!host()) await g.__fp3dAskLoad?.().catch(() => undefined);
+  if (!host()) await g.__home3dAskLoad?.().catch(() => undefined);
   return host()?.ask(req) ?? NO;
 }
 

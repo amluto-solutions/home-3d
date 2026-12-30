@@ -382,7 +382,7 @@ export class Extensions extends LitElement {
   private renderAdder(link: string) {
     need(loadPackAdder);
     return html`<section class="list add" data-ext="add">
-      <fp3d-pack-adder .hass=${this.hass} .link=${link} .packs=${this.packs} @adder-close=${() => this.renderRoot.querySelector<HTMLElement>("h2")?.focus()}></fp3d-pack-adder>
+      <h3d-pack-adder .hass=${this.hass} .link=${link} .packs=${this.packs} @adder-close=${() => this.renderRoot.querySelector<HTMLElement>("h2")?.focus()}></h3d-pack-adder>
     </section>`;
   }
 
@@ -531,7 +531,7 @@ export class Extensions extends LitElement {
             ${this._updatesMsg?.ok === false ? this.renderUpdatesMsg() : nothing}
             ${this.hint("pack_pin_hint")}`
         : nothing}
-      ${mine && kindOfPack(p) === "furniture" ? html`<fp3d-pack-choice roomy .hass=${this.hass} .pack=${p} @pack-remove=${() => void this.deletePack(p)}></fp3d-pack-choice>` : nothing}
+      ${mine && kindOfPack(p) === "furniture" ? html`<h3d-pack-choice roomy .hass=${this.hass} .pack=${p} @pack-remove=${() => void this.deletePack(p)}></h3d-pack-choice>` : nothing}
       ${this.isEditor && (mine || state?.previous_release != null)
         ? html`<div class="acts">
             ${state?.previous_release != null ? html`<button class="fp3d-btn" @click=${() => void this.goBack(p, state.previous_release!)}>${this.t("pack_rollback", { release: state.previous_release })}</button>` : nothing}
@@ -561,7 +561,7 @@ export class Extensions extends LitElement {
             ${s.available.note ? html`<p class="sub">${s.available.note}</p>` : nothing}`}
       ${s.held ? html`<p class="error">${this.t(`upd_held_${s.held.reason}`, { to: s.held.to ?? "", items: (s.held.items ?? []).join(", ") })}</p>` : nothing}
       ${review
-        ? html`<fp3d-pack-import .hass=${this.hass} .review=${review.url} @review-close=${() => (this._review = null)}></fp3d-pack-import>`
+        ? html`<h3d-pack-import .hass=${this.hass} .review=${review.url} @review-close=${() => (this._review = null)}></h3d-pack-import>`
         : this.isEditor && url
           ? html`<div class="acts"><button class="fp3d-btn fp3d-primary" @click=${() => this.look(at, s)}>${this.t("pack_review_update")}</button></div>`
           : nothing}`;
@@ -751,7 +751,7 @@ export class Extensions extends LitElement {
             name: this.t("ext_from"),
             body: () => {
               need(loadPackImport);
-              return html`<fp3d-pack-import .hass=${this.hass}></fp3d-pack-import>${this.hint("packs_hint")}`;
+              return html`<h3d-pack-import .hass=${this.hass}></h3d-pack-import>${this.hint("packs_hint")}`;
             },
           })
         : nothing}
@@ -852,7 +852,7 @@ export class Extensions extends LitElement {
 
   /**
    * Each extension's own settings (#248): a row per extension with settings, opened in place. The editor draws the fields,
-   * as it draws a module's fields in its forms (this page comes with the editor bundle, so <fp3d-editor> is there).
+   * as it draws a module's fields in its forms (this page comes with the editor bundle, so <h3d-editor> is there).
    */
   private renderModules() {
     const hass = this.hass;
@@ -866,7 +866,7 @@ export class Extensions extends LitElement {
         pic: this.pic("puzzle"),
         name: pack ? packName(pack, hass.language ?? "en").replace(/^(Modul|Module):\s*/i, "") : id,
         state: this.t("ext_module_settings"),
-        body: () => html`<fp3d-editor
+        body: () => html`<h3d-editor
           class="fields-of"
           .topic=${`module:${id}`}
           .hass=${hass}
@@ -878,7 +878,7 @@ export class Extensions extends LitElement {
             e.stopPropagation();
             this.send("building-edit", e.detail.building);
           }}
-        ></fp3d-editor>`,
+        ></h3d-editor>`,
       });
     });
   }
@@ -992,4 +992,4 @@ export class Extensions extends LitElement {
   ];
 }
 
-defineElement("fp3d-extensions", Extensions);
+defineElement("h3d-extensions", Extensions);

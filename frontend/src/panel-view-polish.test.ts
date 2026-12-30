@@ -50,7 +50,7 @@ const ctx = (o: Partial<ViewContext> = {}): ViewContext => ({ floors: 2, floorOp
 const rows = (c: ViewContext, section: string) => viewSections(c).find((s) => s.id === section)?.rows ?? [];
 
 test("what shows is a page of the menu, no window of its own (#824)", () => {
-  assert.ok(!flat(panel(null).render()).includes("<fp3d-view-panel"));
+  assert.ok(!flat(panel(null).render()).includes("<h3d-view-panel"));
 });
 
 test("its rows are the Settings page's own entries, under the same stored keys (#247)", () => {

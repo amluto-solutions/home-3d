@@ -245,7 +245,7 @@ export class ShareDialog extends LitElement {
 
   /** Back closes what lies on top before it leaves the page: the panel's history lends its hook (back-stack.ts). */
   private layer(close: () => void, key: string): (() => void) | null {
-    const nav = (globalThis as { __fp3dNavOpen?: (close: () => void, key: string) => () => void }).__fp3dNavOpen;
+    const nav = (globalThis as { __home3dNavOpen?: (close: () => void, key: string) => () => void }).__home3dNavOpen;
     return nav?.(close, key) ?? null;
   }
 
@@ -1618,11 +1618,11 @@ export class ShareDialog extends LitElement {
   ];
 }
 
-defineElement("fp3d-share-dialog", ShareDialog);
+defineElement("h3d-share-dialog", ShareDialog);
 
 export function openShareDialog(options: ShareOptions): ShareDialog {
-  document.querySelector("fp3d-share-dialog")?.remove();
-  const el = document.createElement("fp3d-share-dialog") as ShareDialog;
+  document.querySelector("h3d-share-dialog")?.remove();
+  const el = document.createElement("h3d-share-dialog") as ShareDialog;
   el.options = options;
   dress(el, options.from);
   let full: Element | null = document.fullscreenElement;

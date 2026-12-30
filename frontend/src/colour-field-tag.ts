@@ -33,5 +33,5 @@ export interface ColourFieldOptions {
 export function colourField(o: ColourFieldOptions): TemplateResult {
   const take = (e: Event) => o.onChange((e as CustomEvent<{ value: string | null }>).detail.value);
   // prettier-ignore
-  return html`<fp3d-colour-field .value=${o.value ?? null} .label=${o.label} .t=${o.t} .base=${o.base ?? null} ?clearable=${!!o.clearable} ?disabled=${!!o.disabled} @colour-change=${o.live ? null : take} @colour-input=${o.live ? take : null} ?menu=${!!o.onMenu} ?expanded=${!!o.expanded} @colour-menu=${o.onMenu ?? null}></fp3d-colour-field>`;
+  return html`<h3d-colour-field .value=${o.value ?? null} .label=${o.label} .t=${o.t} .base=${o.base ?? null} ?clearable=${!!o.clearable} ?disabled=${!!o.disabled} @colour-change=${o.live ? null : take} @colour-input=${o.live ? take : null} ?menu=${!!o.onMenu} ?expanded=${!!o.expanded} @colour-menu=${o.onMenu ?? null}></h3d-colour-field>`;
 }

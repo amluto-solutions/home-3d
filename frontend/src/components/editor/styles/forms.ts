@@ -1,5 +1,5 @@
 // Item, device and pool forms, context menu, previews, floor menu, selection frame, openings, device rows; touch sizes last.
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 
 import { css } from "lit";
 
@@ -81,6 +81,15 @@ export const formStyles = css`
       }
       .fp3d-menu-wrap {
         position: relative;
+      }
+      .fp3d-delete-row {
+        margin-top: 8px;
+      }
+      .fp3d-delete-row > .fp3d-btn {
+        min-height: 44px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       /* opens to the left of the "⋯" at the panel's right edge; beats .fp3d-ctx's plan position */
       .fp3d-ctx.fp3d-item-menu {

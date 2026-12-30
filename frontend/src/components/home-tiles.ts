@@ -570,4 +570,4 @@ export class Fp3dHomeTiles extends LitElement {
   ];
 }
 
-defineElement("fp3d-home-tiles", Fp3dHomeTiles);
+defineElement("h3d-home-tiles", Fp3dHomeTiles);

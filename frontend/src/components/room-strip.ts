@@ -431,4 +431,4 @@ export class Fp3dRoomStrip extends LitElement {
   ];
 }
 
-defineElement("fp3d-room-strip", Fp3dRoomStrip);
+defineElement("h3d-room-strip", Fp3dRoomStrip);

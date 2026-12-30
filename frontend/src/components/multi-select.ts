@@ -358,4 +358,4 @@ export class MultiSelect extends LitElement {
   ];
 }
 
-defineElement("fp3d-multi-select", MultiSelect);
+defineElement("h3d-multi-select", MultiSelect);

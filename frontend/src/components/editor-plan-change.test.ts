@@ -35,6 +35,6 @@ test("a settings change from the 3D-beside view goes through the editor's edit p
 
 test("both embedded 3D views hand their plan changes to the editor (#212)", () => {
   const src = editorSource();
-  assert.equal(src.split("<fp3d-view3d").length - 1, 2);
+  assert.equal(src.split("<h3d-view3d").length - 1, 2);
   assert.equal(src.split("@plan-change=${this.onPlanChange3d}").length - 1, 2);
 });

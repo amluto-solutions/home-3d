@@ -149,8 +149,8 @@ export class ToolbarPart {
     this._viewMenu = false;
     // a tool panel (#402) takes the focus itself: the search, or on a touch screen the card in use
     if (id === "build" || id === "outside")
-      void Promise.all([this.updateComplete, customElements.whenDefined("fp3d-tool-panel")]).then(async () => {
-        const panel = this.renderRoot.querySelector<ToolPanel>("fp3d-tool-panel");
+      void Promise.all([this.updateComplete, customElements.whenDefined("h3d-tool-panel")]).then(async () => {
+        const panel = this.renderRoot.querySelector<ToolPanel>("h3d-tool-panel");
         await panel?.updateComplete;
         panel?.focusStart();
       });
@@ -160,7 +160,7 @@ export class ToolbarPart {
   /** Keeps the open Floor or More menu inside the editor, which cuts off what stands out at its sides (#770). */
   fitMenu(this: Fp3dEditor): void {
     const menu = this.renderRoot.querySelector<HTMLElement>(".fp3d-toolbar .fp3d-menu");
-    const box = menu?.closest(".fp3d-editor")?.getBoundingClientRect();
+    const box = menu?.closest(".h3d-editor")?.getBoundingClientRect();
     if (!menu || !box) return;
     menu.style.transform = "";
     menu.style.maxWidth = `${Math.floor(box.width) - 14}px`; // its padding and border come on top

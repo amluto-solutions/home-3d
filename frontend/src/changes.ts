@@ -339,7 +339,7 @@ async function words(parts: readonly Part[], host: ChangeHost | null): Promise<S
     const known = new Set(here.flatMap((s) => s.prefKeys ?? []));
     if (rest.some((p) => !known.has(p.key.slice(7)))) {
       const r = await registry();
-      for (const p of rest) if (p.key === "fp3d-tt-follow" || p.key === "fp3d-tt-stop") all.push({ what: p.key, name: text(p.key.slice(5).replace("-", "_")), old: onOff((p.old ?? (p.key.endsWith("stop") ? "1" : "0")) !== "0"), now: onOff((p.now ?? (p.key.endsWith("stop") ? "1" : "0")) !== "0") });
+      for (const p of rest) if (p.key === "home3d.tt-follow" || p.key === "home3d.tt-stop") all.push({ what: p.key, name: text(p.key.slice(7).replace("-", "_")), old: onOff((p.old ?? (p.key.endsWith("stop") ? "1" : "0")) !== "0"), now: onOff((p.now ?? (p.key.endsWith("stop") ? "1" : "0")) !== "0") });
       all.push(...namesOf(has(r.SETTINGS).filter((s) => !HERE.some((h) => h.id === s.id)), env("old"), env("now"), r));
     }
   }

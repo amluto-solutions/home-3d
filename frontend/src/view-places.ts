@@ -129,7 +129,7 @@ export function cornersFrom(own: Corner): Corner[] {
 }
 
 /** The buttons of the maps; their first corner is the lower right one. */
-const DOCKS = "fp3d-health-panel, fp3d-mesh-panel, fp3d-alarm-panel, fp3d-irrigation-panel";
+const DOCKS = "h3d-health-panel, h3d-mesh-panel, h3d-alarm-panel, h3d-irrigation-panel";
 
 export interface PlaceInput {
   /** The 3D view. */
@@ -163,7 +163,7 @@ export function placeParts({ view, stage, taken, menu, past, sheet }: PlaceInput
 
   const corner = root.querySelector<HTMLElement>(".fp3d-corner");
   const clock = root.querySelector<HTMLElement>(".fp3d-clockrow, .fp3d-clock:not(.fp3d-clockrow > *)");
-  const tile = clock?.querySelector<HTMLElement & { pos?: string }>("fp3d-weather-tile");
+  const tile = clock?.querySelector<HTMLElement & { pos?: string }>("h3d-weather-tile");
   const scale = root.querySelector<HTMLElement>(".fp3d-legend");
   // the forecast is a menu of the clock itself
   const forecast = !!tile?.shadowRoot?.querySelector(".pop");
@@ -220,7 +220,7 @@ export function placeParts({ view, stage, taken, menu, past, sheet }: PlaceInput
     }
   }
 
-  const strip = root.querySelector<HTMLElement>("fp3d-room-strip");
+  const strip = root.querySelector<HTMLElement>("h3d-room-strip");
   const row = strip?.shadowRoot?.querySelector<HTMLElement>(".row");
   const parts = row ? [...row.children].map((e) => e.getBoundingClientRect()).filter(seen) : [];
   const need = parts.length ? Math.max(...parts.map((r) => r.right)) - Math.min(...parts.map((r) => r.left)) : 0;
@@ -263,7 +263,7 @@ export function placeParts({ view, stage, taken, menu, past, sheet }: PlaceInput
     rest(strip, line.bottom > stage.h - stage.bottom + 1 || under({ ...line, right: Math.max(...parts.map((r) => r.right)) - base.left }));
   }
 
-  const alert = root.querySelector<HTMLElement>("fp3d-alert-row");
+  const alert = root.querySelector<HTMLElement>("h3d-alert-row");
   if (alert) {
     watch.push(alert);
     const r = alert.getBoundingClientRect();

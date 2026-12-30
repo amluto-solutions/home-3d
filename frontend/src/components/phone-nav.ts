@@ -480,4 +480,4 @@ export class Fp3dPhoneNav extends LitElement {
   `];
 }
 
-defineElement("fp3d-phone-nav", Fp3dPhoneNav);
+defineElement("h3d-phone-nav", Fp3dPhoneNav);

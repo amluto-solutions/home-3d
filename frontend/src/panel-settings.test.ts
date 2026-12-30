@@ -74,7 +74,7 @@ test("a #settings/<section>/<id> address opens the Settings tab there; leaving i
   assert.equal(p._mode, "settings");
   assert.deepEqual(p._settingsAt, { section: "warnings", id: "alert_unavailable" });
   p._settingsReady = true;
-  assert.match(shown(p), /fp3d-settings-page/);
+  assert.match(shown(p), /h3d-settings-page/);
   p.setMode("view");
   assert.equal((g.location as { hash: string }).hash, "");
 });
@@ -94,7 +94,7 @@ test("other parts open the page with an open-settings event; locked tablet mode 
   const t = panel(false, "wall");
   const text = shown(t);
   assert.equal(t._mode, "view");
-  assert.doesNotMatch(text, /fp3d-settings-page/);
+  assert.doesNotMatch(text, /h3d-settings-page/);
 });
 
 test("Settings is a dialog over the page it was opened from, which stays drawn behind it (#496)", () => {
@@ -104,18 +104,18 @@ test("Settings is a dialog over the page it was opened from, which stays drawn b
   host(p);
   p._settingsReady = true;
   const view = shown(p);
-  assert.doesNotMatch(view, /fp3d-settings-page/);
+  assert.doesNotMatch(view, /h3d-settings-page/);
   p.openSettings("look", null);
   assert.equal(p._mode, "settings");
   assert.equal(p.pageBehind, "view");
   const text = shown(p);
-  assert.match(text, /fp3d-settings-page/);
-  assert.match(text, /fp3d-view3d/, "the 3D view is still there behind it");
+  assert.match(text, /h3d-settings-page/);
+  assert.match(text, /h3d-view3d/, "the 3D view is still there behind it");
   // from the editor: the editor stays behind it, and closing goes back there
   p.setMode("editor");
   p.openSettings();
   assert.equal(p.pageBehind, "editor");
-  assert.match(shown(p), /fp3d-settings-page/);
+  assert.match(shown(p), /h3d-settings-page/);
   p.setMode(p.settingsFrom);
   assert.equal(p._mode, "editor");
   // a locked wall tablet has neither

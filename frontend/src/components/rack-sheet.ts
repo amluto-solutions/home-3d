@@ -445,7 +445,7 @@ export class RackSheet extends LitElement {
     const shown = this.slots.filter((s) => !s.on && this.onFace(s));
     const ghostType = this.pick ? ("add" in this.pick ? this.pick.add : this.slots.find((s) => this.pick && "move" in this.pick && s.id === this.pick.move)?.type) : undefined;
     return html`<div class="fp3d-rack-veil" @click=${(e: Event) => onVeil(e) && this.close()} @keydown=${this.onKey}>
-      <div class="fp3d-rack-sheet" role="dialog" aria-modal="true" aria-label=${t("rack_edit")} tabindex="-1" ${modalFocus()}>
+      <div class="h3d-rack-sheet" role="dialog" aria-modal="true" aria-label=${t("rack_edit")} tabindex="-1" ${modalFocus()}>
         <div class="fp3d-rack-head">
           <h3>${this.heading || t("rack_edit")}</h3>
           ${this.renderTotals()}
@@ -587,7 +587,7 @@ export class RackSheet extends LitElement {
     const t = this.t;
     const links = s.links ?? [];
     const picker = (options: PickerOption[], value: string | null, fixed: PickerOption[], onPick: (v: string) => void) =>
-      html`<fp3d-entity-picker
+      html`<h3d-entity-picker
         .options=${options}
         .fixed=${fixed}
         .value=${value}
@@ -596,7 +596,7 @@ export class RackSheet extends LitElement {
           e.stopPropagation();
           onPick(e.detail.value);
         }}
-      ></fp3d-entity-picker>`;
+      ></h3d-entity-picker>`;
     const none = { id: "none", label: t("entity_none") };
     if (!this.editable)
       return s.entity || links.length
@@ -665,7 +665,7 @@ export class RackSheet extends LitElement {
         background: rgba(0, 0, 0, 0.25);
         padding: 16px;
       }
-      .fp3d-rack-sheet {
+      .h3d-rack-sheet {
         background: var(--fp3d-chrome-solid);
         color: var(--fp3d-text);
         border: 1px solid var(--fp3d-line);
@@ -925,7 +925,7 @@ export class RackSheet extends LitElement {
           padding: 0;
           align-items: stretch;
         }
-        .fp3d-rack-sheet {
+        .h3d-rack-sheet {
           border-radius: 0;
           max-height: none;
         }
@@ -945,4 +945,4 @@ export class RackSheet extends LitElement {
   ];
 }
 
-defineElement("fp3d-rack-sheet", RackSheet);
+defineElement("h3d-rack-sheet", RackSheet);

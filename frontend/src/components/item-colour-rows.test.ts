@@ -75,7 +75,7 @@ test("one full-width row per part, paint first, named by part, each with the hex
     ["paint", "metal", "dark", "glass"],
   );
   assert.deepEqual([...html.matchAll(/class="fp3d-part-name">([^<]+)</g)].map((m) => m[1]), ["Paint", "Wheels", "Tyres and trim", "Windows"]);
-  assert.equal((html.match(/<fp3d-colour-field/g) ?? []).length, 4);
+  assert.equal((html.match(/<h3d-colour-field/g) ?? []).length, 4);
   assert.equal((html.match(/class=fp3d-part-finish/g) ?? []).length, 4);
   // the finishes say what the part has: its usual one while it has none of its own
   assert.match(html, /aria-label=Finish of Paint: Gloss/);
@@ -88,7 +88,7 @@ test("one full-width row per part, paint first, named by part, each with the hex
 
 test("the swatch opens the part's popover below its row: preset tiles, hex field, finishes; one at a time (#410)", async () => {
   const ed = await editor();
-  const swatch = templates(ed.renderColourRoles(ed.furnitureItem), /^<fp3d-colour-field/)[0]!;
+  const swatch = templates(ed.renderColourRoles(ed.furnitureItem), /^<h3d-colour-field/)[0]!;
   // the row's field opens the popover from its swatch (menu mode) and says whether it is open
   (bound(swatch, "@colour-menu") as () => void)();
   assert.equal(ed.openPart(ed.furnitureItem), "paint");
@@ -146,7 +146,7 @@ test("a tile, a finish and Reset to default are one undo step each (#410)", asyn
 
 test("a paste into a row's hex field sets that part's colour in one undo step (#410)", async () => {
   const ed = await editor();
-  const fields = templates(ed.renderColourRoles(ed.furnitureItem), /^<fp3d-colour-field/);
+  const fields = templates(ed.renderColourRoles(ed.furnitureItem), /^<h3d-colour-field/);
   // the second row is the wheels (metal); the field sends one colour-change for a paste
   (bound(fields[1]!, "@colour-change") as (e: Event) => void)({ detail: { value: "#1e6ebc" } } as unknown as Event);
   assert.deepEqual(item(ed).colors, { metal: "#1e6ebc" });

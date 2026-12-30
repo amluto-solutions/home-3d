@@ -65,7 +65,7 @@ async function flush(): Promise<void> {
   await settle(w);
 }
 /** The message on the page. */
-const message = (): string | null => (globalThis as unknown as { __fp3dUndo?: { now: { text: string } | null } }).__fp3dUndo?.now?.text ?? null;
+const message = (): string | null => (globalThis as unknown as { __home3dUndo?: { now: { text: string } | null } }).__home3dUndo?.now?.text ?? null;
 
 beforeEach(() => {
   store.clear();

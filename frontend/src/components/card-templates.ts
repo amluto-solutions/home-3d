@@ -554,4 +554,4 @@ export class Fp3dCardTemplates extends LitElement {
   ];
 }
 
-defineElement("fp3d-card-templates", Fp3dCardTemplates);
+defineElement("h3d-card-templates", Fp3dCardTemplates);

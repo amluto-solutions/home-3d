@@ -1055,7 +1055,7 @@ export class Fp3dEditor extends LitElement {
     if (this.reframe3d) {
       this.reframe3d = false;
       // after the 3D half got its new floor (and built the roof): frame it
-      setTimeout(() => (this.renderRoot.querySelector("fp3d-view3d") as (HTMLElement & { resetView(): void }) | null)?.resetView(), 250);
+      setTimeout(() => (this.renderRoot.querySelector("h3d-view3d") as (HTMLElement & { resetView(): void }) | null)?.resetView(), 250);
     }
     const bg = this.floor?.background;
     if (bg && !this._images[bg.image_id] && !this.loadingImages.has(bg.image_id)) void this.loadImage(bg.image_id);
@@ -1320,7 +1320,7 @@ export class Fp3dEditor extends LitElement {
     const walls = floor ? this.planWalls(floor) : null;
     return html`
       ${this.renderPreview()} ${this.renderWallView()} ${this.renderPartCard()} ${this.renderHelp()} ${this.renderImport()} ${this.renderRackSheet()}
-      <div class="fp3d-editor ${this.narrow ? "fp3d-narrow" : ""} ${this._phone ? "fp3d-phone" : ""} ${this._sheeted ? "fp3d-sheeted" : ""} ${this._sheeted && this._typing ? "fp3d-typing" : ""}" style=${`--fp3d-side-w:${this._sideWidth}px`}>
+      <div class="h3d-editor ${this.narrow ? "fp3d-narrow" : ""} ${this._phone ? "fp3d-phone" : ""} ${this._sheeted ? "fp3d-sheeted" : ""} ${this._sheeted && this._typing ? "fp3d-typing" : ""}" style=${`--fp3d-side-w:${this._sideWidth}px`}>
         <!-- one toolbar row across the plan and the sidebar (#249) -->
         <div class="fp3d-toolbar">
           ${this._wallPick && !(this._phone && this.showsPhoneHint()) ? html`<div class="fp3d-pick-tip" style=${`left:${this.wallPickTip[0]}px;top:${this.wallPickTip[1]}px`} @click=${() => (this._wallPick = false)}>${touchWording(touchOnly(), "hint_wall_pick", (k, p) => this.t(k, p))}</div>` : nothing}
@@ -1493,7 +1493,7 @@ export class Fp3dEditor extends LitElement {
 export interface Fp3dEditor extends Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, TopicMethods, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
 mixParts(Fp3dEditor, [Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
 
-defineElement("fp3d-editor", Fp3dEditor);
+defineElement("h3d-editor", Fp3dEditor);
 
 // the Extensions page (#245) and "More packs" (#818) are chunks of this bundle: the panel loads them with these, once the bundle is there
 export { loadExtensions, loadPacksPage } from "./editor/lazy.ts";

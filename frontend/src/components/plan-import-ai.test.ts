@@ -185,7 +185,7 @@ async function agentEditor(draft: object | null) {
   ed.home = "h1";
   // the line as the editor draws it, with its events handed on
   line.dispatchEvent = (e: CustomEvent) => (e.type === "agent-state" ? (ed._agent = e.detail) : ed.reviewAgent(), true);
-  Object.defineProperty(ed, "renderRoot", { value: { querySelector: (q: string) => (q === "fp3d-agent-line" ? line : null), querySelectorAll: () => [] }, configurable: true });
+  Object.defineProperty(ed, "renderRoot", { value: { querySelector: (q: string) => (q === "h3d-agent-line" ? line : null), querySelectorAll: () => [] }, configurable: true });
   Object.assign(line, { hass: ed.hass, home: "h1", t, ask: async () => true });
   const settle = () => new Promise((r) => setTimeout(r, 0));
   line.willUpdate();
@@ -196,7 +196,7 @@ const draft = (revision: number, submitted = true) => ({ plan, revision, submitt
 
 test("an older server is never asked about agents, and nothing shows (#696)", async () => {
   const { ed, line, listeners } = await agentEditor(draft(1));
-  assert.match(String(ed.renderAgentLine().strings), /fp3d-agent-line/);
+  assert.match(String(ed.renderAgentLine().strings), /h3d-agent-line/);
   ed.agents = false;
   assert.equal(ed.renderAgentLine(), (await import("lit")).nothing);
   // the line taken away ends its watch

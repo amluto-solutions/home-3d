@@ -92,7 +92,7 @@ test("the window's panel draws only the 3D page: no plan of its own, no tablet m
   p.willUpdate(new Map([["hass", undefined]]));
   assert.deepEqual(asked, [], "the active home's plan is not loaded: it could be another home than the one edited");
   assert.equal(p._tablet, false);
-  assert.match(tags(p.render()), /^<fp3d-mirror-page /);
+  assert.match(tags(p.render()), /^<h3d-mirror-page /);
   // every new state goes on to the view, also one the panel itself never reads
   const old = p.rawHass;
   p.hass = hass(2);
@@ -101,7 +101,7 @@ test("the window's panel draws only the 3D page: no plan of its own, no tablet m
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const normal = new (Floorplan3dPanel as any)();
   normal.hass = hass(1);
-  assert.doesNotMatch(tags(normal.render()), /fp3d-mirror-page/);
+  assert.doesNotMatch(tags(normal.render()), /h3d-mirror-page/);
 });
 
 test("the window's page is a chunk of its own and never pulls in the editor", () => {

@@ -91,7 +91,7 @@ test("the main link is named after the kind; a kitchen unit has none (#414, WORD
     [T("battery"), "Home battery"],
   ]) {
     const form = await formOf(item("i", type));
-    assert.match(form, new RegExp(`fp3d-main-h[\\s\\S]*${label}\\s*<fp3d-entity-picker`), type);
+    assert.match(form, new RegExp(`fp3d-main-h[\\s\\S]*${label}\\s*<h3d-entity-picker`), type);
     assert.doesNotMatch(form, /Device \(switch, plug/, type);
   }
   const kitchen = await formOf(item("k", "kitchen"));

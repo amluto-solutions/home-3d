@@ -62,5 +62,5 @@ test("touch: the controls reach 40-44 px in the library's own shadow root", () =
 });
 
 test("while an item is being placed, the banner stays above the library", () => {
-  assert.ok(furniture.indexOf("fp3d-placing") < furniture.indexOf("<fp3d-library"));
+  assert.ok(furniture.indexOf("fp3d-placing") < furniture.indexOf("<h3d-library"));
 });

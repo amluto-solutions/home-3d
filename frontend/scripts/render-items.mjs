@@ -215,7 +215,7 @@ for (const packId of packIds) {
   // the panel chrome out of the way: only the 3D canvas is captured
   await page.evaluate(() => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     for (const root of [panel.shadowRoot, view.shadowRoot]) {
       const st = document.createElement("style");
       st.textContent = "*{visibility:hidden!important}canvas{visibility:visible!important}";
@@ -231,7 +231,7 @@ for (const packId of packIds) {
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           const host = document.querySelector("fake-ha-panel-custom");
           const panel = host.querySelector("home-3d-panel");
-          const view = panel.shadowRoot.querySelector("fp3d-view3d");
+          const view = panel.shadowRoot.querySelector("h3d-view3d");
           const at = new Date().toISOString();
           const extra = {};
           for (const [id, s] of Object.entries(states)) extra[id] = { entity_id: id, state: s.state, attributes: { friendly_name: id, ...s.attributes }, last_changed: at, last_updated: at };
@@ -255,7 +255,7 @@ for (const packId of packIds) {
         const s = { ...s0, kind };
         await page.evaluate(async (s) => {
           const host = document.querySelector("fake-ha-panel-custom");
-          const view = host.querySelector("home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+          const view = host.querySelector("home-3d-panel").shadowRoot.querySelector("h3d-view3d");
           const v = view.viewer;
           const T = v.controls.view.target.constructor;
           // close: the item fills the frame; scale: the item, the figure and the door, floor to 2 m
@@ -266,7 +266,7 @@ for (const packId of packIds) {
           v.invalidate?.();
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 250))));
         }, s);
-        const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("canvas"));
+        const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("canvas"));
         const to = kind === "scale" ? join(base, "scale") : dir;
         mkdirSync(to, { recursive: true });
         await canvas.asElement().screenshot({ path: join(to, `${s.id}.png`) });

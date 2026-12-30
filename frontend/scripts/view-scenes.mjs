@@ -3,10 +3,10 @@
 export const OWNER = { voice: "1", stats: "1" };
 const PLAIN = {};
 const V = `const P = H.panel(); const v = P.view3d(); const b = P.data.building;`;
-const BAR = `const P = H.panel(); const b = P.renderRoot.querySelector("fp3d-view-bar");`;
+const BAR = `const P = H.panel(); const b = P.renderRoot.querySelector("h3d-view-bar");`;
 const toFloor = async (a, i = 0) => (await a.js(`${V} P._roomId = null; P._floorId = [...b.floors].sort((x, y) => x.elevation - y.elevation)[${i}].id;`), await a.sleep(3000));
 const toRoom = async (a) => (await a.js(`${V} const r = b.floors[0].rooms.find((r) => /lounge|living/i.test(r.name)) ?? b.floors[0].rooms[0]; if (b.floors.length > 1) P._floorId = b.floors[0].id; P._roomId = r.id;`), await a.sleep(3500));
-const E = `const P = H.panel(); const e = P.renderRoot.querySelector("fp3d-editor"); const f = e.floor;`;
+const E = `const P = H.panel(); const e = P.renderRoot.querySelector("h3d-editor"); const f = e.floor;`;
 const page = (mode, wait = 2500) => async (a) => (await a.js(`H.panel().${mode === "settings" ? "openSettings()" : `setMode("${mode}")`}`), await a.sleep(wait));
 const ed = (code, wait = 1500) => ({ open: { prefs: PLAIN }, async go(a) { await page("editor", 4000)(a); await a.js(`${E} const g = [...e._doc.floors].sort((x, y) => x.elevation - y.elevation)[0]; e.goToRoom(g.id, null);`); await a.sleep(800); await a.js(`${E} ${code}`); await a.sleep(wait); await a.shot(); } });
 
@@ -47,7 +47,7 @@ export const SCENES = {
       await a.js(`${E} e._toolMenu = null; e._floorMenu = false; ${open}`); await a.sleep(500);
       if (size) { await a.page.setViewport({ ...a.page.viewport(), width: size }); await a.sleep(900); }
       await a.shot(name);
-      console.log("MENU", a.variant, a.device, name, await a.js(`${E} const m = e.renderRoot.querySelector(".fp3d-toolbar .fp3d-menu")?.getBoundingClientRect(), c = e.renderRoot.querySelector(".fp3d-editor").getBoundingClientRect(); return m ? [m.left, m.right, "in", c.left, c.right].map((x) => (x.toFixed ? x.toFixed(0) : x)).join(" ") + (m.left >= c.left - 1 && m.right <= c.right + 1 ? " ok" : " OUT") : "no menu";`));
+      console.log("MENU", a.variant, a.device, name, await a.js(`${E} const m = e.renderRoot.querySelector(".fp3d-toolbar .fp3d-menu")?.getBoundingClientRect(), c = e.renderRoot.querySelector(".h3d-editor").getBoundingClientRect(); return m ? [m.left, m.right, "in", c.left, c.right].map((x) => (x.toFixed ? x.toFixed(0) : x)).join(" ") + (m.left >= c.left - 1 && m.right <= c.right + 1 ? " ok" : " OUT") : "no menu";`));
     };
     const wide = a.page.viewport().width;
     await menu("hebrew-menu-more", `e._toolMenu = "more";`); await menu("hebrew-menu-more-small", `e._toolMenu = "more";`, 760); await a.page.setViewport({ ...a.page.viewport(), width: wide }); await a.sleep(900);

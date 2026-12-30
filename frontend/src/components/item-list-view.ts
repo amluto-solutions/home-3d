@@ -245,4 +245,4 @@ export class ItemListView extends LitElement {
   ];
 }
 
-defineElement("fp3d-item-list", ItemListView);
+defineElement("h3d-item-list", ItemListView);

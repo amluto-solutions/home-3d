@@ -217,4 +217,4 @@ export class Fp3dRecentChanges extends LitElement {
   ];
 }
 
-defineElement("fp3d-recent-changes", Fp3dRecentChanges);
+defineElement("h3d-recent-changes", Fp3dRecentChanges);

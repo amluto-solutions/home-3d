@@ -227,7 +227,7 @@ function roomsField(ed: Fp3dEditor, c: CircuitOf, set: (rooms: string[]) => void
   need(loadMultiSelect);
   const floors = ed._doc.floors;
   return html`<label class="fp3d-field fp3d-wide">${ed.t("circuit_rooms")}
-    <fp3d-multi-select
+    <h3d-multi-select
       .options=${floors.flatMap((f) => f.rooms.map((r) => ({ id: r.id, label: r.name || f.name, ...(floors.length > 1 ? { note: f.name } : {}) })))}
       .value=${[...c.rooms]}
       .locked=${[]}
@@ -238,7 +238,7 @@ function roomsField(ed: Fp3dEditor, c: CircuitOf, set: (rooms: string[]) => void
       .removeLabel=${ed.t("multi_remove")}
       ?disabled=${!ed.isEditor}
       @change=${(e: CustomEvent<{ value: string[] }>) => (e.stopPropagation(), set(e.detail.value))}
-    ></fp3d-multi-select></label>`;
+    ></h3d-multi-select></label>`;
 }
 
 const setItem = (ed: Fp3dEditor, id: string, patch: Partial<Furniture>) =>

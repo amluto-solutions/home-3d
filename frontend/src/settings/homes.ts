@@ -72,7 +72,7 @@ export class Fp3dHomesPage extends LitElement {
     this._homes = res.homes;
     this._active = res.active ?? null;
     // the header chip looks again (it says whether the home shown is the one on the displays)
-    this.dispatchEvent(new CustomEvent("fp3d-homes-changed", { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("home3d-homes-changed", { bubbles: true, composed: true }));
   }
 
   private async run<T extends HomesList>(change: () => Promise<T>): Promise<T | null> {
@@ -239,4 +239,4 @@ export class Fp3dHomesPage extends LitElement {
   ];
 }
 
-defineElement("fp3d-homes-page", Fp3dHomesPage);
+defineElement("h3d-homes-page", Fp3dHomesPage);

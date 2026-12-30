@@ -100,7 +100,7 @@ test("tapping gear (in 3D or in the front view) shows its details: status and li
   assert.match(sheet, /Switch temperature/);
   assert.match(sheet, /41/);
   // read-only: no pickers in the viewer, whoever looks
-  assert.doesNotMatch(sheet, /fp3d-entity-picker|<select|<input/);
+  assert.doesNotMatch(sheet, /h3d-entity-picker|<select|<input/);
   // a tap on a linked entity opens HA's more-info
   const sent: string[] = [];
   el.dispatchEvent = (e: CustomEvent) => (sent.push(`${e.type}:${e.detail?.entityId}`), true);

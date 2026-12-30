@@ -289,10 +289,10 @@ const gate = (name, value, limit) => {
 };
 gate("load ready ms", results.load?.ready, limits.ready);
 // #177: a state the view does not show renders neither the panel nor the 3D view (counts, so the same on every machine)
-gate("view mode, fp3d-view3d renders/s on unwatched states", results.idleView?.["fp3d-view3d"]?.rendersPerS ?? Infinity, limits.rendersPerS);
+gate("view mode, h3d-view3d renders/s on unwatched states", results.idleView?.["h3d-view3d"]?.rendersPerS ?? Infinity, limits.rendersPerS);
 gate("view mode, home-3d-panel renders/s on unwatched states", results.idleView?.["home-3d-panel"]?.rendersPerS ?? Infinity, limits.rendersPerS);
 if (speed) {
-  gate("view mode, fp3d-view3d ms/s", results.idleView?.["fp3d-view3d"]?.msPerS, limits.viewMsPerS);
+  gate("view mode, h3d-view3d ms/s", results.idleView?.["h3d-view3d"]?.msPerS, limits.viewMsPerS);
   gate("view mode, home-3d-panel ms/s", results.idleView?.["home-3d-panel"]?.msPerS, limits.panelMsPerS);
   gate("editor selection, linked item median ms", results.select?.linked.median, limits.selectLinked);
   gate("editor selection, plain item median ms", results.select?.plain.median, limits.selectPlain);
@@ -314,7 +314,7 @@ else {
   for (const [key, label] of [["idleView", "unwatched states"], ["idleWatched", "1 in 5 watched"]]) {
     const r = results[key];
     if (!r) continue;
-    for (const tag of ["home-3d-panel", "fp3d-view3d"]) if (r[tag]) row(`View mode, 5 updates/s (${label}): ${tag}`, `${r[tag].rendersPerS} renders/s (${r[tag].updatesPerS} updates), ${r[tag].msPerS} ms/s`);
+    for (const tag of ["home-3d-panel", "h3d-view3d"]) if (r[tag]) row(`View mode, 5 updates/s (${label}): ${tag}`, `${r[tag].rendersPerS} renders/s (${r[tag].updatesPerS} updates), ${r[tag].msPerS} ms/s`);
     row(`View mode (${label}): long frames`, `${r.longFramesPerS}/s, ${r.longFrameMsPerS} ms/s`);
   }
   if (results.renderTrap) row("3D: renderer.render, auto / low quality (median / worst)", results.renderTrap.map((r) => `${r.frames.median} / ${r.frames.worst} ms`).join(", "));
@@ -322,7 +322,7 @@ else {
   const b3 = results.big3d;
   if (b3) {
     row(`Editor, 3D beside, ${b3.items} items, 8 power/lamp updates/s: long frames`, `${b3.background.longFramesPerS}/s, ${b3.background.longFrameMsPerS} ms/s (worst ${b3.background.worst} ms)`);
-    for (const tag of ["fp3d-editor", "fp3d-view3d"]) if (b3.background[tag]) row(`Editor, 3D beside, large floor, 8 updates/s: ${tag}`, `${b3.background[tag].updatesPerS} updates/s, ${b3.background[tag].msPerS} ms/s`);
+    for (const tag of ["h3d-editor", "h3d-view3d"]) if (b3.background[tag]) row(`Editor, 3D beside, large floor, 8 updates/s: ${tag}`, `${b3.background[tag].updatesPerS} updates/s, ${b3.background[tag].msPerS} ms/s`);
     row("Editor, 3D beside, large floor: longest frame after a nudge (median / worst)", `${b3.nudge.median} / ${b3.nudge.worst} ms`);
   }
   const be = results.bigEdit;

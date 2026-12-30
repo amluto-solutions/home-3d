@@ -144,7 +144,7 @@ function onColourChange(v: unknown): ((e: Event) => void) | null {
   }
   const t = v as { strings?: readonly string[]; values?: unknown[] } | null;
   if (!t || typeof t !== "object" || !t.strings) return null;
-  if (t.strings[0]?.includes("<fp3d-colour-field")) {
+  if (t.strings[0]?.includes("<h3d-colour-field")) {
     const i = t.strings.findIndex((s) => s.trimEnd().endsWith("@colour-change="));
     return (t.values![i] as (e: Event) => void) ?? null;
   }

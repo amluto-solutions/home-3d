@@ -1,7 +1,7 @@
 // The large control of a device's sheet (#809): a bar as big as a hand's width that a finger drags, a lamp's brightness
 // or a speaker's volume lying down, a blind's shade standing up. Its text stands in it and changes colour where the
 // fill passes under it. The parent hears `slide` while the finger moves and `set` when it lifts, a key or a tap
-// included. <fp3d-slide-act> beside it is the bar that must be pulled to its end: a lock.
+// included. <h3d-slide-act> beside it is the bar that must be pulled to its end: a lock.
 
 import { css, html, LitElement, nothing } from "lit";
 import { defineElement } from "../define.ts";
@@ -394,5 +394,5 @@ export class Fp3dSlideAct extends LitElement {
   ];
 }
 
-defineElement("fp3d-big-bar", Fp3dBigBar);
-defineElement("fp3d-slide-act", Fp3dSlideAct);
+defineElement("h3d-big-bar", Fp3dBigBar);
+defineElement("h3d-slide-act", Fp3dSlideAct);

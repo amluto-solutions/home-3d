@@ -6,7 +6,7 @@
 
 import { html, nothing } from "lit";
 import type { AgentState } from "../../agent-api.ts";
-import { createHome, saveBuilding } from "../../api.ts";
+import { createHome, saveBuilding, storeImage } from "../../api.ts";
 import { errorText } from "../../failure.ts";
 import { loadExport } from "../../load-export.ts";
 import { dateLanguage } from "../../time-format.ts";
@@ -44,7 +44,7 @@ export class PlanImportPart {
     if (better !== nothing) return better;
     if (!this.agents || !this.isEditor) return nothing;
     need(loadAgentLine);
-    return html`<fp3d-agent-line
+    return html`<h3d-agent-line
       .hass=${this.hass}
       .home=${this.home}
       .t=${(k: string) => this.t(k as I18nKey)}
@@ -52,7 +52,7 @@ export class PlanImportPart {
       .quiet=${!!this._import}
       @agent-state=${(e: CustomEvent<AgentState | null>) => (this._agent = e.detail)}
       @agent-review=${() => this.reviewAgent()}
-    ></fp3d-agent-line>`;
+    ></h3d-agent-line>`;
   }
 
   reviewAgent(this: Fp3dEditor): void {
@@ -66,7 +66,7 @@ export class PlanImportPart {
 
   renderImport(this: Fp3dEditor) {
     if (!this._import) return nothing;
-    return html`<fp3d-plan-import
+    return html`<h3d-plan-import
       .building=${this._doc}
       .floorId=${this._floorId}
       .file=${this._import.file}
@@ -81,19 +81,24 @@ export class PlanImportPart {
       @plan-import-apply=${(e: CustomEvent<ImportApply>) => void this.importApplied(e.detail)}
       @plan-import-close=${() => this.closeImport()}
       @plan-import-review=${() => this.reviewAgent()}
-    ></fp3d-plan-import>`;
+    ></h3d-plan-import>`;
   }
 
   /** The dialog's answer: new floors or an addition are stored as one undo step; a new home is created and opened. */
   async importApplied(this: Fp3dEditor, a: ImportApply): Promise<void> {
+    // pictures of the plan (#947); one that does not fit is left out
+    const pictures = async (home?: string | null) => {
+      for (const [id, data] of Object.entries(a.pictures ?? {})) if (this.hass) await storeImage(this.hass, id, data, home).catch(() => undefined);
+    };
     setBetter(this, a.better ?? []);
     if (a.mode === "home") {
       if (!this.hass) return;
       try {
         const made = await createHome(this.hass, a.name ?? "", { areaImport: false });
+        await pictures(made.home.id);
         await saveBuilding(this.hass, a.building, undefined, made.home.id);
         this._import = null;
-        if (a.agent !== undefined) await this.renderRoot.querySelector<AgentLine>("fp3d-agent-line")?.clear(a.agent);
+        if (a.agent !== undefined) await this.renderRoot.querySelector<AgentLine>("h3d-agent-line")?.clear(a.agent);
         this._notice = this.t("plan_import_done_home", { name: made.home.name, rooms: a.rooms });
         this.dispatchEvent(new CustomEvent("home-open", { detail: { home: made.home.id }, bubbles: true, composed: true }));
       } catch (err) {
@@ -101,11 +106,12 @@ export class PlanImportPart {
       }
       return;
     }
+    await pictures(this.home);
     this.setDoc(a.building);
     if (a.floorId) this._floorId = a.floorId;
     this.selectItem("room", null);
     this._import = null;
-    if (a.agent !== undefined) void this.renderRoot.querySelector<AgentLine>("fp3d-agent-line")?.clear(a.agent);
+    if (a.agent !== undefined) void this.renderRoot.querySelector<AgentLine>("h3d-agent-line")?.clear(a.agent);
     this.fit();
     this._notice = this.t(a.mode === "here" ? (a.shifted ? "plan_import_done_here_beside" : "plan_import_done_here") : "plan_import_done_floor", { rooms: a.rooms, floors: a.floors });
   }
@@ -134,7 +140,7 @@ export class PlanImportPart {
       t: (key, vars) => this.t(key as I18nKey, vars),
       // the 3D pane's viewer (its own field), once it is open and drawn with WebGL
       viewer: () => {
-        const view = this.renderRoot.querySelector(".fp3d-editor-3d fp3d-view3d") as (Element & { viewer?: unknown }) | null;
+        const view = this.renderRoot.querySelector(".fp3d-editor-3d h3d-view3d") as (Element & { viewer?: unknown }) | null;
         const v = view?.viewer as (Viewer & { renderer?: unknown }) | null | undefined;
         return v && v.renderer && Array.isArray(v.floors) ? v : null;
       },

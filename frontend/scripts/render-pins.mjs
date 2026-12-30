@@ -115,7 +115,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const drawn = await page.evaluate(
   async ({ states, entities, areas, look, floorId }) => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     const s = { ...panel.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 30, azimuth: 180 } } };
     for (const st of states) s[st.entity_id] = st;
     const hass = { ...panel.hass, states: s, entities: { ...panel.hass.entities, ...entities }, areas: { ...(panel.hass.areas ?? {}), ...areas } };
@@ -138,7 +138,7 @@ await sleep(1000);
 await page.screenshot({ path: join(outDir, "pins-3d.png") });
 // closer, over the hallway and the utility room
 await page.evaluate(async () => {
-  const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+  const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d");
   const v = view.viewer;
   const T = v.controls.view.target.constructor;
   v.controls.flyTo({ target: new T(3, 0, 4.5), radius: 7.5, theta: 0.25, phi: 0.7 }, 0);
@@ -161,7 +161,7 @@ await page.evaluate(async (roomId) => {
 }, ground.rooms.find((r) => r.name === "Hallway").id);
 await sleep(1000);
 const list = await page.evaluate(() => {
-  const ed = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-editor");
+  const ed = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-editor");
   return [...ed.shadowRoot.querySelectorAll(".fp3d-dev-row")].map((r) => r.textContent.replace(/\s+/g, " ").trim());
 });
 console.log("device list:", list.join(" | "));

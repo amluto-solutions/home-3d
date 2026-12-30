@@ -41,8 +41,8 @@ export type SessionState = "loading" | "ready" | "error";
 /** Viewer settings of the time travel, kept in this browser only. */
 function pref(key: string, value?: string): string | null {
   try {
-    if (value !== undefined) writeKey(`fp3d-tt-${key}`, value);
-    return localStorage.getItem(`fp3d-tt-${key}`);
+    if (value !== undefined) writeKey(`home3d.tt-${key}`, value);
+    return localStorage.getItem(`home3d.tt-${key}`);
   } catch {
     return null;
   }

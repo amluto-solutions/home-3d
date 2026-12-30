@@ -111,7 +111,7 @@ test("hidden entities stay out of the panel, but 'Edit list' lists them to show 
   assert.ok(!html.includes("\u0001B\u0002"), "B is hidden");
   el._editing = true;
   const edit = flat(el.render());
-  assert.match(edit, /<fp3d-room-list-edit/);
+  assert.match(edit, /<h3d-room-list-edit/);
   const arranged = el.editList(el.room);
   assert.deepEqual(arranged.groups.find((g: { group: string }) => g.group === "lights").ids, ["light.sample_a", "light.sample_b"]);
   assert.doesNotMatch(edit, /fp3d-switch/, "no controls while editing");
@@ -338,7 +338,7 @@ test("the dimmer moves the lamps that are on, not the others (#805)", async () =
     if (Array.isArray(v)) return v.reduce<Tpl | null>((got, y) => got ?? bar(y), null);
     const r = v as Tpl | null;
     if (!r || !Array.isArray(r.strings)) return null;
-    return r.strings.some((x) => x.includes("<fp3d-dim-bar")) && r.strings[0]!.includes("fp3d-dim-bar") ? r : bar(r.values);
+    return r.strings.some((x) => x.includes("<h3d-dim-bar")) && r.strings[0]!.includes("h3d-dim-bar") ? r : bar(r.values);
   };
   const send = bar(el.render())!.values.filter((x) => typeof x === "function").at(-1) as (e: unknown) => void;
   send({ detail: { value: 30 } });
@@ -350,7 +350,7 @@ test("the dimmer moves the lamps that are on, not the others (#805)", async () =
 test("a lamp's own tile: a tap switches the lamp, a drag along it dims only that lamp", async () => {
   const { el, sent } = live();
   const tile = () => (el as unknown as { lampTile(l: { id: string; bulbs: string[] }): Tpl }).lampTile({ id: "light.sample_b", bulbs: [] });
-  assert.ok(tile().strings.some((x) => x.includes("<fp3d-dim-bar")));
+  assert.ok(tile().strings.some((x) => x.includes("<h3d-dim-bar")));
   const [flip, dim] = tile().values.filter((x) => typeof x === "function") as ((e?: unknown) => void)[];
   dim!({ detail: { value: 40 } });
   await settle();

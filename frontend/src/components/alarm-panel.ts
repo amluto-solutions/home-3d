@@ -944,4 +944,4 @@ export class Fp3dAlarmPanel extends LitElement {
   ];
 }
 
-defineElement("fp3d-alarm-panel", Fp3dAlarmPanel);
+defineElement("h3d-alarm-panel", Fp3dAlarmPanel);

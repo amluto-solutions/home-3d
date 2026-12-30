@@ -53,7 +53,7 @@ page.on("console", (m) => m.type() === "error" && console.log("console", m.text(
 page.on("response", (r) => r.status() === 404 && console.log("404", r.url()));
 await page.goto(`http://127.0.0.1:${server.address().port}/?copies=one`);
 await page.waitForFunction(() => !!window.check, { timeout: 30000 });
-const editor = () => page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-editor"));
+const editor = () => page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-editor"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name) => {
   await sleep(250);
@@ -117,7 +117,7 @@ await page.evaluate(() => {
 });
 const ed = await editor();
 // the start cards of the empty home are not what these pictures are about
-await ed.evaluate((ed) => ed.shadowRoot.append(Object.assign(document.createElement("style"), { textContent: ".fp3d-start, fp3d-map-start { display: none !important; }" })));
+await ed.evaluate((ed) => ed.shadowRoot.append(Object.assign(document.createElement("style"), { textContent: ".fp3d-start, h3d-map-start { display: none !important; }" })));
 const check = (ok, what) => {
   console.log(ok ? "ok  " : "FAIL", what);
   if (!ok) failed = true;

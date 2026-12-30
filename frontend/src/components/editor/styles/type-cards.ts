@@ -1,6 +1,6 @@
 // The opening panel's Type row and its picture cards (#417): the same card look as the Build and Outside panels (#402,
 // tool-panel.ts), from the scheme tokens only, so Neon, Day, Realistic and High contrast draw them in their own colours.
-// Part of the editor's styles (fp3d-editor static styles, #202).
+// Part of the editor's styles (h3d-editor static styles, #202).
 
 import { css } from "lit";
 

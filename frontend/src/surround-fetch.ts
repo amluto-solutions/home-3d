@@ -30,13 +30,15 @@ export function overpassQuery(lat: number, lon: number, radius: number): string 
   const box = [lat - dLat, lon - dLon, lat + dLat, lon + dLon].map((v) => v.toFixed(6)).join(",");
   return (
     `[out:json][timeout:60][bbox:${box}];(` +
-    `way["building"];relation["building"];` +
+    `way["building"];` +
     `way["highway"];way["railway"~"^(rail|light_rail|tram|subway|narrow_gauge)$"];` +
     `way["waterway"~"^(river|stream|canal|ditch)$"];` +
     `way["natural"~"^(water|wood)$"];way["landuse"~"^(forest|grass|meadow|recreation_ground|village_green|reservoir|basin)$"];` +
     `way["leisure"~"^(park|garden|pitch|playground)$"];` +
     `node["natural"="tree"];` +
-    `);out tags geom;`
+    `);out tags geom;` +
+    // a block around a courtyard is a relation: `out tags` leaves its members out, so it has its own output (#948)
+    `relation["building"];out geom;`
   );
 }
 
@@ -175,6 +177,28 @@ export function simplify(points: Vec2[], tol = 0.15): Vec2[] {
   return points.filter((_, i) => keep[i]);
 }
 
+/**
+ * The closed rings of a multipolygon's outer ways: a way that closes on itself is one, open ones are joined end to
+ * end (a long outline is often mapped in several pieces). Pieces that never close are left out.
+ */
+export function joinRings(pieces: readonly Vec2[][]): Vec2[][] {
+  const same = (a: Vec2, b: Vec2) => Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
+  const open = pieces.filter((p) => p.length > 1).map((p) => [...p]);
+  const rings: Vec2[][] = [];
+  while (open.length) {
+    let run = open.shift()!;
+    while (!same(run[0], run.at(-1)!)) {
+      const end = run.at(-1)!;
+      const i = open.findIndex((o) => same(end, o[0]) || same(end, o.at(-1)!));
+      if (i < 0) break;
+      const [next] = open.splice(i, 1);
+      run = run.concat((same(end, next[0]) ? next : next.reverse()).slice(1));
+    }
+    if (run.length > 3 && same(run[0], run.at(-1)!)) rings.push(run);
+  }
+  return rings;
+}
+
 /** A ring without its closing point (OSM repeats the first point at the end). */
 function openRing(points: Vec2[]): Vec2[] {
   if (points.length > 1) {
@@ -295,7 +319,7 @@ export function parseOverpass(data: { elements?: OsmElement[] }, lat: number, lo
     if (tags.building && tags.building !== "no") {
       const h = buildingHeight(tags);
       // a building as a multipolygon: each outer ring is a block (courtyards stay filled – a block from afar)
-      const rings = el.type === "relation" ? (el.members ?? []).filter((m) => m.role === "outer").map((m) => line(m.geometry)) : [line(el.geometry)];
+      const rings = el.type === "relation" ? joinRings((el.members ?? []).filter((m) => m.role === "outer").map((m) => line(m.geometry))) : [line(el.geometry)];
       for (const r of rings) {
         const ring = clipSquare(fitRing(openRing(r), 0.1), box);
         if (ring.length >= 3 && ring.length <= 200 && ring.some(near)) buildings.push({ p: ring, h: Math.round(h * 10) / 10 });

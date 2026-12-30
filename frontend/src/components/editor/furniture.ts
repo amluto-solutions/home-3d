@@ -227,7 +227,7 @@ export class FurniturePart {
         this.t("as_furniture"),
       )}
       ${this._itemPicker
-        ? html`<fp3d-item-picker
+        ? html`<h3d-item-picker
             .entries=${entries}
             .current=${look?.type ?? ""}
             .language=${lang}
@@ -240,7 +240,7 @@ export class FurniturePart {
               this.deviceToFurniture(pl, e.detail.type);
             }}
             @close=${() => (this._itemPicker = false)}
-          ></fp3d-item-picker>`
+          ></h3d-item-picker>`
         : nothing}
     </div>`;
   }
@@ -813,7 +813,7 @@ export class FurniturePart {
         : nothing}
       ${browsing
         ? html`<div class="fp3d-lib-packs"><button type="button" class="fp3d-link fp3d-back fp3d-crumb" @click=${() => this.showLibraryTab(false)}>‹ ${this.t("library_crumb")}</button>${this.renderPackBrowser()}</div>`
-        : html`<fp3d-library
+        : html`<h3d-library
         .layout=${layout}
         .entries=${this.libraryEntries(lang)}
         .language=${lang}
@@ -840,7 +840,7 @@ export class FurniturePart {
           if (e.detail.type && e.detail.element && layout === "narrow" && !dockKind(this)) void this.showPreview(e.detail.type, e.detail.element);
           else this._preview = null;
         }}
-      >${swap ? nothing : end}</fp3d-library>`}
+      >${swap ? nothing : end}</h3d-library>`}
     </section>`;
   }
 
@@ -957,10 +957,10 @@ export class FurniturePart {
   /** The Library's Browse tab (#336), a chunk of its own: the packs the curated index lists, to install or update. */
   renderPackBrowser(this: Fp3dEditor) {
     need(loadPackBrowser);
-    return html`<fp3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack || null} .wantPacks=${this.libWanted?.packs ?? null} .wantKind=${this.libWanted?.kind ?? null} .wantItems=${this.libWanted?.items ?? null}
+    return html`<h3d-pack-browser .hass=${this.hass} .packs=${this.packs ?? []} .picture=${this.indexPicture} .want=${this.libWanted?.pack || null} .wantPacks=${this.libWanted?.packs ?? null} .wantKind=${this.libWanted?.kind ?? null} .wantItems=${this.libWanted?.items ?? null}
       @packs-changed=${() => {
         if (this.libWanted) this.libWanted = { ...this.libWanted, added: true };
-      }}></fp3d-pack-browser>`;
+      }}></h3d-pack-browser>`;
   }
 
   /** Picture of an item, drawn by the 3D bundle and shown left of its button. */

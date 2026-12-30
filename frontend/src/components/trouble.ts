@@ -1,8 +1,8 @@
 // What the 3D view says when something is wrong (#811), a chunk of its own: it loads when it is needed first.
-//   <fp3d-alert-row>    one line with the worst warning ("Water leak in the lounge"), "+2 more" and "Show"; a tap on
+//   <h3d-alert-row>    one line with the worst warning ("Water leak in the lounge"), "+2 more" and "Show"; a tap on
 //                       "+2 more" lists all of them. The panel's state row says the same (alert-line.ts), then this one
 //                       is not drawn. It also says that the connection is lost, with the time of the last values.
-//   <fp3d-draw-failed>  the house could not be drawn: a sentence, "Try again", the programmer's line folded.
+//   <h3d-draw-failed>  the house could not be drawn: a sentence, "Try again", the programmer's line folded.
 
 import { css, html, LitElement, nothing } from "lit";
 import { defineElement } from "../define.ts";
@@ -333,5 +333,5 @@ export class Fp3dDrawFailed extends LitElement {
   ];
 }
 
-defineElement("fp3d-alert-row", Fp3dAlertRow);
-defineElement("fp3d-draw-failed", Fp3dDrawFailed);
+defineElement("h3d-alert-row", Fp3dAlertRow);
+defineElement("h3d-draw-failed", Fp3dDrawFailed);

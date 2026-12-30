@@ -13,6 +13,6 @@ export function veilClick(target: EventTarget | null, veil: EventTarget | null, 
 export function onVeil(e: Event): boolean {
   const closes = veilClick(e.target, e.currentTarget, pressedOn);
   // a second quick tap presses nothing of what was behind the dialog (#836, tap-outside.ts)
-  if (closes) (globalThis as { __fp3dQuiet?: () => void }).__fp3dQuiet?.();
+  if (closes) (globalThis as { __home3dQuiet?: () => void }).__home3dQuiet?.();
   return closes;
 }

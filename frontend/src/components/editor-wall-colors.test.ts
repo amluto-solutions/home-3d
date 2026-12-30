@@ -52,7 +52,7 @@ test("the Walls fold has the room's colour on top and a colour in each wall's se
   setSideFold(ed, "wall:r:0", true);
   const open = flat(ed.renderEdgeHeights(ed.room));
   assert.ok(open.includes(ed.t("wall_colour_side")));
-  assert.match(open, /<fp3d-colour-field/);
+  assert.match(open, /<h3d-colour-field/);
   ed.setWallColour(roomOf(ed), 0, "#3b6ea5");
   assert.match(flat(ed.renderEdgeHeights(ed.room)), /1 set/, "the wall counts as having a setting of its own");
 });
@@ -88,7 +88,7 @@ test("a free wall has a colour of its own on both sides; a reset clears it (#460
   const ed = await makeEditor([square("r", 0, 0, 4, 3)]);
   ed.addFreeWall([2, 0.2], [2, 2.8]);
   const wall = () => (ed as unknown as { _doc: { floors: { walls: { color?: string | null }[] }[] } })._doc.floors[0].walls[0];
-  assert.match(flat(ed.renderFreeWallForm(wall() as never)), /fp3d-colour-field/);
+  assert.match(flat(ed.renderFreeWallForm(wall() as never)), /h3d-colour-field/);
   assert.ok(flat(ed.renderFreeWallForm(wall() as never)).includes(ed.t("wall_colour_free")));
   ed._notice = null;
   ed.setFreeWallColour("#c0392b");

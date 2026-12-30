@@ -22,5 +22,5 @@ test("nor the top one (#820)", () => {
 });
 
 test("the room sheet on a phone has a least height", () => {
-  assert.match(src("./panel.ts"), /\.fp3d-room-panel\s*\{\s*min-height: min\(var\(--rp-max\), 410px/);
+  assert.match(src("./panel.ts"), /\.h3d-room-panel\s*\{\s*min-height: min\(var\(--rp-max\), 410px/);
 });

@@ -18,7 +18,7 @@ export const opens = (e: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "met
 
 function open(field: HTMLSelectElement): void {
   loadChoiceList().then(
-    () => (document.createElement("fp3d-choice-list") as import("./components/choice-list.ts").Fp3dChoiceList).show(field),
+    () => (document.createElement("h3d-choice-list") as import("./components/choice-list.ts").Fp3dChoiceList).show(field),
     // no connection: the browser's own list is better than none
     () => field.showPicker?.(),
   );
@@ -54,9 +54,9 @@ const HEAR: Record<string, (e: Event, field: HTMLSelectElement) => void> = {
   },
 };
 
-const once = globalThis as { __fp3dSelects?: boolean };
-if (typeof document !== "undefined" && typeof document.addEventListener === "function" && !once.__fp3dSelects) {
-  once.__fp3dSelects = true;
+const once = globalThis as { __home3dSelects?: boolean };
+if (typeof document !== "undefined" && typeof document.addEventListener === "function" && !once.__home3dSelects) {
+  once.__home3dSelects = true;
   document.addEventListener("touchstart", (e) => (finger = e.touches.length === 1 ? { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY } : null), { capture: true, passive: true });
   // at the document, so what the window takes away first (a tap beside something open, tap-outside.ts) opens nothing
   for (const [type, hear] of Object.entries(HEAR))

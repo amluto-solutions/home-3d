@@ -9,7 +9,7 @@ import { englishTable } from "../i18n.ts";
 import type { Furniture } from "../model.ts";
 import { setPacks, type FurniturePack } from "../packs.ts";
 import { editorFiles } from "./editor-source.ts";
-import { panelUi } from "./editor/item-sections.ts";
+import { openMenus, panelUi } from "./editor/item-sections.ts";
 import { kindIcon } from "./editor/item-folds.ts";
 import { rememberFromPin, resetFromPin } from "./editor/from-pin.ts";
 import { makeEditor, square } from "./editor-harness.ts";
@@ -98,7 +98,7 @@ test("'Back to a device pin' only on an item made from a pin; it and 'Make a par
   const menu = (id: string) => {
     ed.selectItem("furniture", id);
     panelUi(ed, id).folds.add("more");
-    panelUi(ed, id).menu = true;
+    openMenus.set(ed, id);
     const form = flat(ed.renderFurnitureForm(ed.furnitureItem));
     return { form, items: [...form.matchAll(/role="menuitem"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]) };
   };
@@ -120,7 +120,7 @@ test("the room's ID is 'Copy room ID for a card' in ⋯, not developer text in t
   const form = flat(ed.renderSide(ed.floor));
   assert.doesNotMatch(form, /card option room:|fp3d-room-id/);
   assert.match(form, />Floor finish\s*<select/);
-  panelUi(ed, "room:r").menu = true;
+  openMenus.set(ed, "room:r");
   assert.match(flat(ed.renderSide(ed.floor)), /role="menuitem"[^>]*><span>Copy room ID for a card<\/span>/);
 });
 

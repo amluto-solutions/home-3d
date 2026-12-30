@@ -471,12 +471,12 @@ export class ExportDialog extends LitElement {
   ];
 }
 
-defineElement("fp3d-export-dialog", ExportDialog);
+defineElement("h3d-export-dialog", ExportDialog);
 
 /** Open the Export dialog over the page. */
 export function openExportDialog(options: ExportOptions): void {
-  document.querySelector("fp3d-export-dialog")?.remove();
-  const el = document.createElement("fp3d-export-dialog") as ExportDialog;
+  document.querySelector("h3d-export-dialog")?.remove();
+  const el = document.createElement("h3d-export-dialog") as ExportDialog;
   el.options = options;
   dress(el, options.from);
   document.body.append(el);

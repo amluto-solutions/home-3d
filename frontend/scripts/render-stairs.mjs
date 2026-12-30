@@ -120,7 +120,7 @@ for (const look of LOOKS) {
   mkdirSync(dir, { recursive: true });
   await page.evaluate(async ({ look, LIFT }) => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     for (const root of [panel.shadowRoot, view.shadowRoot]) {
       if (root.querySelector("style[data-review]")) continue;
       const st = document.createElement("style");
@@ -148,7 +148,7 @@ for (const look of LOOKS) {
     ]) {
       await page.evaluate(
         async ({ s, theta, phi, radius, ty }) => {
-          const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+          const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
           const T = v.controls.view.target.constructor;
           v.controls.flyTo({ target: new T(s.cx, ty, s.cz), radius, theta, phi }, 0);
           v.invalidate?.();
@@ -156,7 +156,7 @@ for (const look of LOOKS) {
         },
         { s, theta, phi, radius, ty },
       );
-      const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("canvas"));
+      const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("canvas"));
       await canvas.asElement().screenshot({ path: join(dir, `${s.id}-${kind}.png`) });
     }
   }

@@ -210,4 +210,4 @@ export class IconPicker extends LitElement {
   ];
 }
 
-defineElement("fp3d-icon-picker", IconPicker);
+defineElement("h3d-icon-picker", IconPicker);

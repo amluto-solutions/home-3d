@@ -1,1 +1,0 @@
-import{m as s}from"./home-3d-chunk-EDYH33FW.js";function o(n,t){return Math.abs(t)>=1e3?`${s(n,t/1e3,1,1)} kW`:`${Math.round(t)} W`}var u=(n,t,e)=>e!==null&&t.split(" \xB7 ").includes(o(n,e));export{o as a,u as b};

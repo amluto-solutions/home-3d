@@ -338,4 +338,4 @@ export class EntityPicker extends LitElement {
   ];
 }
 
-defineElement("fp3d-entity-picker", EntityPicker);
+defineElement("h3d-entity-picker", EntityPicker);

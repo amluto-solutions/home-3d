@@ -55,19 +55,19 @@ export class Fp3dFind extends LitElement {
         @input=${(e: Event) => (this._q = (e.target as HTMLInputElement).value)}
         @keydown=${(e: KeyboardEvent) => {
           if (e.key === "Escape") this.close();
-          else this.renderRoot.querySelector<Fp3dResults>("fp3d-results")?.key(e);
+          else this.renderRoot.querySelector<Fp3dResults>("h3d-results")?.key(e);
         }}
       />
       <button class="close" aria-label=${translate(hass, "close")} @click=${() => this.close()}>✕</button>
       <div class="list" ?hidden=${!this._q.trim()}>
-        <fp3d-results
+        <h3d-results
           .hass=${hass}
           .building=${b}
           .q=${this._q}
           .plain=${this.plain}
           @answer-room=${(e: CustomEvent<{ floorId: string; roomId: string }>) => this.pick({ kind: "room", name: "", where: "", floorId: e.detail.floorId, roomId: e.detail.roomId, entity: null, icon: null, x: 0, z: 0, y: 0 })}
           @answer-item=${(e: CustomEvent<SearchItem>) => this.pick(e.detail)}
-        ></fp3d-results>
+        ></h3d-results>
       </div>`;
   }
 
@@ -141,4 +141,4 @@ export class Fp3dFind extends LitElement {
   `;
 }
 
-defineElement("fp3d-find", Fp3dFind);
+defineElement("h3d-find", Fp3dFind);

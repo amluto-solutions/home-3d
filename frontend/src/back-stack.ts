@@ -52,7 +52,7 @@ interface Nav {
   menu?: boolean;
 }
 
-const KEY = "__fp3dBackStack";
+const KEY = "__home3dBackStack";
 const STATE = "fp3dNav";
 
 function nav(): Nav {
@@ -283,12 +283,12 @@ export function navHost(page: string, pageOf: (hash: string) => string | null, s
   tellMenu(n);
   write(n, false);
   // parts that do not carry this module (the question dialog in the items and Settings bundles) open panes through it
-  const g = globalThis as { __fp3dNavOpen?: (close: () => void, key: string) => () => void };
-  g.__fp3dNavOpen = (close, key) => (navHosted() ? openBackLayer(close, key) : () => undefined);
+  const g = globalThis as { __home3dNavOpen?: (close: () => void, key: string) => () => void };
+  g.__home3dNavOpen = (close, key) => (navHosted() ? openBackLayer(close, key) : () => undefined);
   return () => {
     if (n.host !== host) return;
     n.host = null;
-    delete g.__fp3dNavOpen;
+    delete g.__home3dNavOpen;
   };
 }
 

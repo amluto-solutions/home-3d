@@ -109,10 +109,10 @@ const jobs = {
     const page = await open("phone");
     for (const sheet of ["more", "find", "covers", "now"]) {
       const show = async () => {
-        await run(page, "fp3d-view-bar", `e.open(${JSON.stringify(sheet)})`);
+        await run(page, "h3d-view-bar", `e.open(${JSON.stringify(sheet)})`);
         await sleep(1200);
       };
-      const PANEL = "fp3d-view-more .panel, .panel[role=dialog]";
+      const PANEL = "h3d-view-more .panel, .panel[role=dialog]";
       await show();
       const was = await box(page, PANEL);
       check(`${sheet}: open`, !!was);
@@ -134,7 +134,7 @@ const jobs = {
   async view() {
     const page = await open("phone");
     const panel = () => run(page, "home-3d-panel", "return Object.keys(e).filter((k) => /view/i.test(k)).join()");
-    await run(page, "fp3d-view-bar", `e.dispatchEvent(new CustomEvent("bar-do", { detail: { what: "view-settings", value: null }, bubbles: true, composed: true }))`);
+    await run(page, "h3d-view-bar", `e.dispatchEvent(new CustomEvent("bar-do", { detail: { what: "view-settings", value: null }, bubbles: true, composed: true }))`);
     await sleep(1500);
     const was = await box(page, ".vp");
     check("view: open", !!was, was ? "" : await panel());
@@ -156,7 +156,7 @@ const jobs = {
     const SHEET = ".fp3d-sheet[data-sheet]";
     const at = () => run(page, SHEET, "return e.dataset.sheet");
     const show = async (h) => {
-      await run(page, "fp3d-editor", `e.showSheet(${JSON.stringify(h)})`);
+      await run(page, "h3d-editor", `e.showSheet(${JSON.stringify(h)})`);
       await sleep(700);
     };
     await show("half");
@@ -181,9 +181,9 @@ const jobs = {
     await pull(page, ".fp3d-sheet-grab", 330, 200);
     await sleep(500);
     check("editor: a long flick shuts it", !(await box(page, SHEET)));
-    await run(page, "fp3d-editor", `e.openToolMenu("build")`);
+    await run(page, "h3d-editor", `e.openToolMenu("build")`);
     await sleep(2500);
-    const TOOLS = "fp3d-tool-panel";
+    const TOOLS = "h3d-tool-panel";
     check("tools: open", !!(await box(page, TOOLS)));
     if (shots) await page.screenshot({ path: `${shots}/tools.png` });
     if (await box(page, TOOLS)) {

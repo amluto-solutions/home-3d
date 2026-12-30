@@ -380,7 +380,7 @@ export class PackAdder extends LitElement {
       ${here && p.pack.language ? html`<span class="pa-use">${renderUse(this, { kind: "language", id: p.pack.language }, p.pack.name)}</span>` : nothing}
       ${open ? p.warnings.map((w) => html`<span class="pa-bad">${this.t(`pp_warn_${w}` as I18nKey, warningVars(p))}</span>`) : nothing}
       ${choices.length
-        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${row.picks ?? new Set()} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._rows = pick(this._rows, row.url, e.detail.picks))}></fp3d-item-ticks>`
+        ? html`<h3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${row.picks ?? new Set()} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._rows = pick(this._rows, row.url, e.detail.picks))}></h3d-item-ticks>`
         : nothing}
       ${open && (added.length || c.changed.length || c.removed.length)
         ? html`<details>
@@ -552,4 +552,4 @@ export class PackAdder extends LitElement {
   ];
 }
 
-defineElement("fp3d-pack-adder", PackAdder);
+defineElement("h3d-pack-adder", PackAdder);

@@ -293,7 +293,7 @@ export class Fp3dViewBar extends LitElement {
     } else if (e.key === "Escape" && this.sheet) {
       if (!keyFor(e, (this.getRootNode() as ShadowRoot).host ?? this)) return;
       e.stopImmediatePropagation();
-      if (e.repeat || this.renderRoot.querySelector<HTMLElement & { stepBack?(): boolean }>("fp3d-view-more")?.stepBack?.()) return;
+      if (e.repeat || this.renderRoot.querySelector<HTMLElement & { stepBack?(): boolean }>("h3d-view-more")?.stepBack?.()) return;
       this.open(this.parent, true);
     } else if ((slash || (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey)) && this.sheet !== "find" && !e.composedPath().some((n) => (n as Element).ariaModal === "true")) {
       e.preventDefault();
@@ -376,10 +376,10 @@ export class Fp3dViewBar extends LitElement {
     };
     const rest = [
       ...all(this.renderRoot, ".thumb, .line, .tabs"),
-      ...all(home, "fp3d-room-panel"),
-      ...all(home?.querySelector?.("fp3d-time-bar")?.shadowRoot, ".bar"),
-      ...all(view?.querySelector("fp3d-room-strip")?.shadowRoot, ".row"),
-      ...["fp3d-mesh-panel", "fp3d-health-panel", "fp3d-alarm-panel", "fp3d-irrigation-panel"].flatMap((n) => all(view?.querySelector(n)?.shadowRoot, ".chip")),
+      ...all(home, "h3d-room-panel"),
+      ...all(home?.querySelector?.("h3d-time-bar")?.shadowRoot, ".bar"),
+      ...all(view?.querySelector("h3d-room-strip")?.shadowRoot, ".row"),
+      ...["h3d-mesh-panel", "h3d-health-panel", "h3d-alarm-panel", "h3d-irrigation-panel"].flatMap((n) => all(view?.querySelector(n)?.shadowRoot, ".chip")),
       ...all(view, ":is(.fp3d-clock, .fp3d-clockrow, .fp3d-thumbs):not([data-away])"),
     ];
     return [...all(this.renderRoot, ".sheet"), ...rest.filter((e) => !under(e))];
@@ -517,13 +517,13 @@ export class Fp3dViewBar extends LitElement {
   private homeList() {
     if (!this._homes) return nothing;
     need(loadHomeList);
-    return html`<fp3d-home-list
+    return html`<h3d-home-list
       .homes=${this.ctx.homes}
       .home=${this.ctx.homeId}
       .label=${this.t("home_switch")}
       .button=${() => this.renderRoot.querySelector(".pick")}
       @list-close=${(e: CustomEvent<string | null>) => ((this._homes = false), e.detail && this.do("home-switch", e.detail))}
-    ></fp3d-home-list>`;
+    ></h3d-home-list>`;
   }
 
   // ---- a phone ----
@@ -657,7 +657,7 @@ export class Fp3dViewBar extends LitElement {
           ? html`<button data-goes class="word home" @click=${() => this.go("floor", c.floorId)}>${icon(ICON.back, 20)}<span>${c.floors.find((f) => f.id === c.floorId)?.name}</span></button>`
           : nothing
         : html`<button data-goes class="word home" @click=${() => this.go("floor", null)}>${icon(ICON.back, 20)}<span>${this.t("holo_house")}</span></button>`}
-      ${r.rooms.length ? html`<fp3d-chip-row data-goes .items=${this.sameRooms(rooms)} .value=${c.roomId} .label=${this.t("rooms")} @chip-pick=${(e: CustomEvent<string>) => this.go("room", `${group?.id}|${e.detail}`)}></fp3d-chip-row>` : html`<span class="gap"></span>`}
+      ${r.rooms.length ? html`<h3d-chip-row data-goes .items=${this.sameRooms(rooms)} .value=${c.roomId} .label=${this.t("rooms")} @chip-pick=${(e: CustomEvent<string>) => this.go("room", `${group?.id}|${e.detail}`)}></h3d-chip-row>` : html`<span class="gap"></span>`}
       ${c.timeTravel ? nothing : html`<button data-goes class="word all" aria-haspopup="dialog" aria-expanded=${this.sheet === "rooms"} @click=${() => this.open(this.sheet === "rooms" ? null : "rooms")}>${this.t("home_all_rooms")}</button>`}
       ${this.moreButton()}
     </div>`;
@@ -682,7 +682,7 @@ export class Fp3dViewBar extends LitElement {
 
   private sheetOf(info: BarInfo | undefined, input: NowInput | null, s: HomeState, rooms: RoomTile[], lit: LitRoom[], warn: ReadonlySet<string>) {
     need(loadViewMore);
-    return html`<fp3d-view-more
+    return html`<h3d-view-more
       class="sheet ${this.sheet} ${this._phone ? "phone" : ""}"
       .hass=${this.hass}
       .building=${this.building}
@@ -705,7 +705,7 @@ export class Fp3dViewBar extends LitElement {
       @more-tile=${(e: CustomEvent<number | null>) => this.changeTile(e.detail)}
       @more-go=${(e: CustomEvent<NowTarget>) => (this.open(null), this.view()?.showNow(e.detail))}
       ><slot name="home" slot="home"></slot
-    ></fp3d-view-more>`;
+    ></h3d-view-more>`;
   }
 
   /** The row of tiles above the line: not on a phone, which has its own place for them. */
@@ -717,7 +717,7 @@ export class Fp3dViewBar extends LitElement {
   /** The tiles of the first screen: four at a phone's thumb, or one row above the line. */
   private tiles(info: BarInfo | undefined, rooms: RoomTile[], lit: LitRoom[], floorId: string | null, row = false) {
     need(loadHomeTiles);
-    return html`<fp3d-home-tiles
+    return html`<h3d-home-tiles
       class="thumb ${row ? "shelf" : ""} ${this.sheet === "tile" ? "beside" : ""}"
       ?row=${row}
       .hass=${this.hass}
@@ -733,7 +733,7 @@ export class Fp3dViewBar extends LitElement {
       .info=${info ?? null}
       @tile-do=${(e: CustomEvent<TileDeed>) => this.deed(e.detail)}
       @tile-change=${(e: CustomEvent<number | null>) => this.changeTile(e.detail)}
-    ></fp3d-home-tiles>`;
+    ></h3d-home-tiles>`;
   }
 
   protected render() {
@@ -746,7 +746,7 @@ export class Fp3dViewBar extends LitElement {
     if (info?.walking) return nothing;
     if (this.sheet === "check") {
       need(loadViewMore);
-      return html`<fp3d-now-list
+      return html`<h3d-now-list
         class="check"
         mode="check"
         .stops=${this.stops}
@@ -754,7 +754,7 @@ export class Fp3dViewBar extends LitElement {
         @now-mode=${(e: CustomEvent<NowMode>) => this.open(e.detail === "page" ? "now" : null)}
         @now-go=${(e: CustomEvent<NowTarget>) => this.view()?.showNow(e.detail)}
         @now-act=${(e: CustomEvent<NowAction>) => nowAct(this.hass, e.detail)}
-      ></fp3d-now-list>`;
+      ></h3d-now-list>`;
     }
     if (this.bare && !this._phone && !this.sheet) return nothing;
     const input = this.view()?.nowInput() ?? null;
@@ -778,7 +778,7 @@ export class Fp3dViewBar extends LitElement {
     if (this._column) need(loadRoomColumn);
     // a larger screen has the house's tiles above its line, where this device wants them (#863)
     return html`${this._column
-        ? html`<fp3d-room-column
+        ? html`<h3d-room-column
             .hass=${hass}
             .building=${b}
             .ctx=${c}
@@ -787,7 +787,7 @@ export class Fp3dViewBar extends LitElement {
             .warn=${warn}
             @column-find=${() => this.open("find")}
             @column-go=${(e: CustomEvent<{ what: string; value: string | null }>) => this.go(e.detail.what, e.detail.value)}
-          ></fp3d-room-column>`
+          ></h3d-room-column>`
         : nothing}
       ${this.shelf ? this.tiles(info, rooms, lit, null, true) : nothing}
       ${c.timeTravel ? (house ? nothing : this._column ? nothing : this.placeLine()) : this.wideLine(s, info, lit)} ${this.homeList()} ${sheet}`;
@@ -887,13 +887,13 @@ export class Fp3dViewBar extends LitElement {
         box-sizing: border-box;
       }
       /* a device's sheet or the styles are open (panel.ts) */
-      :host([under-sheet]) :is(.lift, fp3d-home-tiles),
+      :host([under-sheet]) :is(.lift, h3d-home-tiles),
       :host([looking]) .lift {
         display: none;
       }
       @media (max-width: 380px) {
         /* no room for the tiles below a camera's line */
-        :host([looking]) fp3d-home-tiles {
+        :host([looking]) h3d-home-tiles {
           display: none;
         }
       }
@@ -1075,7 +1075,7 @@ export class Fp3dViewBar extends LitElement {
       .home {
         padding-inline-start: 12px;
       }
-      .place fp3d-chip-row,
+      .place h3d-chip-row,
       .gap {
         flex: 1;
         min-width: 0;
@@ -1084,7 +1084,7 @@ export class Fp3dViewBar extends LitElement {
       :host(:dir(rtl)) .home svg {
         scale: -1 1;
       }
-      fp3d-room-column {
+      h3d-room-column {
         position: absolute;
         inset-block: 0;
         inset-inline-start: 0;
@@ -1413,4 +1413,4 @@ export class Fp3dViewBar extends LitElement {
   ];
 }
 
-defineElement("fp3d-view-bar", Fp3dViewBar);
+defineElement("h3d-view-bar", Fp3dViewBar);

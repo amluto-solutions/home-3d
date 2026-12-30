@@ -108,7 +108,7 @@ const setup = async (health) =>
   page.evaluate(
     async ({ states, entities, devices, areas, look, health }) => {
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       const s = { ...panel.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 30, azimuth: 180 } } };
       for (const st of states) s[st.entity_id] = st;
       const hass = { ...panel.hass, states: s, entities: { ...panel.hass.entities, ...entities }, devices: { ...(panel.hass.devices ?? {}), ...devices }, areas: { ...(panel.hass.areas ?? {}), ...areas } };
@@ -126,7 +126,7 @@ const setup = async (health) =>
 
 const badges = () =>
   page.evaluate(() => {
-    const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+    const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d");
     return [...view.shadowRoot.querySelectorAll('[class*="fp3d-dev-h-"]')].map((el) => `${el.dataset.entity}=${[...el.classList].find((c) => c.startsWith("fp3d-dev-h-")).slice(11)}`);
   });
 
@@ -147,16 +147,16 @@ await page.evaluate(async (floorId) => {
   const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
   panel._floorId = floorId;
   await panel.updateComplete;
-  const view = panel.shadowRoot.querySelector("fp3d-view3d");
+  const view = panel.shadowRoot.querySelector("h3d-view3d");
   await new Promise((r) => setTimeout(r, 1800));
   const v = view.viewer;
   const T = v.controls.view.target.constructor;
   v.controls.flyTo({ target: new T(6, 0, 4), radius: 13.5, theta: 0, phi: 0.6 }, 0);
-  view.shadowRoot.querySelector("fp3d-health-panel")?.shadowRoot.querySelector(".chip")?.click();
+  view.shadowRoot.querySelector("h3d-health-panel")?.shadowRoot.querySelector(".chip")?.click();
 }, ground.id);
 await sleep(2500);
 const lines = await page.evaluate(() => {
-  const el = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("fp3d-health-panel");
+  const el = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("h3d-health-panel");
   return [...(el?.shadowRoot.querySelectorAll(".line") ?? [])].map((l) => l.textContent.replace(/\s+/g, " ").trim());
 });
 console.log("list:", lines.join(" | "));

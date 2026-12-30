@@ -1,0 +1,1 @@
+var o=/^(?:ar|he|iw|fa|ur|ps|sd|ug|yi|dv|ckb)\b/i,e=globalThis,n=t=>o.test(t)?"rtl":"ltr";function s(t,r=e.__home3dShown??"en"){e.__home3dShown=r;let i=n(r);t.getAttribute("lang")!==r&&t.setAttribute("lang",r),t.getAttribute("dir")!==i&&t.setAttribute("dir",i)}function u(t){return/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(t)?`\u2068${t}\u2069`:t}export{s as a,u as b};

@@ -82,9 +82,9 @@ test("a car with four readings shows four values, a badge and Add a reading for 
   const ed = await editorWith(car({ entity: "sensor.sample_car_battery" }));
   const form = carSection(flat(ed.renderFurnitureForm(ed.furnitureItem)));
   assert.match(form, /4 readings/);
-  assert.match(form, /Car device\s*<fp3d-entity-picker/);
+  assert.match(form, /Car device\s*<h3d-entity-picker/);
   assert.match(form, /\.value=dev_sample/, "the picker shows the device, not an entity");
-  assert.equal((form.match(/<fp3d-entity-picker/g) ?? []).length, 1, "one picker");
+  assert.equal((form.match(/<h3d-entity-picker/g) ?? []).length, 1, "one picker");
   assert.equal((form.match(/class="fp3d-found-row"/g) ?? []).length, 4);
   for (const v of [/<dd[^>]*>78\s?%/, /<dd[^>]*>212\s?km/, /<dd[^>]*>3\.6\s?kW/]) assert.match(form, v);
   assert.doesNotMatch(form, /Not found|of 7 found|Automatic \(none found\)|Another entity of the car|any entity of the car/);
@@ -98,7 +98,7 @@ test("a car with four readings shows four values, a badge and Add a reading for 
 test("a car with no readings shows one picker and Add a reading, nothing else (#415)", async () => {
   const ed = await editorWith(car({ entity: null }));
   const form = carSection(flat(ed.renderFurnitureForm(ed.furnitureItem)));
-  assert.equal((form.match(/<fp3d-entity-picker/g) ?? []).length, 1);
+  assert.equal((form.match(/<h3d-entity-picker/g) ?? []).length, 1);
   assert.match(form, /\.value=none/);
   assert.doesNotMatch(form, /fp3d-found|readings|Change what was found|Not found/);
   assert.match(form, /Add a reading/);
@@ -109,11 +109,11 @@ test("choosing a reading opens its picker; picking stores the same car role key 
   const ed = await editorWith(car({ entity: "sensor.sample_car_battery" }));
   panelUi(ed, "c").adding = "lock";
   const form = carSection(flat(ed.renderFurnitureForm(ed.furnitureItem)));
-  assert.equal((form.match(/<fp3d-entity-picker/g) ?? []).length, 2, "the device and the reading being added");
-  assert.match(form, /Lock\s*<fp3d-entity-picker/);
+  assert.equal((form.match(/<h3d-entity-picker/g) ?? []).length, 2, "the device and the reading being added");
+  assert.match(form, /Lock\s*<h3d-entity-picker/);
   // a found reading cannot be "added": the menu forgets it
   panelUi(ed, "c").adding = "soc";
-  assert.equal((carSection(flat(ed.renderFurnitureForm(ed.furnitureItem))).match(/<fp3d-entity-picker/g) ?? []).length, 1);
+  assert.equal((carSection(flat(ed.renderFurnitureForm(ed.furnitureItem))).match(/<h3d-entity-picker/g) ?? []).length, 1);
 });
 
 test("choosing a device stores one of its entities as before; None clears it (#415)", async () => {

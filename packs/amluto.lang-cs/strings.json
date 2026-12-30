@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Místnosti, stěny, dveře, okna a nábytek ze souboru jiného programu. Soubor se čte tady v prohlížeči; nic se nezmění, dokud nestiskneš Importovat.",
  "plan_import_drop": "Přetáhni soubor sem",
  "plan_import_choose": "Vybrat soubor …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · sken RoomPlan z iPhonu nebo iPadu (.json) · výkres CAD (.dxf) · 3D model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa robota Valetudo (.json) · importní formát Home 3D nebo plán Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · sken RoomPlan z iPhonu nebo iPadu (.json) · výkres CAD (.dxf) · 3D model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa robota Valetudo (.json) · importní formát Home 3D nebo plán Home 3D (.json)",
  "plan_import_reading": "Načítání {name} …",
  "plan_import_ai": "Zkopírovat prompt pro AI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nová velikost: {size}",
  "note_plan_unlocked": "Místnosti a zdi jsou odemčené",
  "spot_opening": "Visí přes okno nebo dveře",
- "note_deleted_with": "Smazáno: {name} a co na něm stálo ({n})"
+ "note_deleted_with": "Smazáno: {name} a co na něm stálo ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Tvoje plány z NeonPlan 3D, načtené z tohoto Home Assistant. V NeonPlan 3D se nic nezmění.",
+ "plan_import_neon_plans": "Plány v NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D nepředal své plány. Číst je může jen správce. Můžeš také uložit zálohu v NeonPlan 3D a zde vybrat ten soubor.",
+ "plan_import_w_neon_items": "{n} věcí z balíčků NeonPlan 3D bylo nahrazeno nejbližší položkou z tvé knihovny, na stejném místě a ve stejné velikosti.",
+ "plan_import_w_neon_top_hung": "{n} výklopných oken se stalo běžnými okny.",
+ "plan_import_w_neon_wall_slope": "{n} stěn se šikmou horní hranou je nyní rovných, ve výšce jejich nejvyššího bodu.",
+ "plan_import_w_neon_gates": "{n} bran v plotech bylo vynecháno. Ploty jsou bez přerušení.",
+ "plan_import_w_neon_frames": "{n} digitálních rámečků bylo přeneseno bez živého obsahu.",
+ "plan_import_w_neon_styles": "Tvé styly z NeonPlan 3D byly vynechány. Vyber styl v Home 3D.",
+ "plan_import_w_neon_map": "Mapa kolem domu byla vynechána. Načti ji znovu v nastavení."
 }

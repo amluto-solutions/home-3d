@@ -122,7 +122,7 @@ test("the dialog may come with the first question; where it does not load, the a
     assert.equal(loads, 2, "not again once it is there");
   } finally {
     setAskHost(null);
-    delete (globalThis as { __fp3dAskLoad?: unknown }).__fp3dAskLoad;
+    delete (globalThis as { __home3dAskLoad?: unknown }).__home3dAskLoad;
   }
 });
 

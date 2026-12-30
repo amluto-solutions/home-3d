@@ -198,8 +198,8 @@ const CSS = `.fp3d-toolbar .fp3d-warnings.fp3d-warn > button.fp3d-warn-count{dis
 .fp3d-phone .fp3d-warnings.fp3d-warn{padding:0;border:0;background:var(--fp3d-chrome-solid);border-radius:9px}
 .fp3d-phone .fp3d-warnings .fp3d-menu{left:0;right:auto}
 /* the panel at the right stays whole: the list ends where it begins */
-.fp3d-editor:has(> aside.fp3d-side:not(.fp3d-side-strip,.fp3d-sheet,[data-floating])):not(:has(> .fp3d-both-small)) .fp3d-warnings{position:static}
-.fp3d-editor:has(> aside.fp3d-side:not(.fp3d-side-strip,.fp3d-sheet,[data-floating])):not(:has(> .fp3d-both-small)) .fp3d-warnings .fp3d-menu{right:calc(var(--fp3d-side-w,340px) + 8px)}
+.h3d-editor:has(> aside.fp3d-side:not(.fp3d-side-strip,.fp3d-sheet,[data-floating])):not(:has(> .fp3d-both-small)) .fp3d-warnings{position:static}
+.h3d-editor:has(> aside.fp3d-side:not(.fp3d-side-strip,.fp3d-sheet,[data-floating])):not(:has(> .fp3d-both-small)) .fp3d-warnings .fp3d-menu{right:calc(var(--fp3d-side-w,340px) + 8px)}
 @media (pointer:coarse){.fp3d-warnings .fp3d-menu button,.fp3d-warnings > button{min-height:44px}.fp3d-warnings .fp3d-menu button.fp3d-warn-x{min-width:44px}}`;
 const SIGN = html`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 19.5H3zM12 10v4M12 16.8v.1" /></svg>`;
 

@@ -1,5 +1,5 @@
 // The plan drawing: grid, rooms, walls, corners, drafts, snap guides and the hint bar.
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 
 import { css, unsafeCSS } from "lit";
 import { SURROUND_PLAN_CSS } from "../../../surround-plan.ts";
@@ -29,8 +29,8 @@ export const planStyles = css`
           will-change: transform;
         }
       }
-      .fp3d-moving > :is(fp3d-item-bar, fp3d-vacuum-plan, .fp3d-ctx),
-      svg.fp3d-holding ~ fp3d-item-bar,
+      .fp3d-moving > :is(h3d-item-bar, h3d-vacuum-plan, .fp3d-ctx),
+      svg.fp3d-holding ~ h3d-item-bar,
       .fp3d-holding :is(.fp3d-marks, .fp3d-dim) {
         visibility: hidden;
       }
@@ -320,6 +320,14 @@ export const planStyles = css`
         z-index: 4;
         padding-inline-end: 4px;
       }
+      /* two things to press: under the words where the line is narrow (#943) */
+      .fp3d-say:has(> .fp3d-say-btn + .fp3d-say-btn) {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+      .h3d-editor .fp3d-say:has(> .fp3d-say-btn + .fp3d-say-btn) > .fp3d-hint-text {
+        flex: 1 0 100%;
+      }
       .fp3d-say-btn {
         flex: none;
         pointer-events: auto;
@@ -349,7 +357,7 @@ export const planStyles = css`
         }
       }
       /* a plan an AI agent left (#696): a quiet line at the top, clear of the hint and the zoom buttons */
-      fp3d-agent-line {
+      h3d-agent-line {
         position: absolute;
         left: 50%;
         top: 10px;
@@ -389,7 +397,7 @@ export const planStyles = css`
       }
       /* on a phone under the floor chip, beside the zoom buttons */
       .fp3d-phone .fp3d-better,
-      .fp3d-phone fp3d-agent-line {
+      .fp3d-phone h3d-agent-line {
         left: 16px;
         top: 60px;
         transform: none;

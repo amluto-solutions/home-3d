@@ -28,13 +28,13 @@ export class MapTemplatePart {
   renderMapStart(this: Fp3dEditor, floor: Floor | undefined) {
     if (!this.mapStartShows(floor)) return nothing;
     need(loadMapStart);
-    return html`<fp3d-map-start
+    return html`<h3d-map-start
       .hass=${this.hass}
       .building=${this._doc}
       .t=${(k: string, v?: Record<string, string | number>) => this.t(k as I18nKey, v)}
       @map-start-loaded=${(e: CustomEvent<{ building: Building }>) => this.mapStartLoaded(e.detail.building)}
       @map-start-off=${() => this.mapStartOff()}
-    ></fp3d-map-start>`;
+    ></h3d-map-start>`;
   }
 
   /** The map came in: it is part of the plan now (one undo step), and the view fits the house on it. */

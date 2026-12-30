@@ -151,9 +151,9 @@ export class HassWatch {
  * hass-watch.test.ts checks these against the sources, so a new child that takes hass cannot be forgotten.
  */
 export const HASS_CHILDREN = {
-  "panel.ts": ["fp3d-view-bar", "fp3d-mic-probe", "fp3d-home-switcher", "fp3d-extensions", "fp3d-packs-page", "fp3d-settings-page", "fp3d-editor", "fp3d-view3d", "fp3d-rest-view", "fp3d-room-panel", "fp3d-styles-dialog", "fp3d-mirror-page"],
-  "card.ts": ["fp3d-view3d", "fp3d-room-panel", "fp3d-phone-shell"],
-  "components/view3d.ts": ["fp3d-device-sheet", "fp3d-device-popup", "fp3d-mic-probe", "fp3d-find", "fp3d-weather-tile", "fp3d-heat-scale", "fp3d-flow-key", "fp3d-flow-layer", "fp3d-card-zoom", "fp3d-cards-menu", "fp3d-health-panel", "fp3d-mesh-panel", "fp3d-alarm-panel", "fp3d-irrigation-panel", "fp3d-printer-card", "fp3d-room-strip", "fp3d-room-choose", "fp3d-camera-wall", "fp3d-alert-row", "fp3d-draw-failed", "fp3d-energy-sheet"],
+  "panel.ts": ["h3d-view-bar", "h3d-mic-probe", "h3d-home-switcher", "h3d-extensions", "h3d-packs-page", "h3d-settings-page", "h3d-editor", "h3d-view3d", "h3d-rest-view", "h3d-room-panel", "h3d-styles-dialog", "h3d-mirror-page"],
+  "card.ts": ["h3d-view3d", "h3d-room-panel", "h3d-phone-shell"],
+  "components/view3d.ts": ["h3d-device-sheet", "h3d-device-popup", "h3d-mic-probe", "h3d-find", "h3d-weather-tile", "h3d-heat-scale", "h3d-flow-key", "h3d-flow-layer", "h3d-card-zoom", "h3d-cards-menu", "h3d-health-panel", "h3d-mesh-panel", "h3d-alarm-panel", "h3d-irrigation-panel", "h3d-printer-card", "h3d-room-strip", "h3d-room-choose", "h3d-camera-wall", "h3d-alert-row", "h3d-draw-failed", "h3d-energy-sheet"],
 } as const;
 
 /**

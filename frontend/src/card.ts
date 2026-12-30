@@ -529,7 +529,7 @@ export class Floorplan3dCard extends LitElement {
     }
     // the walk button steps aside for the card's own buttons at the top right, as wide as they really are: a
     // dashboard button with a long label reached over it (#484); and for a room panel at the side (#562)
-    const view = this.shadowRoot?.querySelector("fp3d-view3d") as HTMLElement | null;
+    const view = this.shadowRoot?.querySelector("h3d-view3d") as HTMLElement | null;
     if (view) {
       const panel = this.shadowRoot?.querySelector<HTMLElement>(".fp3d-card-panel");
       const right = walkRightFor([...(this.shadowRoot?.querySelectorAll<HTMLElement>(".fp3d-card-full") ?? [])].map((el) => el.offsetLeft), view.clientWidth, panel?.offsetLeft ?? null);
@@ -623,7 +623,7 @@ export class Floorplan3dCard extends LitElement {
   }
 
   /** What lies over the 3D view: its cards and windows keep clear of it (#762). */
-  private readonly overView = (): (Element | null | undefined)[] => [this.renderRoot.querySelector("fp3d-room-panel"), this.renderRoot.querySelector("fp3d-phone-shell")?.shadowRoot?.querySelector(".nav")];
+  private readonly overView = (): (Element | null | undefined)[] => [this.renderRoot.querySelector("h3d-room-panel"), this.renderRoot.querySelector("h3d-phone-shell")?.shadowRoot?.querySelector(".nav")];
 
   protected render() {
     if (this.hass && !languageReady(this.hass.language)) return nothing;
@@ -676,7 +676,7 @@ export class Floorplan3dCard extends LitElement {
     return html`<ha-card class="${this._night ? "fp3d-night" : ""} ${this._pseudoFull ? "fp3d-pseudo-full" : ""}" style=${accentVars(accent)} @pointerdown=${(e: PointerEvent) => (this.closeBarMenu(e), this.touch())} @keydown=${this.onKey} @wheel=${this.touch}>
       <div class="fp3d-card-body ${tt ? "fp3d-tt" : ""} ${phone ? `fp3d-phone fp3d-now-${this._phoneMode}` : ""}" style="height:${size}">
         ${b && b.floors.some((f) => f.rooms.length)
-          ? html`<fp3d-view3d
+          ? html`<h3d-view3d
               .hass=${hass}
               .viewOnly=${this.viewOnly}
               .canEdit=${this.viewOnly ? false : this.data.canEdit}
@@ -751,7 +751,7 @@ export class Floorplan3dCard extends LitElement {
               .clean=${this._clean || phone}
               .cleanButton=${eye && !phone}
               .phoneView=${phone}
-              @status-change=${() => phone && setTimeout(() => (this.renderRoot.querySelector("fp3d-phone-shell") as Fp3dPhoneShell | null)?.requestUpdate(), 0)}
+              @status-change=${() => phone && setTimeout(() => (this.renderRoot.querySelector("h3d-phone-shell") as Fp3dPhoneShell | null)?.requestUpdate(), 0)}
               @clean-toggle=${() => {
                 this._clean = !this._clean;
                 if (!this._clean) this.armClean();
@@ -780,11 +780,11 @@ export class Floorplan3dCard extends LitElement {
               }}
               @back=${() => this.back()}
               @plan-change=${this.onPlanChange}
-            ></fp3d-view3d>`
+            ></h3d-view3d>`
           : html`<p class="fp3d-card-msg">${this.data.error ?? (b ? translate(this.hass, "no_building") : translate(this.hass, "loading"))}</p>`}
         ${b && c?.template && !cardTemplate(b, c.template) ? html`<div class="fp3d-card-tpl-missing" role="status">${translate(this.hass, "card_template_missing", { name: c.template })}</div>` : nothing}
         ${this.menuOpen && b && !(phone && this._phoneMode === "check")
-          ? (need(loadRoomPanel), html`<fp3d-room-panel
+          ? (need(loadRoomPanel), html`<h3d-room-panel
               @choose-icons=${() => this.view3d()?.chooseIcons()}
               @camera-look=${(e: CustomEvent<{ entity: string }>) => this.view3d()?.lookThrough(e.detail.entity)}
               class="fp3d-card-panel"
@@ -808,10 +808,10 @@ export class Floorplan3dCard extends LitElement {
                 if (view) e.preventDefault(), view.openDevice(e.detail.id);
               }}
               @close=${() => (this._menuRoom = null)}
-            ></fp3d-room-panel>`)
+            ></h3d-room-panel>`)
           : nothing}
         ${phone && b
-          ? html`<fp3d-phone-shell
+          ? html`<h3d-phone-shell
               .hass=${hass}
               .building=${this.roomsPlan(b, rooms)}
               .view=${() => this.view3d() as unknown as PhoneView | null}
@@ -837,10 +837,10 @@ export class Floorplan3dCard extends LitElement {
                 if (e.detail === "cams") this._cameraWall = !this._cameraWall;
                 else if (e.detail === "dash" && c?.dashboard) this.openDashboard(c.dashboard);
               }}
-            ></fp3d-phone-shell>`
+            ></h3d-phone-shell>`
           : nothing}
         ${bar && b ? this.renderBar(b, canGoBack, flat, walls, explode, floorId, heats, heat, t) : nothing}
-        ${this.tt.session ? html`<fp3d-time-bar .session=${this.tt.session}></fp3d-time-bar>` : nothing}
+        ${this.tt.session ? html`<h3d-time-bar .session=${this.tt.session}></h3d-time-bar>` : nothing}
         ${/* in full screen the button stays, whatever the card hides by itself: it is the way back (#1261) */ ""}
         ${c?.fullscreen_button && (!this._clean || this._fullscreen) && (!phone || this._fullscreen) && !this.menuOpen
           ? html`<button class="fp3d-card-full" title=${t(this._fullscreen ? "fullscreen_exit" : "fullscreen")} aria-label=${t(this._fullscreen ? "fullscreen_exit" : "fullscreen")} @click=${() => this.toggleFullscreen()}>
@@ -992,10 +992,10 @@ export class Floorplan3dCard extends LitElement {
       }
       /* the phone view (#493): the view's own things and a room's panel stand above its bar, which is taller on a phone
          with a home indicator (safe area) */
-      .fp3d-phone fp3d-view3d {
+      .fp3d-phone h3d-view3d {
         --fp3d-bottom-inset: calc(72px + env(safe-area-inset-bottom, 0px));
       }
-      .fp3d-phone.fp3d-now-check fp3d-view3d {
+      .fp3d-phone.fp3d-now-check h3d-view3d {
         --fp3d-bottom-inset: calc(190px + env(safe-area-inset-bottom, 0px));
       }
       .fp3d-phone .fp3d-card-panel {
@@ -1018,7 +1018,7 @@ export class Floorplan3dCard extends LitElement {
         right: 56px;
       }
       /* the view's walk button steps aside for the card's own buttons and a side panel at the top right (measured, walkRightFor) */
-      fp3d-view3d {
+      h3d-view3d {
         --fp3d-walk-right: 12px;
       }
       .fp3d-card-full {
@@ -1077,7 +1077,7 @@ export class Floorplan3dCard extends LitElement {
         container-type: size;
         container-name: fp3d;
       }
-      fp3d-view3d {
+      h3d-view3d {
         flex: 1;
       }
       .fp3d-card-tpl-missing {

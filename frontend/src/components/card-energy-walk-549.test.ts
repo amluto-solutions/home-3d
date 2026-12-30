@@ -30,7 +30,7 @@ test("the Walk button sits in the corner without card buttons, and just past the
   assert.equal(walkRightFor([], 360), 12, "no card buttons: the corner on a phone");
   assert.equal(walkRightFor([360 - 10 - 38], 360), 56, "a fullscreen button: beside it");
   const card = readFileSync(new URL("../card.ts", import.meta.url), "utf8");
-  assert.match(card, /fp3d-view3d \{\s*--fp3d-walk-right: 12px;/);
+  assert.match(card, /h3d-view3d \{\s*--fp3d-walk-right: 12px;/);
 });
 
 test("narrow stages wrap the energy values into another row instead of scrolling them out of sight (#549)", () => {

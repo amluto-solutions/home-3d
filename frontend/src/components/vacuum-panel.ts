@@ -1,7 +1,7 @@
 // Robot vacuum maps in the editor (#350). Two elements, one lazy chunk of the editor (editor/lazy.ts):
-// - <fp3d-vacuum-panel>, a section of the floor's side panel: the maps on this floor (a map camera each: dreame_vacuum's
+// - <h3d-vacuum-panel>, a section of the floor's side panel: the maps on this floor (a map camera each: dreame_vacuum's
 //   camera.<name>_map or the Xiaomi Cloud Map Extractor's camera), their robot, opacity and View switch, and "Align".
-// - <fp3d-vacuum-plan>, drawn over the plan while one map is aligned: the map's picture where it lies now, the picked
+// - <h3d-vacuum-plan>, drawn over the plan while one map is aligned: the map's picture where it lies now, the picked
 //   pairs, and a bar that says what to tap. Aligning takes pairs of taps: a spot on the map picture, then the same spot
 //   on the plan (a wall corner, the dock). One pair moves the picture there, two turn and scale it, three also take out
 //   any skew; a fourth replaces the oldest. The pairs are stored in the robot's own coordinates, so a new map picture
@@ -22,7 +22,7 @@ const DEFAULT_OPACITY = 0.6;
 const round = (v: number, d: number) => Math.round(v * d) / d;
 
 const STYLE = css`
-fp3d-vacuum-panel {
+h3d-vacuum-panel {
   display: block;
 }
 .fp3d-vac-row {
@@ -48,14 +48,14 @@ fp3d-vacuum-panel {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-fp3d-vacuum-plan {
+h3d-vacuum-plan {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 1;
 }
-fp3d-vacuum-plan img {
+h3d-vacuum-plan img {
   position: absolute;
   left: 0;
   top: 0;
@@ -63,7 +63,7 @@ fp3d-vacuum-plan img {
   image-rendering: pixelated;
   outline: 2px dashed var(--fp3d-accent, #16b4d8);
 }
-fp3d-vacuum-plan svg {
+h3d-vacuum-plan svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -421,5 +421,5 @@ export class VacuumPlan extends LitElement {
   }
 }
 
-defineElement("fp3d-vacuum-panel", VacuumPanel);
-defineElement("fp3d-vacuum-plan", VacuumPlan);
+defineElement("h3d-vacuum-panel", VacuumPanel);
+defineElement("h3d-vacuum-plan", VacuumPlan);

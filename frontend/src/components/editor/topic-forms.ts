@@ -258,7 +258,7 @@ export class TopicFormsPart {
   /** A user list as a searchable multi-select (#227): real people first, service users (no person) behind a toggle. */
   userSelect(this: Fp3dEditor, users: EditorUser[], picked: string[], locked: string[], label: string, onChange: (ids: string[]) => void, none?: string) {
     need(loadMultiSelect);
-    return html`<fp3d-multi-select
+    return html`<h3d-multi-select
       class="fp3d-wide"
       .options=${userChoices(users, personUserIds(this.hass?.states), this.t("editors_admin"))}
       .value=${picked}
@@ -270,7 +270,7 @@ export class TopicFormsPart {
       .secondaryLabel=${this.t("users_show_service")}
       .removeLabel=${this.t("multi_remove")}
       @change=${(e: CustomEvent<{ value: string[] }>) => onChange(e.detail.value)}
-    ></fp3d-multi-select>`;
+    ></h3d-multi-select>`;
   }
 
   /** Wall tablets (#92): users whose panel opens locked (no editor, no settings); the idle return is a row of its own. */

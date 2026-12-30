@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Divisões, paredes, portas, janelas e móveis do ficheiro de outro programa. O ficheiro é lido aqui no navegador; nada muda até premir Importar.",
  "plan_import_drop": "Largue o ficheiro aqui",
  "plan_import_choose": "Escolher um ficheiro …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · digitalização RoomPlan de iPhone ou iPad (.json) · desenho CAD (.dxf) · modelo 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa de robô Valetudo (.json) · o formato de importação do Home 3D ou uma planta do Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · digitalização RoomPlan de iPhone ou iPad (.json) · desenho CAD (.dxf) · modelo 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa de robô Valetudo (.json) · o formato de importação do Home 3D ou uma planta do Home 3D (.json)",
  "plan_import_reading": "A ler {name} …",
  "plan_import_ai": "Copiar o prompt para uma IA",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Novo tamanho: {size}",
  "note_plan_unlocked": "Divisões e paredes estão desbloqueadas",
  "spot_opening": "Está à frente de uma janela ou porta",
- "note_deleted_with": "Eliminados: {name} e o que estava em cima ({n})"
+ "note_deleted_with": "Eliminados: {name} e o que estava em cima ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "As tuas plantas do NeonPlan 3D, lidas a partir deste Home Assistant. Nada muda no NeonPlan 3D.",
+ "plan_import_neon_plans": "Plantas no NeonPlan 3D",
+ "plan_import_e_neon_failed": "O NeonPlan 3D não entregou as suas plantas. Só um administrador as pode ler. Também podes guardar uma cópia de segurança no NeonPlan 3D e escolher aqui esse ficheiro.",
+ "plan_import_w_neon_items": "{n} itens dos pacotes do NeonPlan 3D foram substituídos pelo mais parecido da tua biblioteca, no mesmo sítio e com o mesmo tamanho.",
+ "plan_import_w_neon_top_hung": "{n} janelas com dobradiças em cima passaram a ser janelas normais.",
+ "plan_import_w_neon_wall_slope": "{n} paredes com a parte de cima inclinada ficaram retas, à altura do seu ponto mais alto.",
+ "plan_import_w_neon_gates": "{n} portões em vedações foram deixados de fora. As vedações ficam completas.",
+ "plan_import_w_neon_frames": "{n} molduras digitais foram importadas sem o seu conteúdo em direto.",
+ "plan_import_w_neon_styles": "Os teus estilos do NeonPlan 3D foram deixados de fora. Escolhe um estilo no Home 3D.",
+ "plan_import_w_neon_map": "O mapa à volta da casa foi deixado de fora. Carrega-o de novo nas definições."
 }

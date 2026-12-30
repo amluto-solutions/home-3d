@@ -9,7 +9,7 @@ import { stateText } from "../../markers.ts";
 import type { HassEntity, HomeAssistant } from "../../types.ts";
 import { type FixKind } from "./helpers.ts";
 import { barShown } from "./item-bar.ts";
-import { panelIcon, panelUi } from "./item-sections.ts";
+import { openMenus, panelIcon } from "./item-sections.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { sideDrag, sideDragHandle } from "./side-drag.ts";
 import { iso } from "../../text-direction.ts";
@@ -156,6 +156,12 @@ export class PanelHeadPart {
     return { name: this.t("lock_position"), pressed: !!locked, toggle };
   }
 
+  /** Delete in plain sight at the end of a panel, with the thing's name (#943); the "⋯" menu and the Del key do the same. */
+  deleteRow(this: Fp3dEditor, name: string, run: () => void, label = this.t("delete")) {
+    if (!this.isEditor) return nothing;
+    return html`<div class="fp3d-actions fp3d-delete-row"><button type="button" class="fp3d-btn fp3d-danger" @click=${run}>${name ? `${label}: ${name}` : label}</button></div>`;
+  }
+
   /**
    * The header's "⋯" menu (#396, #409): the actions with their keys, Delete last and in red. Escape closes it and
    * gives the keyboard back to "⋯"; leaving it closes it too. Nothing for a viewer or with no action.
@@ -163,34 +169,35 @@ export class PanelHeadPart {
   panelMenu(this: Fp3dEditor, id: string, entries: (PanelAction | null | false | undefined)[]) {
     const acts = entries.filter((a): a is PanelAction => !!a);
     if (!this.isEditor || !acts.length) return nothing;
-    const s = panelUi(this, id);
+    const shown = openMenus.get(this) === id;
     const close = () => {
-      s.menu = false;
+      openMenus.delete(this);
       this.requestUpdate();
     };
     const run = (fn: () => void) => () => {
-      s.menu = false;
+      openMenus.delete(this);
       fn();
       this.requestUpdate();
     };
     return html`<span class="fp3d-menu-wrap"
       @keydown=${(e: KeyboardEvent) => {
-        if (e.key !== "Escape" || !s.menu) return;
+        if (e.key !== "Escape" || !shown) return;
         e.stopPropagation();
         close();
         (this.renderRoot.querySelector?.(".fp3d-item-more") as HTMLElement | null)?.focus();
       }}
       @focusout=${(e: FocusEvent) => {
         const to = e.relatedTarget as Node | null;
-        if (s.menu && to && !(e.currentTarget as HTMLElement).contains(to)) close();
+        if (shown && to && !(e.currentTarget as HTMLElement).contains(to)) close();
       }}
-      ><button type="button" class="fp3d-btn fp3d-icon-btn fp3d-item-more" aria-haspopup="menu" aria-expanded=${s.menu ? "true" : "false"} aria-label=${this.t("item_menu")} title=${this.t("item_menu")} @click=${() => {
-        s.menu = !s.menu;
+      ><button type="button" class="fp3d-btn fp3d-icon-btn fp3d-item-more" aria-haspopup="menu" aria-expanded=${shown ? "true" : "false"} aria-label=${this.t("item_menu")} title=${this.t("item_menu")} @click=${() => {
+        if (shown) openMenus.delete(this);
+        else openMenus.set(this, id);
         // in a phone sheet pulled up to its title row only, the menu needs the room below it (#420)
-        if (s.menu && this._sheeted && this._sheet === "peek") this._sheet = "half";
+        if (!shown && this._sheeted && this._sheet === "peek") this._sheet = "half";
         this.requestUpdate();
       }}>${panelIcon("more")}</button>
-      ${s.menu
+      ${shown
         ? html`<div class="fp3d-ctx fp3d-item-menu" role="menu" aria-label=${this.t("item_menu")}>
             ${acts.map(
               (a) =>

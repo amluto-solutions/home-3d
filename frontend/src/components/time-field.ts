@@ -124,4 +124,4 @@ export class TimeField extends LitElement {
   ];
 }
 
-defineElement("fp3d-time-field", TimeField);
+defineElement("h3d-time-field", TimeField);

@@ -15,7 +15,7 @@ async function editorWithPicker(open: boolean) {
   const picker = { open };
   const root = ed.renderRoot;
   Object.defineProperty(ed, "renderRoot", {
-    value: { ...root, querySelectorAll: (sel: string) => (sel === "fp3d-entity-picker" ? [picker] : root.querySelectorAll(sel)) },
+    value: { ...root, querySelectorAll: (sel: string) => (sel === "h3d-entity-picker" ? [picker] : root.querySelectorAll(sel)) },
     configurable: true,
   });
   return ed;

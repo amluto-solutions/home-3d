@@ -116,7 +116,7 @@ const push = (states) =>
       panel.hass = hass;
       if (panel._theme !== look) panel._theme = look;
       await panel.updateComplete;
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       view.hass = hass;
       await view.updateComplete;
     },
@@ -125,7 +125,7 @@ const push = (states) =>
 
 const people = () =>
   page.evaluate(() => {
-    const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d");
+    const view = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d");
     const spots = view.dotsLayer?.spots?.();
     return spots ? Object.fromEntries([...spots].map(([id, s]) => [id, [+s.x.toFixed(2), +s.z.toFixed(2), s.roomId, +s.alpha.toFixed(2)]])) : null;
   });
@@ -146,18 +146,18 @@ for (const flat of [false, true]) {
   await push(STATES);
   if (!flat) {
     await page.evaluate(() => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       const T = v.controls.view.target.constructor;
       v.controls.flyTo({ target: new T(10, 0.4, 4.2), radius: 10, theta: -0.35, phi: 0.55 }, 0);
     });
   } else {
     await page.evaluate(() => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       for (let i = 0; i < 4; i++) v.navigate("in");
     });
     await sleep(400);
     await page.evaluate(() => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       v.focus(v.overlay().floorId, 10, 4.2, 0, null);
     });
   }

@@ -245,4 +245,4 @@ export class Fp3dFloorTabs extends LitElement {
   ];
 }
 
-defineElement("fp3d-floor-tabs", Fp3dFloorTabs);
+defineElement("h3d-floor-tabs", Fp3dFloorTabs);

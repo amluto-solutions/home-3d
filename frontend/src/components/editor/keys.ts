@@ -20,7 +20,7 @@ export function isHelpKey(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" |
 export class KeysPart {
   /** Whether one of the side panel's entity pickers shows its list (#132). */
   pickerOpen(this: Fp3dEditor): boolean {
-    const pickers = (this.renderRoot as ShadowRoot | undefined)?.querySelectorAll?.("fp3d-entity-picker") ?? [];
+    const pickers = (this.renderRoot as ShadowRoot | undefined)?.querySelectorAll?.("h3d-entity-picker") ?? [];
     return [...pickers].some((p) => (p as unknown as { open?: boolean }).open);
   }
 

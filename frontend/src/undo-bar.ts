@@ -68,7 +68,7 @@ interface Shared {
   /** Gives the page below its own foot back. */
   settle?: (() => void) | null;
 }
-const shared = (): Shared => ((globalThis as Record<string, unknown>).__fp3dUndo ??= { next: 1, now: null, timer: undefined, clear: new Set(), el: null }) as Shared;
+const shared = (): Shared => ((globalThis as Record<string, unknown>).__home3dUndo ??= { next: 1, now: null, timer: undefined, clear: new Set(), el: null }) as Shared;
 
 // --- what puts a device back ---
 
@@ -367,7 +367,7 @@ i{position:fixed;height:max(env(safe-area-inset-bottom,0px),var(--safe-area-inse
   root.querySelector("span")!.textContent = offer.text;
   if (offer.undo) {
     const b = document.createElement("button");
-    b.textContent = translate({ language: (globalThis as { __fp3dShown?: string }).__fp3dShown } as HomeAssistant, "undo");
+    b.textContent = translate({ language: (globalThis as { __home3dShown?: string }).__home3dShown } as HomeAssistant, "undo");
     b.setAttribute("aria-label", `${b.textContent}: ${offer.text}`);
     b.setAttribute("aria-keyshortcuts", "Control+Z");
     let before = document.activeElement as HTMLElement | null;

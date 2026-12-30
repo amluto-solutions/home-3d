@@ -162,7 +162,7 @@ export class Fp3dStylesDialog extends LitElement {
   /** A tap beside the page closes it. While a style is made the house can be turned and tapped, and the page asks before it goes. */
   private readonly inside = (): (Element | null | undefined)[] => {
     const page = this.getRootNode() as ParentNode;
-    return [this.box, this._work ? page.querySelector?.("fp3d-view3d") : null];
+    return [this.box, this._work ? page.querySelector?.("h3d-view3d") : null];
   };
 
   disconnectedCallback(): void {
@@ -1398,4 +1398,4 @@ export class Fp3dStylesDialog extends LitElement {
   ];
 }
 
-defineElement("fp3d-styles-dialog", Fp3dStylesDialog);
+defineElement("h3d-styles-dialog", Fp3dStylesDialog);

@@ -187,7 +187,7 @@ export class WallViewPart {
         v.labels.style.display = "none";
         // no search in this small view
         const sheet = new CSSStyleSheet();
-        sheet.replaceSync(".fp3d-find-btn, .fp3d-find { display: none !important; }");
+        sheet.replaceSync(".fp3d-find-btn, .h3d-find { display: none !important; }");
         if (el.shadowRoot) el.shadowRoot.adoptedStyleSheets = [...el.shadowRoot.adoptedStyleSheets, sheet];
         v.camera.fov = 58;
         v.camera.updateProjectionMatrix();
@@ -764,7 +764,7 @@ export class WallViewPart {
                   : nothing}
               </div>`}
         ${this._wallView3d
-          ? html`<fp3d-view3d
+          ? html`<h3d-view3d
               .walkable=${false}
               class="fp3d-wv-3d"
               ${ref(this.view3dRef.wall)}
@@ -807,7 +807,7 @@ export class WallViewPart {
               }}
               @furniture-move=${this.onFurnitureMoved3d}
               @plan-change=${this.onPlanChange3d}
-            ></fp3d-view3d>
+            ></h3d-view3d>
             <div class="fp3d-wv-lift" hidden title=${this.t("wall_view_lift")} @pointerdown=${(e: PointerEvent) => this.liftDown(e)} @pointermove=${(e: PointerEvent) => this.liftMove(e)} @pointerup=${() => this.liftUp()} @pointercancel=${() => this.liftUp()}>
               <span>↕</span><b></b>
             </div>`

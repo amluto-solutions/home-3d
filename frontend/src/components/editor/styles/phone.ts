@@ -1,7 +1,7 @@
 // The phone editor (#250, editor/phone.ts): the plan fills the screen between the header and the bottom bar, the floor
 // menu floats as a chip, the toolbar's menus open as sheets above the bar, the side panel is the details sheet (also on
 // a tablet held upright, .fp3d-sheeted, under its toolbar row).
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 // Class rules (.fp3d-phone), not a media query: the editor sets the class from the same width rule (phone.ts).
 
 import { css } from "lit";
@@ -9,7 +9,7 @@ import { css } from "lit";
 export const phoneStyles = css`
       /* the bar is 60 px plus the safe area under it, at least 16 px (the Home Assistant app on Android often reports
          0); the panel already ends above Home Assistant's own inset, so only what is left of the screen's is added */
-      .fp3d-editor.fp3d-phone {
+      .h3d-editor.fp3d-phone {
         --fp3d-bar-h: 76px;
         --fp3d-bar-h: calc(60px + max(16px, env(safe-area-inset-bottom, 0px) - var(--safe-area-inset-bottom, 0px)));
         grid-template-columns: minmax(0, 1fr);
@@ -18,28 +18,28 @@ export const phoneStyles = css`
         overflow: hidden;
       }
       /* the keyboard is up: the bar steps aside, the sheet sits on the keyboard */
-      .fp3d-editor.fp3d-phone.fp3d-typing {
+      .h3d-editor.fp3d-phone.fp3d-typing {
         --fp3d-bar-h: 0px;
       }
-      .fp3d-phone.fp3d-typing > fp3d-phone-bar {
+      .fp3d-phone.fp3d-typing > h3d-phone-bar {
         display: none;
       }
-      .fp3d-phone > fp3d-phone-bar {
+      .fp3d-phone > h3d-phone-bar {
         grid-row: 2;
         min-height: var(--fp3d-bar-h);
       }
       /* something is being moved: the bar stays, but a second finger presses nothing in it */
-      :host([data-dragging]) .fp3d-phone > fp3d-phone-bar {
+      :host([data-dragging]) .fp3d-phone > h3d-phone-bar {
         pointer-events: none;
       }
       .fp3d-phone > .fp3d-main {
         grid-row: 1;
       }
-      .fp3d-editor.fp3d-sheeted .fp3d-canvas-wrap {
+      .h3d-editor.fp3d-sheeted .fp3d-canvas-wrap {
         min-height: 0;
       }
       /* a tablet held upright keeps its toolbar row; the plan fills the rest and the sheet comes up over it */
-      .fp3d-editor.fp3d-sheeted:not(.fp3d-phone) {
+      .h3d-editor.fp3d-sheeted:not(.fp3d-phone) {
         --fp3d-bar-h: 0px;
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
@@ -214,7 +214,7 @@ export const phoneStyles = css`
         max-width: none;
       }
       /* the details sheet: a named region with peek, half and full heights over the plan, above the bar */
-      .fp3d-editor.fp3d-sheeted > .fp3d-sheet {
+      .h3d-editor.fp3d-sheeted > .fp3d-sheet {
         position: absolute;
         left: 0;
         right: 0;
@@ -239,7 +239,7 @@ export const phoneStyles = css`
         height: calc(100% - var(--fp3d-bar-h) - 8px);
       }
       /* under a toolbar row (a tablet held upright, a phone held sideways) the full sheet stops below it */
-      .fp3d-editor.fp3d-sheeted:not(.fp3d-phone) > .fp3d-sheet {
+      .h3d-editor.fp3d-sheeted:not(.fp3d-phone) > .fp3d-sheet {
         max-height: calc(100% - var(--fp3d-toolbar-h, 52px) - 16px);
       }
       .fp3d-sheeted:not(.fp3d-phone) > .fp3d-sheet[data-sheet="full"] {
@@ -321,8 +321,9 @@ export const phoneStyles = css`
         min-width: 0;
         font-size: 15px;
       }
+      /* the name first: its kind and place give way (#943) */
       .fp3d-sheet-own .fp3d-item-title .fp3d-sub {
-        flex: 0 1 auto;
+        flex: 0 9999 auto;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -419,27 +420,27 @@ export const phoneStyles = css`
         display: none;
       }
       @media (prefers-reduced-motion: reduce) {
-        .fp3d-editor.fp3d-sheeted > .fp3d-sheet,
-        .fp3d-phone > fp3d-phone-bar {
+        .h3d-editor.fp3d-sheeted > .fp3d-sheet,
+        .fp3d-phone > h3d-phone-bar {
           transition: none;
         }
       }
       /* ---- the library beside the house (#912, #915; editor/lib-dock.ts): it takes the first column, the panel lies over the house */
-      .fp3d-editor.fp3d-editor:has(> .fp3d-dock),
-      .fp3d-editor.fp3d-editor:has(> .fp3d-dock-tab) {
+      .h3d-editor.h3d-editor:has(> .fp3d-dock),
+      .h3d-editor.h3d-editor:has(> .fp3d-dock-tab) {
         grid-template-columns: var(--fp3d-dock-w, 0px) minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
         height: 100%;
         overflow: hidden;
       }
-      .fp3d-editor:has(> .fp3d-dock-wide) {
+      .h3d-editor:has(> .fp3d-dock-wide) {
         --fp3d-dock-w: clamp(400px, 34%, 490px);
       }
-      .fp3d-editor:has(> .fp3d-dock-narrow) {
+      .h3d-editor:has(> .fp3d-dock-narrow) {
         --fp3d-dock-w: clamp(190px, 24%, 230px);
       }
-      .fp3d-editor:has(> .fp3d-dock-tab) .fp3d-main,
-      .fp3d-editor:has(> .fp3d-dock) > .fp3d-main {
+      .h3d-editor:has(> .fp3d-dock-tab) .fp3d-main,
+      .h3d-editor:has(> .fp3d-dock) > .fp3d-main {
         grid-column: 2;
         grid-row: 2;
       }
@@ -460,7 +461,7 @@ export const phoneStyles = css`
         min-width: 0;
         min-height: 0;
       }
-      .fp3d-lib > fp3d-library {
+      .fp3d-lib > h3d-library {
         flex: 1;
       }
       .fp3d-dock .fp3d-placing,
@@ -531,7 +532,7 @@ export const phoneStyles = css`
       }
       /* the plan and the house side by side with no room for more: half each, one above the other on a screen held upright;
          the library and the details lie over the plan */
-      .fp3d-editor.fp3d-editor:has(> .fp3d-both-small) {
+      .h3d-editor.h3d-editor:has(> .fp3d-both-small) {
         --fp3d-dock-w: 0px;
         --fp3d-half: 50%;
         grid-template-columns: 0 minmax(0, 1fr);
@@ -565,17 +566,17 @@ export const phoneStyles = css`
       .fp3d-both-small ~ .fp3d-side-overlay .fp3d-side-grip {
         display: none;
       }
-      .fp3d-editor:has(> .fp3d-both-small) .fp3d-split > :is(.fp3d-canvas-wrap, .fp3d-editor-3d) {
+      .h3d-editor:has(> .fp3d-both-small) .fp3d-split > :is(.fp3d-canvas-wrap, .fp3d-editor-3d) {
         flex: 1 1 0;
         min-width: 0;
         min-height: 0;
       }
-      .fp3d-editor:has(> .fp3d-both-small) .fp3d-split-handle {
+      .h3d-editor:has(> .fp3d-both-small) .fp3d-split-handle {
         flex-basis: 1px;
         pointer-events: none;
       }
       @media (orientation: portrait) {
-        .fp3d-editor:has(> .fp3d-both-small) .fp3d-split {
+        .h3d-editor:has(> .fp3d-both-small) .fp3d-split {
           flex-direction: column;
         }
         .fp3d-both-small ~ .fp3d-dock {
@@ -590,10 +591,10 @@ export const phoneStyles = css`
       }
       /* a phone on its side: the plan and the house side by side, the library in a column of its own beside them (#917) */
       @media (orientation: landscape) and (max-height: 500px) {
-        .fp3d-editor.fp3d-editor:has(> .fp3d-both-small) .fp3d-split {
+        .h3d-editor.h3d-editor:has(> .fp3d-both-small) .fp3d-split {
           flex-direction: row;
         }
-        .fp3d-editor.fp3d-editor:has(> .fp3d-both-small):has(> .fp3d-dock) {
+        .h3d-editor.h3d-editor:has(> .fp3d-both-small):has(> .fp3d-dock) {
           --fp3d-dock-w: 230px;
           grid-template-columns: var(--fp3d-dock-w) minmax(0, 1fr);
         }
@@ -607,7 +608,7 @@ export const phoneStyles = css`
         }
       }
       /* "Details" stands at the top of the plan there: what the editor says goes under it */
-      .fp3d-editor:has(> .fp3d-both-small):has(> .fp3d-dock-details) .fp3d-canvas-wrap .fp3d-hint.fp3d-say {
+      .h3d-editor:has(> .fp3d-both-small):has(> .fp3d-dock-details) .fp3d-canvas-wrap .fp3d-hint.fp3d-say {
         top: 62px;
         bottom: auto;
       }
@@ -645,7 +646,7 @@ export const phoneStyles = css`
         justify-items: end;
         gap: 6px;
       }
-      .fp3d-pad > fp3d-view-nav {
+      .fp3d-pad > h3d-view-nav {
         order: -1;
       }
       .fp3d-pad-btn {
@@ -666,7 +667,7 @@ export const phoneStyles = css`
       }
       @media (pointer: coarse) {
         /* (the toolbar is higher with buttons for a finger) */
-        .fp3d-editor:not(.fp3d-phone) {
+        .h3d-editor:not(.fp3d-phone) {
           --fp3d-toolbar-h: 63px;
         }
         .fp3d-hint-help {

@@ -191,6 +191,6 @@ export class LanguagePackDialog extends MakeDialog<LanguagePackOptions> {
   ];
 }
 
-defineElement("fp3d-language-pack-dialog", LanguagePackDialog);
+defineElement("h3d-language-pack-dialog", LanguagePackDialog);
 
-export const openLanguagePack = (options: LanguagePackOptions): void => openMake("fp3d-language-pack-dialog", options);
+export const openLanguagePack = (options: LanguagePackOptions): void => openMake("h3d-language-pack-dialog", options);

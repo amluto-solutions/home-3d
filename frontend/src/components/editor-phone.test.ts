@@ -23,7 +23,7 @@ function rule(selector: string): string {
 // under the plan, a "draw on a PC or tablet" banner): its rules are classes the editor sets from the phone width.
 
 test("on a phone the plan fills the screen between the header and the bottom bar (no page scroll, no wrapping toolbar)", () => {
-  const phone = rule(".fp3d-editor.fp3d-phone");
+  const phone = rule(".h3d-editor.fp3d-phone");
   assert.match(phone, /grid-template-rows: minmax\(0, 1fr\) auto/);
   assert.match(phone, /height: 100%/);
   assert.match(phone, /overflow: hidden/);
@@ -34,21 +34,21 @@ test("on a phone the plan fills the screen between the header and the bottom bar
 });
 
 test("the bar keeps clear of the safe area (16 px at least, as the HA app on Android often reports 0)", () => {
-  const phone = rule(".fp3d-editor.fp3d-phone");
+  const phone = rule(".h3d-editor.fp3d-phone");
   assert.match(phone, /--fp3d-bar-h: 76px; --fp3d-bar-h: calc\(60px \+ max\(16px, env\(safe-area-inset-bottom, 0px\)/);
 });
 
 test("the bar steps aside while the keyboard is up; while something is moved it stays and takes no press", () => {
-  assert.match(rule(".fp3d-phone.fp3d-typing > fp3d-phone-bar"), /display: none/);
-  assert.match(rule(":host([data-dragging]) .fp3d-phone > fp3d-phone-bar"), /^[^}]*pointer-events: none/);
+  assert.match(rule(".fp3d-phone.fp3d-typing > h3d-phone-bar"), /display: none/);
+  assert.match(rule(":host([data-dragging]) .fp3d-phone > h3d-phone-bar"), /^[^}]*pointer-events: none/);
 });
 
 test("the details sheet has peek, half and full heights, sits above the bar and respects reduced motion", () => {
-  assert.match(rule(".fp3d-editor.fp3d-sheeted > .fp3d-sheet"), /bottom: var\(--fp3d-bar-h\)/);
+  assert.match(rule(".h3d-editor.fp3d-sheeted > .fp3d-sheet"), /bottom: var\(--fp3d-bar-h\)/);
   assert.match(rule('.fp3d-sheeted > .fp3d-sheet[data-sheet="half"]'), /height: 45%/);
   assert.match(rule('.fp3d-sheeted > .fp3d-sheet[data-sheet="full"]'), /height: calc\(100% - var\(--fp3d-bar-h\) - 8px\)/);
   assert.match(rule('.fp3d-sheet[data-sheet="peek"] > .fp3d-sheet-body'), /display: none/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.fp3d-editor\.fp3d-sheeted > \.fp3d-sheet/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.h3d-editor\.fp3d-sheeted > \.fp3d-sheet/);
 });
 
 test("the 'works best on a PC or tablet' banner is gone: a phone edits everything now (owner, #219)", () => {

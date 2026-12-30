@@ -133,27 +133,27 @@ const deep = (sel) => `(() => { const walk = (root) => { const hit = root.queryS
 await page.waitForFunction(`!!${deep('[data-ext="items"]')}`, { timeout: 150000 }).catch(() => undefined);
 // the row "Your own items" opens the editor
 await page.evaluate(`(${deep('[data-ext="items"]')})?.click()`);
-await page.waitForFunction(() => document.querySelector("fp3d-item-editor")?.shadowRoot, { timeout: 150000 });
-const editor = () => document.querySelector("fp3d-item-editor");
+await page.waitForFunction(() => document.querySelector("h3d-item-editor")?.shadowRoot, { timeout: 150000 });
+const editor = () => document.querySelector("h3d-item-editor");
 
 for (const name of files) {
   const setup = SETUP[name] ?? {};
-  const input = await page.evaluateHandle(() => document.querySelector("fp3d-item-editor").shadowRoot.querySelector('input[type=file][accept*=".glb"]'));
+  const input = await page.evaluateHandle(() => document.querySelector("h3d-item-editor").shadowRoot.querySelector('input[type=file][accept*=".glb"]'));
   await input.asElement().uploadFile(resolve(modelsDir, name));
   await page.waitForFunction((n) => {
-    const ed = document.querySelector("fp3d-item-editor");
+    const ed = document.querySelector("h3d-item-editor");
     return ed._draft?.model?.name === n || /Could not use/.test(ed._note?.text ?? "");
   }, { timeout: 150000 }, name);
-  const note = await page.evaluate(() => document.querySelector("fp3d-item-editor")._note?.text);
+  const note = await page.evaluate(() => document.querySelector("h3d-item-editor")._note?.text);
   if (note) {
     console.log(name, "refused:", note);
     continue;
   }
-  await page.waitForFunction(() => !!document.querySelector("fp3d-item-editor")._model?.facts, { timeout: 150000 });
+  await page.waitForFunction(() => !!document.querySelector("h3d-item-editor")._model?.facts, { timeout: 150000 });
   // the editor's own controls: units, up axis, links
   await page.evaluate(
     async ({ setup }) => {
-      const ed = document.querySelector("fp3d-item-editor");
+      const ed = document.querySelector("h3d-item-editor");
       const root = ed.shadowRoot;
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const pick = async (label, value, scope = root) => {
@@ -193,22 +193,22 @@ for (const name of files) {
   const shoot = async (suffix) => {
     await sleep(600);
     await page.waitForFunction(() => {
-      const ed = document.querySelector("fp3d-item-editor");
+      const ed = document.querySelector("h3d-item-editor");
       return !ed.drawing && !!ed._picture;
     }, { timeout: 150000 });
     await sleep(300);
     await page.screenshot({ path: join(outDir, `editor-${name.replace(/\.\w+$/, "")}${suffix}.png`) });
   };
-  await page.evaluate(() => (document.querySelector("fp3d-item-editor")._ownLook = false));
+  await page.evaluate(() => (document.querySelector("h3d-item-editor")._ownLook = false));
   if (!copies) {
     await shoot("");
-    await page.evaluate(() => (document.querySelector("fp3d-item-editor")._ownLook = true));
+    await page.evaluate(() => (document.querySelector("h3d-item-editor")._ownLook = true));
     await shoot("-own");
   }
-  await page.evaluate(() => [...document.querySelector("fp3d-item-editor").shadowRoot.querySelectorAll(".ie-actions button")].find((b) => b.textContent.trim() === "Save").click());
-  await page.waitForFunction(() => !document.querySelector("fp3d-item-editor")._dirty, { timeout: 10000 });
+  await page.evaluate(() => [...document.querySelector("h3d-item-editor").shadowRoot.querySelectorAll(".ie-actions button")].find((b) => b.textContent.trim() === "Save").click());
+  await page.waitForFunction(() => !document.querySelector("h3d-item-editor")._dirty, { timeout: 10000 });
   const saved = await page.evaluate(() => {
-    const d = document.querySelector("fp3d-item-editor")._draft;
+    const d = document.querySelector("h3d-item-editor")._draft;
     return { id: d.id, size: d.size, model: d.model, links: d.parts.filter((p) => p.node).map((p) => [p.node, p.bind.kind, p.bind.slot]), slots: d.slots };
   });
   console.log(name, JSON.stringify(saved));
@@ -285,7 +285,7 @@ await view.evaluate(
 // walls cut low, so the items show from above
 await view.evaluate(async () => {
   const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-  const v3 = panel.shadowRoot.querySelector("fp3d-view3d");
+  const v3 = panel.shadowRoot.querySelector("h3d-view3d");
   v3.viewer.setWallMode?.("cut");
 });
 for (const look of looks) {
@@ -299,7 +299,7 @@ for (const look of looks) {
       panel.hass = { ...panel.hass, states: { ...panel.hass.states, ...extra } };
       panel._theme = look === "tablet" ? "neon" : look;
       await panel.updateComplete;
-      const v3 = panel.shadowRoot.querySelector("fp3d-view3d");
+      const v3 = panel.shadowRoot.querySelector("h3d-view3d");
       v3.hass = panel.hass;
       if (look === "tablet") v3.quality = "low";
       if (zoom) v3.zoomStyle = zoom;
@@ -318,7 +318,7 @@ for (const look of looks) {
   // each item close, from the front and a little above
   for (const f of ground.furniture.filter((f) => f.id.startsWith("furniture_own"))) {
     await view.evaluate(async (f) => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       const T = v.controls.view.target.constructor;
       v.controls.flyTo({ target: new T(f.x, f.h / 2, f.z), radius: Math.max(f.w, f.h) * 1.6 + 0.8, theta: 0.45, phi: 1.1 }, 0);
       v.invalidate?.();
@@ -347,7 +347,7 @@ async function measure(quality) {
     async ({ items, quality, focus }) => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const v3 = panel.shadowRoot.querySelector("fp3d-view3d");
+      const v3 = panel.shadowRoot.querySelector("h3d-view3d");
       const v = v3.viewer;
       const long = [];
       new PerformanceObserver((l) => l.getEntries().forEach((e) => long.push(e.duration))).observe({ entryTypes: ["longtask"] });

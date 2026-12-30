@@ -170,7 +170,7 @@ export type Control =
   /** A line to read, not change: what `read` gives (the installed version on the About card, #248). */
   | { kind: "info" };
 
-/** The editor parts the page shows as they are (`<fp3d-editor topic=…>`, see editor.ts renderTopic). */
+/** The editor parts the page shows as they are (`<h3d-editor topic=…>`, see editor.ts renderTopic). */
 export type EmbedTopic =
   | "favorites"
   | "own_buttons"

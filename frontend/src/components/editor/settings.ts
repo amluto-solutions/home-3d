@@ -8,7 +8,7 @@ import type { Fp3dEditor } from "../editor.ts";
 export class SettingsPart {
   /** The camera of the editor's 3D pane as it stands right now, rounded for the plan (null: no pane). */
   paneView(this: Fp3dEditor): StartView | null {
-    const pane = this.renderRoot.querySelector("fp3d-view3d") as (HTMLElement & { currentView(): StartView | null }) | null;
+    const pane = this.renderRoot.querySelector("h3d-view3d") as (HTMLElement & { currentView(): StartView | null }) | null;
     const v = pane?.currentView();
     if (!v) return null;
     const t = v.target;

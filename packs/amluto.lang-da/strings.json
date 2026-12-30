@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Rum, vægge, døre, vinduer og møbler fra et andet programs fil. Filen læses her i browseren; intet ændres, før du trykker på Importér.",
  "plan_import_drop": "Slip filen her",
  "plan_import_choose": "Vælg en fil …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · RoomPlan-scanning fra iPhone eller iPad (.json) · CAD-tegning (.dxf) · 3D-model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkort (.json) · Home 3D-importformatet eller en Home 3D-plan (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · RoomPlan-scanning fra iPhone eller iPad (.json) · CAD-tegning (.dxf) · 3D-model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkort (.json) · Home 3D-importformatet eller en Home 3D-plan (.json)",
  "plan_import_reading": "Læser {name} …",
  "plan_import_ai": "Kopiér prompten til en AI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Ny størrelse: {size}",
  "note_plan_unlocked": "Rum og vægge er låst op",
  "spot_opening": "Hænger foran et vindue eller en dør",
- "note_deleted_with": "Slettet: {name} og det der stod på den ({n})"
+ "note_deleted_with": "Slettet: {name} og det der stod på den ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Dine plantegninger fra NeonPlan 3D, læst fra denne Home Assistant. Intet ændres i NeonPlan 3D.",
+ "plan_import_neon_plans": "Plantegninger i NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D udleverede ikke sine plantegninger. Kun en administrator kan læse dem. Du kan også gemme en backup i NeonPlan 3D og vælge den fil her.",
+ "plan_import_w_neon_items": "{n} ting fra NeonPlan 3D-pakker blev erstattet af det nærmeste i dit bibliotek, på samme sted og i samme størrelse.",
+ "plan_import_w_neon_top_hung": "{n} tophængte vinduer blev til almindelige vinduer.",
+ "plan_import_w_neon_wall_slope": "{n} vægge med skrå overkant blev gjort lige, i samme højde som deres højeste punkt.",
+ "plan_import_w_neon_gates": "{n} låger i hegn blev udeladt. Hegnene er ubrudte.",
+ "plan_import_w_neon_frames": "{n} digitale billedrammer blev importeret uden deres live-indhold.",
+ "plan_import_w_neon_styles": "Dine stilarter fra NeonPlan 3D blev udeladt. Vælg en stilart i Home 3D.",
+ "plan_import_w_neon_map": "Kortet rundt om huset blev udeladt. Indlæs det igen i indstillingerne."
 }

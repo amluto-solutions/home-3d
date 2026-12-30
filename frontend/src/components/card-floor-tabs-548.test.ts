@@ -68,8 +68,8 @@ test("a phone-sized card shows tabs, not pictures; a wider card keeps the pictur
 test("the tabs: whole house first, then the floors with rooms from the top down; the energy values stand in their column (#548)", () => {
   const el = view({ floorId: "f" });
   const out = flat(el.renderTabs(["ENERGY"]));
-  assert.match(out, /<fp3d-floor-tabs/);
-  assert.match(out, /ENERGY<\/fp3d-floor-tabs>/);
+  assert.match(out, /<h3d-floor-tabs/);
+  assert.match(out, /ENERGY<\/h3d-floor-tabs>/);
   const tpl = el.renderTabs([]) as { values: unknown[] };
   const floors = tpl.values[0] as { id: string; name: string }[];
   assert.deepEqual(
@@ -86,7 +86,7 @@ test("with tabs the floors' name boxes over the house make way, and no floor pic
   const src = readFileSync(new URL("./view3d.ts", import.meta.url), "utf8");
   assert.match(src, /if \(!this\.floorThumbs \|\| floors < 2 \|\| this\.phoneLabels\(\) \|\| this\.tabsMode\(\)\) \{/);
   // the tabs stop before the Walk button
-  assert.match(css, /\.fp3d-stage:has\(> \.fp3d-walk-btn\) > fp3d-floor-tabs \{\s*--fp3d-ftabs-end: calc\(var\(--fp3d-walk-right, 12px\) \+ var\(--fp3d-walk-w, 96px\) \+ 8px\);/);
+  assert.match(css, /\.fp3d-stage:has\(> \.fp3d-walk-btn\) > h3d-floor-tabs \{\s*--fp3d-ftabs-end: calc\(var\(--fp3d-walk-right, 12px\) \+ var\(--fp3d-walk-w, 96px\) \+ 8px\);/);
 });
 
 test("the tab row scrolls sideways with a fade at the end that has more, like the panel's (#548, #259)", () => {

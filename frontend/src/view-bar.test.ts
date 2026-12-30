@@ -160,17 +160,17 @@ test("a wide screen has one line: the state of the house, its power, cameras, se
   assert.match(out, /aria-label=Speak/);
   assert.match(out, /aria-label=Cameras/);
   assert.doesNotMatch(out, /class="lift/);
-  assert.doesNotMatch(out, /class="tabs"|fp3d-chip-row|fp3d-home-tiles/);
+  assert.doesNotMatch(out, /class="tabs"|h3d-chip-row|h3d-home-tiles/);
   // the state leads to what is going on, not to the search (#808)
   const el = bar();
   el.open("now");
-  assert.match(flat(el.render()), /<fp3d-view-more/);
+  assert.match(flat(el.render()), /<h3d-view-more/);
 });
 
 test("with a floor or a room the line is the way back, the rooms of the floor and all rooms (#813)", () => {
   const out = flat(bar({ floorId: sample.floors[0]!.id }).render());
   assert.match(out, /class="line place plate"/);
-  assert.equal(out.match(/<fp3d-chip-row/g)!.length, 1);
+  assert.equal(out.match(/<h3d-chip-row/g)!.length, 1);
   assert.match(out, />All rooms</);
   assert.doesNotMatch(out, /class="say"/);
 });
@@ -179,7 +179,7 @@ test("a computer has the rooms in a column and keeps the line of the house in a 
   const el = bar({ floorId: sample.floors[0]!.id });
   el._column = true;
   const out = flat(el.render());
-  assert.match(out, /<fp3d-room-column/);
+  assert.match(out, /<h3d-room-column/);
   assert.match(out, /class="say"/);
   assert.doesNotMatch(out, /class="lift|line place/);
 });
@@ -201,7 +201,7 @@ test("a phone has the state, the search, the lift, the tiles and a real tab bar"
   const out = flat(el.render());
   assert.deepEqual(tabIds(el.render()), ["house", "rooms", "cameras", "more"]);
   assert.deepEqual(tabIds(bar({ cameras: false }, true).render()), ["house", "rooms", "more"]);
-  for (const w of [/class="head plate"/, /class="state"/, /class="seek"/, /class="lift one"/, /<fp3d-home-tiles/]) assert.match(out, w);
+  for (const w of [/class="head plate"/, /class="state"/, /class="seek"/, /class="lift one"/, /<h3d-home-tiles/]) assert.match(out, w);
   assert.doesNotMatch(out, /class="line/);
   assert.equal(activeTab(el.render()), "house");
   el.open("rooms");
@@ -227,9 +227,9 @@ test("the home switcher: one button with the home shown where it is on and there
     assert.match(flat(el.render()), /<span dir="auto">Barn</);
     const word = flat(bar({ homes, homeId: "b", homesWord: true }, phone).render());
     assert.match(word, /aria-label=Home switcher: Barn[^]*<span dir="auto">Homes</);
-    assert.doesNotMatch(flat(el.render()), /<fp3d-home-list/);
+    assert.doesNotMatch(flat(el.render()), /<h3d-home-list/);
     el.toggleHomes();
-    assert.match(flat(el.render()), /<fp3d-home-list/);
+    assert.match(flat(el.render()), /<h3d-home-list/);
     // a page of the menu takes its place
     el.open("more");
     assert.equal(el._homes, false);
@@ -247,11 +247,11 @@ test("the home switcher: one button with the home shown where it is on and there
 test("a phone on a floor has the tiles of that floor, in a room only the way back; the tab bar stays, with the rows hidden too", () => {
   const b = sample;
   const floor = flat(bar({ floorId: b.floors[0]!.id }, true).render());
-  assert.match(floor, /<fp3d-home-tiles/);
+  assert.match(floor, /<h3d-home-tiles/);
   assert.match(floor, /class="lift/);
   const room = flat(bar({ floorId: b.floors[0]!.id, roomId: b.floors[0]!.rooms[0]!.id }, true).render());
   assert.match(room, /class="home plate"/);
-  assert.doesNotMatch(room, /class="lift|class="seek|<fp3d-home-tiles/);
+  assert.doesNotMatch(room, /class="lift|class="seek|<h3d-home-tiles/);
   const bare = bar({}, true);
   bare.bare = true;
   assert.equal(tabIds(bare.render()).length, 4);
@@ -263,7 +263,7 @@ test("a phone on a floor has the tiles of that floor, in a room only the way bac
 
 test("a larger screen has the tiles in one row above its line where this device wants them; what needs the room takes it (#863)", () => {
   const f = sample.floors[0]!;
-  const tiles = (over: object, phone = false) => /<fp3d-home-tiles[^>]*class="thumb shelf \s*"[^>]*row=true/.test(flat(bar({ tilesOn: true, ...over }, phone).render()));
+  const tiles = (over: object, phone = false) => /<h3d-home-tiles[^>]*class="thumb shelf \s*"[^>]*row=true/.test(flat(bar({ tilesOn: true, ...over }, phone).render()));
   assert.equal(tiles({}), true);
   assert.equal(tiles({ tilesOn: false }), false, "where one chose phones only");
   assert.equal(tiles({ floorId: f.id }), true, "a floor keeps the house's tiles");
@@ -404,7 +404,7 @@ test("the search finds a room, a command by the start of any word, and what is t
   const el = more();
   el.sheet = "find";
   el._q = "lou";
-  assert.match(flat(el.render()), /<fp3d-results[^>]*\.q=lou/, "the answers have a part of their own (#810)");
+  assert.match(flat(el.render()), /<h3d-results[^>]*\.q=lou/, "the answers have a part of their own (#810)");
   // a room of the answers opens it
   const at = sample.floors.find((f) => f.rooms.some((r) => r.name === "Lounge"))!;
   const room = at.rooms.find((r) => r.name === "Lounge")!;
@@ -502,11 +502,11 @@ test("a floor and a room are one tap; on a phone the open room again opens its m
 
 test("with the controls hidden the bar knows it, whichever floor is open; the tab House brings the rows back (#317, #813)", () => {
   const p = panel();
-  assert.match(flat(p.render()), /<fp3d-view-bar/);
+  assert.match(flat(p.render()), /<h3d-view-bar/);
   ask(p, "clean");
   for (const f of [null, ...p.data.building.floors.map((x: { id: string }) => x.id)]) {
     p._floorId = f;
-    assert.match(flat(p.render()), /<fp3d-view-bar\s+\.bare=true/, String(f));
+    assert.match(flat(p.render()), /<h3d-view-bar\s+\.bare=true/, String(f));
   }
   ask(p, "home");
   assert.equal(p._clean, false);

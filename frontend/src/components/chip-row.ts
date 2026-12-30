@@ -317,4 +317,4 @@ export class Fp3dChipRow extends LitElement {
   `;
 }
 
-defineElement("fp3d-chip-row", Fp3dChipRow);
+defineElement("h3d-chip-row", Fp3dChipRow);

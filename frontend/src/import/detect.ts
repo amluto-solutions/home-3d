@@ -7,12 +7,13 @@ import { decodeDxf, readDxf, type DxfLayer, type LayerRole } from "./dxf.ts";
 import { isFloorplanner, readFloorplanner } from "./floorplanner.ts";
 import { readGltf, readMesh, readObj, readStl, type MeshInfo, type MeshOptions } from "./mesh.ts";
 import { isRoomPlan, readRoomPlan } from "./roomplan.ts";
+import { isNeonPlan, readNeonPlan, type NeonFile } from "./neonplan.ts";
 import { readSh3d } from "./sh3d.ts";
 import { isSimple, readSimple, repairPlan } from "./simple.ts";
 import { isValetudo, readValetudo } from "./valetudo.ts";
 import { isZip, readZip } from "./zip.ts";
 
-export type Kind = "sh3d" | "roomplan" | "floorplanner" | "valetudo" | "dxf" | "mesh" | "simple" | "home3d";
+export type Kind = "sh3d" | "roomplan" | "floorplanner" | "valetudo" | "dxf" | "mesh" | "simple" | "home3d" | "neonplan";
 
 export interface ReadOptions {
   /** DXF: roles chosen for layers, the unit (metres per unit). */
@@ -20,6 +21,8 @@ export interface ReadOptions {
   dxfUnit?: number | null;
   /** 3D models. */
   mesh?: MeshOptions;
+  /** NeonPlan 3D: which of its plans. */
+  plan?: number;
 }
 
 export interface ReadResult {
@@ -34,6 +37,8 @@ export interface ReadResult {
   mesh?: MeshInfo;
   /** The import format's data as written, for the checks (plan-check.ts). */
   draft?: unknown;
+  /** NeonPlan 3D (#947): its plans, their pictures and the names of its pack items. The plan chosen is `building`. */
+  neon?: NeonFile;
 }
 
 const ext = (name: string) => name.toLowerCase().split(".").pop() ?? "";
@@ -56,6 +61,14 @@ export async function readFile(name: string, bytes: Uint8Array, options: ReadOpt
     data = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     throw new Error(e === "json" ? "not_json" : "unknown_format");
+  }
+  if (isNeonPlan(data)) {
+    const neon = readNeonPlan(data);
+    const plan = neon.plans[options.plan ?? 0] ?? neon.plans[0];
+    const r = repairPlan(plan.building);
+    // the drawing under a floor: its picture comes along (repairPlan leaves it out)
+    r.building.floors.forEach((f, i) => (f.background = plan.building.floors[i].background ?? null));
+    return { kind: "neonplan", raw: null, building: r.building, warnings: [...r.warnings, ...plan.warnings], neon };
   }
   const d = data as { format?: string; building?: Building; version?: number; floors?: unknown; settings?: unknown };
   // a plan of a newer Home 3D (#165) is not read as an older one

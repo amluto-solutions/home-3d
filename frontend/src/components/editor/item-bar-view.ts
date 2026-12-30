@@ -268,7 +268,7 @@ export const STYLE = css`
   }
 `;
 
-/** <fp3d-item-bar>: the toolbar for `host`'s selected item, drawn again with every render of the editor (`stamp`). */
+/** <h3d-item-bar>: the toolbar for `host`'s selected item, drawn again with every render of the editor (`stamp`). */
 export class ItemBar extends LitElement {
   static properties = { host: { attribute: false }, stamp: { attribute: false } };
   declare host: Fp3dEditor | undefined;
@@ -283,4 +283,4 @@ export class ItemBar extends LitElement {
   }
 }
 
-defineElement("fp3d-item-bar", ItemBar);
+defineElement("h3d-item-bar", ItemBar);

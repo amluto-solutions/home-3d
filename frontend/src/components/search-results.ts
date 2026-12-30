@@ -1,7 +1,7 @@
 // The rows under a search field (#811): what was asked for, how it is, and its switch. Used by the panel's search
 // (view-more.ts) and a card's (find.ts), which own the field; a chunk with them.
 //
-//   <fp3d-results .hass .building .q .commands .plain>   commands: things one can open ("Cameras"), found by their words
+//   <h3d-results .hass .building .q .commands .plain>   commands: things one can open ("Cameras"), found by their words
 //     answer-room { floorId, roomId }   answer-item SearchItem     what a tap leads to; the switch is done here, with Undo
 //   key(e)   the field hands its keys on: up and down choose a row, Enter goes there
 
@@ -324,4 +324,4 @@ export class Fp3dResults extends LitElement {
   ];
 }
 
-defineElement("fp3d-results", Fp3dResults);
+defineElement("h3d-results", Fp3dResults);

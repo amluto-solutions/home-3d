@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Kamers, muren, deuren, ramen en meubels uit het bestand van een ander programma. Het bestand wordt hier in de browser gelezen; er verandert niets tot je op Importeren tikt.",
  "plan_import_drop": "Zet het bestand hier neer",
  "plan_import_choose": "Kies een bestand …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · RoomPlan-scan van iPhone of iPad (.json) · CAD-tekening (.dxf) · 3D-model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkaart (.json) · het Home 3D-importformaat of een Home 3D-plattegrond (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · RoomPlan-scan van iPhone of iPad (.json) · CAD-tekening (.dxf) · 3D-model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkaart (.json) · het Home 3D-importformaat of een Home 3D-plattegrond (.json)",
  "plan_import_reading": "{name} lezen …",
  "plan_import_ai": "De prompt voor een AI kopiëren",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nieuw formaat: {size}",
  "note_plan_unlocked": "Kamers en muren zijn ontgrendeld",
  "spot_opening": "Hangt voor een raam of deur",
- "note_deleted_with": "Verwijderd: {name} en wat erop stond ({n})"
+ "note_deleted_with": "Verwijderd: {name} en wat erop stond ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Je NeonPlan 3D-plattegronden, gelezen uit deze Home Assistant. Er verandert niets in NeonPlan 3D.",
+ "plan_import_neon_plans": "Plattegronden in NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D heeft zijn plattegronden niet doorgegeven. Alleen een beheerder kan ze lezen. Je kunt ook een back-up opslaan in NeonPlan 3D en dat bestand hier kiezen.",
+ "plan_import_w_neon_items": "{n} objecten uit NeonPlan 3D-pakketten zijn vervangen door wat er in je bibliotheek het meest op lijkt, op dezelfde plek en in dezelfde grootte.",
+ "plan_import_w_neon_top_hung": "{n} uitzetramen werden gewone ramen.",
+ "plan_import_w_neon_wall_slope": "{n} muren met een schuine bovenkant zijn recht geworden, op de hoogte van hun hoogste punt.",
+ "plan_import_w_neon_gates": "{n} poorten in hekken zijn weggelaten. De hekken lopen nu door.",
+ "plan_import_w_neon_frames": "{n} digitale fotolijsten zijn zonder live-inhoud overgezet.",
+ "plan_import_w_neon_styles": "Je NeonPlan 3D-stijlen zijn weggelaten. Kies een stijl in Home 3D.",
+ "plan_import_w_neon_map": "De kaart rond het huis is weggelaten. Laad die opnieuw in de instellingen."
 }

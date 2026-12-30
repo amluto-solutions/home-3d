@@ -7,7 +7,7 @@
   "name": "中文（简体）",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 37,
+  "release": 38,
   "description": "Simplified Chinese texts for Home 3D.",
-  "release_note": "The texts of the home switcher."
+  "release_note": "The texts of the import from NeonPlan 3D."
 }

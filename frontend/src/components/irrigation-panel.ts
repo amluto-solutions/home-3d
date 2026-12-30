@@ -432,4 +432,4 @@ export class Fp3dIrrigationPanel extends LitElement {
   ];
 }
 
-defineElement("fp3d-irrigation-panel", Fp3dIrrigationPanel);
+defineElement("h3d-irrigation-panel", Fp3dIrrigationPanel);

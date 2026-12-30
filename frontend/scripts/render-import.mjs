@@ -56,7 +56,7 @@ page.on("console", (m) => m.type() === "error" && console.log("console", m.text(
 page.on("response", (r) => r.status() === 404 && console.log("404", r.url()));
 await page.goto(`http://127.0.0.1:${server.address().port}/?copies=one`);
 await page.waitForFunction(() => !!window.check, { timeout: 30000 });
-const editor = () => page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-editor"));
+const editor = () => page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-editor"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name) => {
   await sleep(250);
@@ -78,7 +78,7 @@ async function openFromMenu() {
     const item = [...ed.shadowRoot.querySelectorAll(".fp3d-menu-item")].find((b) => b.textContent.includes("Import a plan"));
     item.click();
     await ed.updateComplete;
-    await customElements.whenDefined("fp3d-plan-import");
+    await customElements.whenDefined("h3d-plan-import");
     await ed.updateComplete;
   });
 }
@@ -87,7 +87,7 @@ async function openFromMenu() {
 async function read(name) {
   const ed = await editor();
   return ed.evaluate(async (ed, name) => {
-    const dlg = ed.shadowRoot.querySelector("fp3d-plan-import");
+    const dlg = ed.shadowRoot.querySelector("h3d-plan-import");
     const bytes = new Uint8Array(await (await fetch(`/sample/${name}`)).arrayBuffer());
     await dlg.load(name, bytes);
     await dlg.updateComplete;
@@ -103,7 +103,7 @@ async function read(name) {
 async function choose(mode) {
   const ed = await editor();
   await ed.evaluate(async (ed, mode) => {
-    const dlg = ed.shadowRoot.querySelector("fp3d-plan-import");
+    const dlg = ed.shadowRoot.querySelector("h3d-plan-import");
     dlg._mode = mode;
     await dlg.updateComplete;
   }, mode);
@@ -112,11 +112,11 @@ async function choose(mode) {
 async function apply() {
   const ed = await editor();
   return ed.evaluate(async (ed) => {
-    const dlg = ed.shadowRoot.querySelector("fp3d-plan-import");
+    const dlg = ed.shadowRoot.querySelector("h3d-plan-import");
     dlg.querySelector(".fp3d-pi-foot .fp3d-primary").click();
     await new Promise((r) => setTimeout(r, 50));
     await ed.updateComplete;
-    return { notice: ed._notice, floors: ed._doc.floors.map((f) => `${f.name}: ${f.rooms.length} rooms`), open: !!ed.shadowRoot.querySelector("fp3d-plan-import") };
+    return { notice: ed._notice, floors: ed._doc.floors.map((f) => `${f.name}: ${f.rooms.length} rooms`), open: !!ed.shadowRoot.querySelector("h3d-plan-import") };
   });
 }
 
@@ -160,7 +160,7 @@ await openFromMenu().catch(async () => {
   await ed.evaluate(async (ed) => {
     ed.openImport();
     await ed.updateComplete;
-    await customElements.whenDefined("fp3d-plan-import");
+    await customElements.whenDefined("h3d-plan-import");
   });
 });
 if (names.includes("semi.sh3d")) await read("semi.sh3d");
@@ -183,15 +183,15 @@ const opened = await page.evaluate(async () => {
     }
     return null;
   };
-  const embed = await wait(() => panel.shadowRoot.querySelector("fp3d-settings-page")?.shadowRoot?.querySelector('fp3d-editor[topic="backup"], fp3d-editor'));
+  const embed = await wait(() => panel.shadowRoot.querySelector("h3d-settings-page")?.shadowRoot?.querySelector('h3d-editor[topic="backup"], h3d-editor'));
   if (!embed) return "no backup embed";
   const button = await wait(() => [...embed.shadowRoot.querySelectorAll("button")].find((b) => b.textContent.includes("Import a plan")));
   if (!button) return "no import button";
   button.scrollIntoView({ block: "center" });
   button.click();
-  await customElements.whenDefined("fp3d-plan-import");
+  await customElements.whenDefined("h3d-plan-import");
   await embed.updateComplete;
-  const dlg = await wait(() => embed.shadowRoot.querySelector("fp3d-plan-import"));
+  const dlg = await wait(() => embed.shadowRoot.querySelector("h3d-plan-import"));
   const bytes = new Uint8Array(await (await fetch("/sample/floorplanner-semi.json")).arrayBuffer());
   await dlg.load("floorplanner-semi.json", bytes);
   await dlg.updateComplete;

@@ -5,12 +5,12 @@
 
 import type { HomeAssistant } from "./types.ts";
 
-type FailureGlobal = { __fp3dFailureSink?: ((text: string) => void) | null };
+type FailureGlobal = { __home3dFailureSink?: ((text: string) => void) | null };
 const g = globalThis as FailureGlobal;
 
 /** Replaces the toast (tests); null brings it back. */
 export function setFailureSink(sink: ((text: string) => void) | null): void {
-  g.__fp3dFailureSink = sink;
+  g.__home3dFailureSink = sink;
 }
 
 /** Whether a picture was refused because the home holds as many as it may (#364). */
@@ -42,7 +42,7 @@ export function shortFailure(text: string): string {
  * toasts at the bottom centre (#243: the two were drawn over each other); a long one is cut short, a tap shows it whole.
  */
 export function showFailure(text: string): void {
-  if (g.__fp3dFailureSink) return g.__fp3dFailureSink(text);
+  if (g.__home3dFailureSink) return g.__home3dFailureSink(text);
   if (typeof document === "undefined") return;
   let fs: Element | null = document.fullscreenElement;
   while (fs?.shadowRoot?.fullscreenElement) fs = fs.shadowRoot.fullscreenElement;

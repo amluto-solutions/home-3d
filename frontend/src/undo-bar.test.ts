@@ -123,7 +123,7 @@ test("a changed setting stays longer than a switch (#835)", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   offerUndo({ text: "a", ms: 10_000, undo: () => undefined });
   mock.timers.tick(9_900);
-  assert.equal((globalThis as unknown as { __fp3dUndo: { now: unknown } }).__fp3dUndo.now !== null, true);
+  assert.equal((globalThis as unknown as { __home3dUndo: { now: unknown } }).__home3dUndo.now !== null, true);
   mock.timers.tick(200);
   assert.equal(undoNow(), false);
   mock.timers.reset();

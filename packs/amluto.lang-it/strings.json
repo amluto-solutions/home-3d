@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Stanze, pareti, porte, finestre e mobili dal file di un altro programma. Il file viene letto qui nel browser; non cambia nulla finché non premi Importa.",
  "plan_import_drop": "Rilascia qui il file",
  "plan_import_choose": "Scegli un file …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · scansione RoomPlan di iPhone o iPad (.json) · disegno CAD (.dxf) · modello 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mappa robot Valetudo (.json) · il formato di importazione Home 3D o una planimetria Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · scansione RoomPlan di iPhone o iPad (.json) · disegno CAD (.dxf) · modello 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mappa robot Valetudo (.json) · il formato di importazione Home 3D o una planimetria Home 3D (.json)",
  "plan_import_reading": "Lettura di {name} …",
  "plan_import_ai": "Copia il prompt per un'IA",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nuova dimensione: {size}",
  "note_plan_unlocked": "Stanze e muri sono sbloccati",
  "spot_opening": "Si sovrappone a una finestra o a una porta",
- "note_deleted_with": "Eliminati: {name} e ciò che c'era sopra ({n})"
+ "note_deleted_with": "Eliminati: {name} e ciò che c'era sopra ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Le tue planimetrie di NeonPlan 3D, lette da questo Home Assistant. In NeonPlan 3D non cambia nulla.",
+ "plan_import_neon_plans": "Planimetrie in NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D non ha fornito le sue planimetrie. Solo un amministratore può leggerle. Puoi anche salvare un backup in NeonPlan 3D e scegliere qui quel file.",
+ "plan_import_w_neon_items": "{n} oggetti dai pacchetti NeonPlan 3D sono stati sostituiti con quello più simile nella tua libreria, nello stesso punto e della stessa misura.",
+ "plan_import_w_neon_top_hung": "{n} finestre a sporgere sono diventate finestre normali.",
+ "plan_import_w_neon_wall_slope": "{n} pareti con la parte superiore inclinata sono diventate dritte, all'altezza del loro punto più alto.",
+ "plan_import_w_neon_gates": "{n} cancelli nelle recinzioni sono stati esclusi. Le recinzioni sono continue.",
+ "plan_import_w_neon_frames": "{n} cornici digitali sono state importate senza il loro contenuto in tempo reale.",
+ "plan_import_w_neon_styles": "I tuoi stili di NeonPlan 3D sono stati esclusi. Scegli uno stile in Home 3D.",
+ "plan_import_w_neon_map": "La mappa intorno alla casa è stata esclusa. Caricala di nuovo nelle impostazioni."
 }

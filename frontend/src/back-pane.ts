@@ -30,7 +30,7 @@ export class BackPane extends AsyncDirective {
   }
 
   private open(): void {
-    const nav = (globalThis as { __fp3dNavOpen?: Open }).__fp3dNavOpen;
+    const nav = (globalThis as { __home3dNavOpen?: Open }).__home3dNavOpen;
     if (this.release || !nav || Date.now() - this.since < ASKING_MS) return;
     this.release = nav(() => {
       this.release = null;

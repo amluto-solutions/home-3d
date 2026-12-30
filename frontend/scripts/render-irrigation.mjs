@@ -114,13 +114,13 @@ const push = (list) =>
       panel.hass = hass;
       if (panel._theme !== look) panel._theme = look;
       await panel.updateComplete;
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       view.hass = hass;
       await view.updateComplete;
     },
     { list, entities: ENTITIES, look: LOOK },
   );
-const view = () => "document.querySelector('fake-ha-panel-custom home-3d-panel').shadowRoot.querySelector('fp3d-view3d')";
+const view = () => "document.querySelector('fake-ha-panel-custom home-3d-panel').shadowRoot.querySelector('h3d-view3d')";
 const look = async (x, y, z, radius, theta, phi) => {
   await page.evaluate(
     ({ x, y, z, radius, theta, phi, v }) => {
@@ -184,13 +184,13 @@ await shot("watering-bed-mist");
 // the list of zones
 await look(6, 0, -3.5, 17, 0, 0.62);
 await page.evaluate((v) => {
-  const p = eval(v).shadowRoot.querySelector("fp3d-irrigation-panel");
+  const p = eval(v).shadowRoot.querySelector("h3d-irrigation-panel");
   p.shadowRoot.querySelector(".chip").click();
 }, view());
 await sleep(600);
 await shot("list");
 await page.evaluate((v) => {
-  const p = eval(v).shadowRoot.querySelector("fp3d-irrigation-panel");
+  const p = eval(v).shadowRoot.querySelector("h3d-irrigation-panel");
   p.shadowRoot.querySelector(".chip").click();
 }, view());
 // the 2D plan

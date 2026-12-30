@@ -59,14 +59,14 @@ test("the clock shows the tile only when the option is on and a weather entity e
   el.now = () => Date.parse("2026-11-03T13:20:00Z");
   assert.equal(el.clockWeather, true, "on by default (#347)");
   el.clockWeather = false;
-  assert.doesNotMatch(flat(el.renderClock()), /fp3d-weather-tile|fp3d-clockrow/, "off when switched off");
+  assert.doesNotMatch(flat(el.renderClock()), /h3d-weather-tile|fp3d-clockrow/, "off when switched off");
   el.clockWeather = true;
   const out = flat(el.renderClock());
   assert.match(out, /<div class="fp3d-clockrow fp3d-clock-tr">/);
   assert.match(out, /<div class="fp3d-clock fp3d-clock-tr"/);
-  assert.match(out, /<fp3d-weather-tile/);
+  assert.match(out, /<h3d-weather-tile/);
   el.hass = hass({ states: {} });
-  assert.doesNotMatch(flat(el.renderClock()), /fp3d-weather-tile/, "no weather entity, no tile");
+  assert.doesNotMatch(flat(el.renderClock()), /h3d-weather-tile/, "no weather entity, no tile");
   el.hass = hass();
   el.clock = "off";
   assert.equal(flat(el.renderClock()), "", "no clock, no tile");

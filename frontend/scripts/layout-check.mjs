@@ -20,26 +20,26 @@ const check = (name, wrong) => (console.log(`${wrong.length ? "BAD " : "ok  "} $
 const PARTS = `(() => {
   const all = (root, path) => { let at = [root]; for (const sel of path) at = at.flatMap((e) => [...(e.shadowRoot ?? e).querySelectorAll(sel)]); return at; };
   const p = document.querySelector("home-3d-panel") ?? document.querySelector("fake-ha-panel-custom home-3d-panel");
-  const view = ["fp3d-view3d"], bar = ["fp3d-view-bar"], past = ["fp3d-time-bar"];
+  const view = ["h3d-view3d"], bar = ["h3d-view-bar"], past = ["h3d-time-bar"];
   const parts = {
     "the bar": [[...bar, ".line, .tabs"]],
     "the first row": [[...bar, ".head > *"]],
     "the tiles": [[...bar, ".thumb"]],
     "the floors of the bar": [[...bar, ".lift"]],
     "the list of floors": [[...view, ".fp3d-thumbs"]],
-    "the rooms at the side": [[...bar, "fp3d-room-column"]],
-    "the room's row": [[...view, "fp3d-room-strip", ".row > *"]],
+    "the rooms at the side": [[...bar, "h3d-room-column"]],
+    "the room's row": [[...view, "h3d-room-strip", ".row > *"]],
     "the clock and the weather": [[...view, ".fp3d-clockrow, .fp3d-clock"]],
-    "the scale": [[...view, "fp3d-heat-scale", ".plate"]],
-    "own values": [[...view, ".fp3d-corner > :not(fp3d-heat-scale, .fp3d-clock, .fp3d-clockrow)"]],
-    "a warning": [[...view, "fp3d-alert-row", "button"]],
-    "the map of the mesh": [[...view, "fp3d-mesh-panel", ".chip"]],
-    "the health": [[...view, "fp3d-health-panel", ".chip"]],
-    "the zoom": [[...view, "fp3d-view-nav"]],
-    "the room's menu": [["fp3d-room-panel"]],
+    "the scale": [[...view, "h3d-heat-scale", ".plate"]],
+    "own values": [[...view, ".fp3d-corner > :not(h3d-heat-scale, .fp3d-clock, .fp3d-clockrow)"]],
+    "a warning": [[...view, "h3d-alert-row", "button"]],
+    "the map of the mesh": [[...view, "h3d-mesh-panel", ".chip"]],
+    "the health": [[...view, "h3d-health-panel", ".chip"]],
+    "the zoom": [[...view, "h3d-view-nav"]],
+    "the room's menu": [["h3d-room-panel"]],
     "the time": [[...past, ".clock"]],
     "the bar of the past": [[...past, ".bar"]],
-    menu: [[...bar, "fp3d-view-more, .sheet"]],
+    menu: [[...bar, "h3d-view-more, .sheet"]],
   };
   const out = [];
   for (const [name, paths] of Object.entries(parts))
@@ -51,10 +51,10 @@ const PARTS = `(() => {
   const m = document.querySelector(".fp3d-undo")?.shadowRoot.querySelector("div")?.getBoundingClientRect();
   if (m) out.push({ name: "the message", l: m.left, t: m.top, r: m.right, b: m.bottom });
   // names in the row of rooms and in the list of floors that do not show whole
-  const cut = [...all(p, [...bar, "fp3d-chip-row"]).flatMap((row) => { const q = row.shadowRoot.querySelector(".row"), a = q.getBoundingClientRect(); const chips = [...q.querySelectorAll(".chip")].map((c) => c.getBoundingClientRect()); if (row.hasAttribute("none")) return []; const part = chips.filter((c) => c.right > a.left + 1.5 && c.left < a.right - 1.5 && (c.left < a.left - 1.5 || c.right > a.right + 1.5)); const whole = chips.filter((c) => c.left >= a.left - 1.5 && c.right <= a.right + 1.5); return [...(part.length ? ["a room's name is cut"] : []), ...(whole.length < Math.min(2, chips.length) ? ["fewer than two rooms in the row"] : [])]; })];
-  for (const row of all(p, [...view, "fp3d-room-strip", ".row"])) if (row.checkVisibility({ visibilityProperty: true }) && row.clientWidth < 160) cut.push("the room's row has no place");
+  const cut = [...all(p, [...bar, "h3d-chip-row"]).flatMap((row) => { const q = row.shadowRoot.querySelector(".row"), a = q.getBoundingClientRect(); const chips = [...q.querySelectorAll(".chip")].map((c) => c.getBoundingClientRect()); if (row.hasAttribute("none")) return []; const part = chips.filter((c) => c.right > a.left + 1.5 && c.left < a.right - 1.5 && (c.left < a.left - 1.5 || c.right > a.right + 1.5)); const whole = chips.filter((c) => c.left >= a.left - 1.5 && c.right <= a.right + 1.5); return [...(part.length ? ["a room's name is cut"] : []), ...(whole.length < Math.min(2, chips.length) ? ["fewer than two rooms in the row"] : [])]; })];
+  for (const row of all(p, [...view, "h3d-room-strip", ".row"])) if (row.checkVisibility({ visibilityProperty: true }) && row.clientWidth < 160) cut.push("the room's row has no place");
   const lists = out.filter((x) => /floors|rooms at the side/.test(x.name)).length;
-  return { out, cut, lists, w: innerWidth, h: innerHeight, open: { floor: p._floorId, room: p._roomId, panel: !!all(p, ["fp3d-room-panel"]).length, menu: !!all(p, [...bar])[0]?.sheet, past: !!p.tt?.active } };
+  return { out, cut, lists, w: innerWidth, h: innerHeight, open: { floor: p._floorId, room: p._roomId, panel: !!all(p, ["h3d-room-panel"]).length, menu: !!all(p, [...bar])[0]?.sheet, past: !!p.tt?.active } };
 })()`;
 
 /** What is wrong with it. In front of the picture lie the menu, the room's menu and the message: only what they hold counts there. */
@@ -85,7 +85,7 @@ function wrong(seen, safe, state) {
   return [...said];
 }
 
-const run = (page, code) => page.evaluate(`(() => { const p = document.querySelector("home-3d-panel") ?? document.querySelector("fake-ha-panel-custom home-3d-panel"); const bar = p.shadowRoot.querySelector("fp3d-view-bar"); const view = p.shadowRoot.querySelector("fp3d-view3d"); const b = p.data.building; const f = b.floors.find((x) => x.rooms.length > 2) ?? b.floors[0]; const r = f.rooms.find((x) => x.name === "Living room") ?? f.rooms[0]; ${code} })()`);
+const run = (page, code) => page.evaluate(`(() => { const p = document.querySelector("home-3d-panel") ?? document.querySelector("fake-ha-panel-custom home-3d-panel"); const bar = p.shadowRoot.querySelector("h3d-view-bar"); const view = p.shadowRoot.querySelector("h3d-view3d"); const b = p.data.building; const f = b.floors.find((x) => x.rooms.length > 2) ?? b.floors[0]; const r = f.rooms.find((x) => x.name === "Living room") ?? f.rooms[0]; ${code} })()`);
 const STATES = {
   house: `bar.open(null); if (p.tt?.active) bar.do("tt"); p._mesh = false; p._health = false; bar.do("floor", null);`,
   floor: `bar.do("floor", f.id);`,
@@ -97,7 +97,7 @@ const STATES = {
   undo: `view.dispatchEvent(new CustomEvent("heat-off")); const m = document.querySelector(".fp3d-undo"); if (m) m.shadowRoot.querySelector("span").textContent = "Reading lamp by the window turned off for now";`,
   past: `p._mesh = false; p._health = false; p._heat = "temperature"; bar.do("tt");`,
   pastpanel: `p._menuRoom = p._roomId;`,
-  settings: `p._menuRoom = null; if (p.tt?.active) bar.do("tt"); p._heat = "temperature"; p.openSettings(); const wait = setInterval(() => { if (!p.shadowRoot.querySelector("fp3d-settings-page")?.shadowRoot?.childElementCount) return; clearInterval(wait); view.dispatchEvent(new CustomEvent("heat-off")); }, 100);`,
+  settings: `p._menuRoom = null; if (p.tt?.active) bar.do("tt"); p._heat = "temperature"; p.openSettings(); const wait = setInterval(() => { if (!p.shadowRoot.querySelector("h3d-settings-page")?.shadowRoot?.childElementCount) return; clearInterval(wait); view.dispatchEvent(new CustomEvent("heat-off")); }, 100);`,
 };
 async function size(page, w, h) {
   const safe = safeOf(w, h);

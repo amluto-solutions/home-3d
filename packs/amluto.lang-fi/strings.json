@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Huoneet, seinät, ovet, ikkunat ja huonekalut toisen ohjelman tiedostosta. Tiedosto luetaan täällä selaimessa; mikään ei muutu ennen kuin painat Tuo.",
  "plan_import_drop": "Pudota tiedosto tähän",
  "plan_import_choose": "Valitse tiedosto …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · iPhonen tai iPadin RoomPlan-skannaus (.json) · CAD-piirustus (.dxf) · 3D-malli (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robottikartta (.json) · Home 3D -tuontimuoto tai Home 3D -pohjapiirros (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · iPhonen tai iPadin RoomPlan-skannaus (.json) · CAD-piirustus (.dxf) · 3D-malli (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robottikartta (.json) · Home 3D -tuontimuoto tai Home 3D -pohjapiirros (.json)",
  "plan_import_reading": "Luetaan: {name} …",
  "plan_import_ai": "Kopioi kehote tekoälylle",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Uusi koko: {size}",
  "note_plan_unlocked": "Huoneet ja seinät on avattu lukituksesta",
  "spot_opening": "Roikkuu ikkunan tai oven edessä",
- "note_deleted_with": "Poistettu: {name} ja sen päällä ollut ({n})"
+ "note_deleted_with": "Poistettu: {name} ja sen päällä ollut ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "NeonPlan 3D -pohjapiirroksesi, luettuna tästä Home Assistantista. NeonPlan 3D:ssä ei muutu mikään.",
+ "plan_import_neon_plans": "Pohjapiirrokset NeonPlan 3D:ssä",
+ "plan_import_e_neon_failed": "NeonPlan 3D ei luovuttanut pohjapiirroksiaan. Vain ylläpitäjä voi lukea ne. Voit myös tallentaa varmuuskopion NeonPlan 3D:ssä ja valita sen tiedoston tässä.",
+ "plan_import_w_neon_items": "{n} kohdetta NeonPlan 3D -paketeista korvattiin kirjastosi lähimmällä vastaavalla samassa paikassa ja samankokoisena.",
+ "plan_import_w_neon_top_hung": "{n} yläsaranoitua ikkunaa muuttui tavallisiksi ikkunoiksi.",
+ "plan_import_w_neon_wall_slope": "{n} seinää, joiden yläreuna oli vino, tasattiin korkeimman kohtansa korkeudelle.",
+ "plan_import_w_neon_gates": "{n} aitaporttia jätettiin pois. Aidat ovat yhtenäiset.",
+ "plan_import_w_neon_frames": "{n} digitaalista kuvakehystä tuotiin ilman live-sisältöään.",
+ "plan_import_w_neon_styles": "NeonPlan 3D -tyylisi jätettiin pois. Valitse tyyli Home 3D:ssä.",
+ "plan_import_w_neon_map": "Talon ympärillä oleva kartta jätettiin pois. Lataa se uudelleen asetuksissa."
 }

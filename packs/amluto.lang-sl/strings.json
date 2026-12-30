@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Prostori, stene, vrata, okna in pohištvo iz datoteke drugega programa. Datoteka se prebere tukaj v brskalniku; nič se ne spremeni, dokler ne pritisneš Uvozi.",
  "plan_import_drop": "Spusti datoteko sem",
  "plan_import_choose": "Izberi datoteko …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · skeniranje RoomPlan z iPhone ali iPad (.json) · risba CAD (.dxf) · 3D model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · zemljevid robota Valetudo (.json) · uvozni format Home 3D ali tloris Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · skeniranje RoomPlan z iPhone ali iPad (.json) · risba CAD (.dxf) · 3D model (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · zemljevid robota Valetudo (.json) · uvozni format Home 3D ali tloris Home 3D (.json)",
  "plan_import_reading": "Branje {name} …",
  "plan_import_ai": "Kopiraj poziv za AI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nova velikost: {size}",
  "note_plan_unlocked": "Sobe in stene so odklenjene",
  "spot_opening": "Visi čez okno ali vrata",
- "note_deleted_with": "Izbrisano: {name} in kar je stalo na njem ({n})"
+ "note_deleted_with": "Izbrisano: {name} in kar je stalo na njem ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Tvoji tlorisi iz NeonPlan 3D, prebrani iz tega Home Assistanta. V NeonPlan 3D se nič ne spremeni.",
+ "plan_import_neon_plans": "Tlorisi v NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D ni predal svojih tlorisov. Prebere jih lahko samo skrbnik. Lahko pa v NeonPlan 3D shraniš varnostno kopijo in tukaj izbereš to datoteko.",
+ "plan_import_w_neon_items": "{n} predmetov iz paketov NeonPlan 3D je bilo zamenjanih z najbližjim v tvoji knjižnici, na istem mestu in v isti velikosti.",
+ "plan_import_w_neon_top_hung": "{n} oken s tečaji zgoraj je postalo navadnih oken.",
+ "plan_import_w_neon_wall_slope": "{n} sten s poševnim vrhom je postalo ravnih, na višini njihove najvišje točke.",
+ "plan_import_w_neon_gates": "{n} vrat v ograjah je bilo izpuščenih. Ograje so sklenjene.",
+ "plan_import_w_neon_frames": "{n} digitalnih okvirjev za slike je bilo uvoženih brez njihove vsebine v živo.",
+ "plan_import_w_neon_styles": "Tvoji slogi iz NeonPlan 3D so bili izpuščeni. Izberi slog v Home 3D.",
+ "plan_import_w_neon_map": "Zemljevid okoli hiše je bil izpuščen. Naloži ga znova v nastavitvah."
 }

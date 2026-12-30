@@ -7,8 +7,8 @@ export type { ItemEditorOptions };
 
 /** Open the item editor over the page; `t` is the panel's translate (the item editor's ie_ texts are in the main table and the language packs). */
 export function openItemEditor(options: ItemEditorOptions): void {
-  document.querySelector("fp3d-item-editor")?.remove();
-  const el = document.createElement("fp3d-item-editor") as ItemEditor;
+  document.querySelector("h3d-item-editor")?.remove();
+  const el = document.createElement("h3d-item-editor") as ItemEditor;
   el.options = options;
   dress(el, options.from);
   document.body.append(el);

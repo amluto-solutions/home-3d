@@ -103,7 +103,7 @@ export function pressPower(a: TvArgs, id: string): void {
 export function renderTv(a: TvArgs, id: string, close: () => void) {
   if (!a.hass) return nothing;
   const tv = info(a, id);
-  return html`<fp3d-tv-view .hass=${a.hass} .tv=${tv} .locked=${a.locked} .cameraState=${tv.camera ? a.hass.states[tv.camera] : undefined} .player=${id} .room=${(a.building && planOf(a.building, id, a.at ?? null).room) || ""} .over=${a.over ?? null} .from=${a.from ?? null} @close=${close}></fp3d-tv-view>`;
+  return html`<h3d-tv-view .hass=${a.hass} .tv=${tv} .locked=${a.locked} .cameraState=${tv.camera ? a.hass.states[tv.camera] : undefined} .player=${id} .room=${(a.building && planOf(a.building, id, a.at ?? null).room) || ""} .over=${a.over ?? null} .from=${a.from ?? null} @close=${close}></h3d-tv-view>`;
 }
 
 const icon = (d: TemplateResult, size = 24) =>
@@ -812,4 +812,4 @@ export class Fp3dTvView extends LitElement {
   ];
 }
 
-defineElement("fp3d-tv-view", Fp3dTvView);
+defineElement("h3d-tv-view", Fp3dTvView);

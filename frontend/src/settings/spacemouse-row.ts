@@ -102,4 +102,4 @@ export class SpaceMouseRow extends LitElement {
   }
 }
 
-defineElement("fp3d-spacemouse-row", SpaceMouseRow);
+defineElement("h3d-spacemouse-row", SpaceMouseRow);

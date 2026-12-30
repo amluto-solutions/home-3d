@@ -79,7 +79,7 @@ const loadColourField = once(() => import("../components/colour-field.ts"));
 /** A line icon of the menu (#248, settings-icons.ts); `small` draws it at 16 px. Its code comes with the pickers. */
 function icon(name: string, small = false) {
   need(loadTimeField);
-  return html`<fp3d-line-icon class=${small ? "s" : ""} .name=${name}></fp3d-line-icon>`;
+  return html`<h3d-line-icon class=${small ? "s" : ""} .name=${name}></h3d-line-icon>`;
 }
 
 /** This browser's preferences, as the panel keeps them ("home3d.<key>"). */
@@ -196,7 +196,7 @@ export class SettingsPage extends LitElement {
     this._words = null;
     this._flash = null;
     this._remote = {};
-    this._embedState = customElements.get("fp3d-editor") ? "ready" : "idle";
+    this._embedState = customElements.get("h3d-editor") ? "ready" : "idle";
     this._note = null;
   }
 
@@ -816,7 +816,7 @@ export class SettingsPage extends LitElement {
         need(loadMultiSelect);
         const on = (value as string[] | null) ?? [];
         const opts = this.options(c);
-        return html`<fp3d-multi-select
+        return html`<h3d-multi-select
           class="st-multi"
           .options=${opts.map((o) => ({ id: o.value, label: this.label(o) }))}
           .value=${on}
@@ -827,33 +827,33 @@ export class SettingsPage extends LitElement {
           .emptyText=${this.tr("multi_none")}
           .removeLabel=${this.tr("multi_remove")}
           @change=${(e: CustomEvent<{ value: string[] }>) => this.write(s as Setting<string[]>, opts.map((x) => x.value).filter((v) => e.detail.value.includes(v)))}
-        ></fp3d-multi-select>`;
+        ></h3d-multi-select>`;
       }
       case "action":
         return this.renderAction(s, c, disabled);
       case "list":
         need(loadIgnored);
-        return html`<fp3d-ignored-list .hass=${this.hass} .list=${value ?? []} .none=${this.tr("st_ignored_none")} .disabled=${disabled} .t=${this.t} .put=${(v: unknown) => this.write(s, v)}></fp3d-ignored-list>`;
+        return html`<h3d-ignored-list .hass=${this.hass} .list=${value ?? []} .none=${this.tr("st_ignored_none")} .disabled=${disabled} .t=${this.t} .put=${(v: unknown) => this.write(s, v)}></h3d-ignored-list>`;
       case "spacemouse":
         need(loadSpaceMouse);
-        return html`<fp3d-spacemouse-row .t=${(k: TextKey) => this.tr(k)} .prefs=${localPrefs}></fp3d-spacemouse-row>`;
+        return html`<h3d-spacemouse-row .t=${(k: TextKey) => this.tr(k)} .prefs=${localPrefs}></h3d-spacemouse-row>`;
       case "embed":
         return this.renderEmbed(s, c.topic);
       case "homes":
         if (disabled) return html`<p class="st-sub">${icon("lock", true)}</p>`;
         need(loadHomes);
-        return html`<fp3d-homes-page .hass=${this.hass} .home=${this.homeId} .t=${this.t}></fp3d-homes-page>`;
+        return html`<h3d-homes-page .hass=${this.hass} .home=${this.homeId} .t=${this.t}></h3d-homes-page>`;
       case "restore_points":
         if (!this.viewer.editor) return html`<p class="st-sub">${icon("lock", true)}</p>`;
         need(loadPoints);
-        return html`<fp3d-restore-points .hass=${this.hass} .home=${this.homeId} .limits=${this._remote.point_limits} .building=${this.building} .admin=${this.viewer.haAdmin} .t=${this.t}></fp3d-restore-points>`;
+        return html`<h3d-restore-points .hass=${this.hass} .home=${this.homeId} .limits=${this._remote.point_limits} .building=${this.building} .admin=${this.viewer.haAdmin} .t=${this.t}></h3d-restore-points>`;
       case "surroundings":
         if (disabled) return html`<p class="st-sub">${icon("lock", true)}</p>`;
         need(loadSurroundings);
-        return html`<fp3d-surround-settings .hass=${this.hass} .building=${this.building} .t=${this.t}></fp3d-surround-settings>`;
+        return html`<h3d-surround-settings .hass=${this.hass} .building=${this.building} .t=${this.t}></h3d-surround-settings>`;
       case "card_templates":
         need(loadCardTemplates);
-        return html`<fp3d-card-templates .hass=${this.hass} .building=${this.building} .home=${this.homeId} .canEdit=${!disabled} .t=${this.t}></fp3d-card-templates>`;
+        return html`<h3d-card-templates .hass=${this.hass} .building=${this.building} .home=${this.homeId} .canEdit=${!disabled} .t=${this.t}></h3d-card-templates>`;
       case "note":
         return nothing;
       case "info":
@@ -870,7 +870,7 @@ export class SettingsPage extends LitElement {
   /** A time of day picker (#225) in the profile's 12 or 24 hours. */
   private timeField(value: string, aria: string, disabled: boolean, set: (v: string) => unknown, clearable: boolean) {
     need(loadTimeField);
-    return html`<fp3d-time-field
+    return html`<h3d-time-field
       .value=${value}
       .hour12=${uses12Hours(this.hass?.locale, this.hass?.language)}
       .clearable=${clearable}
@@ -879,7 +879,7 @@ export class SettingsPage extends LitElement {
       .minuteLabel=${this.tr("time_minute")}
       ?disabled=${disabled}
       @change=${(e: CustomEvent<{ value: string }>) => set(e.detail.value)}
-    ></fp3d-time-field>`;
+    ></h3d-time-field>`;
   }
 
   private renderEntity(s: Setting<string | null>, c: Extract<Control, { kind: "entity" }>, disabled: boolean) {
@@ -890,7 +890,7 @@ export class SettingsPage extends LitElement {
     const fixed = [...(autoLabel !== null ? [{ id: "__auto", label: autoLabel }] : []), { id: "none", label: this.t("entity_none") }];
     const options = entityOptionList(this.hass, (id) => c.filter(id, env));
     need(loadEntityPicker);
-    return html`<fp3d-entity-picker
+    return html`<h3d-entity-picker
       .options=${options}
       .fixed=${fixed}
       .value=${value ?? (autoLabel !== null ? "__auto" : "none")}
@@ -902,7 +902,7 @@ export class SettingsPage extends LitElement {
         const v = e.detail.value;
         this.write(s, v === "__auto" || v === "none" ? null : v);
       }}
-    ></fp3d-entity-picker>`;
+    ></h3d-entity-picker>`;
   }
 
   private renderAction(s: Setting, c: Extract<Control, { kind: "action" }>, disabled: boolean) {
@@ -931,7 +931,7 @@ export class SettingsPage extends LitElement {
       }
       return html`<p class="st-sub">${this._embedState === "loading" || this._embedState === "idle" ? this.tr("st_embed_loading") : this.tr("st_embed_failed", { error: this._embedState })}</p>`;
     }
-    return html`<fp3d-editor
+    return html`<h3d-editor
       class="st-embed"
       .topic=${topic}
       .home=${this.homeId ?? undefined}
@@ -944,7 +944,7 @@ export class SettingsPage extends LitElement {
         e.stopPropagation();
         this.dispatchEvent(new CustomEvent("settings-edit", { detail: { building: e.detail.building, key: null }, bubbles: true, composed: true }));
       }}
-    ></fp3d-editor>`;
+    ></h3d-editor>`;
   }
 
   static styles = [
@@ -1380,7 +1380,7 @@ export class SettingsPage extends LitElement {
         font-size: 12.5px;
         color: var(--fp3d-muted);
       }
-      fp3d-entity-picker {
+      h3d-entity-picker {
         display: block;
         max-width: 420px;
         font-size: 14px;
@@ -1501,4 +1501,4 @@ export class SettingsPage extends LitElement {
   ];
 }
 
-defineElement("fp3d-settings-page", SettingsPage);
+defineElement("h3d-settings-page", SettingsPage);

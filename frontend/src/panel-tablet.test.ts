@@ -66,8 +66,8 @@ test("an editor without tablet mode: the view bar, the home switcher in its pane
   at("");
   const p = panel(building());
   const text = shown(p);
-  assert.match(text, /<fp3d-view-bar/);
-  assert.match(text, /fp3d-home-switcher/);
+  assert.match(text, /<h3d-view-bar/);
+  assert.match(text, /h3d-home-switcher/);
   assert.deepEqual([context(p).canEdit, context(p).tablet], [true, false]);
 });
 
@@ -76,9 +76,9 @@ test("?tablet: the floors, the rooms and the clock stay; no home switcher, no wa
   at("?tablet");
   const p = panel(building());
   const text = shown(p);
-  assert.match(text, /<fp3d-view-bar/);
+  assert.match(text, /<h3d-view-bar/);
   assert.match(text, /\.clock=\S/);
-  assert.doesNotMatch(text, /fp3d-home-switcher/);
+  assert.doesNotMatch(text, /h3d-home-switcher/);
   const c = context(p) as unknown as BarContext;
   assert.deepEqual([c.canEdit, c.tablet, c.haMenu, c.share, c.homeName], [false, true, false, false, "Sample Home"]);
   assert.deepEqual(c.floors.map((f) => f.name), ["Upstairs", "Ground"]);

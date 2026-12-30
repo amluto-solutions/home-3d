@@ -325,4 +325,4 @@ export class Fp3dRestorePoints extends LitElement {
   ];
 }
 
-defineElement("fp3d-restore-points", Fp3dRestorePoints);
+defineElement("h3d-restore-points", Fp3dRestorePoints);

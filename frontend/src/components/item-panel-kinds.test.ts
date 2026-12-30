@@ -122,7 +122,7 @@ test("a vehicle item gets the car form, not the appliance form, and no appliance
   assert.match(form, /4 readings/);
   for (const gone of ["Mirror", "Second half", "Ask before switching", "Consumable", "hh_service", "Select several", "FURNITURE"]) assert.ok(!form.includes(gone), `no ${gone} on a car`);
   // the role pickers only after "Change what was found"
-  assert.doesNotMatch(form, /Location \(device_tracker\)<fp3d-entity-picker/);
+  assert.doesNotMatch(form, /Location \(device_tracker\)<h3d-entity-picker/);
   resetFolds();
 });
 
@@ -168,11 +168,11 @@ test("a sofa opens Appearance with one swatch per part; its other folds stay clo
   assert.match(form, /Occupancy sensor/);
   assert.match(form, /Taps and visibility/);
   assert.match(form, /More options/);
-  assert.match(form, /<fp3d-colour-field/, "Appearance is open: the colour fields show");
+  assert.match(form, /<h3d-colour-field/, "Appearance is open: the colour fields show");
   // one row per part with its finish chip (#410); no select, no "Finishes and presets" toggle
   assert.equal((form.match(/class="fp3d-part-row"/g) ?? []).length, 3);
   assert.doesNotMatch(form, /Finishes and presets|Fewer colour options|class="fp3d-material"/);
-  assert.doesNotMatch(form, /Glows when on\s*<fp3d-entity-picker/, "the occupancy fold is closed");
+  assert.doesNotMatch(form, /Glows when on\s*<h3d-entity-picker/, "the occupancy fold is closed");
 });
 
 test("a lamp's main section is its light; a bed's occupancy fold offers the second half (#397, #396 win 8)", async () => {
@@ -219,7 +219,7 @@ test("entity pickers and colour preset selects have accessible names (#396 win 4
   const ed = await editorWith(item("c", "pack:demo.cars:leaf", { entity: "sensor.demo_car_battery" }), carHass());
   const form = flat(ed.renderFurnitureForm(ed.furnitureItem));
   // the picker gets its visible label as its name, and the live value of the chosen entity
-  assert.match(form, /Car device\s*<fp3d-entity-picker[\s\S]*?\.label=Car device/);
+  assert.match(form, /Car device\s*<h3d-entity-picker[\s\S]*?\.label=Car device/);
   const sofa = await editorWith(item("s", "sofa"));
   // a part's finish chip and its popover's presets and finishes are named after the part (#410)
   sofa.togglePart(sofa.furnitureItem, "fabric");
@@ -250,8 +250,7 @@ test("turn buttons sit beside Turn; Rotate, Duplicate, Delete and Select several
   assert.match(pos, /Drag it on the plan to move it\. Drag the dot to turn it\./);
   assert.doesNotMatch(form, /fp3d-multi-toggle|Select several|↺ 90°/);
   // the header's "⋯" has the actions
-  const s = (await import("./editor/item-sections.ts")).panelUi(ed, "s");
-  s.menu = true;
+  (await import("./editor/item-sections.ts")).openMenus.set(ed, "s");
   const menu = flat(ed.renderFurnitureForm(ed.furnitureItem));
   for (const label of ["Rename", "Duplicate", "Copy", "Wall view", "Delete"]) assert.match(menu, new RegExp(`role="menuitem"[^>]*><span>${label}`), label);
   assert.match(menu, /<kbd>Ctrl\+D<\/kbd>/);

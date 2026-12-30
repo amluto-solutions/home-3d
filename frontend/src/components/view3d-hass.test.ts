@@ -82,7 +82,7 @@ test("an item shown only while its entity is there (#15) updates the view when t
 test("a skipped update hands the new hass to the quick menu it drew (#177)", () => {
   const v = view(home());
   const menu = { hass: v.hass };
-  v.renderRoot = { querySelectorAll: (sel: string) => (sel.includes("fp3d-device-sheet") ? [menu] : []) };
+  v.renderRoot = { querySelectorAll: (sel: string) => (sel.includes("h3d-device-sheet") ? [menu] : []) };
   const next = changed(v.hass, "sensor.unrelated", "2");
   assert.equal(updatesFor(v, next), false);
   assert.equal(menu.hass, next);

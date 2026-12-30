@@ -15,6 +15,6 @@ export function vacuumTag(ed: Fp3dEditor, floor: Floor | undefined, plan?: boole
   if (!floor || (plan ? !maps?.some((m) => m.id === id && m.floor_id === floor.id) : !maps?.length && !Object.values(ed.hass?.states ?? {}).some((s) => Array.isArray(s.attributes?.calibration_points)))) return nothing;
   need(loadVacuumPanel);
   return plan
-    ? html`<fp3d-vacuum-plan .host=${ed} .view=${ed._view} .doc=${ed._doc} .hass=${ed.hass} .mapId=${id}></fp3d-vacuum-plan>`
-    : html`<fp3d-vacuum-panel .host=${ed} .doc=${ed._doc} .floor=${floor} .hass=${ed.hass} .align=${id}></fp3d-vacuum-panel>`;
+    ? html`<h3d-vacuum-plan .host=${ed} .view=${ed._view} .doc=${ed._doc} .hass=${ed.hass} .mapId=${id}></h3d-vacuum-plan>`
+    : html`<h3d-vacuum-panel .host=${ed} .doc=${ed._doc} .floor=${floor} .hass=${ed.hass} .align=${id}></h3d-vacuum-panel>`;
 }

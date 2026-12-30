@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Rum, väggar, dörrar, fönster och möbler från ett annat programs fil. Filen läses här i webbläsaren; inget ändras förrän du trycker på Importera.",
  "plan_import_drop": "Släpp filen här",
  "plan_import_choose": "Välj en fil …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · RoomPlan-skanning från iPhone eller iPad (.json) · CAD-ritning (.dxf) · 3D-modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkarta (.json) · Home 3D:s importformat eller en Home 3D-plan (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · RoomPlan-skanning från iPhone eller iPad (.json) · CAD-ritning (.dxf) · 3D-modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-robotkarta (.json) · Home 3D:s importformat eller en Home 3D-plan (.json)",
  "plan_import_reading": "Läser {name} …",
  "plan_import_ai": "Kopiera prompten för en AI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Ny storlek: {size}",
  "note_plan_unlocked": "Rum och väggar är upplåsta",
  "spot_opening": "Hänger framför ett fönster eller en dörr",
- "note_deleted_with": "Borttaget: {name} och det som stod på den ({n})"
+ "note_deleted_with": "Borttaget: {name} och det som stod på den ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Dina planritningar i NeonPlan 3D, lästa från den här Home Assistant. Inget ändras i NeonPlan 3D.",
+ "plan_import_neon_plans": "Planritningar i NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D lämnade inte ut sina planritningar. Bara en administratör kan läsa dem. Du kan också spara en säkerhetskopia i NeonPlan 3D och välja den filen här.",
+ "plan_import_w_neon_items": "{n} saker från NeonPlan 3D-paket ersattes med den närmaste i ditt bibliotek, på samma plats och i samma storlek.",
+ "plan_import_w_neon_top_hung": "{n} överkantshängda fönster blev vanliga fönster.",
+ "plan_import_w_neon_wall_slope": "{n} väggar med sluttande överkant blev raka, i höjd med deras högsta punkt.",
+ "plan_import_w_neon_gates": "{n} grindar i staket utelämnades. Staketen är hela.",
+ "plan_import_w_neon_frames": "{n} digitala bildramar importerades utan sitt liveinnehåll.",
+ "plan_import_w_neon_styles": "Dina stilar från NeonPlan 3D utelämnades. Välj en stil i Home 3D.",
+ "plan_import_w_neon_map": "Kartan runt huset utelämnades. Läs in den igen i inställningarna."
 }

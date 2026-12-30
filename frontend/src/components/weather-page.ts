@@ -1174,4 +1174,4 @@ export class Fp3dWeatherPage extends LitElement {
   ];
 }
 
-defineElement("fp3d-weather-page", Fp3dWeatherPage);
+defineElement("h3d-weather-page", Fp3dWeatherPage);

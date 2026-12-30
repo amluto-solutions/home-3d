@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Camere, pereți, uși, ferestre și mobilier din fișierul altui program. Fișierul este citit aici, în browser; nimic nu se schimbă până nu apeși Importă.",
  "plan_import_drop": "Plasează fișierul aici",
  "plan_import_choose": "Alege un fișier …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · scanare RoomPlan de pe iPhone sau iPad (.json) · desen CAD (.dxf) · model 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · hartă de robot Valetudo (.json) · formatul de import Home 3D sau un plan Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · scanare RoomPlan de pe iPhone sau iPad (.json) · desen CAD (.dxf) · model 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · hartă de robot Valetudo (.json) · formatul de import Home 3D sau un plan Home 3D (.json)",
  "plan_import_reading": "Se citește {name} …",
  "plan_import_ai": "Copiază promptul pentru un AI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Dimensiune nouă: {size}",
  "note_plan_unlocked": "Camerele și pereții sunt deblocate",
  "spot_opening": "Atârnă peste o fereastră sau o ușă",
- "note_deleted_with": "Șterse: {name} și ce era deasupra ({n})"
+ "note_deleted_with": "Șterse: {name} și ce era deasupra ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Planurile tale din NeonPlan 3D, citite din acest Home Assistant. Nimic nu se schimbă în NeonPlan 3D.",
+ "plan_import_neon_plans": "Planuri în NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D nu a furnizat planurile sale. Doar un administrator le poate citi. Poți și să salvezi un backup în NeonPlan 3D și să alegi aici acel fișier.",
+ "plan_import_w_neon_items": "{n} obiecte din pachetele NeonPlan 3D au fost înlocuite cu cel mai apropiat din biblioteca ta, în același loc și la aceeași dimensiune.",
+ "plan_import_w_neon_top_hung": "{n} ferestre cu balamale sus au devenit ferestre normale.",
+ "plan_import_w_neon_wall_slope": "{n} pereți cu partea de sus înclinată au devenit drepți, la înălțimea celui mai înalt punct.",
+ "plan_import_w_neon_gates": "{n} porți din garduri au fost lăsate afară. Gardurile sunt complete.",
+ "plan_import_w_neon_frames": "{n} rame foto digitale au fost importate fără conținutul lor live.",
+ "plan_import_w_neon_styles": "Stilurile tale din NeonPlan 3D au fost lăsate afară. Alege un stil în Home 3D.",
+ "plan_import_w_neon_map": "Harta din jurul casei a fost lăsată afară. Încarc-o din nou în setări."
 }

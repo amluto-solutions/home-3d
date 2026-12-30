@@ -84,11 +84,11 @@ test("every kind of device has a sheet with its name, a way out and Home Assista
 
 test("a lamp: brightness, colours when it has them, and one button for off and on", () => {
   const colour = sheet(st("light.a", "on", { supported_color_modes: ["hs", "color_temp"], min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500, brightness: 199 }));
-  assert.match(colour.text(), /fp3d-big-bar/);
+  assert.match(colour.text(), /h3d-big-bar/);
   assert.equal(colour.text().match(/class="colour[" ]/g)!.length, 6);
   assert.ok(colour.main().includes("Turn off"));
   assert.equal(sheet(st("light.a", "on", { supported_color_modes: ["brightness"] })).text().match(/class="colour"/g), null);
-  assert.doesNotMatch(sheet(st("light.a", "off", { supported_color_modes: ["onoff"] })).text(), /fp3d-big-bar/);
+  assert.doesNotMatch(sheet(st("light.a", "off", { supported_color_modes: ["onoff"] })).text(), /h3d-big-bar/);
   assert.ok(sheet(st("light.a", "off")).main().includes("Turn on"));
 });
 
@@ -115,15 +115,15 @@ test("a blind: only what it can do", () => {
   const OPEN = 1, CLOSE = 2, POS = 4, STOP = 8, TPOS = 128;
   const b = (f: number, a: Record<string, unknown> = {}, state = "open") => sheet(st("cover.a", state, { supported_features: f, ...a }));
   assert.deepEqual(b(OPEN | CLOSE | POS, { current_position: 40 }).main().slice(0, 2), ["Open", "Close"]);
-  assert.match(b(OPEN | CLOSE | POS, { current_position: 40 }).text(), /fp3d-big-bar/);
-  assert.doesNotMatch(b(OPEN | CLOSE).text(), /fp3d-big-bar/);
+  assert.match(b(OPEN | CLOSE | POS, { current_position: 40 }).text(), /h3d-big-bar/);
+  assert.doesNotMatch(b(OPEN | CLOSE).text(), /h3d-big-bar/);
   assert.ok(b(OPEN | CLOSE | STOP, {}, "opening").main().includes("Stop"));
   assert.deepEqual(b(0).main().filter((x) => /Open|Close/.test(x)), []);
   // slats that are fitted the other way round are shown and sent turned
   const slats = b(TPOS, { current_tilt_position: 10 });
   const building = emptyBuilding();
   building.floors = [{ ...newFloor("ground", "Ground", 0), openings: [{ id: "w", type: "window", cover: "cover.a", slats_invert: true } as never] }];
-  assert.equal(slats.text().includes("fp3d-big-bar"), true);
+  assert.equal(slats.text().includes("h3d-big-bar"), true);
 });
 
 test("a robot: the rooms it knows, else all of it; it goes home when it is out", () => {
@@ -141,7 +141,7 @@ test("a robot: the rooms it knows, else all of it; it goes home when it is out",
 
 test("a locked door has a slider, no button; an open one is locked with a tap", () => {
   const locked = sheet(st("lock.a", "locked"));
-  assert.match(locked.text(), /fp3d-slide-act/);
+  assert.match(locked.text(), /h3d-slide-act/);
   assert.ok(!locked.main().some((b) => /lock/i.test(b)));
   assert.ok(sheet(st("lock.a", "unlocked")).main().includes("Lock"));
 });
@@ -166,7 +166,7 @@ test("a garage door's pulse starts with one press, never on and off", async () =
 test("where one only looks nothing can be switched", () => {
   for (const s of [st("light.a", "on"), st("lock.a", "locked"), st("cover.a", "open", { supported_features: 15 }), st("vacuum.a", "docked", { supported_features: 8192 | 512 })]) {
     const { text } = sheet(s, { viewOnly: true });
-    assert.doesNotMatch(text(), /class="main|fp3d-slide-act|fp3d-big-bar|Find it/, s.entity_id);
+    assert.doesNotMatch(text(), /class="main|h3d-slide-act|h3d-big-bar|Find it/, s.entity_id);
   }
 });
 

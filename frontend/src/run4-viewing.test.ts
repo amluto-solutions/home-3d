@@ -100,7 +100,7 @@ test("#257 V21: the Demo tag sits inside the clock card beside the title, and th
   bar.demo = false;
   assert.doesNotMatch(flat(bar.render()), /class="demo"/);
   const panel = src("./panel.ts");
-  assert.match(panel, /<fp3d-time-bar \.session=\$\{this\.tt\.session\} \?demo=\$\{showsDemo\(hass\)\}>/);
+  assert.match(panel, /<h3d-time-bar \.session=\$\{this\.tt\.session\} \?demo=\$\{showsDemo\(hass\)\}>/);
   assert.match(panel, /showsDemo\(hass\) && !this\.tt\.session \? html`<div class="fp3d-demo-chip"/);
 });
 

@@ -28,7 +28,7 @@ import { loadAreaSensors, carState, hasCarCard, type CarState, heatSensorOn, roo
   openingOpen,
   openingState,
   type FurnitureLinks,
-  type OpeningEntities, awningStates, confirmEntities, fridgeDoors, hasScreen, isMediaFurniture, pictureRuleMatches,
+  type OpeningEntities, awningStates, confirmEntities, fridgeDoors, hasScreen, isMediaFurniture, pictureRuleMatches, rulesInOrder,
   fromCelsius,
   tempUnit,
   robotRoomAcross,
@@ -2147,7 +2147,7 @@ export class Fp3dView3d extends LitElement {
     const beside = (prop: string, open: boolean, sel: string, close: () => void) => changed.has(prop) && this.outside.sync(prop, open, this.renderRoot, sel, close);
     beside("_binInfo", !!bin, ".fp3d-bin-info", () => (this._binInfo = null));
     beside("_central", this._central, ".fp3d-central, .fp3d-central-btn", () => (this._central = false));
-    beside("_cardsMenu", this._cardsMenu, "fp3d-cards-menu, .fp3d-cards-btn", () => (this._cardsMenu = false));
+    beside("_cardsMenu", this._cardsMenu, "h3d-cards-menu, .fp3d-cards-btn", () => (this._cardsMenu = false));
   }
   private readonly outside = new OutsideTaps();
 
@@ -2176,7 +2176,7 @@ export class Fp3dView3d extends LitElement {
   protected updated(changed: PropertyValues): void {
     // a panel of the open room has closed: the keyboard goes on from the button that opened it
     const back = changed.get("_choose") && !this._choose ? ".choose" : changed.get("panelOpen") && !this.panelOpen ? ".name" : null;
-    const strip = back && this.roomId ? this.renderRoot.querySelector<Fp3dRoomStrip>("fp3d-room-strip") : null;
+    const strip = back && this.roomId ? this.renderRoot.querySelector<Fp3dRoomStrip>("h3d-room-strip") : null;
     if (strip && back) void Promise.resolve(strip.updateComplete).then(() => strip.focusBack?.(back));
     // the panel gives a walk the bar's place (#754)
     if (changed.has("_walk") && !!this._walk !== this.hasAttribute("walking")) {
@@ -2187,7 +2187,7 @@ export class Fp3dView3d extends LitElement {
     // the elements a skipped render hands hass to: only a render adds or drops one (looked up in a shadow root full of
     // pins on every held state change before, #393)
     this.hassKids = this.renderRoot?.querySelectorAll ? [...this.renderRoot.querySelectorAll(HASS_CHILDREN["components/view3d.ts"].join(","))] : null;
-    this.flowLayer = this.flowUp ? this.renderRoot.querySelector<Fp3dFlowLayer>("fp3d-flow-layer") : null;
+    this.flowLayer = this.flowUp ? this.renderRoot.querySelector<Fp3dFlowLayer>("h3d-flow-layer") : null;
     // a floor that opens shows its resting cables too
     if (this.flowUp && (changed.has("floorId") || changed.has("roomId"))) this.syncDevices(true);
     this.syncBack(changed);
@@ -2201,7 +2201,7 @@ export class Fp3dView3d extends LitElement {
     if (changed.has("mesh") || changed.has("plan2d")) this.watchMesh();
     if (changed.has("alarm") || changed.has("plan2d")) this.watchAlarm();
     // the camera wall as a free window (#314): its place and size are put on the element after each render
-    this.wallWin?.attach(this.renderRoot.querySelector<HTMLElement>("fp3d-camera-wall"));
+    this.wallWin?.attach(this.renderRoot.querySelector<HTMLElement>("h3d-camera-wall"));
     // the chrome goes light with the Day look (#85): the shared tokens read the attribute, nested parts inherit it
     if (changed.has("hass") || changed.has("theme") || changed.has("themeEvening") || changed.has("themeNight") || changed.has("styleEntity") || changed.has("_styleOverride") || changed.has("chromeLook")) {
       this.syncChrome();
@@ -2459,7 +2459,7 @@ export class Fp3dView3d extends LitElement {
   /** The health layer's button and list (#619), once its chunk is there. */
   private renderHealth() {
     if (!this.health || !this._healthReport || this._walk) return nothing;
-    return html`<fp3d-health-panel
+    return html`<h3d-health-panel
       .hass=${this.hass}
       .report=${this._healthReport}
       .now=${this.now()}
@@ -2471,7 +2471,7 @@ export class Fp3dView3d extends LitElement {
         if (e.detail) this._meshOpen = false;
       }}
       @health-show=${(e: CustomEvent<{ entity: string }>) => this.showEntity(e.detail.entity)}
-    ></fp3d-health-panel>`;
+    ></h3d-health-panel>`;
   }
 
   /**
@@ -2532,7 +2532,7 @@ export class Fp3dView3d extends LitElement {
   /** The alarm map's chip, card and banner (#626), once its chunk is there; it stands above the other layers' buttons. */
   private renderAlarm() {
     if (!this.alarmLayer || this._walk) return nothing;
-    return html`<fp3d-alarm-panel
+    return html`<h3d-alarm-panel
       .hass=${this.hass}
       .layer=${this.alarmLayer}
       .building=${this.building}
@@ -2543,26 +2543,26 @@ export class Fp3dView3d extends LitElement {
       @alarm-open=${(e: CustomEvent<boolean>) => (this._alarmOpen = e.detail)}
       @alarm-show=${(e: CustomEvent<{ entity: string }>) => this.showEntity(e.detail.entity)}
       @alarm-settings=${(e: CustomEvent<Building["settings"]["alarm"]>) => this.setPlanSettings({ alarm: e.detail })}
-    ></fp3d-alarm-panel>`;
+    ></h3d-alarm-panel>`;
   }
 
   /** The irrigation zones' button and list (#636), once their chunk is there; above the other layers' buttons. */
   private renderIrrigation() {
     if (!this.irrLayer || this._walk) return nothing;
-    return html`<fp3d-irrigation-panel
+    return html`<h3d-irrigation-panel
       .hass=${this.hass}
       .layer=${this.irrLayer}
       .tick=${this._irrTick}
       .stack=${Number(this.health && !!this._healthReport) + Number(!!this.meshLayer) + Number(!!this.alarmLayer?.report)}
       ?open=${this._irrOpen}
       @irrigation-open=${(e: CustomEvent<boolean>) => (this._irrOpen = e.detail)}
-    ></fp3d-irrigation-panel>`;
+    ></h3d-irrigation-panel>`;
   }
 
   /** The mesh map's button and list (#625), once its chunk is there. */
   private renderMesh() {
     if (!this.meshLayer || this._walk) return nothing;
-    return html`<fp3d-mesh-panel
+    return html`<h3d-mesh-panel
       .hass=${this.hass}
       .layer=${this.meshLayer}
       .tick=${this._meshTick}
@@ -2573,7 +2573,7 @@ export class Fp3dView3d extends LitElement {
         if (e.detail) this._healthOpen = false;
       }}
       @mesh-show=${(e: CustomEvent<{ entity: string }>) => this.showEntity(e.detail.entity)}
-    ></fp3d-mesh-panel>`;
+    ></h3d-mesh-panel>`;
   }
 
   private syncDevices(force: boolean, timed = false): void {
@@ -3828,7 +3828,7 @@ export class Fp3dView3d extends LitElement {
 
   private renderFlow() {
     if (!this.flowUp || !this._flow || this._flow.gap) return nothing;
-    return html`<fp3d-flow-layer .hass=${this.hass} .points=${this._flow.points} .floorId=${this.floorId} .roomId=${this.roomId} .kwh=${this._wireKwh} .over=${this.overView} .cables=${this.cableLines} ?plan=${!!this.plan2d} @flow-power=${() => (this._energySheet = true)} @flow-user=${(e: CustomEvent<{ id: string; floorId: string; roomId: string | null }>) => this.showNow({ entity: e.detail.id, floorId: e.detail.floorId, roomId: e.detail.roomId })}></fp3d-flow-layer>`;
+    return html`<h3d-flow-layer .hass=${this.hass} .points=${this._flow.points} .floorId=${this.floorId} .roomId=${this.roomId} .kwh=${this._wireKwh} .over=${this.overView} .cables=${this.cableLines} ?plan=${!!this.plan2d} @flow-power=${() => (this._energySheet = true)} @flow-user=${(e: CustomEvent<{ id: string; floorId: string; roomId: string | null }>) => this.showNow({ entity: e.detail.id, floorId: e.detail.floorId, roomId: e.detail.roomId })}></h3d-flow-layer>`;
   }
 
   /**
@@ -4099,13 +4099,13 @@ export class Fp3dView3d extends LitElement {
   private renderCardsMenu() {
     if (!this._cardsMenu || !this._cardList.length) return nothing;
     need(loadCardsMenu);
-    return html`<fp3d-cards-menu
+    return html`<h3d-cards-menu
       .hass=${this.hass}
       .cards=${this.shownCards()}
       @card-when=${(e: CustomEvent<{ key: string; when: CardWhen }>) => this.onCardWhen(e.detail)}
       @cards-all=${(e: CustomEvent<boolean>) => this.setAllCards(e.detail)}
       @cards-close=${() => (this._cardsMenu = false)}
-    ></fp3d-cards-menu>`;
+    ></h3d-cards-menu>`;
   }
 
   /** Where the device of each card in `_holos` stands (#665); null: on the roof or the whole house. */
@@ -4192,7 +4192,7 @@ export class Fp3dView3d extends LitElement {
     const body = this.cardBody(this._holos[i], i);
     const foot = this.zoomFoot(this._holos[i]);
     this.zoomDraw = false;
-    return html`<fp3d-card-zoom .hass=${this.hass} .label=${this._holos[i].name} @close=${() => this.zoomTo(null)}>${body}${foot}</fp3d-card-zoom>`;
+    return html`<h3d-card-zoom .hass=${this.hass} .label=${this._holos[i].name} @close=${() => this.zoomTo(null)}>${body}${foot}</h3d-card-zoom>`;
   }
 
   /** Household: a waste bin's small hologram – when it goes out, in the bin's colour. */
@@ -4639,7 +4639,7 @@ export class Fp3dView3d extends LitElement {
       return drawn;
     };
     return html`<svg class="fp3d-holo-link" data-holo=${index} hidden aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /><circle cx="0" cy="0" r="3" /></svg>
-      <fp3d-printer-card
+      <h3d-printer-card
         class="fp3d-holo fp3d-holo-dev fp3d-holo-printer ${open ? "" : "fp3d-holo-min"} ${this._low ? "fp3d-holo-plain" : ""}"
         data-holo=${index}
         hidden
@@ -4653,7 +4653,7 @@ export class Fp3dView3d extends LitElement {
         .slotId=${large ? this._zoomSlot : null}
         .head=${head}
         @printer-camera=${(e: CustomEvent<string>) => openMoreInfo(this, e.detail)}
-      ></fp3d-printer-card>`;
+      ></h3d-printer-card>`;
   }
 
   /** Today's curve of a card from the fetched statistics of its sensors. */
@@ -5648,7 +5648,7 @@ export class Fp3dView3d extends LitElement {
         if (!f.pictures?.length || !hasScreen(f.type)) continue;
         // a fridge's screen sits on its right door: no picture while that door stands open
         if (f.type === "fridge_smart" && fridges.get(f.id)?.right) continue;
-        const rule = f.pictures.find((r) => pictureRuleMatches(hass, r));
+        const rule = rulesInOrder(f.pictures).find((r) => pictureRuleMatches(hass, r));
         if (!rule) continue;
         const picture = this.pictureUrl(rule.image);
         const bg: [number, number, number] = f.screen_bg === "white" ? [0.92, 0.94, 1] : [0.08, 0.08, 0.1];
@@ -6751,7 +6751,7 @@ export class Fp3dView3d extends LitElement {
       .filter((f) => f.rooms.length)
       .sort((x, y) => y.elevation - x.elevation)
       .map((f) => ({ id: f.id, name: f.name }));
-    return html`<fp3d-floor-tabs .floors=${floors} .floorId=${this.floorId} .single=${this.plan2d && !!this.floorId} .house=${translate(this.hass, "all_floors")} .shortHouse=${translate(this.hass, "holo_house")} .label=${translate(this.hass, "floors")}>${inside}</fp3d-floor-tabs>`;
+    return html`<h3d-floor-tabs .floors=${floors} .floorId=${this.floorId} .single=${this.plan2d && !!this.floorId} .house=${translate(this.hass, "all_floors")} .shortHouse=${translate(this.hass, "holo_house")} .label=${translate(this.hass, "floors")}>${inside}</h3d-floor-tabs>`;
   }
 
   private get narrowThumbs(): boolean {
@@ -7059,7 +7059,7 @@ export class Fp3dView3d extends LitElement {
     const wx = this.clockWeather ? this.hassWatch.pause(() => weatherEntity(hass, this.weatherEntityId ?? this.building?.settings?.weather_entity)) : null;
     if (!wx) return clock;
     need(loadWeatherTile);
-    return html`<div class="fp3d-clockrow fp3d-clock-${pos}">${clock}<fp3d-weather-tile .hass=${this.hass} .entity=${wx} .look=${look} ?light=${this.hasAttribute("light")}></fp3d-weather-tile></div>`;
+    return html`<div class="fp3d-clockrow fp3d-clock-${pos}">${clock}<h3d-weather-tile .hass=${this.hass} .entity=${wx} .look=${look} ?light=${this.hasAttribute("light")}></h3d-weather-tile></div>`;
   }
 
   /** A phone's floors over the whole house: `free` counts one half of their width (view-bar.ts, covered). */
@@ -7075,7 +7075,7 @@ export class Fp3dView3d extends LitElement {
     const f = this.free;
     const side = f ? Math.max(f.left, f.right) * this.floorsPart : 0;
     const at = f ? `inset:${f.top}px ${f.right ? side : 0}px ${f.bottom}px ${f.left ? side : 0}px` : "";
-    return html`<fp3d-draw-failed style=${at} .hass=${this.hass} .hint=${hint} .text=${text} @draw-again=${() => this.switchViewer()}></fp3d-draw-failed>`;
+    return html`<h3d-draw-failed style=${at} .hass=${this.hass} .hint=${hint} .text=${text} @draw-again=${() => this.switchViewer()}></h3d-draw-failed>`;
   }
 
   /** A warning in words, with where "Show" goes. */
@@ -7096,7 +7096,7 @@ export class Fp3dView3d extends LitElement {
     // a panel beside the house (a room's, a device's on a wall tablet): the line stands in what is left, below the clock
     const f = this.free;
     const beside = f && !this._phoneStage && Math.max(f.left, f.right) > BESIDE ? `left:${f.left + 12}px;right:${f.right + 12}px;--row-top:${(this.belowCorner() ?? f).top + 8}px` : "";
-    return html`<fp3d-alert-row
+    return html`<h3d-alert-row
       ?beside=${!!beside}
       style=${beside}
       .hass=${hass}
@@ -7109,7 +7109,7 @@ export class Fp3dView3d extends LitElement {
         const a = this._alerts.find((x) => x.kind === e.detail.alert.kind && x.entity === e.detail.alert.entity);
         if (a) this.dismiss(a, e.detail.good);
       }}
-    ></fp3d-alert-row>`;
+    ></h3d-alert-row>`;
   }
 
   /** "Show" of a warning: the window or door, else the device in its room, else the room, else the whole house. */
@@ -7168,7 +7168,7 @@ export class Fp3dView3d extends LitElement {
     const names = cleanNames(hass, rows.map((r) => r.id), { room: room.name, own });
     rows.forEach((r) => (r.name = names.get(r.id) ?? r.name));
     rows.sort((x, y) => x.name.localeCompare(y.name));
-    return html`<fp3d-room-choose
+    return html`<h3d-room-choose
       .hass=${this.hass}
       .room=${room.name}
       .rows=${rows}
@@ -7180,7 +7180,7 @@ export class Fp3dView3d extends LitElement {
         const change = mine.filter((m) => m.id === id || (others.includes(m.id) && show(m) !== "never"));
         if (change.length) this.changePlan((plan) => change.forEach((m) => Object.assign(this.markerOwner(plan, m) ?? {}, { marker: m.id === id ? to : "never" })));
       }}
-    ></fp3d-room-choose>`;
+    ></h3d-room-choose>`;
   }
 
   /** The line of the open room (#803): its name, ✕, scenes and scripts (#801) and its quiet devices (#802). */
@@ -7196,7 +7196,7 @@ export class Fp3dView3d extends LitElement {
     // a panel or a device's sheet beside the house: the line stands in what is left, under the room
     const f = this._phoneStage ? null : this.free;
     const scenes = this.scenes && !this.locked && !this.panelOpen ? areaEntities(this.hass, room.area_id).filter((id) => kindOf(id) === "scene" || kindOf(id) === "script") : [];
-    return html`<fp3d-room-strip
+    return html`<h3d-room-strip
       style=${f && Math.max(f.left, f.right) > BESIDE ? `left:${f.left}px;right:${f.right}px` : ""}
       .hass=${this.hass}
       .room=${room.name || area || ""}
@@ -7213,7 +7213,7 @@ export class Fp3dView3d extends LitElement {
       @scene-run=${(e: CustomEvent<{ id: string }>) => this.runScene(e.detail.id)}
       @choose-icons=${() => this.chooseIcons()}
       @room-all=${(e: CustomEvent<boolean>) => (this._roomAll = e.detail)}
-    ></fp3d-room-strip>`;
+    ></h3d-room-strip>`;
   }
 
   /**
@@ -7588,7 +7588,7 @@ export class Fp3dView3d extends LitElement {
       </button>`;
     }
     need(loadFind);
-    return html`<fp3d-find .hass=${this.hass} .building=${b} .plain=${this.viewOnly || this.locked} @find-close=${() => this.closeFind()} @find-pick=${(e: CustomEvent<SearchItem>) => this.goTo(e.detail)}></fp3d-find>`;
+    return html`<h3d-find .hass=${this.hass} .building=${b} .plain=${this.viewOnly || this.locked} @find-close=${() => this.closeFind()} @find-pick=${(e: CustomEvent<SearchItem>) => this.goTo(e.detail)}></h3d-find>`;
   }
 
   /**
@@ -7712,7 +7712,7 @@ export class Fp3dView3d extends LitElement {
   private renderViewNav() {
     if (!this.navButtons || this.clean || this._walk || this.panelOpen || !this.hass) return nothing;
     need(loadViewNav);
-    return html`<fp3d-view-nav class="fp3d-vnav" ?turn=${!this.plan2d} .t=${(k: string) => translate(this.hass, k as I18nKey)} @nav=${(e: CustomEvent<NavAction>) => this.viewer?.navigate(e.detail)}></fp3d-view-nav>`;
+    return html`<h3d-view-nav class="fp3d-vnav" ?turn=${!this.plan2d} .t=${(k: string) => translate(this.hass, k as I18nKey)} @nav=${(e: CustomEvent<NavAction>) => this.viewer?.navigate(e.detail)}></h3d-view-nav>`;
   }
 
   private renderEye() {
@@ -8723,7 +8723,7 @@ export class Fp3dView3d extends LitElement {
     if (!this.cameraWall || !this.hass || !this.building || this.ro) return nothing;
     this.loadWallWin();
     const close = () => this.dispatchEvent(new CustomEvent("camera-wall-close", { bubbles: true, composed: true }));
-    return html`<fp3d-camera-wall
+    return html`<h3d-camera-wall
       ?hidden=${this.wallUnder || this.wallHid}
       .hass=${this.hass}
       .building=${this.building}
@@ -8738,7 +8738,7 @@ export class Fp3dView3d extends LitElement {
         this.openRoomOf(at, at.roomId);
         this.markThing(e.detail, at, at.name);
       }}
-    ></fp3d-camera-wall>`;
+    ></h3d-camera-wall>`;
   }
 
   /** A camera's live stream (live-camera.ts), made once per camera. Null while it loads or without Home Assistant's player: the snapshot stays. */
@@ -8775,7 +8775,7 @@ export class Fp3dView3d extends LitElement {
         <button class="fp3d-through-x" title=${t9n("through_back")} aria-label=${t9n("through_back")} @click=${() => this.endThrough()}>${uiIcon("x")}</button>
       </div>
       <div class="fp3d-through-bar">
-        <span class="fp3d-through-name"><b title=${name}>${name}</b><span class="fp3d-still">${stream ? "● Live" : t9n("camera_still", { s: this._low ? 10 : 5 })}</span></span>
+        <span class="fp3d-through-name"><b title=${name}>${name}</b><span class="h3d-still">${stream ? "● Live" : t9n("camera_still", { s: this._low ? 10 : 5 })}</span></span>
         <label class="fp3d-through-blend">
           <span>${t9n("through_blend")}</span>
           <input type="range" min="0" max="100" .value=${String(Math.round(this._blend * 100))} @input=${(e: Event) => (this._blend = Number((e.target as HTMLInputElement).value) / 100)} />
@@ -8861,7 +8861,7 @@ export class Fp3dView3d extends LitElement {
     if (!p || !this.hass || this.ro) return nothing;
     const stage = this.renderRoot.querySelector(".fp3d-stage") as HTMLElement | null;
     const pos = popupPosition(p.x, p.y, 320, 230, stage?.clientWidth ?? 800, stage?.clientHeight ?? 600);
-    return html`<fp3d-device-popup style="left:${pos.left}px;top:${pos.top}px" ?low=${this._low} ?kept=${!p.hover} .hass=${this.rawHass} .entity=${p.entity} @pointerenter=${() => p.hover && clearTimeout(this.popupTimer)} @pointerleave=${() => this.leavePopup()} @close=${() => ((this._popup = null), (this.popupRest = performance.now() + POPUP_REST_MS))}></fp3d-device-popup>`;
+    return html`<h3d-device-popup style="left:${pos.left}px;top:${pos.top}px" ?low=${this._low} ?kept=${!p.hover} .hass=${this.rawHass} .entity=${p.entity} @pointerenter=${() => p.hover && clearTimeout(this.popupTimer)} @pointerleave=${() => this.leavePopup()} @close=${() => ((this._popup = null), (this.popupRest = performance.now() + POPUP_REST_MS))}></h3d-device-popup>`;
   }
 
   whereIs(id: string): Where | null {
@@ -8890,7 +8890,7 @@ export class Fp3dView3d extends LitElement {
       pair: this.pairOf.get(m.entity),
       charger: m.car ? undefined : this.chargerOf(m.entity),
     };
-    return html`<fp3d-device-sheet
+    return html`<h3d-device-sheet
       .hass=${this.rawHass}
       .args=${args}
       .over=${this.overView}
@@ -8901,7 +8901,7 @@ export class Fp3dView3d extends LitElement {
         this.lookThrough(e.detail.entity);
       }}
       @open-card=${() => this.zoomTo(this._holos.find((c) => c.printer?.id === m.printer) ?? null)}
-    ></fp3d-device-sheet>`;
+    ></h3d-device-sheet>`;
   }
 
   /** A module's markers as device pins: its symbol on the item (or at its point), its state under it. */
@@ -9430,7 +9430,7 @@ export class Fp3dView3d extends LitElement {
       centralOpen: this._central,
       central: !!this.central && !this.locked,
       modules: anyModule(),
-      weather: !!this.renderRoot?.querySelector?.("fp3d-weather-tile"),
+      weather: !!this.renderRoot?.querySelector?.("h3d-weather-tile"),
       cheap: this.showEnergy && !!this._cheap,
       chips: this.showEnergy && this._phoneStage ? chipViews(this.hass, this.building?.energy) : [],
     };
@@ -9468,7 +9468,7 @@ export class Fp3dView3d extends LitElement {
     if (!this._energySheet || !hass || !b || !e) return nothing;
     need(loadEnergySheet);
     const main = this._holos.find((c) => c.kind === "main");
-    return html`<fp3d-energy-sheet
+    return html`<h3d-energy-sheet
       .hass=${this.rawHass}
       .summary=${e}
       .building=${b}
@@ -9490,7 +9490,7 @@ export class Fp3dView3d extends LitElement {
         this._energySheet = false;
         if (main) this.zoomTo(main);
       }}
-    ></fp3d-energy-sheet>`;
+    ></h3d-energy-sheet>`;
   }
 
   private statsText(st: NonNullable<typeof this._stats>): string {
@@ -9569,7 +9569,7 @@ export class Fp3dView3d extends LitElement {
 
   private renderLegend() {
     if (this.flowsOpen() && this._flow)
-      return html`<fp3d-flow-key
+      return html`<h3d-flow-key
         class="fp3d-legend"
         .hass=${this.hass}
         .rows=${this._flow.rows}
@@ -9582,7 +9582,7 @@ export class Fp3dView3d extends LitElement {
         ?edit=${this.bar && this.mayEdit}
         @flow-off=${() => this.setFlow(false)}
         @flow-power=${() => (this._energySheet = true)}
-      ></fp3d-flow-key>`;
+      ></h3d-flow-key>`;
     const heat = this.heat();
     // the scale is there while floors have its colour (#822): an open room without such a sensor has none
     // a phone's view of the whole house has no scale: its roof lies on the colours, unless the floors stand apart (#851)
@@ -9590,7 +9590,7 @@ export class Fp3dView3d extends LitElement {
     if (heat === "none" || heat === "values" || (this.bar && this._phoneStage && !this.floorId && !this.explode && (this.building?.floors.length ?? 0) > 1) || (this.bar && heat === "temperature" && !this.heatValues.size) || (this.roomId && !this.heatValues.has(this.roomId)) || (this._phoneStage && !this.bar && this.heatValues.size)) return nothing;
     need(loadHeatScale);
     const { stops, unit } = HEAT_SCALES[heat];
-    return html`<fp3d-heat-scale
+    return html`<h3d-heat-scale
       class="fp3d-legend"
       .hass=${this.hass}
       .mode=${heat}
@@ -9601,7 +9601,7 @@ export class Fp3dView3d extends LitElement {
       ?off=${this.bar}
       ?phone=${this._phoneStage}
       @heat-off=${() => this._layers && (this._layers = { ...this._layers, heat: null })}
-    ></fp3d-heat-scale>`;
+    ></h3d-heat-scale>`;
   }
 
   /** The sky colour behind the house right now (night: deep blue-black, day: lighter and bluer, clouds in between). */
@@ -9682,7 +9682,7 @@ export class Fp3dView3d extends LitElement {
       ${this.renderMic()}
       ${this.mapShown() ? html`<a class="fp3d-osm-credit" href=${OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer">${OSM_ATTRIBUTION}</a>` : nothing}
       ${this.pivotMark && !this._walk ? html`<span class="fp3d-pivot" aria-hidden="true"></span>` : nothing}
-      ${this._micProbe && this.hass ? html`<fp3d-mic-probe .hass=${this.rawHass} .building=${this.building} @close=${() => ((this._micProbe = false), micProbeDone())}></fp3d-mic-probe>` : nothing}
+      ${this._micProbe && this.hass ? html`<h3d-mic-probe .hass=${this.rawHass} .building=${this.building} @close=${() => ((this._micProbe = false), micProbeDone())}></h3d-mic-probe>` : nothing}
       ${this.showStats && this._stats && !this.bar ? html`<span class="fp3d-stats">${this.statsText(this._stats)}</span>` : nothing}
     </div>${this.renderZoom()}`;
   }
@@ -10346,11 +10346,11 @@ export class Fp3dView3d extends LitElement {
       .fp3d-corner > .fp3d-legend {
         flex-basis: 100%;
       }
-      .fp3d-corner:has(> fp3d-flow-key[phone]) {
+      .fp3d-corner:has(> h3d-flow-key[phone]) {
         width: calc(100% - 24px);
       }
       /* under the time travel's clock */
-      .fp3d-corner:has(> fp3d-flow-key[phone][past]) {
+      .fp3d-corner:has(> h3d-flow-key[phone][past]) {
         top: calc(84px + var(--fp3d-safe-t, env(safe-area-inset-top, 0px)));
       }
       .fp3d-corner .fp3d-energy-item {
@@ -10859,7 +10859,7 @@ export class Fp3dView3d extends LitElement {
         z-index: 4;
       }
       /* time travel: the clock sits at the top centre, the warnings below it */
-      .fp3d-replay > fp3d-alert-row {
+      .fp3d-replay > h3d-alert-row {
         top: 74px;
       }
       /* the time bar takes the bottom: the heat legend moves up under the energy values */
@@ -10882,7 +10882,7 @@ export class Fp3dView3d extends LitElement {
           top: 68px;
           max-width: calc(100% - 24px);
         }
-        .fp3d-replay > fp3d-alert-row,
+        .fp3d-replay > h3d-alert-row,
         .fp3d-replay .fp3d-legend {
           top: 116px;
         }
@@ -11227,7 +11227,7 @@ export class Fp3dView3d extends LitElement {
         white-space: nowrap;
         font-weight: 600;
       }
-      .fp3d-through-name .fp3d-still {
+      .fp3d-through-name .h3d-still {
         flex: none;
         margin: 0;
       }
@@ -11283,7 +11283,7 @@ export class Fp3dView3d extends LitElement {
         }
       }
       /* a small note that the picture is a still, so nobody wonders why it does not move */
-      .fp3d-still {
+      .h3d-still {
         font-size: 11px;
         font-weight: 400;
         opacity: 0.65;
@@ -11297,7 +11297,7 @@ export class Fp3dView3d extends LitElement {
         margin: 0;
         accent-color: var(--fp3d-accent);
       }
-      .fp3d-through-on :is(.fp3d-pin, .fp3d-dev, .fp3d-holo, .fp3d-holo-link, .fp3d-energy, .fp3d-legend, .fp3d-thumbs, fp3d-room-strip, .fp3d-views, .fp3d-find-btn, .fp3d-stats, .fp3d-corner) {
+      .fp3d-through-on :is(.fp3d-pin, .fp3d-dev, .fp3d-holo, .fp3d-holo-link, .fp3d-energy, .fp3d-legend, .fp3d-thumbs, h3d-room-strip, .fp3d-views, .fp3d-find-btn, .fp3d-stats, .fp3d-corner) {
         display: none;
       }
       /* the device whose sheet is open (#809) */
@@ -11498,10 +11498,10 @@ export class Fp3dView3d extends LitElement {
           display: none;
         }
         /* a card in the panel is one button for a finger: its small ones are in the large view */
-        .fp3d-with-bar .fp3d-holo:not(fp3d-card-zoom > *) .fp3d-holo-media-controls {
+        .fp3d-with-bar .fp3d-holo:not(h3d-card-zoom > *) .fp3d-holo-media-controls {
           display: none;
         }
-        .fp3d-with-bar .fp3d-holo:not(fp3d-card-zoom > *) :is(button, input, select, a):not(.fp3d-holo-close, .fp3d-holo-htext, .fp3d-mc-main) {
+        .fp3d-with-bar .fp3d-holo:not(h3d-card-zoom > *) :is(button, input, select, a):not(.fp3d-holo-close, .fp3d-holo-htext, .fp3d-mc-main) {
           pointer-events: none;
         }
       }
@@ -11868,17 +11868,17 @@ export class Fp3dView3d extends LitElement {
         display: none;
       }
       /* its large view is a calm sheet: no glass, no glow */
-      fp3d-card-zoom > .fp3d-holo {
+      h3d-card-zoom > .fp3d-holo {
         border-color: transparent;
         background: none;
         box-shadow: none;
         text-shadow: none;
       }
-      fp3d-card-zoom > .fp3d-holo :is(.fp3d-holo-big b, .fp3d-holo-live, .fp3d-holo-head) {
+      h3d-card-zoom > .fp3d-holo :is(.fp3d-holo-big b, .fp3d-holo-live, .fp3d-holo-head) {
         text-shadow: none;
       }
-      fp3d-card-zoom .fp3d-holo-sheen,
-      fp3d-card-zoom .fp3d-holo-scan {
+      h3d-card-zoom .fp3d-holo-sheen,
+      h3d-card-zoom .fp3d-holo-scan {
         display: none;
       }
       /* Day (#86): the cyan glass vanished on the pale sky; the cards become dark glass with a deep cyan rim;
@@ -12339,17 +12339,17 @@ export class Fp3dView3d extends LitElement {
       .fp3d-tabs-on .fp3d-pin-floor {
         visibility: hidden;
       }
-      .fp3d-stage > fp3d-floor-tabs {
+      .fp3d-stage > h3d-floor-tabs {
         --fp3d-ftabs-end: var(--fp3d-walk-right, 12px);
       }
-      .fp3d-stage:has(> .fp3d-walk-btn) > fp3d-floor-tabs {
+      .fp3d-stage:has(> .fp3d-walk-btn) > h3d-floor-tabs {
         --fp3d-ftabs-end: calc(var(--fp3d-walk-right, 12px) + var(--fp3d-walk-w, 96px) + 8px);
       }
-      fp3d-floor-tabs > .fp3d-energy {
+      h3d-floor-tabs > .fp3d-energy {
         align-self: stretch;
       }
       /* the view's own controls on the right (#285); the room panel opens there, so they make way for it */
-      .fp3d-side-right :is(.fp3d-thumbs, .fp3d-find-btn, .fp3d-central-btn, .fp3d-central, .fp3d-eye-clean, fp3d-find, .fp3d-legend) {
+      .fp3d-side-right :is(.fp3d-thumbs, .fp3d-find-btn, .fp3d-central-btn, .fp3d-central, .fp3d-eye-clean, h3d-find, .fp3d-legend) {
         left: auto;
         right: 12px;
       }
@@ -12357,12 +12357,12 @@ export class Fp3dView3d extends LitElement {
         left: auto;
         right: 56px;
       }
-      .fp3d-side-right.fp3d-panel-open :is(.fp3d-thumbs, .fp3d-find-btn, .fp3d-central-btn, .fp3d-central, .fp3d-eye-clean, fp3d-find, .fp3d-legend) {
+      .fp3d-side-right.fp3d-panel-open :is(.fp3d-thumbs, .fp3d-find-btn, .fp3d-central-btn, .fp3d-central, .fp3d-eye-clean, h3d-find, .fp3d-legend) {
         display: none;
       }
       /* a room sheet covers the lower half: the view's own controls step aside */
       @container fp3d ((max-width: 700px) or ((orientation: portrait) and (max-width: 1000px))) {
-        .fp3d-panel-open :is(.fp3d-find-btn, fp3d-find, .fp3d-thumbs, .fp3d-legend, .fp3d-stats) {
+        .fp3d-panel-open :is(.fp3d-find-btn, h3d-find, .fp3d-thumbs, .fp3d-legend, .fp3d-stats) {
           display: none;
         }
         /* the others lie under it, never over its content (#563; the panel app lifts them above it) */
@@ -12667,7 +12667,7 @@ export class Fp3dView3d extends LitElement {
   ];
 }
 
-defineElement("fp3d-view3d", Fp3dView3d);
+defineElement("h3d-view3d", Fp3dView3d);
 
 /** Which icon stays where two would cover each other (#756): a sensor that reports, then what is open or unlocked. */
 const urgency = (id: string): number => (id.startsWith("binary_sensor.") ? 3 : /^(lock|cover)[.]/.test(id) ? 2 : 1);

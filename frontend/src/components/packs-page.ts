@@ -43,7 +43,7 @@ export class PacksPage extends LitElement {
   private close = (): void => void this.dispatchEvent(new CustomEvent("packs-close", { bubbles: true, composed: true }));
 
   private back = (): void => {
-    if (!this.renderRoot.querySelector<PackBrowser>("fp3d-pack-browser")?.goBack()) this.close();
+    if (!this.renderRoot.querySelector<PackBrowser>("h3d-pack-browser")?.goBack()) this.close();
   };
 
   private readonly onKey = (e: KeyboardEvent): void => {
@@ -65,7 +65,7 @@ export class PacksPage extends LitElement {
           <button class="round x" aria-label=${t("close")} title=${t("close")} @click=${this.close}>${extIcon("x", 22)}</button>
         </header>
         <div class="body">
-          <fp3d-pack-browser
+          <h3d-pack-browser
             paged
             .hass=${this.hass}
             .packs=${this.packs}
@@ -76,7 +76,7 @@ export class PacksPage extends LitElement {
             .wantKind=${ask.kind ?? null}
             @browse-inside=${(e: CustomEvent<boolean>) => (this._inside = e.detail)}
             @browse-done=${this.close}
-          ></fp3d-pack-browser>
+          ></h3d-pack-browser>
         </div>
       </div>
     </div>`;
@@ -205,4 +205,4 @@ export class PacksPage extends LitElement {
   ];
 }
 
-defineElement("fp3d-packs-page", PacksPage);
+defineElement("h3d-packs-page", PacksPage);

@@ -69,7 +69,7 @@ async function loadFor(ed: TestEditor): Promise<Building> {
 
 test("the note is offered to an admin on an empty ground floor, and only there", async () => {
   const ed = await empty();
-  assert.match(flat(ed.renderMapStart(ed.floor)), /<fp3d-map-start/);
+  assert.match(flat(ed.renderMapStart(ed.floor)), /<h3d-map-start/);
   // not for an editor who is no Home Assistant admin: the map comes from public servers
   const other = await empty(false);
   assert.equal(flat(other.renderMapStart(other.floor)), "");
@@ -82,7 +82,7 @@ test("the note is offered to an admin on an empty ground floor, and only there",
   up._floorId = "u";
   assert.equal(flat(up.renderMapStart(up.floor)), "");
   up._floorId = "f";
-  assert.match(flat(up.renderMapStart(up.floor)), /<fp3d-map-start/);
+  assert.match(flat(up.renderMapStart(up.floor)), /<h3d-map-start/);
   // put away: gone
   ed.mapStartOff();
   assert.equal(flat(ed.renderMapStart(ed.floor)), "");
@@ -274,7 +274,7 @@ test("four taps lay the picture onto the map at once: scaled, turned and moved, 
 
 test("the note steps aside while a picture is aligned, so it covers no corner to tap", async () => {
   const ed = await withPicture();
-  assert.match(flat(ed.renderMapStart(ed.floor)), /<fp3d-map-start/);
+  assert.match(flat(ed.renderMapStart(ed.floor)), /<h3d-map-start/);
   ed._bgMap = [];
   assert.equal(flat(ed.renderMapStart(ed.floor)), "");
   // and so does the empty home's checklist, so the hint bar can say which corner to tap
@@ -283,7 +283,7 @@ test("the note steps aside while a picture is aligned, so it covers no corner to
   assert.match(ed.hintText(), /Tap a corner of the house in the floor-plan picture/);
   ed._bgMap = null;
   assert.equal(ed.startShowing(), true);
-  assert.match(flat(ed.renderMapStart(ed.floor)), /<fp3d-map-start/);
+  assert.match(flat(ed.renderMapStart(ed.floor)), /<h3d-map-start/);
 });
 
 test("with aligning off, taps on the plan leave the picture alone", async () => {

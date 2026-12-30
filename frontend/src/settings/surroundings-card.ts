@@ -428,4 +428,4 @@ export class Fp3dSurroundSettings extends LitElement {
   ];
 }
 
-defineElement("fp3d-surround-settings", Fp3dSurroundSettings);
+defineElement("h3d-surround-settings", Fp3dSurroundSettings);

@@ -262,7 +262,7 @@ export class PackImport extends LitElement {
             ${list("pp_added", choices.length || (p.styles && !update) ? [] : c.added)} ${list("pp_changed", c.changed)} ${list("pp_removed", c.removed)}
           </ul>`}
       ${choices.length
-        ? html`<fp3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></fp3d-item-ticks>`
+        ? html`<h3d-item-ticks fold .hass=${this.hass} .items=${choices} .picks=${this._picks} ?disabled=${this._busy} @picked=${(e: CustomEvent<{ picks: ReadonlySet<string> }>) => (this._picks = e.detail.picks)}></h3d-item-ticks>`
         : nothing}
       <div class="facts sub">
         ${changesNothing(p) || !c.unchanged ? nothing : html`<span>${this.t(unchanged, { n: c.unchanged })}</span>`}
@@ -335,4 +335,4 @@ export class PackImport extends LitElement {
   ];
 }
 
-defineElement("fp3d-pack-import", PackImport);
+defineElement("h3d-pack-import", PackImport);

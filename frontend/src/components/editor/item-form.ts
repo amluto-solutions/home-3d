@@ -7,7 +7,7 @@ import { html, nothing } from "lit";
 import { fetchPackNames, storeImage } from "../../api.ts";
 import type { NamedPack } from "../../away-packs.ts";
 import { errorText, isImagesFull } from "../../failure.ts";
-import { furnitureEntities, isMediaFurniture, pictureRuleMatches } from "../../devices.ts";
+import { furnitureEntities, isMediaFurniture, pictureRuleMatches, rulesInOrder } from "../../devices.ts";
 import { clipConvex } from "../../geometry/area.ts";
 import { holeInRoom } from "../../geometry/holes.ts";
 import { BIN_SHAPES, BIN_SIZE, binColors, binShape, householdCountry, isPackPlant, MAILBOX_SHAPES, MAILBOX_SIZE, mailboxShape, WASTE_KINDS, wasteColors } from "../../household.ts";
@@ -216,7 +216,7 @@ export class ItemFormPart {
           ${this.t("furniture_type")}
           <button class="fp3d-btn fp3d-item-pick" ?disabled=${!admin} aria-haspopup="dialog" title=${this.t("item_picker_open")} @click=${() => (this._itemPicker = true)}>${furnitureName(this.hass, f.type)} ▾</button>
           ${this._itemPicker && !swapItem(this)
-            ? html`<fp3d-item-picker
+            ? html`<h3d-item-picker
                 .entries=${this.libraryEntries(this.hass?.language ?? "en")}
                 .current=${f.type}
                 .language=${this.hass?.language ?? "en"}
@@ -228,7 +228,7 @@ export class ItemFormPart {
                   this.retypeFurniture(e.detail.type);
                 }}
                 @close=${() => (this._itemPicker = false)}
-              ></fp3d-item-picker>`
+              ></h3d-item-picker>`
             : nothing}
           ${this.renderMissingPack(f.type)}
         </div>`;
@@ -429,7 +429,7 @@ export class ItemFormPart {
       e.preventDefault();
       e.stopPropagation();
       this.togglePart(f, null);
-      void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`[data-part="${role}"] fp3d-colour-field`)?.shadowRoot?.querySelector<HTMLElement>("button.sw")?.focus());
+      void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`[data-part="${role}"] h3d-colour-field`)?.shadowRoot?.querySelector<HTMLElement>("button.sw")?.focus());
     };
     // prettier-ignore
     return html`<div class="fp3d-part-pop" id="fp3d-part-pop" role="group" aria-label=${name} @keydown=${close}>
@@ -1109,7 +1109,7 @@ export class ItemFormPart {
         : nothing}
       ${groups.map(
         (g) => html`<div class="fp3d-picture-group">
-          <fp3d-entity-picker
+          <h3d-entity-picker
             .options=${entities}
             .value=${g.entity}
             .label=${this.t("screen_pictures")}
@@ -1119,7 +1119,7 @@ export class ItemFormPart {
               e.stopPropagation();
               patchGroup(g, { entity: e.detail.value });
             }}
-          ></fp3d-entity-picker>
+          ></h3d-entity-picker>
           <select
             ?disabled=${!admin}
             title=${this.t("picture_attribute")}
@@ -1173,7 +1173,7 @@ export class ItemFormPart {
                 }}
               />
               ${cameras.length
-                ? html`<fp3d-entity-picker
+                ? html`<h3d-entity-picker
                     class="fp3d-picture-camera"
                     .options=${cameras}
                     .fixed=${[{ id: "none", label: this.t("picture_camera_none") }]}
@@ -1186,14 +1186,14 @@ export class ItemFormPart {
                       if (e.detail.value !== "none") patchRow(i, { image: `camera:${e.detail.value}` });
                       else if (cameraOf(r)) patchRow(i, { image: "" });
                     }}
-                  ></fp3d-entity-picker>`
+                  ></h3d-entity-picker>`
                 : nothing}
               <span class="fp3d-sub">${hit ? this.t("picture_matches") : ""}</span>
               <button class="fp3d-btn" ?disabled=${!admin} aria-label=${this.t("delete")} title=${this.t("delete")} @click=${() => set(rules.filter((_, j) => j !== i))}>✕</button>
             </div>`;
           })}
           ${admin
-            ? html`<button class="fp3d-btn" @click=${() => set([...rules, { entity: g.entity, attribute: g.attribute, state: current(g.entity, g.attribute), image: "" }])}>
+            ? html`<button class="fp3d-btn" @click=${() => set(rulesInOrder([...rules, { entity: g.entity, attribute: g.attribute, state: current(g.entity, g.attribute), image: "" }]))}>
                 ${this.t("picture_add_value")}
               </button>`
             : nothing}

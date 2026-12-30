@@ -63,7 +63,7 @@ test("an item's colour roles and paint reset to the look (#230)", async () => {
   const ed = await makeEditor([square("r1", 0, 0, 6, 6)], [{ id: "s", type: "sofa", x: 1, z: 1, rotation: 0, w: 2, d: 0.9, h: 0.8, variant: null }]);
   ed.selectItem("furniture", "s");
   const none = flat(ed.renderColourRoles(ed.furnitureItem));
-  assert.match(none, /<fp3d-colour-field/);
+  assert.match(none, /<h3d-colour-field/);
   assert.equal(resetsIn(none), 0, "following the look: nothing to reset");
   const role = itemColourRoles("sofa")[0];
   ed.updateFurniture({ colors: setRoleColour(ed.furnitureItem.colors, role, "#123456") });

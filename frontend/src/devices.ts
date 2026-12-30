@@ -1387,6 +1387,19 @@ export function pictureRuleMatches(hass: HomeAssistant, rule: { entity: string; 
   return rule.state.trim() === "*" || value === want || (want.length >= 3 && value.includes(want));
 }
 
+/**
+ * The rules in the order the editor shows them: grouped by entity and attribute, the groups by their first rule. A
+ * value added to an earlier group was kept behind the later groups, so a later entity won (#948).
+ */
+export function rulesInOrder<T extends { entity: string; attribute?: string | null }>(rules: readonly T[]): T[] {
+  const groups = new Map<string, T[]>();
+  for (const r of rules) {
+    const key = `${r.entity}\u0000${r.attribute ?? ""}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups.values()].flat();
+}
+
 /** Furniture with a screen that shows a media player: the built-in TVs, or a pack item with a screen part. */
 export function isMediaFurniture(type: string): boolean {
   return MEDIA_FURNITURE.has(type) || !!packScreen(type);

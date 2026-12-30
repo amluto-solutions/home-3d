@@ -207,4 +207,4 @@ export class Fp3dHeatScale extends LitElement {
   `;
 }
 
-defineElement("fp3d-heat-scale", Fp3dHeatScale);
+defineElement("h3d-heat-scale", Fp3dHeatScale);

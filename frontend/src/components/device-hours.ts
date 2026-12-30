@@ -146,4 +146,4 @@ export class Fp3dDeviceHours extends LitElement {
   ];
 }
 
-defineElement("fp3d-device-hours", Fp3dDeviceHours);
+defineElement("h3d-device-hours", Fp3dDeviceHours);

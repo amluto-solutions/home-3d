@@ -152,7 +152,7 @@ function ruleRow(v: SeasonDatesView, r: SeasonRule, i: number): TemplateResult {
     field(name, html`<input type="date" .value=${value ?? ""} @change=${(e: Event) => upd({ [key]: (e.target as HTMLInputElement).value || undefined })} />`);
   const time = (key: "start" | "end", name: string) => html`<div class="fp3d-field">
     <span>${name}</span>
-    <fp3d-time-field
+    <h3d-time-field
       .value=${r[key] ?? ""}
       .hour12=${v.h12}
       .clearable=${true}
@@ -160,7 +160,7 @@ function ruleRow(v: SeasonDatesView, r: SeasonRule, i: number): TemplateResult {
       .hourLabel=${v.t("time_hour")}
       .minuteLabel=${v.t("time_minute")}
       @change=${(e: CustomEvent<{ value: string }>) => upd({ [key]: e.detail.value || undefined })}
-    ></fp3d-time-field>
+    ></h3d-time-field>
   </div>`;
   const select = (name: string, onChange: (e: Event) => void, options: TemplateResult[]) =>
     field(name, html`<select aria-label=${name} @change=${onChange}>${options}</select>`);

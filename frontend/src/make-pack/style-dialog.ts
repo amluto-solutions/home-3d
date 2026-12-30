@@ -262,7 +262,7 @@ export class StylePackDialog extends MakeDialog<StylePackOptions> {
   ];
 }
 
-defineElement("fp3d-style-pack-dialog", StylePackDialog);
+defineElement("h3d-style-pack-dialog", StylePackDialog);
 
-export const openStylePack = (options: StylePackOptions): void => openMake("fp3d-style-pack-dialog", options);
+export const openStylePack = (options: StylePackOptions): void => openMake("h3d-style-pack-dialog", options);
 

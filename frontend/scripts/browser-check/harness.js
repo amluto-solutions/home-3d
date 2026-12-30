@@ -154,7 +154,7 @@ async function loadLikeHomeAssistant() {
 async function showPanel() {
   document.body.append(host);
   panel = await waitFor(() => host.querySelector("home-3d-panel"), 30000, "the panel element");
-  const view = await waitFor(() => panel.shadowRoot?.querySelector("fp3d-view3d"), 60000, "the 3D view element");
+  const view = await waitFor(() => panel.shadowRoot?.querySelector("h3d-view3d"), 60000, "the 3D view element");
   await waitFor(() => view.viewer && view.shadowRoot?.querySelector("canvas"), 60000, "the 3D viewer");
   // the plan is built floor by floor and its shaders compile in the background (#131): ready once the viewer is not
   // busy any more and a frame went by
@@ -174,13 +174,13 @@ const check = {
     await loadLikeHomeAssistant();
     countUpdates("home-3d-panel");
     // the 3D view is a chunk of its own (#179): it is counted once its code is there
-    void customElements.whenDefined("fp3d-view3d").then(() => countUpdates("fp3d-view3d"));
+    void customElements.whenDefined("h3d-view3d").then(() => countUpdates("h3d-view3d"));
     const t0 = performance.now();
     // the first picture of the house (run 6 speed): the first frame after a floor is built and its shaders compiled;
     // the other floors may still come in after it
     let firstPicture;
     const watch = () => {
-      const v = host.querySelector("home-3d-panel")?.shadowRoot?.querySelector("fp3d-view3d")?.viewer;
+      const v = host.querySelector("home-3d-panel")?.shadowRoot?.querySelector("h3d-view3d")?.viewer;
       if (v?.floors?.length && !v.warming) requestAnimationFrame(() => (firstPicture = performance.now() - t0));
       else requestAnimationFrame(watch);
     };
@@ -248,7 +248,7 @@ const check = {
 
   /** Walk through the house and back (#179: walking is a chunk of its own that loads now). */
   async walk() {
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     await view.startWalk();
     await waitFor(() => view.walker, 30000, "walking to start");
     await nextFrame();
@@ -265,7 +265,7 @@ const check = {
     await panel.updateComplete;
     panel._menuRoom = room.id;
     await panel.updateComplete;
-    const el = await waitFor(() => customElements.get("fp3d-room-panel") && panel.shadowRoot.querySelector("fp3d-room-panel"), 30000, "the room panel");
+    const el = await waitFor(() => customElements.get("h3d-room-panel") && panel.shadowRoot.querySelector("h3d-room-panel"), 30000, "the room panel");
     await el.updateComplete;
     if (!el.shadowRoot?.childElementCount) throw new Error("the room panel drew nothing");
     panel._menuRoom = null;
@@ -285,8 +285,8 @@ const check = {
   /** Open the editor and wait for its plan. */
   async editor() {
     await check.tab(1);
-    const ed = await waitFor(() => panel.shadowRoot.querySelector("fp3d-editor"), 60000, "the editor");
-    countUpdates("fp3d-editor");
+    const ed = await waitFor(() => panel.shadowRoot.querySelector("h3d-editor"), 60000, "the editor");
+    countUpdates("h3d-editor");
     await waitFor(() => ed.shadowRoot?.querySelector("svg.fp3d-plan"), 60000, "the editor's plan");
     await ed.updateComplete;
     await sleep(300);
@@ -295,7 +295,7 @@ const check = {
 
   /** The editor with the flat plan alone: it opens in the 3D house (#907). */
   async plan() {
-    const ed = panel.shadowRoot.querySelector("fp3d-editor") ?? (await check.editor());
+    const ed = panel.shadowRoot.querySelector("h3d-editor") ?? (await check.editor());
     ed.setEditView("plan");
     await ed.updateComplete;
     await sleep(300);
@@ -309,7 +309,7 @@ const check = {
   async editorOpen() {
     const t0 = performance.now();
     await check.tab(1);
-    const ed = await waitFor(() => panel.shadowRoot.querySelector("fp3d-editor"), 60000, "the editor");
+    const ed = await waitFor(() => panel.shadowRoot.querySelector("h3d-editor"), 60000, "the editor");
     await waitFor(() => ed.shadowRoot?.querySelector("svg.fp3d-plan"), 60000, "the editor's plan");
     await ed.updateComplete;
     await nextFrame();
@@ -382,7 +382,7 @@ const check = {
     svg.setPointerCapture = svg.releasePointerCapture = () => undefined;
     target.dispatchEvent(new PointerEvent("pointerdown", { ...base, clientX: rect.left + sx, clientY: rect.top + sy }));
     await ed.updateComplete;
-    const c0 = snapshot()["fp3d-editor"] ?? { updates: 0, ms: 0 };
+    const c0 = snapshot()["h3d-editor"] ?? { updates: 0, ms: 0 };
     const times = [];
     for (let i = 1; i <= n; i++) {
       const t0 = performance.now();
@@ -391,7 +391,7 @@ const check = {
       await nextFrame();
       times.push(performance.now() - t0);
     }
-    const c1 = snapshot()["fp3d-editor"] ?? { updates: 0, ms: 0 };
+    const c1 = snapshot()["h3d-editor"] ?? { updates: 0, ms: 0 };
     svg.dispatchEvent(new PointerEvent("pointerup", { ...base, buttons: 0, clientX: rect.left + sx + n * 3, clientY: rect.top + sy }));
     await ed.updateComplete;
     const moved = ed.floor.furniture.find((m) => m.id === f.id).x !== f.x;
@@ -409,12 +409,12 @@ const check = {
    * edit). The nudges are undone again.
    */
   async editor3d({ seconds = 6, rate = 5, watchedEvery = 5, nudges = 4, powerTicks = false } = {}) {
-    const ed = panel.shadowRoot.querySelector("fp3d-editor") ?? (await check.editor());
+    const ed = panel.shadowRoot.querySelector("h3d-editor") ?? (await check.editor());
     if (!ed._split) {
       ed.setEditView("both");
       await ed.updateComplete;
     }
-    const view = await waitFor(() => ed.shadowRoot.querySelector("fp3d-view3d"), 30000, "the 3D view beside the plan");
+    const view = await waitFor(() => ed.shadowRoot.querySelector("h3d-view3d"), 30000, "the 3D view beside the plan");
     await waitFor(() => view.viewer?.busy && !view.viewer.busy(), 60000, "the 3D view beside the plan to build");
     const items = ed.floor?.furniture ?? [];
     const item = items.find((f) => !f.entity && !f.power && !f.state_entity && f.w > 0.4 && f.d > 0.4) ?? items[0];
@@ -466,7 +466,7 @@ const check = {
    * slowest move. Run after editor3d (the 3D beside is on and built). The Node side measures the heap around rounds of it.
    */
   async bigEdit({ moves = 30, rate = 8 } = {}) {
-    const ed = panel.shadowRoot.querySelector("fp3d-editor");
+    const ed = panel.shadowRoot.querySelector("h3d-editor");
     const svg = ed.shadowRoot.querySelector("svg.fp3d-plan");
     const power = fake.linked.filter((id) => id.endsWith("_power"));
     const lamps = fake.linked.filter((id) => id.startsWith("light."));
@@ -536,7 +536,7 @@ const check = {
 
   /** The 3D view's renderer counters after load. */
   renderInfo() {
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     const info = view?.viewer?.renderer?.info;
     return info ? { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures } : null;
   },
@@ -549,7 +549,7 @@ const check = {
    * to it first, so the renderer a quality change swaps in (#131) is tried as well.
    */
   async renderTrap({ n = 10, quality } = {}) {
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     if (quality) {
       setQuality(quality);
       await panel.updateComplete;
@@ -591,7 +591,7 @@ const check = {
    * plan, which is a bundle of its own.
    */
   async looks() {
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     const first = panel._theme;
     // and a homely style and a palette (#436): natural materials build the house once, a palette is shader numbers
     for (const look of ["day", "realistic", "blueprint", "cozy", "synthwave", first]) {
@@ -602,7 +602,7 @@ const check = {
       await nextFrame();
     }
     // the panel may draw another view element for the plan: ask for it each time
-    const shown = () => panel.shadowRoot.querySelector("fp3d-view3d");
+    const shown = () => panel.shadowRoot.querySelector("h3d-view3d");
     panel.setPlan2d(true);
     await waitFor(() => shown()?.plan2d, 10000, "the 2D plan");
     // its bundle loads now: a failed download shows as a failed request or a console error
@@ -616,10 +616,10 @@ const check = {
   /** The item editor (a bundle of its own, opened from the Extensions tab), opened and closed again. */
   async itemEditor() {
     await check.tab(2);
-    const ext = await waitFor(() => panel.shadowRoot.querySelector("fp3d-extensions"), 60000, "the Extensions tab");
+    const ext = await waitFor(() => panel.shadowRoot.querySelector("h3d-extensions"), 60000, "the Extensions tab");
     await ext.updateComplete;
     await ext.openItemEditor();
-    const dialog = await waitFor(() => document.querySelector("fp3d-item-editor"), 30000, "the item editor");
+    const dialog = await waitFor(() => document.querySelector("h3d-item-editor"), 30000, "the item editor");
     await dialog.updateComplete;
     await sleep(500);
     dialog.remove();
@@ -631,7 +631,7 @@ const check = {
    * whether the focus is still inside it, or (`step: "closed"`) back on the button. The Node script presses the keys.
    */
   async helpDialog({ step }) {
-    const ed = panel.shadowRoot.querySelector("fp3d-editor") ?? (await check.editor());
+    const ed = panel.shadowRoot.querySelector("h3d-editor") ?? (await check.editor());
     const root = ed.shadowRoot;
     const box = () => root.querySelector(".fp3d-help-overlay");
     if (step === "open") {

@@ -78,13 +78,13 @@ test("on a phone one tap opens a room, a second one its menu; its X keeps the ro
   const p = panel("f1");
   tap(p, "f1r");
   assert.deepEqual([p._roomId, p.roomPanelShown], ["f1r", false]);
-  assert.doesNotMatch(flat(p.render()), /<fp3d-room-panel/);
+  assert.doesNotMatch(flat(p.render()), /<h3d-room-panel/);
   tap(p, "f1r");
   assert.equal(p.roomPanelShown, true);
-  assert.match(flat(p.render()), /<fp3d-room-panel/);
+  assert.match(flat(p.render()), /<h3d-room-panel/);
   handlers(p.render(), /@close=$/).at(-1)!();
   assert.equal(p._roomId, "f1r", "the room stays open (the camera stays on it)");
-  assert.doesNotMatch(flat(p.render()), /<fp3d-room-panel|fp3d-room-open/, "the sheet's room is given back to the view");
+  assert.doesNotMatch(flat(p.render()), /<h3d-room-panel|fp3d-room-open/, "the sheet's room is given back to the view");
   tap(p, "f1r");
   assert.equal(p.roomPanelShown, true);
   // beside it: the menu first, then the room (#836)

@@ -15,7 +15,7 @@ const ID = "fp3d-announce";
 // hides the region from sight but not from screen readers
 const HIDDEN = "position:fixed;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;";
 
-const shared = ((globalThis as { __fp3dAnnounce?: { region: HTMLElement | null; timer: ReturnType<typeof setTimeout> | null } }).__fp3dAnnounce ??= { region: null, timer: null });
+const shared = ((globalThis as { __home3dAnnounce?: { region: HTMLElement | null; timer: ReturnType<typeof setTimeout> | null } }).__home3dAnnounce ??= { region: null, timer: null });
 
 /** Where the region goes: into the element shown full screen (a card on a wall tablet), else the page. */
 function mountPoint(doc: AnnounceDoc): { appendChild(el: HTMLElement): unknown } | null {

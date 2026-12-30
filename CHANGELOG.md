@@ -2,6 +2,23 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.9.0 (30 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Beside NeonPlan 3D:** both apps can be installed at the same time. They used the same names for some of their windows, so the one that opened first showed its own Extensions, library and other windows inside the other one. Home 3D now has names of its own. The two shared no saved data in Home Assistant.
+- **Reset this device:** it no longer clears NeonPlan 3D's time travel settings in the same browser. Your own time travel choices in Home 3D start fresh once with this update.
+- **Import from NeonPlan 3D:** **Import a plan → NeonPlan 3D** reads your plans straight from the same Home Assistant, with floors, rooms, doors, windows, furniture, devices, the garden, the roof, background pictures and linked areas and entities. A NeonPlan backup or plan file works too. The preview lists what could not come over. Furniture from NeonPlan's packs becomes the closest match in your library. NeonPlan 3D itself is only read.
+- **Neighbourhood:** blocks around a courtyard are no longer missing. Load the surroundings again to get them.
+- **Roof sections:** turning the roof into sections no longer adds one over a lower part that had none, such as a terrace on the garage.
+- **Pictures on screens:** a value you add to an earlier device counts before the devices below it, as the list shows.
+- **Three dots in the editor:** the menu opens again for rooms, doors, windows and every other panel with an "i" button. It did not open at all.
+- **Delete in plain sight:** the panel of a room, a door, a wall, a floor or a thing ends with a **Delete** button.
+- **A deleted room:** its furniture stays in the plan. The message now also offers to delete that.
+- **Select several in the 3D house:** the button no longer goes back to the plan. Tap things to add them or take them away, then move, turn, copy or delete them together. To draw a frame, use the plan.
+- **Furniture library on an open fold or a tablet:** with the filters open, the filters and the furniture scroll together, so you can always reach the furniture. The star of a small card no longer covers the middle of its picture.
+- **Phone:** the name of a room comes first in its panel and is no longer cut off by its kind and floor.
+
 ## Home 3D 2.8.1 (30 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

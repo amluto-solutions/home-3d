@@ -91,6 +91,18 @@ test("a flat roof turned into sections stays flat, a gable one does not become f
   }
 });
 
+test("a lower part without a roof keeps none when the one roof becomes sections, until all are proposed anew (#948)", async () => {
+  const ed = await makeEditor([square("r", 0, 0, 4, 4), square("garage", 4, 0, 8, 4)]);
+  const ground = ed._doc.floors[0];
+  ed._doc.floors.push({ ...ground, id: "up", elevation: 2.5, rooms: [square("u", 0, 0, 4, 4)], openings: [], furniture: [], placements: [] });
+  ed._doc.settings.roof = { ...ed._doc.settings.roof, type: "gable", sections: [] };
+  await ed.useRoofSections();
+  assert.equal(ed._doc.settings.roof.sections.length, 1);
+  ed.ask = async () => true;
+  await ed.useRoofSections(true);
+  assert.equal(ed._doc.settings.roof.sections.length, 2);
+});
+
 test("the start cards of an empty home give way while points of the picture are tapped", async () => {
   const ed = await withPicture();
   ed._doc.floors[0].rooms = [];

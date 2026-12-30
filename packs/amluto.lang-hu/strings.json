@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Helyiségek, falak, ajtók, ablakok és bútorok egy másik program fájljából. A fájlt itt a böngésző olvassa be; semmi sem változik, amíg meg nem nyomod az Importálás gombot.",
  "plan_import_drop": "Húzd ide a fájlt",
  "plan_import_choose": "Fájl kiválasztása …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · iPhone- vagy iPad-RoomPlan-szkennelés (.json) · CAD-rajz (.dxf) · 3D-modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo robottérkép (.json) · Home 3D importformátum vagy Home 3D terv (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · iPhone- vagy iPad-RoomPlan-szkennelés (.json) · CAD-rajz (.dxf) · 3D-modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo robottérkép (.json) · Home 3D importformátum vagy Home 3D terv (.json)",
  "plan_import_reading": "Beolvasás: {name} …",
  "plan_import_ai": "Prompt másolása AI-hoz",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Új méret: {size}",
  "note_plan_unlocked": "A helyiségek és a falak zárolása feloldva",
  "spot_opening": "Ablak vagy ajtó elé lóg",
- "note_deleted_with": "Törölve: {name} és a rajta lévő elemek ({n})"
+ "note_deleted_with": "Törölve: {name} és a rajta lévő elemek ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "A NeonPlan 3D-alaprajzaid ebből a Home Assistantból beolvasva. A NeonPlan 3D-ben semmi sem változik.",
+ "plan_import_neon_plans": "Alaprajzok a NeonPlan 3D-ben",
+ "plan_import_e_neon_failed": "A NeonPlan 3D nem adta át az alaprajzait. Csak rendszergazda tudja beolvasni őket. A NeonPlan 3D-ben biztonsági mentést is készíthetsz, és azt a fájlt itt kiválaszthatod.",
+ "plan_import_w_neon_items": "A NeonPlan 3D-csomagok {n} eleme helyére a könyvtárad leghasonlóbb eleme került, ugyanoda és ugyanakkora méretben.",
+ "plan_import_w_neon_top_hung": "{n} felül zsanéros ablakból sima ablak lett.",
+ "plan_import_w_neon_wall_slope": "{n} ferde felső élű fal egyenes lett, a legmagasabb pontjának magasságában.",
+ "plan_import_w_neon_gates": "{n} kerítéskapu kimaradt. A kerítések folytonosak.",
+ "plan_import_w_neon_frames": "{n} digitális képkeret élő tartalom nélkül került át.",
+ "plan_import_w_neon_styles": "A NeonPlan 3D-stílusaid kimaradtak. Válassz stílust a Home 3D-ben.",
+ "plan_import_w_neon_map": "A ház körüli térkép kimaradt. Töltsd be újra a beállításokban."
 }

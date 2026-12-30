@@ -1,7 +1,7 @@
 // The power of the house in words (#810): one sentence, the house, the grid, the battery and the sun as equal numbers,
 // then what uses power now. It opens from the energy values of the first screen; a chunk of its own.
 //
-//   <fp3d-energy-sheet .hass .building .summary .consumers .today .over>
+//   <h3d-energy-sheet .hass .building .summary .consumers .today .over>
 //     sheet-close   energy-user (entity)   energy-today: the solar card with the day's curve and money
 
 import { css, html, LitElement, nothing, unsafeCSS } from "lit";
@@ -287,4 +287,4 @@ export class Fp3dEnergySheet extends LitElement {
   ];
 }
 
-defineElement("fp3d-energy-sheet", Fp3dEnergySheet);
+defineElement("h3d-energy-sheet", Fp3dEnergySheet);

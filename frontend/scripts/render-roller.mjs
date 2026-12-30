@@ -77,7 +77,7 @@ for (const look of LOOKS) {
   mkdirSync(dir, { recursive: true });
   await page.evaluate(async ({ look, POS }) => {
     const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const view = panel.shadowRoot.querySelector("fp3d-view3d");
+    const view = panel.shadowRoot.querySelector("h3d-view3d");
     for (const root of [panel.shadowRoot, view.shadowRoot]) {
       if (root.querySelector("style[data-review]")) continue;
       const st = document.createElement("style");
@@ -106,13 +106,13 @@ for (const look of LOOKS) {
     ["inside-close", 7.5, D, Number(opt("south", "0")[0]), 1.45, 6],
   ]) {
     await page.evaluate(async ({ cx, cz, theta, phi, radius }) => {
-      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+      const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
       const T = v.controls.view.target.constructor;
       v.controls.flyTo({ target: new T(cx, 1.1, cz), radius, theta, phi }, 0);
       v.invalidate?.();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400))));
     }, { cx, cz, theta, phi, radius });
-    const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("canvas"));
+    const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("canvas"));
     await canvas.asElement().screenshot({ path: join(dir, `roller-${kind}.png`) });
   }
   console.log(`${look}: done`);

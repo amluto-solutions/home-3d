@@ -81,7 +81,7 @@ await page.evaluate(() => {
 
 // the 3D view beside the plan, then Export from the floor menu
 const opened = await page.evaluate(async () => {
-  const ed = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-editor");
+  const ed = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-editor");
   if (!ed._split) ed.toggleSplit();
   await ed.updateComplete;
   await new Promise((r) => setTimeout(r, 5000));
@@ -90,14 +90,14 @@ const opened = await page.evaluate(async () => {
   const item = ed.shadowRoot.querySelector(".fp3d-menu-export");
   if (!item) return "no menu item";
   item.click();
-  await customElements.whenDefined("fp3d-export-dialog");
+  await customElements.whenDefined("h3d-export-dialog");
   await new Promise((r) => setTimeout(r, 800));
-  return document.querySelector("fp3d-export-dialog") ? "ok" : "no dialog";
+  return document.querySelector("h3d-export-dialog") ? "ok" : "no dialog";
 });
 console.log("dialog:", opened);
 await shot("export-dialog");
 
-const dlg = (fn, arg) => page.evaluate(`(async () => { const d = document.querySelector("fp3d-export-dialog"); const r = d.shadowRoot; ${fn} })()`, arg);
+const dlg = (fn, arg) => page.evaluate(`(async () => { const d = document.querySelector("h3d-export-dialog"); const r = d.shadowRoot; ${fn} })()`, arg);
 const press = (text) => dlg(`const b = [...r.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)}); if (!b) return "no " + ${JSON.stringify(text)}; b.click(); await d.updateComplete; await new Promise((r) => setTimeout(r, 400)); return r.querySelector(".ex-msg")?.textContent ?? "";`);
 
 // plans of all floors: PDF and SVG
@@ -134,7 +134,7 @@ for (const f of files) {
 }
 
 // the light look
-await page.evaluate(() => document.querySelector("fp3d-export-dialog").setAttribute("light", ""));
+await page.evaluate(() => document.querySelector("h3d-export-dialog").setAttribute("light", ""));
 await shot("export-dialog-light");
 
 // the SVGs shown alone in the browser

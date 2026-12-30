@@ -96,7 +96,7 @@ const setState = (state) =>
   page.evaluate(
     async ({ state, look }) => {
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       for (const root of [panel.shadowRoot, view.shadowRoot]) {
         if (root.querySelector("style[data-review]")) continue;
         const st = document.createElement("style");
@@ -125,13 +125,13 @@ const setState = (state) =>
 /** The mower as the viewer has it: where it is, its lane path, its lawn, the obstacles and its rest. */
 const robot = () =>
   page.evaluate(() => {
-    const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+    const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
     const r = v.robots.get("furniture_dock");
     if (!r) return null;
     return { pos: [...r.motion.pos], heading: r.motion.heading, path: r.motion.path.map((p) => [...p]), mode: r.info.mode, lawn: r.info.room, obstacles: r.info.obstacles, rest: r.info.rest };
   });
 const shot = async (name) => {
-  const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot.querySelector("canvas"));
+  const canvas = await page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot.querySelector("canvas"));
   await canvas.asElement().screenshot({ path: join(outDir, `${name}.png`) });
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

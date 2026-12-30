@@ -58,10 +58,10 @@ const watch = (page, name) => {
 };
 
 /** Runs `fn(ed, ...args)` on the editor element. */
-const ed = (fn, ...args) => page.evaluate(`(${fn})(document.querySelector("home-3d-panel").shadowRoot.querySelector("fp3d-editor"), ...${JSON.stringify(args)})`);
+const ed = (fn, ...args) => page.evaluate(`(${fn})(document.querySelector("home-3d-panel").shadowRoot.querySelector("h3d-editor"), ...${JSON.stringify(args)})`);
 /** Runs `fn(view, page element, ...args)` on the 3D window's view. */
 const inWin = (fn, ...args) =>
-  win.evaluate(`(() => { const m = document.querySelector("home-3d-panel")?.shadowRoot?.querySelector("fp3d-mirror-page"); return (${fn})(m?.shadowRoot?.querySelector("fp3d-view3d"), m, ...${JSON.stringify(args)}); })()`);
+  win.evaluate(`(() => { const m = document.querySelector("home-3d-panel")?.shadowRoot?.querySelector("h3d-mirror-page"); return (${fn})(m?.shadowRoot?.querySelector("h3d-view3d"), m, ...${JSON.stringify(args)}); })()`);
 const until = async (what, fn, ms = 60000) => {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(100)) if (await fn().catch(() => false)) return true;
   check(`timed out: ${what}`, false);
@@ -118,7 +118,7 @@ try {
   const asked = opened[1];
   await settled();
   check("the window shows the home being edited", await inWin((v) => v.home) === "harness");
-  check("the editor gave the 3D pane's width to the plan", await ed((e) => e._mirror && !e._split && !e.renderRoot.querySelector("fp3d-view3d")));
+  check("the editor gave the 3D pane's width to the plan", await ed((e) => e._mirror && !e._split && !e.renderRoot.querySelector("h3d-view3d")));
   check("the window's panel loaded no plan", await win.evaluate(() => document.querySelector("home-3d-panel").data.building === null));
   check("the window loaded no editor bundle", !asked.some((u) => /home-3d-editor/.test(u)), `${asked.filter((u) => /\.js/.test(u)).length} scripts`);
   await shot(win, "3-window");
@@ -264,7 +264,7 @@ try {
 
   // the window closed: the pane is back
   await win.close();
-  await until("the pane after the window closed", () => ed((e) => !e._mirror && e._split && !!e.renderRoot.querySelector("fp3d-view3d")), 5000);
+  await until("the pane after the window closed", () => ed((e) => !e._mirror && e._split && !!e.renderRoot.querySelector("h3d-view3d")), 5000);
   check("closing the window gives the 3D pane back", await ed((e) => e._split));
   await sleep(1500);
   await shot(page, "11-editor-after-close");

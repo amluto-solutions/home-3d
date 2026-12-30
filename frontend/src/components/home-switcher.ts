@@ -12,7 +12,7 @@ import { iso } from "../text-direction.ts";
 import { names } from "../names-css.ts";
 
 /** Fired on the page by the Homes page when it changed the homes (the active one, a rename …): the chip looks again. */
-export const HOMES_CHANGED = "fp3d-homes-changed";
+export const HOMES_CHANGED = "home3d-homes-changed";
 
 /** The chip (#57): the shown home's name when it is not the home the displays show; null when nothing needs saying. */
 export function homeChip(homes: readonly HomeInfo[], active: string | null, shown: string | null): { name: string } | null {
@@ -182,4 +182,4 @@ export class Fp3dHomeSwitcher extends LitElement {
   `;
 }
 
-defineElement("fp3d-home-switcher", Fp3dHomeSwitcher);
+defineElement("h3d-home-switcher", Fp3dHomeSwitcher);

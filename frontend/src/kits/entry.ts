@@ -9,8 +9,8 @@ export { rebuildForFloor, type Rebuilt, type CopyMove } from "./kit-rebuild.ts";
 
 /** Open the Kits page over the page; `t` is the panel's translate (the kit_ texts are in the late English table and the language packs). */
 export function openKitEditor(options: KitEditorOptions): void {
-  document.querySelector("fp3d-kit-editor")?.remove();
-  const el = document.createElement("fp3d-kit-editor") as KitEditor;
+  document.querySelector("h3d-kit-editor")?.remove();
+  const el = document.createElement("h3d-kit-editor") as KitEditor;
   el.options = options;
   dress(el, options.from);
   document.body.append(el);

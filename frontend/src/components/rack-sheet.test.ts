@@ -272,7 +272,7 @@ test("linked gear shows its LED in the sheet; someone who can't edit sees the li
   const out = flat(el.render());
   assert.match(out, /UPS status/);
   assert.match(out, /UPS load/);
-  assert.doesNotMatch(out, /fp3d-entity-picker/);
+  assert.doesNotMatch(out, /h3d-entity-picker/);
   el.linkDevice("dev_ups");
   el.setStatusEntity("sensor.other");
   el.addLink("sensor.other");

@@ -50,7 +50,7 @@ At the top of the editor, choose **Plan**, **3D** or **Both**. It opens with the
 
 - **Move an item:** tap it, then drag it. Drag beside it to turn the house, and use two fingers or the wheel to zoom.
 - **Green or red:** green means the item fits, with the distance to what is beside it. Red says why it does not. Press **Nearest free place**, or leave it where it is: nothing is blocked.
-- **The bar beside the item:** move, turn, copy, swap, colour, lock and delete. Drag the dot on the ring to turn it. With Shift or Ctrl you select several.
+- **The bar beside the item:** move, turn, copy, swap, colour, lock and delete. Drag the dot on the ring to turn it. With Shift or Ctrl, or with **Select several**, you choose more than one.
 - **Walls, doors and windows:** select a room and pull an arrow on its wall. Select a door or a window to slide it, or to make it wider or higher.
 - **The library:** open **Furniture**, then drag an item into the house or tap it. **Fits the room** hides what is too large. Packs, size and order are beside the search.
 - **Colours:** press **Colours**, choose one and tap a room. **Tiles**, **Floor** and **One wall** are there too. Hold to paint every room of the storey.
@@ -68,6 +68,7 @@ The plan works the same with a finger, a pen and a mouse. Nothing moves by accid
 - **A tap** chooses a thing. Only the thing you chose can move. Tap again for the thing below it.
 - **Hold a thing** to lift it and move it at once. A dashed line leads back to where it stood.
 - **Pull a wall:** choose a room and pull one of its walls. The room gets wider and the room beside it narrower, and doors and windows go along.
+- **Delete:** choose the thing or the room and press **Delete** at the end of its panel, or the Del key. The furniture of a deleted room stays; the message offers to delete it too.
 - **After a change**, "Moved · Undo" or "Deleted · Undo" stands on the plan. A locked thing says so and has **Unlock** beside it.
 
 Close or open a foldable, and the same place of the plan stays in view.

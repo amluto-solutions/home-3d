@@ -19,6 +19,7 @@ import { fetchPackNames } from "../api.ts";
 import { awayIndex } from "../away-packs.ts";
 import { fileStem, save } from "../export/files.ts";
 import type { LibraryEntry } from "../library-index.ts";
+import { storedImageIds } from "../transfer.ts";
 import { ensureRecipes } from "../pack-recipes.ts";
 import { furnitureSize } from "../packs.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -28,6 +29,7 @@ import { isObject, unitOf } from "../import/draft.ts";
 import { finder, findEntry } from "../import/find-item.ts";
 import { betterAway, takeBetter, type BetterItem } from "../import/better-away.ts";
 import { areaOf, linkChoices, withLinks, type LinkChoice } from "../import/links.ts";
+import { matchPackItems } from "../import/neonplan.ts";
 import { openingEnds } from "../import/opening-ends.ts";
 import { paintItems } from "../import/paint.ts";
 import { labelSpot, pictureBlob, things } from "../import/picture.ts";
@@ -47,9 +49,9 @@ export const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 export const IMPORT_ACCEPT = ".sh3d,.dxf,.json,.fml,.glb,.gltf,.obj,.stl";
 
 /** Error codes of the converters that have a text of their own; any other shows as plan_import_e_other. */
-const ERRORS = new Set(["unknown_format", "not_json", "sh3d_old", "sh3d_broken", "nothing_found", "dxf_broken", "gltf_external", "zip_broken", "zip_method", "not_plan", "plan_too_new", "too_large", "empty", "paste_empty", "paste_large", "paste_none", "paste_cut", "paste_broken", "paste_prompt"]);
+const ERRORS = new Set(["unknown_format", "not_json", "sh3d_old", "sh3d_broken", "nothing_found", "dxf_broken", "gltf_external", "zip_broken", "zip_method", "not_plan", "plan_too_new", "too_large", "empty", "paste_empty", "paste_large", "paste_none", "paste_cut", "paste_broken", "paste_prompt", "neon_failed"]);
 /** Warning codes of the converters with a text of their own; others are not shown. */
-const WARNINGS = new Set(["no_rooms", "no_rooms_found", "room_tiny", "openings_dropped", "furniture_unknown", "furniture_mapped", "furniture_decor", "rooms_skipped", "robot_map", "values_odd", "values_odd_house"]);
+const WARNINGS = new Set(["no_rooms", "no_rooms_found", "room_tiny", "openings_dropped", "furniture_unknown", "furniture_mapped", "furniture_decor", "rooms_skipped", "robot_map", "values_odd", "values_odd_house", "neon_items", "neon_top_hung", "neon_wall_slope", "neon_gates", "neon_frames", "neon_styles", "neon_map"]);
 /** Notes the list of findings makes already, with their places. */
 const FOUND_ALREADY = new Set(["no_rooms", "openings_dropped", "rooms_skipped"]);
 
@@ -69,6 +71,8 @@ export interface ImportApply {
   agent?: number;
   /** Items that a pack that is not installed has a better match for (#732). */
   better?: BetterItem[];
+  /** Stored pictures that come with the plan, by id (#947). */
+  pictures?: Record<string, string>;
 }
 
 export function errorKey(err: unknown): { key: string; vars?: Record<string, string | number> } {
@@ -85,48 +89,48 @@ export function warningText(t: Translate, w: Warning): string | null {
 const MARK_STEP = 0.4;
 
 const STYLE = `
-fp3d-plan-import .fp3d-dialog { width: min(760px, 100%); }
-fp3d-plan-import .fp3d-pi-lead { margin: 0 0 10px; color: var(--fp3d-muted, #94a3b8); font-size: 13px; }
-fp3d-plan-import .fp3d-pi-drop {
+h3d-plan-import .fp3d-dialog { width: min(760px, 100%); }
+h3d-plan-import .fp3d-pi-lead { margin: 0 0 10px; color: var(--fp3d-muted, #94a3b8); font-size: 13px; }
+h3d-plan-import .fp3d-pi-drop {
   display: grid; gap: 6px; place-items: center; text-align: center; padding: 22px 14px; margin-bottom: 12px;
   border: 2px dashed color-mix(in srgb, var(--fp3d-accent, #22d3ee) 55%, transparent); border-radius: 14px; cursor: pointer;
 }
-fp3d-plan-import .fp3d-pi-drop.fp3d-pi-over, fp3d-plan-import .fp3d-pi-drop:focus-within { border-color: var(--fp3d-accent, #22d3ee); background: color-mix(in srgb, var(--fp3d-accent, #22d3ee) 8%, transparent); }
-fp3d-plan-import .fp3d-pi-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-fp3d-plan-import .fp3d-pi-drop b { font-size: 15px; }
-fp3d-plan-import .fp3d-pi-small { font-size: 12px; color: var(--fp3d-muted, #94a3b8); }
-fp3d-plan-import .fp3d-pi-error { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; color: var(--fp3d-text); background: color-mix(in srgb, var(--fp3d-danger, #f87171) 22%, transparent); }
-fp3d-plan-import .fp3d-pi-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; }
-fp3d-plan-import .fp3d-pi-warn { margin: 0 0 8px; padding: 8px 10px 8px 26px; border-radius: 10px; background: color-mix(in srgb, var(--fp3d-warn, #ffd166) 14%, transparent); font-size: 12.5px; }
-fp3d-plan-import .fp3d-pi-warn li + li { margin-top: 3px; }
-fp3d-plan-import .fp3d-pi-size { margin: 0 0 8px; font-size: 13px; }
-fp3d-plan-import .fp3d-pi-size.fp3d-pi-bad { color: var(--fp3d-warn, #ffd166); }
-fp3d-plan-import .fp3d-pi-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-fp3d-plan-import .fp3d-pi-tabs .fp3d-chip[aria-pressed="true"] { border-color: var(--fp3d-accent, #22d3ee); color: #ffffff; }
-fp3d-plan-import .fp3d-pi-plan { height: min(300px, 36vh); border-radius: 12px; background: rgba(2, 6, 14, 0.45); border: 1px solid var(--fp3d-line, rgba(148, 163, 184, 0.2)); }
-fp3d-plan-import .fp3d-pi-plan svg { width: 100%; height: 100%; display: block; }
-fp3d-plan-import .fp3d-pi-room { fill: color-mix(in srgb, var(--fp3d-accent, #22d3ee) 12%, transparent); stroke: var(--fp3d-accent, #22d3ee); vector-effect: non-scaling-stroke; stroke-width: 1.5; }
-fp3d-plan-import .fp3d-pi-wall { stroke: var(--fp3d-text, #e2e8f0); stroke-linecap: square; opacity: 0.8; }
-fp3d-plan-import .fp3d-pi-furn { fill: color-mix(in srgb, var(--fp3d-warm, #f59e0b) 18%, transparent); stroke: var(--fp3d-warm, #f59e0b); vector-effect: non-scaling-stroke; stroke-width: 1; }
-fp3d-plan-import .fp3d-pi-door { stroke: #4ade80; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
-fp3d-plan-import .fp3d-pi-win { stroke: #60a5fa; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
-fp3d-plan-import .fp3d-pi-out { fill: color-mix(in srgb, #4ade80 12%, transparent); stroke: color-mix(in srgb, #4ade80 60%, transparent); vector-effect: non-scaling-stroke; stroke-width: 1; }
-fp3d-plan-import .fp3d-pi-plan text { fill: var(--fp3d-text, #e2e8f0); text-anchor: middle; dominant-baseline: middle; }
-fp3d-plan-import .fp3d-pi-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 10px; font-size: 12px; color: var(--fp3d-muted, #94a3b8); }
-fp3d-plan-import .fp3d-pi-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-fp3d-plan-import .fp3d-pi-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 0 4px; font-size: 13px; }
-fp3d-plan-import .fp3d-pi-opts label { display: inline-flex; align-items: center; gap: 6px; }
-fp3d-plan-import .fp3d-pi-layers { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; width: 100%; }
-fp3d-plan-import fieldset { margin: 0 0 12px; padding: 0; border: 0; display: grid; gap: 6px; }
-fp3d-plan-import legend { font-weight: 600; margin-bottom: 4px; }
-fp3d-plan-import .fp3d-pi-mode { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: start; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--fp3d-line, rgba(148, 163, 184, 0.25)); cursor: pointer; }
-fp3d-plan-import .fp3d-pi-mode:has(input:checked) { border-color: var(--fp3d-accent, #22d3ee); }
-fp3d-plan-import .fp3d-pi-mode input { margin-top: 3px; }
-fp3d-plan-import .fp3d-pi-mode small { grid-column: 2; color: var(--fp3d-muted, #94a3b8); }
-fp3d-plan-import .fp3d-pi-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+h3d-plan-import .fp3d-pi-drop.fp3d-pi-over, h3d-plan-import .fp3d-pi-drop:focus-within { border-color: var(--fp3d-accent, #22d3ee); background: color-mix(in srgb, var(--fp3d-accent, #22d3ee) 8%, transparent); }
+h3d-plan-import .fp3d-pi-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+h3d-plan-import .fp3d-pi-drop b { font-size: 15px; }
+h3d-plan-import .fp3d-pi-small { font-size: 12px; color: var(--fp3d-muted, #94a3b8); }
+h3d-plan-import .fp3d-pi-error { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; color: var(--fp3d-text); background: color-mix(in srgb, var(--fp3d-danger, #f87171) 22%, transparent); }
+h3d-plan-import .fp3d-pi-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; }
+h3d-plan-import .fp3d-pi-warn { margin: 0 0 8px; padding: 8px 10px 8px 26px; border-radius: 10px; background: color-mix(in srgb, var(--fp3d-warn, #ffd166) 14%, transparent); font-size: 12.5px; }
+h3d-plan-import .fp3d-pi-warn li + li { margin-top: 3px; }
+h3d-plan-import .fp3d-pi-size { margin: 0 0 8px; font-size: 13px; }
+h3d-plan-import .fp3d-pi-size.fp3d-pi-bad { color: var(--fp3d-warn, #ffd166); }
+h3d-plan-import .fp3d-pi-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+h3d-plan-import .fp3d-pi-tabs .fp3d-chip[aria-pressed="true"] { border-color: var(--fp3d-accent, #22d3ee); color: #ffffff; }
+h3d-plan-import .fp3d-pi-plan { height: min(300px, 36vh); border-radius: 12px; background: rgba(2, 6, 14, 0.45); border: 1px solid var(--fp3d-line, rgba(148, 163, 184, 0.2)); }
+h3d-plan-import .fp3d-pi-plan svg { width: 100%; height: 100%; display: block; }
+h3d-plan-import .fp3d-pi-room { fill: color-mix(in srgb, var(--fp3d-accent, #22d3ee) 12%, transparent); stroke: var(--fp3d-accent, #22d3ee); vector-effect: non-scaling-stroke; stroke-width: 1.5; }
+h3d-plan-import .fp3d-pi-wall { stroke: var(--fp3d-text, #e2e8f0); stroke-linecap: square; opacity: 0.8; }
+h3d-plan-import .fp3d-pi-furn { fill: color-mix(in srgb, var(--fp3d-warm, #f59e0b) 18%, transparent); stroke: var(--fp3d-warm, #f59e0b); vector-effect: non-scaling-stroke; stroke-width: 1; }
+h3d-plan-import .fp3d-pi-door { stroke: #4ade80; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+h3d-plan-import .fp3d-pi-win { stroke: #60a5fa; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+h3d-plan-import .fp3d-pi-out { fill: color-mix(in srgb, #4ade80 12%, transparent); stroke: color-mix(in srgb, #4ade80 60%, transparent); vector-effect: non-scaling-stroke; stroke-width: 1; }
+h3d-plan-import .fp3d-pi-plan text { fill: var(--fp3d-text, #e2e8f0); text-anchor: middle; dominant-baseline: middle; }
+h3d-plan-import .fp3d-pi-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 10px; font-size: 12px; color: var(--fp3d-muted, #94a3b8); }
+h3d-plan-import .fp3d-pi-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+h3d-plan-import .fp3d-pi-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 0 4px; font-size: 13px; }
+h3d-plan-import .fp3d-pi-opts label { display: inline-flex; align-items: center; gap: 6px; }
+h3d-plan-import .fp3d-pi-layers { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; width: 100%; }
+h3d-plan-import fieldset { margin: 0 0 12px; padding: 0; border: 0; display: grid; gap: 6px; }
+h3d-plan-import legend { font-weight: 600; margin-bottom: 4px; }
+h3d-plan-import .fp3d-pi-mode { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: start; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--fp3d-line, rgba(148, 163, 184, 0.25)); cursor: pointer; }
+h3d-plan-import .fp3d-pi-mode:has(input:checked) { border-color: var(--fp3d-accent, #22d3ee); }
+h3d-plan-import .fp3d-pi-mode input { margin-top: 3px; }
+h3d-plan-import .fp3d-pi-mode small { grid-column: 2; color: var(--fp3d-muted, #94a3b8); }
+h3d-plan-import .fp3d-pi-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 600px) {
-  fp3d-plan-import .fp3d-dialog-veil { padding: 0; }
-  fp3d-plan-import .fp3d-dialog { width: 100%; height: 100%; max-height: 100%; border-radius: 0; padding: 12px 14px 16px; box-sizing: border-box; }
+  h3d-plan-import .fp3d-dialog-veil { padding: 0; }
+  h3d-plan-import .fp3d-dialog { width: 100%; height: 100%; max-height: 100%; border-radius: 0; padding: 12px 14px 16px; box-sizing: border-box; }
 }
 `;
 
@@ -190,7 +194,7 @@ export class PlanImport extends LitElement {
   /** An AI agent's draft to show, live: a newer revision is read again. */
   declare review: AgentDraft | null;
   /** The way in shown at the start: a file, or an AI. */
-  declare _tab: "file" | "ai";
+  declare _tab: "file" | "ai" | "neon";
   declare _findings: Finding[];
   declare _links: LinkChoice[];
   /** The links the person ticked; every link starts unticked (#698). */
@@ -327,8 +331,39 @@ export class PlanImport extends LitElement {
       return;
     }
     await this.reread();
-    // an empty home takes the plan as its floors; else the floors go on top
-    this._mode = "floor";
+    // an empty home takes the plan as its floors; else the floors go on top (a whole NeonPlan home: beside the one here)
+    this._mode = this._read?.neon && this.building?.floors.some(floorUsed) ? "home" : "floor";
+  }
+
+  /** The NeonPlan 3D of this Home Assistant (#947): asked for its plans, as for a backup; nothing there changes. */
+  get neonHere(): boolean {
+    return !!this.hass?.config?.components?.includes("neonplan3d");
+  }
+
+  async takeNeon(): Promise<void> {
+    if (!this.hass) return;
+    this._tab = "neon";
+    this._error = null;
+    this._busy = "NeonPlan 3D";
+    try {
+      const data = await this.hass.callWS<Record<string, unknown>>({ type: "neonplan3d/backup/export" });
+      await this.load("NeonPlan 3D", new TextEncoder().encode(JSON.stringify(data)));
+    } catch {
+      this.fail(new Error("neon_failed"));
+    }
+  }
+
+  /** The stored pictures of a NeonPlan plan: from its file, else asked for one by one; a missing one is left out. */
+  private async neonPictures(building: Building): Promise<Record<string, string>> {
+    const file = this._read?.neon?.images ?? {};
+    const out: Record<string, string> = {};
+    for (const id of storedImageIds(building)) {
+      const data = file[id] ?? (this._tab === "neon" ? (await this.hass?.callWS<{ data: string }>({ type: "neonplan3d/image/get", image_id: id }).catch(() => null))?.data : undefined);
+      if (data) out[id] = data;
+    }
+    // a drawing whose picture is not there would be an empty frame under the floor
+    for (const f of building.floors) if (f.background && !out[f.background.image_id]) f.background = null;
+    return out;
   }
 
   /** Reads the file again with the options chosen (DXF layers, a model's up axis). */
@@ -364,7 +399,12 @@ export class PlanImport extends LitElement {
     try {
       this.built = null;
       this._links = [];
-      if (r.building) this._result = { building: structuredClone(r.building), warnings: r.warnings };
+      if (r.building) {
+        const building = structuredClone(r.building);
+        const plan = r.neon?.plans[this.readOpt.plan ?? 0];
+        const near = plan ? matchPackItems(building, plan.names, this.library ? finder(this.library()) : null) : 0;
+        this._result = { building, warnings: [...(near ? [{ code: "neon_items", n: near }] : []), ...r.warnings] };
+      }
       else if (r.raw) {
         const wants = r.raw.floors.some((f) => f.furniture.some((m) => m.item || m.find));
         const res = buildPlan(scaleRaw(r.raw, this._scale), { ...this._build, ...(wants && this.library ? { find: finder(this.library()), ...(this.away.length ? { better: betterAway(this.library(), this.away) } : {}) } : {}) });
@@ -463,12 +503,19 @@ export class PlanImport extends LitElement {
     const res = { building: this.built ? paintItems(linked, this.built.colours) : linked };
     const agent = this.review ? { agent: this.review.revision } : {};
     const stats = importStats(res.building);
-    if (this._mode === "home") return { mode: "home", building: asNewHome(res.building), name: homeNameOf(this.name), rooms: stats.rooms, floors: stats.floors, ...agent };
+    const neon = this._read?.neon?.plans[this.readOpt.plan ?? 0];
+    // a whole NeonPlan home keeps its ids: its meter, cables and pets name the floors
+    if (this._mode === "home") return { mode: "home", building: neon ? structuredClone(res.building) : asNewHome(res.building), name: neon ? neon.name.slice(0, 60) : homeNameOf(this.name), rooms: stats.rooms, floors: stats.floors, ...agent };
     if (!this.building) return null;
     if (this._mode === "here" && this.floorId) {
       const floor = res.building.floors[this._floor];
       const { building, shifted } = addToFloor(this.building, this.floorId, floor);
       return { mode: "here", building, floorId: this.floorId, shifted, rooms: floor.rooms.length, floors: 1, ...agent };
+    }
+    // an empty home becomes the NeonPlan home, with its roof, energy, favourites and settings
+    if (neon && !this.building.floors.some(floorUsed)) {
+      const building = structuredClone(res.building);
+      return { mode: "floor", building, floorId: building.floors[0].id, rooms: stats.rooms, floors: stats.floors };
     }
     const { building, floorId } = addFloors(this.building, res.building.floors, undefined, homeNameOf(this.name));
     // an empty home takes the house's own looks too; one with rooms keeps its roof and the colour of its walls
@@ -491,6 +538,11 @@ export class PlanImport extends LitElement {
     }
     const detail = this.applied();
     if (detail) detail.better = takeBetter(detail.building);
+    if (detail && this._read?.neon) {
+      this._busy = this.name;
+      detail.pictures = await this.neonPictures(detail.building);
+      this._busy = null;
+    }
     if (detail) this.dispatchEvent(new CustomEvent<ImportApply>("plan-import-apply", { detail, bubbles: true, composed: true }));
   }
 
@@ -562,10 +614,10 @@ export class PlanImport extends LitElement {
   /** The start: a file from another program, or the way with an AI. */
   renderPick() {
     const t = this.t;
-    const way = (id: "file" | "ai", label: string) =>
-      html`<button class="fp3d-pi-way" aria-pressed=${this._tab === id ? "true" : "false"} @click=${() => ([this._tab, this._error] = [id, null])}>${label}</button>`;
-    return html`<div class="fp3d-pi-ways" role="group" aria-label=${t("plan_import_head")}>${way("file", t("plan_import_way_file"))} ${way("ai", t("plan_import_way_ai"))}</div>
-      ${this._tab === "ai" ? renderAi(this) : this.renderDrop()}`;
+    const way = (id: "file" | "ai" | "neon", label: string) =>
+      html`<button class="fp3d-pi-way" aria-pressed=${this._tab === id ? "true" : "false"} ?disabled=${!!this._busy} @click=${() => (id === "neon" ? void this.takeNeon() : ([this._tab, this._error] = [id, null]))}>${label}</button>`;
+    return html`<div class="fp3d-pi-ways" role="group" aria-label=${t("plan_import_head")}>${way("file", t("plan_import_way_file"))} ${way("ai", t("plan_import_way_ai"))} ${this.neonHere ? way("neon", "NeonPlan 3D") : nothing}</div>
+      ${this._tab === "ai" ? renderAi(this) : this._tab === "neon" ? html`<p class="fp3d-pi-lead" role="status">${this._busy ? t("plan_import_reading", { name: this._busy }) : t("plan_import_neon_lead")}</p>` : this.renderDrop()}`;
   }
 
   /** The drop zone with the formats. */
@@ -604,7 +656,7 @@ export class PlanImport extends LitElement {
     const here = this.building?.floors.find((f) => f.id === this.floorId);
     return html`${this.review ? renderLive(this, this.review) : nothing}
       <p class="fp3d-pi-sum" role="status">
-        <span>${t("plan_import_found", { kind: read ? this.kindName(read.kind) : "" })} · <b>${this.name}</b></span>
+        <span>${t("plan_import_found", { kind: read ? this.kindName(read.kind) : "" })}${read && this.name === this.kindName(read.kind) ? nothing : html` · <b>${this.name}</b>`}</span>
         <span>${t("plan_import_stats", { floors: s.floors, rooms: s.rooms, doors: s.doors, windows: s.windows, furniture: s.furniture })}</span>
         ${s.walls ? html`<span>${t("plan_import_stats_walls", { n: s.walls })}</span>` : nothing}
       </p>
@@ -617,6 +669,11 @@ export class PlanImport extends LitElement {
         : nothing}
       ${notes.length ? html`<ul class="fp3d-pi-warn" aria-label=${t("plan_import_notes")}>${notes.map((n) => html`<li>${n}</li>`)}</ul>` : nothing}
       ${ai ? renderFindings(this) : this.renderConverterOptions(read)}
+      ${read?.neon && read.neon.plans.length > 1
+        ? html`<div class="fp3d-pi-tabs" role="group" aria-label=${t("plan_import_neon_plans")}>
+            ${read.neon.plans.map((p, i) => html`<button class="fp3d-chip" aria-pressed=${i === (this.readOpt.plan ?? 0) ? "true" : "false"} @click=${() => { this.readOpt = { ...this.readOpt, plan: i }; this._floor = 0; void this.reread(); }}>${p.name}</button>`)}
+          </div>`
+        : nothing}
       ${b.floors.length > 1
         ? html`<div class="fp3d-pi-tabs" role="group" aria-label=${t("floors")}>
             ${b.floors.map((f, i) => html`<button class="fp3d-chip" aria-pressed=${i === this._floor ? "true" : "false"} @click=${() => (this._floor = i)}>${f.name}</button>`)}
@@ -632,7 +689,7 @@ export class PlanImport extends LitElement {
         <legend>${t("plan_import_where")}</legend>
         ${this.modeRow("floor", t("plan_import_mode_floor", { n: s.floors }), t(this.building?.floors.some((f) => f.rooms.length || f.furniture.length) ? "plan_import_mode_floor_hint" : "plan_import_mode_floor_empty"))}
         ${here ? this.modeRow("here", t("plan_import_mode_here", { floor: here.name }), t(b.floors.length > 1 ? "plan_import_mode_here_hint_one" : "plan_import_mode_here_hint", { floor: floor?.name ?? "" })) : nothing}
-        ${this.modeRow("home", t("plan_import_mode_home"), t("plan_import_mode_home_hint", { name: homeNameOf(this.name) }))}
+        ${this.modeRow("home", t("plan_import_mode_home"), t("plan_import_mode_home_hint", { name: read?.neon?.plans[this.readOpt.plan ?? 0]?.name ?? homeNameOf(this.name) }))}
       </fieldset>
       <div class="fp3d-pi-foot">
         ${this.review
@@ -747,4 +804,4 @@ export class PlanImport extends LitElement {
   }
 }
 
-defineElement("fp3d-plan-import", PlanImport);
+defineElement("h3d-plan-import", PlanImport);

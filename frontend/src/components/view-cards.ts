@@ -98,7 +98,7 @@ export interface CardsView extends HTMLElement {
 }
 
 /** The windows that hang on a device: they are kept inside the free space. */
-const HUNG = "fp3d-device-popup, .fp3d-gang-menu, .fp3d-bin-info";
+const HUNG = "h3d-device-popup, .fp3d-gang-menu, .fp3d-bin-info";
 const CONTROL = "button, input, select, a, label";
 
 /** A card is drawn at least this large, however far away the house is: it is there to be read (#799). Its texts are 14 px and more. */
@@ -122,7 +122,7 @@ export class ViewCards {
     this.placer = new HoloPlacer({
       root: () => v.renderRoot,
       cards: () => v._holos.map((c, i): PlacedCard => ({ key: c.kind === "bin" ? `bin|${c.name}|${i}` : zoomKey(c), tag: c.kind === "bin", sign: !!c.bin?.icon, near: !!c.media, off: !c.media?.asked && !c.always && ((c.kind === "device" && (c.w ?? 0) < v.minCardWatts) || v._phoneStage || cardRests(c)) })),
-      over: () => [...v.renderRoot.querySelectorAll(":is(.fp3d-clock, .fp3d-clockrow, .fp3d-corner > *, .fp3d-thumbs):not([data-away]), fp3d-alert-row, .fp3d-hh, .fp3d-legend"), ...(v.renderRoot.querySelector("fp3d-room-strip")?.shadowRoot?.querySelectorAll(".row > *") ?? []), ...[...(v.overView?.() ?? [])].filter((e): e is Element => !!e).map((e) => (e as { renderRoot?: ParentNode }).renderRoot?.querySelector?.(".fp3d-rp") ?? e)],
+      over: () => [...v.renderRoot.querySelectorAll(":is(.fp3d-clock, .fp3d-clockrow, .fp3d-corner > *, .fp3d-thumbs):not([data-away]), h3d-alert-row, .fp3d-hh, .fp3d-legend"), ...(v.renderRoot.querySelector("h3d-room-strip")?.shadowRoot?.querySelectorAll(".row > *") ?? []), ...[...(v.overView?.() ?? [])].filter((e): e is Element => !!e).map((e) => (e as { renderRoot?: ParentNode }).renderRoot?.querySelector?.(".fp3d-rp") ?? e)],
       // a dashboard card has its energy tiles along the top
       top: () => (v.bar ? 0 : 60),
       free: () => v.free,

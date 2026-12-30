@@ -177,7 +177,7 @@ export class SheetFrame implements ReactiveController {
     if (typeof matchMedia !== "function" || typeof innerWidth !== "number" || !this.host.isConnected) return;
     const over = [...(this.host.over?.() ?? [])].filter((e): e is Element => !!e);
     const rect = (e: Element) => e.getBoundingClientRect();
-    const isRoom = (e: Element) => e.localName === "fp3d-room-panel";
+    const isRoom = (e: Element) => e.localName === "h3d-room-panel";
     const room = over.find(isRoom);
     const root = this.host.getRootNode();
     const upright = matchMedia(UPRIGHT).matches;

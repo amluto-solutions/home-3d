@@ -137,4 +137,4 @@ export class Fp3dHomeList extends LitElement {
   ];
 }
 
-defineElement("fp3d-home-list", Fp3dHomeList);
+defineElement("h3d-home-list", Fp3dHomeList);

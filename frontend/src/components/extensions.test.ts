@@ -93,7 +93,7 @@ test("a pack's row opens to all that can be done with it, and closes again", () 
   for (const k of ["pack_pin", "pack_remove", "pack_from"]) assert.ok(open.includes(en[k]!), k);
   assert.match(open, /Roll back to v2/);
   assert.match(open, /v3 · Licence: MIT/);
-  assert.match(flat(el.render()), /<fp3d-pack-choice/);
+  assert.match(flat(el.render()), /<h3d-pack-choice/);
   press(el.render(), "Sofas")();
   assert.ok(!words(el.render()).includes(en.pack_pin!));
   assert.equal(store.get("home3d.ext.open"), "[]", "a single pack is not remembered");
@@ -106,9 +106,9 @@ test("an update stands first with one button; the button opens it and looks at w
   assert.ok(out.indexOf("1 update") >= 0 && out.indexOf("1 update") < out.indexOf(en.ext_more!));
   press(el.renderWaiting(), en.upd_update!)();
   assert.equal(el._review.url, "https://github.com/sample/packs");
-  assert.match(flat(el.renderWaiting()), /<fp3d-pack-import/);
+  assert.match(flat(el.renderWaiting()), /<h3d-pack-import/);
   // the same pack's own row does not show the review a second time
-  assert.equal((flat(el.render()).match(/<fp3d-pack-import/g) ?? []).length, 1);
+  assert.equal((flat(el.render()).match(/<h3d-pack-import/g) ?? []).length, 1);
   // closing the row puts it away
   press(el.renderWaiting(), "1 update")();
   assert.equal(el._review, null);

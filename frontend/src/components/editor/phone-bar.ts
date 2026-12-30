@@ -53,7 +53,7 @@ export interface PhoneBarKit {
   defineElement: typeof defineElement;
 }
 
-/** Defines <fp3d-phone-bar> with the editor's Lit (lazy.ts calls it when the chunk arrives); returns its class. */
+/** Defines <h3d-phone-bar> with the editor's Lit (lazy.ts calls it when the chunk arrives); returns its class. */
 export function definePhoneBar(kit: PhoneBarKit) {
   const { LitElement, html, css, nothing, uiIcon } = kit;
 
@@ -97,7 +97,7 @@ export function definePhoneBar(kit: PhoneBarKit) {
     /** The message "… · Undo" stands above this bar and the sheet: undo-bar.ts keeps what is at the foot in one list for the whole page. */
     private readonly foot = (): Element[] => [this, ...(this.ed?.renderRoot.querySelectorAll(".fp3d-sheet") ?? [])];
     private get feet(): Set<() => Element[]> | undefined {
-      return (globalThis as { __fp3dUndo?: { clear: Set<() => Element[]> } }).__fp3dUndo?.clear;
+      return (globalThis as { __home3dUndo?: { clear: Set<() => Element[]> } }).__home3dUndo?.clear;
     }
 
     connectedCallback(): void {
@@ -407,7 +407,7 @@ export function definePhoneBar(kit: PhoneBarKit) {
     `;
   }
 
-  kit.defineElement("fp3d-phone-bar", Fp3dPhoneBar);
+  kit.defineElement("h3d-phone-bar", Fp3dPhoneBar);
   return Fp3dPhoneBar;
 }
 

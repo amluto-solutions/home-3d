@@ -1021,6 +1021,43 @@ export class FurnitureLibrary extends LitElement {
         border-radius: 8px;
         padding: 0 6px;
       }
+      /* one column with the filters open: they and the furniture scroll as one, the search stays (#943); fixed at the top
+         they took the height of an open fold, and nothing of the list was left */
+      :host([layout="narrow"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+      }
+      :host([layout="narrow"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) > .fp3d-lib-top {
+        display: contents;
+      }
+      :host([layout="narrow"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) > .fp3d-lib-top > * {
+        flex: none;
+        margin-inline: 10px;
+      }
+      :host([layout="narrow"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) > .fp3d-lib-top > .fp3d-lib-bar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        margin: 0;
+        padding: 10px 10px 8px;
+        background: var(--fp3d-chrome-solid, var(--fp3d-panel, #0d1424));
+      }
+      :host([layout="narrow"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) > .fp3d-lib-list {
+        flex: none;
+        overflow: visible;
+      }
+      :host([layout="row"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      :host([layout="row"]) .fp3d-lib-main:has(.fp3d-lib-drawer:not([hidden])) > .fp3d-lib-list {
+        flex: none;
+        overflow-y: visible;
+      }
+      :host([layout="narrow"]) .fp3d-lib-drawer {
+        grid-template-columns: minmax(0, 1fr);
+      }
       .fp3d-lib-sr {
         position: absolute;
         width: 1px;
@@ -1312,6 +1349,20 @@ export class FurnitureLibrary extends LitElement {
           inset: -4px -4px -8px -8px;
         }
       }
+      /* two small cards beside each other (#944): the star keeps to its corner, the middle of the picture picks the thing */
+      @media (pointer: coarse) {
+        :host([layout="narrow"]) .fp3d-lc-fav {
+          top: 0;
+          right: 0;
+          width: 28px;
+          height: 28px;
+          font-size: 15px;
+          line-height: 28px;
+        }
+        :host([layout="narrow"]) .fp3d-lc-fav::after {
+          inset: 0;
+        }
+      }
       .fp3d-lc-update {
         position: absolute;
         top: 4px;
@@ -1454,4 +1505,4 @@ export class FurnitureLibrary extends LitElement {
   ];
 }
 
-defineElement("fp3d-library", FurnitureLibrary);
+defineElement("h3d-library", FurnitureLibrary);

@@ -91,6 +91,6 @@ test("the editor's library asks for the page where it lies in a sheet, and shows
 
 test("nothing but the editor's own library draws the browser inside another page", () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
-  assert.match(read("./components/packs-page.ts"), /<fp3d-pack-browser/);
-  for (const f of ["./panel.ts", "./components/extensions.ts", "./components/styles-dialog.ts", "./settings/view-settings.ts"]) assert.doesNotMatch(read(f), /<fp3d-pack-browser/, f);
+  assert.match(read("./components/packs-page.ts"), /<h3d-pack-browser/);
+  for (const f of ["./panel.ts", "./components/extensions.ts", "./components/styles-dialog.ts", "./settings/view-settings.ts"]) assert.doesNotMatch(read(f), /<h3d-pack-browser/, f);
 });

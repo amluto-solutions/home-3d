@@ -155,7 +155,17 @@ test("the query asks for a box around the home of the radius, with geometry and 
   const box = /\[bbox:([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\]/.exec(q)!.slice(1).map(Number);
   assert.ok(Math.abs((box[2] - box[0]) / 2 - 100 / 111319.5) < 1e-5, "100 m north and south");
   assert.ok(box[1] < LON && box[3] > LON);
-  assert.ok(q.includes('way["building"]') && q.includes('node["natural"="tree"]') && q.endsWith("out tags geom;"));
+  assert.ok(q.includes('way["building"]') && q.includes('node["natural"="tree"]') && q.endsWith('out tags geom;relation["building"];out geom;'));
+});
+
+test("a block around a courtyard comes as one building, also from an outline in pieces (#948)", () => {
+  const corners = [ll(0, 0), ll(40, 0), ll(40, 30), ll(0, 30)];
+  const block = (members: { role: string; geometry: unknown }[]) => ({ type: "relation", tags: { building: "apartments" }, members }) as unknown as OsmElement;
+  const inner = { role: "inner", geometry: [ll(10, 10), ll(20, 10), ll(20, 20), ll(10, 10)] };
+  const whole = parseOverpass({ elements: [block([{ role: "outer", geometry: [...corners, corners[0]] }, inner])] }, LAT, LON, 150);
+  const pieces = parseOverpass({ elements: [block([{ role: "outer", geometry: corners.slice(0, 3) }, { role: "outer", geometry: [corners[0], corners[3], corners[2]] }, inner])] }, LAT, LON, 150);
+  const loose = parseOverpass({ elements: [block([{ role: "outer", geometry: corners.slice(0, 3) }])] }, LAT, LON, 150);
+  assert.deepEqual([whole, pieces, loose].map((s) => s.buildings.map((b) => b.p.length)), [[4], [4], []]);
 });
 
 test("only the two public Overpass servers are asked, by POST, without cookies or referrer", async () => {

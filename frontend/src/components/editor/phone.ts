@@ -283,7 +283,7 @@ export class PhonePart {
   renderPhoneBar(this: Fp3dEditor, floor: Floor | undefined) {
     need(loadPhoneBar);
     const more = this._toolMenu === "phone-more";
-    return html`<fp3d-phone-bar
+    return html`<h3d-phone-bar
       .ed=${this}
       .tool=${this._tool}
       .menu=${this._toolMenu}
@@ -295,7 +295,7 @@ export class PhonePart {
       .outside=${more && this.hasOutside(floor)}
       .multi=${this._multiMode}
       .lang=${this.hass?.language ?? "en"}
-    ></fp3d-phone-bar>`;
+    ></h3d-phone-bar>`;
   }
 
   /** The hint on a phone (#250): one line, only while nothing is chosen and the sheet is down; it can be hidden. */

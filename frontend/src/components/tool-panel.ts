@@ -43,7 +43,7 @@ export interface ToolPanelKit {
   cards: Pick<typeof Cards, "fold" | "howKey" | "recentCards" | "RECENT_KEY" | "searchCards" | "useCard">;
 }
 
-/** Defines <fp3d-tool-panel> with the editor's Lit (lazy.ts calls it when the chunk arrives); returns its class. */
+/** Defines <h3d-tool-panel> with the editor's Lit (lazy.ts calls it when the chunk arrives); returns its class. */
 export function defineToolPanel(kit: ToolPanelKit) {
   const { LitElement, html, css, nothing, touchWording } = kit;
   const { fold, howKey, recentCards, RECENT_KEY, searchCards, useCard } = kit.cards;
@@ -569,7 +569,7 @@ export function defineToolPanel(kit: ToolPanelKit) {
     `;
   }
 
-  kit.defineElement("fp3d-tool-panel", ToolPanel);
+  kit.defineElement("h3d-tool-panel", ToolPanel);
   return ToolPanel;
 }
 

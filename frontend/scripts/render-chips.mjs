@@ -68,7 +68,7 @@ for (const [w, h] of [[1280, 800], [720, 900]]) {
   const info = await page.evaluate(
     async ({ states }) => {
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       const s = { ...panel.hass.states };
       for (const st of states) s[st.entity_id] = st;
       const hass = { ...panel.hass, states: s, formatEntityState: (st) => st.attributes.unit_of_measurement ? `${st.state} ${st.attributes.unit_of_measurement}` : ({ partlycloudy: "Partly cloudy", off: "Closed", heat: "Heat" })[st.state] ?? st.state };

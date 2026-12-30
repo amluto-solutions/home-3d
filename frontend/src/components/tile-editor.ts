@@ -1126,4 +1126,4 @@ export class Fp3dTileEditor extends LitElement {
   ];
 }
 
-defineElement("fp3d-tile-editor", Fp3dTileEditor);
+defineElement("h3d-tile-editor", Fp3dTileEditor);

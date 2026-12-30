@@ -406,7 +406,7 @@ export class Floorplan3dPanel extends LitElement {
     this._stylesOpen = false;
     this._packsAsk = null;
     this._extFocus = null;
-    this._editorReady = !!customElements.get("fp3d-editor");
+    this._editorReady = !!customElements.get("h3d-editor");
     this._floorId = null;
     this._roomId = null;
     this._menuRoom = null;
@@ -424,7 +424,7 @@ export class Floorplan3dPanel extends LitElement {
     this._micProbe = false;
     this._tablet = false;
     this._noticesHidden = "";
-    this._settingsReady = !!customElements.get("fp3d-settings-page");
+    this._settingsReady = !!customElements.get("h3d-settings-page");
     this._addLink = null;
     const address = settingsAddress(location.hash);
     this._settingsAt = address ?? { section: null, id: null };
@@ -692,7 +692,7 @@ export class Floorplan3dPanel extends LitElement {
     this.viewBar()?.open(null);
     this._cameraWall = false;
     this._packsAsk = null;
-    this.renderRoot?.querySelector("fp3d-weather-page")?.remove();
+    this.renderRoot?.querySelector("h3d-weather-page")?.remove();
     this.view3d()?.resetView();
   }
 
@@ -859,7 +859,7 @@ export class Floorplan3dPanel extends LitElement {
     void Promise.all([import("./editor-at.ts"), loadEditor()]).then(async ([m]) => {
       this._editorReady = true;
       await this.updateComplete;
-      const ed = this.renderRoot.querySelector<EditorAt>("fp3d-editor");
+      const ed = this.renderRoot.querySelector<EditorAt>("h3d-editor");
       await ed?.updateComplete;
       if (ed) m.editorAt(ed, what, this.data.building, this.hass);
     }, () => undefined);
@@ -876,7 +876,7 @@ export class Floorplan3dPanel extends LitElement {
     void loadEditor().then(async () => {
       this._editorReady = true;
       await this.updateComplete;
-      const ed = this.renderRoot.querySelector<HTMLElement & { goToFurniture(id: string): boolean; updateComplete: Promise<unknown> }>("fp3d-editor");
+      const ed = this.renderRoot.querySelector<HTMLElement & { goToFurniture(id: string): boolean; updateComplete: Promise<unknown> }>("h3d-editor");
       await ed?.updateComplete;
       ed?.goToFurniture(bin.id);
     }, () => undefined);
@@ -981,7 +981,7 @@ export class Floorplan3dPanel extends LitElement {
 
   /** The view bar, once its code is there. */
   private viewBar(): Fp3dViewBar | null {
-    const bar = this.renderRoot?.querySelector<Fp3dViewBar>("fp3d-view-bar");
+    const bar = this.renderRoot?.querySelector<Fp3dViewBar>("h3d-view-bar");
     return bar?.updateComplete ? bar : null;
   }
 
@@ -1044,7 +1044,7 @@ export class Floorplan3dPanel extends LitElement {
     if (open === this._stylesOpen) return;
     this._stylesOpen = open;
     if (open) this.view3d()?.closeWindows();
-    if (!open) (this.renderRoot?.querySelector("fp3d-view3d") as (HTMLElement & { previewStyle?(s: unknown): void }) | null)?.previewStyle?.(null);
+    if (!open) (this.renderRoot?.querySelector("h3d-view3d") as (HTMLElement & { previewStyle?(s: unknown): void }) | null)?.previewStyle?.(null);
   }
 
   /** The plan's own styles changed (#838). An Undo may come later and after other changes: it works on the plan as it is then. */
@@ -1397,7 +1397,7 @@ export class Floorplan3dPanel extends LitElement {
     // view-windows.ts, #761)
     if (e.key !== "Escape" || e.repeat || this._mode !== "view" || !keyFor(e, this)) return;
     // the focus was in the room's panel, which goes: on to the bar (#754)
-    const inRoom = !!this.renderRoot?.querySelector?.("fp3d-room-panel:focus-within");
+    const inRoom = !!this.renderRoot?.querySelector?.("h3d-room-panel:focus-within");
     // Escape is Back (#812): what opened last closes first, a room and a floor are steps too
     if (!closeNewest()) this.back();
     if (inRoom) void this.updateComplete.then(() => !this.roomPanelShown && this.viewBar()?.focusMain());
@@ -1406,8 +1406,8 @@ export class Floorplan3dPanel extends LitElement {
   /** Undo put a setting of this device back (#835): the view and the open pages show it. */
   private readonly onPrefs = (): void => {
     this.readPrefs();
-    for (const el of this.renderRoot.querySelectorAll<LitElement>("fp3d-view-bar, fp3d-view-panel, fp3d-styles-dialog, fp3d-packs-page")) el.requestUpdate?.();
-    this.viewBar()?.renderRoot.querySelectorAll<LitElement>("fp3d-view-more *, fp3d-view-more").forEach((el) => el.requestUpdate?.());
+    for (const el of this.renderRoot.querySelectorAll<LitElement>("h3d-view-bar, h3d-view-panel, h3d-styles-dialog, h3d-packs-page")) el.requestUpdate?.();
+    this.viewBar()?.renderRoot.querySelectorAll<LitElement>("h3d-view-more *, h3d-view-more").forEach((el) => el.requestUpdate?.());
   };
 
   /** A device of a demo home did what it was told (demo.ts). */
@@ -1483,14 +1483,14 @@ export class Floorplan3dPanel extends LitElement {
 
   protected render() {
     if (this.hass && !languageReady(this.hass.language)) return nothing;
-    if (this.mirror) return html`<fp3d-mirror-page .hass=${this.rawHass} .pairId=${this.mirror} .quality=${this._quality}></fp3d-mirror-page>`;
+    if (this.mirror) return html`<h3d-mirror-page .hass=${this.rawHass} .pairId=${this.mirror} .quality=${this._quality}></h3d-mirror-page>`;
     const b = this.data.building;
     if (this.canEdit && this.hass) need(loadHomeSwitcher);
     const notices = this.noticeList(this._clean && this._mode === "view");
     this.noticeKey = notices.map((n) => n.key).join("|");
     return html`
       <div class="fp3d-app ${this._clean && this._mode === "view" ? "fp3d-clean" : ""} " style=${this.accentStyle()}>
-        ${this._micProbe && this.hass ? html`<fp3d-mic-probe .hass=${this.rawHass} .building=${b} @close=${() => ((this._micProbe = false), micProbeDone())}></fp3d-mic-probe>` : nothing}
+        ${this._micProbe && this.hass ? html`<h3d-mic-probe .hass=${this.rawHass} .building=${b} @close=${() => ((this._micProbe = false), micProbeDone())}></h3d-mic-probe>` : nothing}
         ${this.pageBehind === "view" ? nothing : this.renderHeader(notices.length)}
         ${this.renderNotices(notices)}
         ${this.data.error && !b ? html`<p class="fp3d-message">${this.t("load_error")}: ${this.data.error}</p>` : nothing}
@@ -1624,7 +1624,7 @@ export class Floorplan3dPanel extends LitElement {
   };
 
   /** What lies over the 3D view: its cards and windows keep clear of it (#762). */
-  private readonly overView = (): (Element | null)[] => [...(this.viewBar()?.plates() ?? []), this.renderRoot.querySelector("fp3d-room-panel"), this.renderRoot.querySelector("fp3d-time-bar"), this.renderRoot.querySelector(".fp3d-demo-chip")];
+  private readonly overView = (): (Element | null)[] => [...(this.viewBar()?.plates() ?? []), this.renderRoot.querySelector("h3d-room-panel"), this.renderRoot.querySelector("h3d-time-bar"), this.renderRoot.querySelector(".fp3d-demo-chip")];
 
   private freeTimer: ReturnType<typeof setTimeout> | undefined;
   private stageSeen: ResizeObserver | null = null;
@@ -1671,7 +1671,7 @@ export class Floorplan3dPanel extends LitElement {
 
   /** What covers the picture's edges now, and everything over it at its place. Hidden controls keep theirs, so that nothing jumps when they come back (#820, #825). */
   private edges(): { view: HTMLElement & { free: Covered | null }; free: Covered } | null {
-    const view = this.renderRoot?.querySelector<HTMLElement & { free: Covered | null }>("fp3d-view3d");
+    const view = this.renderRoot?.querySelector<HTMLElement & { free: Covered | null }>("h3d-view3d");
     const wrap = view?.parentElement;
     if (!view || !wrap || this._mode !== "view") return null;
     this.stageSeen ??= typeof ResizeObserver === "function" ? new ResizeObserver(this.placeNow) : null;
@@ -1686,14 +1686,14 @@ export class Floorplan3dPanel extends LitElement {
     if (corner && !kept) free.top = Math.max(free.top, Math.round(parseFloat(getComputedStyle(corner).top) - 10) || 0);
     const edge: Covered = { ...free, right: 0, left: 0 };
     // the bar of the time travel, where no line of the view bar stands on it
-    const past = this.renderRoot.querySelector("fp3d-time-bar")?.shadowRoot;
+    const past = this.renderRoot.querySelector("h3d-time-bar")?.shadowRoot;
     const pastBar = past?.querySelector(".bar")?.getBoundingClientRect();
     if (pastBar?.height) edge.bottom = free.bottom = Math.max(free.bottom, Math.round(box.bottom - pastBar.top));
     // counted from the bar's own foot: on a phone it reaches below the picture, to the end of the tabs
     const host = (this.viewBar() as unknown as Element | null)?.getBoundingClientRect?.();
     if (!kept) wrap.style.setProperty("--vb-below", `${free.bottom + Math.max(0, Math.round((host?.bottom ?? 0) - box.bottom))}px`);
     const over = { size, free: { ...free }, scale: 0 };
-    const room = this.renderRoot.querySelector("fp3d-room-panel");
+    const room = this.renderRoot.querySelector("h3d-room-panel");
     const r = room?.getBoundingClientRect();
     if (room && r && r.width && r.height) {
       this.stageSeen?.observe(room);
@@ -1740,7 +1740,7 @@ export class Floorplan3dPanel extends LitElement {
     if (!bar?.place || !stage) return;
     const clock = past?.querySelector(".clock");
     // a menu of the bar opens where the room's menu stands, and may be shorter: the room's rests, at its size, until it closes
-    this.renderRoot.querySelector("fp3d-room-panel")?.toggleAttribute("data-away", !!bar.sheet);
+    this.renderRoot.querySelector("h3d-room-panel")?.toggleAttribute("data-away", !!bar.sheet);
     const parts = bar.place({ view, stage: { w: box.width, h: box.height, ...edge }, taken: clock ? [clock] : [], menu: menuOpen(), past: !!past });
     if (typeof ResizeObserver !== "function" || typeof MutationObserver !== "function") return;
     if (!this.partsSeen) {
@@ -1771,13 +1771,13 @@ export class Floorplan3dPanel extends LitElement {
 
   private renderHomeSwitcher(slot: string | typeof nothing) {
     if (!this.canEdit || !this.hass || this._tablet) return nothing;
-    return html`<fp3d-home-switcher
+    return html`<h3d-home-switcher
       slot=${slot}
       .hass=${this.rawHass}
       .home=${this.data.homeId}
       @home-settings=${() => this.openSettings("homes", "homes")}
       @home-open=${(e: CustomEvent<{ home: string | null }>) => this.openHome(e.detail.home ?? undefined)}
-    ></fp3d-home-switcher>`;
+    ></h3d-home-switcher>`;
   }
 
   /** Restart hint, save errors and unsaved edits from an earlier session. */
@@ -2063,8 +2063,8 @@ export class Floorplan3dPanel extends LitElement {
     void this.data.loadLibrary();
     if (!this._editorReady) return this.renderLate(this.latePages.editor);
     // a chunk of the editor bundle (#245): the page shows once its code is there
-    if (!customElements.get("fp3d-extensions")) return this.renderLate(this.latePages.extensions);
-    return html`<fp3d-extensions
+    if (!customElements.get("h3d-extensions")) return this.renderLate(this.latePages.extensions);
+    return html`<h3d-extensions
       class="fp3d-body"
       .hass=${this.rawHass}
       .canEdit=${this.data.canEdit}
@@ -2082,14 +2082,14 @@ export class Floorplan3dPanel extends LitElement {
         dropAddLink();
         void this.data.reloadPacks();
       }}
-    ></fp3d-extensions>`;
+    ></h3d-extensions>`;
   }
 
   /** "More packs" (#818): the pack browser over the page that is open. A chunk of the editor bundle. */
   private renderPacks(ask: PacksAsk) {
     void this.data.loadLibrary();
-    if (!customElements.get("fp3d-packs-page")) return this.renderLate(this.latePages.packs, "fp3d-settings-wait");
-    return html`<fp3d-packs-page
+    if (!customElements.get("h3d-packs-page")) return this.renderLate(this.latePages.packs, "fp3d-settings-wait");
+    return html`<h3d-packs-page
       .hass=${this.rawHass}
       .packs=${this.data.packs}
       .ask=${ask}
@@ -2098,16 +2098,16 @@ export class Floorplan3dPanel extends LitElement {
       @view-change=${(e: CustomEvent<{ id: string }>) => {
         this.onViewChange(e);
         // Settings reads this screen's choices as it draws
-        this.renderRoot.querySelector<LitElement>("fp3d-settings-page")?.requestUpdate();
+        this.renderRoot.querySelector<LitElement>("h3d-settings-page")?.requestUpdate();
       }}
-    ></fp3d-packs-page>`;
+    ></h3d-packs-page>`;
   }
 
   /** The Settings page (#139), a dialog over the page behind it (#496): its own bundle, loaded the first time the tab opens. */
   private renderSettings(b: Building) {
     if (!this._settingsReady) return this.renderLate(this.latePages.settings, "fp3d-settings-wait");
     // Back to the page's plain address (#322) is a fresh page: its first section
-    return keyed(this.settingsKey, html`<fp3d-settings-page
+    return keyed(this.settingsKey, html`<h3d-settings-page
       .hass=${this.rawHass}
       .building=${b}
       .canEdit=${this.data.canEdit}
@@ -2133,7 +2133,7 @@ export class Floorplan3dPanel extends LitElement {
         this._settingsAt = { section: e.detail.section, id: e.detail.id };
         navPage(this.pageNow());
       }}
-    ></fp3d-settings-page>`);
+    ></h3d-settings-page>`);
   }
 
   private versionsMemo: { frontend: string; backend: string | null } | undefined;
@@ -2153,7 +2153,7 @@ export class Floorplan3dPanel extends LitElement {
     // the library (#44) is only loaded for the editor and the extensions page
     void this.data.loadLibrary();
     if (!this._editorReady) return this.renderLate(this.latePages.editor);
-    return html`<fp3d-editor
+    return html`<h3d-editor
       class="fp3d-body"
       .hass=${this.rawHass}
       .canEdit=${this.data.canEdit}
@@ -2175,14 +2175,14 @@ export class Floorplan3dPanel extends LitElement {
       @load-sample=${() => void this.loadSample()}
       @home-open=${(e: CustomEvent<{ home: string | null }>) => this.openHome(e.detail.home ?? undefined)}
       @building-changed=${(e: CustomEvent<{ building: Building }>) => this.data.edit(e.detail.building)}
-    ></fp3d-editor>`;
+    ></h3d-editor>`;
   }
 
   /** Focus goes on to the room panel once the room is chosen, not back to the page (#259, V19). */
   private async focusRoomPanel(): Promise<void> {
     await this.updateComplete;
-    await customElements.whenDefined("fp3d-room-panel");
-    await (this.renderRoot.querySelector("fp3d-room-panel") as (HTMLElement & { focusHeading?: () => Promise<void> }) | null)?.focusHeading?.();
+    await customElements.whenDefined("h3d-room-panel");
+    await (this.renderRoot.querySelector("h3d-room-panel") as (HTMLElement & { focusHeading?: () => Promise<void> }) | null)?.focusHeading?.();
   }
 
   /**
@@ -2195,7 +2195,7 @@ export class Floorplan3dPanel extends LitElement {
     void loadEditor().then(async () => {
       this._editorReady = true;
       await this.updateComplete;
-      const ed = this.renderRoot.querySelector<HTMLElement & { goToRoom(floor: string | null, room: string | null): boolean; updateComplete: Promise<unknown> }>("fp3d-editor");
+      const ed = this.renderRoot.querySelector<HTMLElement & { goToRoom(floor: string | null, room: string | null): boolean; updateComplete: Promise<unknown> }>("h3d-editor");
       await ed?.updateComplete;
       ed?.goToRoom(floorId, roomId);
     }, () => undefined);
@@ -2222,7 +2222,7 @@ export class Floorplan3dPanel extends LitElement {
       <div
         class="fp3d-stage-wrap ${this.rest.resting ? "fp3d-rest" : ""} ${check ? "fp3d-now-check" : ""} ${this.roomPanelShown && !check ? "fp3d-room-open" : ""} ${tt ? "fp3d-tt" : ""} ${this._column && !this.rest.resting && !this._walking ? "fp3d-column" : ""} ${this._tilesOn && !this._roomId && !this._clean && !tt && !this.wallInFront && !check ? "fp3d-shelf" : ""}"
       >
-        <fp3d-view3d
+        <h3d-view3d
           class="fp3d-body"
           .bar=${true}
           .canEdit=${this.data.canEdit && !this._tablet}
@@ -2252,7 +2252,7 @@ export class Floorplan3dPanel extends LitElement {
           @camera-wall-under=${(e: CustomEvent<boolean>) => (this._wallUnder = e.detail)}
           .clean=${this._clean}
           .cleanButton=${true}
-          @status-change=${() => setTimeout(() => (this.rest.look(), this.viewBar()?.requestUpdate(), this.renderRoot.querySelector<HTMLElement & { refresh?(): void }>("fp3d-rest-view")?.refresh?.()), 0)}
+          @status-change=${() => setTimeout(() => (this.rest.look(), this.viewBar()?.requestUpdate(), this.renderRoot.querySelector<HTMLElement & { refresh?(): void }>("h3d-rest-view")?.refresh?.()), 0)}
           .rest=${this.restPicture()}
           .dimmed=${this.rest.resting}
           @walk-change=${(e: CustomEvent<boolean>) => (this._walking = e.detail)}
@@ -2343,10 +2343,10 @@ export class Floorplan3dPanel extends LitElement {
           }}
           @back=${() => this.back()}
           @plan-change=${this.onPlanChange}
-        ></fp3d-view3d>
+        ></h3d-view3d>
         ${this.roomPanelShown && !check
-          ? (need(loadRoomPanel), html`<fp3d-room-panel
-              class="fp3d-room-panel"
+          ? (need(loadRoomPanel), html`<h3d-room-panel
+              class="h3d-room-panel"
               @camera-look=${(e: CustomEvent<{ entity: string }>) => this.view3d()?.lookThrough(e.detail.entity)}
               .hass=${hass}
               ?readOnly=${tt}
@@ -2365,11 +2365,11 @@ export class Floorplan3dPanel extends LitElement {
               @device-open=${this.onDeviceOpen}
               @choose-icons=${() => this.view3d()?.chooseIcons()}
               @close=${() => (this._menuRoom = null)}
-            ></fp3d-room-panel>`)
+            ></h3d-room-panel>`)
           : nothing}
-        ${this.tt.session ? html`<fp3d-time-bar .session=${this.tt.session} ?demo=${showsDemo(hass)}></fp3d-time-bar>` : nothing}
+        ${this.tt.session ? html`<h3d-time-bar .session=${this.tt.session} ?demo=${showsDemo(hass)}></h3d-time-bar>` : nothing}
         ${showsDemo(hass) && !this.tt.session ? html`<div class="fp3d-demo-chip" ?data-low=${this._flows} title=${this.t("demo_hint")}>${this.t("demo_chip")}</div>` : nothing}
-        <fp3d-view-bar
+        <h3d-view-bar
               .bare=${this._clean}
               ?room=${this.roomPanelShown && !check}
               .hass=${hass}
@@ -2385,12 +2385,12 @@ export class Floorplan3dPanel extends LitElement {
                 if (!e.detail) return;
                 this.view3d()?.closeWindows();
               }}
-              @bar-find=${(e: CustomEvent<SearchItem>) => this.renderRoot.querySelector<HTMLElement & { goTo(item: SearchItem): void }>("fp3d-view3d")?.goTo(e.detail)}
-              >${this.renderHomeSwitcher("home")}</fp3d-view-bar
+              @bar-find=${(e: CustomEvent<SearchItem>) => this.renderRoot.querySelector<HTMLElement & { goTo(item: SearchItem): void }>("h3d-view3d")?.goTo(e.detail)}
+              >${this.renderHomeSwitcher("home")}</h3d-view-bar
             >
         ${this._stylesOpen && !this._clean && this._mode === "view"
           ? (need(loadStylesDialog),
-            html`<fp3d-styles-dialog
+            html`<h3d-styles-dialog
               .hass=${this.rawHass}
               .styles=${b.settings.styles_custom}
               .building=${b}
@@ -2401,7 +2401,7 @@ export class Floorplan3dPanel extends LitElement {
               @styles-change=${this.onStylesChange}
               @sheet-place=${this.onSheetPlace}
               @styles-close=${() => this.setStylesOpen(false)}
-            ></fp3d-styles-dialog>`)
+            ></h3d-styles-dialog>`)
           : nothing}
         ${this._furnish
           ? html`<div class="fp3d-furnish-bar">
@@ -2423,7 +2423,7 @@ export class Floorplan3dPanel extends LitElement {
             </div>`
           : nothing}
         ${this.rest.phase !== "awake"
-          ? html`<fp3d-rest-view
+          ? html`<h3d-rest-view
               .hass=${hass}
               .source=${this.restSource}
               .prefs=${this.rest.prefs}
@@ -2436,7 +2436,7 @@ export class Floorplan3dPanel extends LitElement {
               ?guard=${this.rest.guarded}
               @rest-finger=${(e: CustomEvent<{ id: number; down: boolean }>) => this.rest.finger(e.detail.id, e.detail.down)}
               @rest-dark=${(e: CustomEvent<boolean>) => ((this.restDark = e.detail), this.requestUpdate())}
-            ></fp3d-rest-view>`
+            ></h3d-rest-view>`
           : nothing}
       </div>
     `;
@@ -2448,7 +2448,7 @@ export class Floorplan3dPanel extends LitElement {
   private restPicture(): { drift: boolean; kit: RestKit } | null {
     if (!this.rest.resting) return null;
     const drift = !this.restDark && !!this.rest.prefs?.drift;
-    if (this.restShown?.drift !== drift) this.restShown = { drift, kit: (customElements.get("fp3d-rest-view") as unknown as { kit: RestKit }).kit };
+    if (this.restShown?.drift !== drift) this.restShown = { drift, kit: (customElements.get("h3d-rest-view") as unknown as { kit: RestKit }).kit };
     return this.restShown;
   }
   private restShown: { drift: boolean; kit: RestKit } | null = null;
@@ -2555,7 +2555,7 @@ export class Floorplan3dPanel extends LitElement {
           visibility: hidden;
         }
       }
-      fp3d-home-switcher {
+      h3d-home-switcher {
         flex: 0 1 auto;
         min-width: 0;
       }
@@ -2866,27 +2866,27 @@ export class Floorplan3dPanel extends LitElement {
       .fp3d-column {
         --vb-column: 290px;
       }
-      .fp3d-column fp3d-view3d {
+      .fp3d-column h3d-view3d {
         margin-left: var(--vb-column);
       }
-      :host(:dir(rtl)) .fp3d-column fp3d-view3d {
+      :host(:dir(rtl)) .fp3d-column h3d-view3d {
         margin-left: 0;
         margin-right: var(--vb-column);
       }
       /* the past has its frame and its bar beside the rooms, not under them */
-      .fp3d-column fp3d-time-bar {
+      .fp3d-column h3d-time-bar {
         inset-inline-start: var(--vb-column);
       }
-      .fp3d-stage-wrap fp3d-view3d {
+      .fp3d-stage-wrap h3d-view3d {
         flex: 1;
       }
       /* at rest (#815) what stands over the house fades away; it comes back at once */
-      .fp3d-stage-wrap.fp3d-rest > :not(fp3d-view3d, fp3d-rest-view) {
+      .fp3d-stage-wrap.fp3d-rest > :not(h3d-view3d, h3d-rest-view) {
         opacity: 0;
         visibility: hidden;
         transition: opacity 1.4s ease, visibility 0s 1.4s;
       }
-      .fp3d-room-panel {
+      .h3d-room-panel {
         position: absolute;
         top: 14px;
         right: 14px;
@@ -2899,20 +2899,20 @@ export class Floorplan3dPanel extends LitElement {
         /* over the view's passive overlays, the clock (#313) and the falling snow among them */
         z-index: 4;
       }
-      .fp3d-room-panel[data-away] {
+      .h3d-room-panel[data-away] {
         visibility: hidden;
       }
       /* where the rooms stand at the left, the line at the foot runs through below the room's panel */
-      .fp3d-column:not(.fp3d-tt) > .fp3d-room-panel {
+      .fp3d-column:not(.fp3d-tt) > .h3d-room-panel {
         bottom: calc(var(--vb-h) + 8px);
       }
       /* ... and on an opened foldable or a small tablet, whose line needs the whole width (#819, view-bar.ts) */
       @container fp3d (max-width: 1100px) and (min-height: 501px) {
-        .fp3d-room-panel {
+        .h3d-room-panel {
           bottom: calc(var(--vb-h) + 8px);
         }
       }
-      fp3d-view3d {
+      h3d-view3d {
         --fp3d-bottom-inset: var(--vb-h);
       }
       /* the tiles above the line, unless this device wants them on a phone only (#863) */
@@ -2924,13 +2924,13 @@ export class Floorplan3dPanel extends LitElement {
           --vb-shelf: 0px;
         }
       }
-      .fp3d-shelf fp3d-view3d {
+      .fp3d-shelf h3d-view3d {
         --fp3d-bottom-inset: calc(var(--vb-h) + var(--vb-shelf));
       }
-      .fp3d-now-check fp3d-view3d {
+      .fp3d-now-check h3d-view3d {
         --fp3d-bottom-inset: calc(190px + var(--fp3d-safe-b));
       }
-      .fp3d-clean fp3d-view3d {
+      .fp3d-clean h3d-view3d {
         --fp3d-bottom-inset: var(--fp3d-safe-b);
       }
       .fp3d-furnish-bar {
@@ -2940,20 +2940,20 @@ export class Floorplan3dPanel extends LitElement {
       .fp3d-tt > * {
         --fp3d-tt-h: 64px;
       }
-      .fp3d-tt fp3d-view3d {
+      .fp3d-tt h3d-view3d {
         --fp3d-bottom-inset: calc(var(--vb-h) + var(--fp3d-tt-h));
       }
-      .fp3d-tt .fp3d-room-panel {
+      .fp3d-tt .h3d-room-panel {
         bottom: calc(var(--fp3d-tt-h) + 6px);
       }
       @container fp3d (max-width: 1100px) and (min-height: 501px) {
-        .fp3d-tt .fp3d-room-panel {
+        .fp3d-tt .h3d-room-panel {
           bottom: calc(var(--fp3d-tt-h) + var(--vb-h) + 8px);
         }
       }
       /* phones and portrait tablets: panel as a sheet at the bottom, the switches step aside */
       @container fp3d ((max-width: 700px) or ((orientation: portrait) and (max-width: 1000px))) {
-        .fp3d-room-panel {
+        .h3d-room-panel {
           top: auto;
           left: 8px;
           right: 8px;
@@ -2965,7 +2965,7 @@ export class Floorplan3dPanel extends LitElement {
           max-height: calc(100% - var(--vb-h) - 60px);
           justify-content: flex-end;
         }
-        .fp3d-tt .fp3d-room-panel {
+        .fp3d-tt .h3d-room-panel {
           bottom: calc(var(--fp3d-tt-h) + var(--vb-h) + 8px);
         }
         /* phones: the time bar takes two rows (its height here, the safe area included) (#257) */
@@ -2980,7 +2980,7 @@ export class Floorplan3dPanel extends LitElement {
       }
       /* a tablet held upright: what sits at the foot of the picture (the clock, the navigation buttons) stands on the sheet */
       @container fp3d ((orientation: portrait) and (min-width: 701px) and (max-width: 1000px)) {
-        .fp3d-room-open fp3d-view3d {
+        .fp3d-room-open h3d-view3d {
           --fp3d-bottom-inset: calc(var(--vb-h) + var(--fp3d-sheet-h, 46%) + 8px);
         }
       }
@@ -3009,19 +3009,19 @@ export class Floorplan3dPanel extends LitElement {
         .fp3d-tt {
           --vb-h: 0px;
         }
-        fp3d-view3d,
-        .fp3d-clean fp3d-view3d {
+        h3d-view3d,
+        .fp3d-clean h3d-view3d {
           --fp3d-bottom-inset: 0px;
           margin-bottom: var(--vb-h);
         }
-        .fp3d-tt fp3d-view3d {
+        .fp3d-tt h3d-view3d {
           --fp3d-bottom-inset: 0px;
           margin-bottom: var(--fp3d-tt-h);
         }
-        fp3d-view3d[walking] {
+        h3d-view3d[walking] {
           margin-bottom: 0;
         }
-        .fp3d-room-panel {
+        .h3d-room-panel {
           left: 0;
           right: 0;
           bottom: var(--vb-h);
@@ -3031,7 +3031,7 @@ export class Floorplan3dPanel extends LitElement {
           --rp-max: calc(100% - var(--vb-h) - var(--fp3d-tt-h, 0px) - 78px);
         }
         /* open it shows at least three rows, however low it was dragged (#776) */
-        .fp3d-room-panel {
+        .h3d-room-panel {
           min-height: min(var(--rp-max), 410px, 52cqh);
         }
       }

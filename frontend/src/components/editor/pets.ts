@@ -43,7 +43,7 @@ export class PetsPart {
         where: petFloor(this._doc, pet)?.name,
         menu: [{ label: this.t("delete"), danger: true, run: () => void this.deletePet(pet.id) }],
       })}
-      <fp3d-pet-panel
+      <h3d-pet-panel
       .pet=${pet}
       .floors=${this._doc.floors.map((f) => ({ id: f.id, name: f.name }))}
       .hass=${this.hass}
@@ -54,7 +54,7 @@ export class PetsPart {
       .t=${(k: string, v?: Record<string, string | number>) => this.t(k as I18nKey, v)}
       @pet-change=${(e: CustomEvent<{ pet: Pet }>) => this.changePet(e.detail.pet)}
       @pet-pick=${(e: CustomEvent<{ ref: string | null }>) => (this._petPick = e.detail.ref)}
-    ></fp3d-pet-panel>`;
+    ></h3d-pet-panel>`;
   }
 
   /** Delete a pet (#409: Delete is in the header's "⋯" of every panel), after asking; its panel closes. */

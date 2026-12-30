@@ -265,7 +265,7 @@ test("the sheet shows every kind of selection and every tool's panel (devices, g
   el.phoneTool("furniture");
   el.syncSheet();
   assert.equal(el._sheet, "half");
-  assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-lib[^>]*aria-label=Furniture[^]*fp3d-library[^]*fp3d-sheet-close/, "the library, named Furniture whatever lies under the last tap (#262), its search first and Close beside it (#915)");
+  assert.match(flat(el.renderSheet(el.floor)), /fp3d-sheet-lib[^>]*aria-label=Furniture[^]*h3d-library[^]*fp3d-sheet-close/, "the library, named Furniture whatever lies under the last tap (#262), its search first and Close beside it (#915)");
   el.closeSheet();
   el.syncSheet();
   assert.equal(el._sheet, "closed", "shut by hand, it stays shut while the tool stays");

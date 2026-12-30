@@ -19,7 +19,7 @@ export function renderItemBar(ed: Fp3dEditor) {
   const d = ed.drag;
   if (!barShown(ed) || ed._ctx || ed.pinch || ed.live.lifted || (d && "base" in d && d.moved)) return nothing;
   need(loadItemBar);
-  return html`<fp3d-item-bar .host=${ed} .stamp=${{}}></fp3d-item-bar>`;
+  return html`<h3d-item-bar .host=${ed} .stamp=${{}}></h3d-item-bar>`;
 }
 
 /** Tab from the selected item (#398): the keyboard goes into its toolbar; false when no toolbar is shown. */

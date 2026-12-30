@@ -71,7 +71,7 @@ test("the pin panel has a Show as furniture button, not a select of every librar
   assert.ok(options < 50, `${options} options in the pin panel`);
   assert.match(form, /aria-haspopup="dialog"[^>]*>Show as furniture …/);
   assert.match(form, /aria-label=More about Show as furniture/, "the help is behind i, not only a tooltip");
-  assert.doesNotMatch(form, /fp3d-item-picker/, "the library opens on demand");
+  assert.doesNotMatch(form, /h3d-item-picker/, "the library opens on demand");
   assert.doesNotMatch(form, /Gadget 1199/);
 });
 
@@ -85,7 +85,7 @@ test("the picker offers the library cards that fit the device, titled Show as fu
   assert.equal(furnitureFits("climate.sample_trv")("pack:demo.big:gadget_1"), false);
   ed._itemPicker = true;
   const open = ed.renderDeviceForm(pl);
-  assert.match(flat(open), /<fp3d-item-picker/);
+  assert.match(flat(open), /<h3d-item-picker/);
   assert.equal(bound(open, ".heading"), "Show as furniture");
   assert.equal((bound(open, ".entries") as unknown[]).length, entries.length);
 });

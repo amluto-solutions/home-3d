@@ -216,7 +216,7 @@ export class PetPanel extends LitElement {
   private entity(label: string, value: string | null | undefined, set: (v: string | null) => void) {
     return html`<label class="fp3d-field fp3d-pet-wide"
       >${label}
-      <fp3d-entity-picker
+      <h3d-entity-picker
         .options=${this.entities()}
         .fixed=${[{ id: "none", label: this.t("entity_none") }]}
         .value=${value || "none"}
@@ -226,7 +226,7 @@ export class PetPanel extends LitElement {
           e.stopPropagation();
           set(e.detail.value === "none" ? null : e.detail.value);
         }}
-      ></fp3d-entity-picker
+      ></h3d-entity-picker
     ></label>`;
   }
 
@@ -294,4 +294,4 @@ export class PetPanel extends LitElement {
   }
 }
 
-defineElement("fp3d-pet-panel", PetPanel);
+defineElement("h3d-pet-panel", PetPanel);

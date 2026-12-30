@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Habitaciones, paredes, puertas, ventanas y muebles del archivo de otro programa. El archivo se lee aquí, en el navegador; nada cambia hasta que pulses Importar.",
  "plan_import_drop": "Suelta el archivo aquí",
  "plan_import_choose": "Elegir un archivo …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · escaneo RoomPlan de iPhone o iPad (.json) · dibujo CAD (.dxf) · modelo 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa de robot Valetudo (.json) · el formato de importación de Home 3D o un plano de Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · escaneo RoomPlan de iPhone o iPad (.json) · dibujo CAD (.dxf) · modelo 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa de robot Valetudo (.json) · el formato de importación de Home 3D o un plano de Home 3D (.json)",
  "plan_import_reading": "Leyendo {name} …",
  "plan_import_ai": "Copiar el prompt para una IA",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nuevo tamaño: {size}",
  "note_plan_unlocked": "Las habitaciones y los muros están desbloqueados",
  "spot_opening": "Cuelga delante de una ventana o puerta",
- "note_deleted_with": "Eliminado: {name} y lo que había encima ({n})"
+ "note_deleted_with": "Eliminado: {name} y lo que había encima ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Tus planos de NeonPlan 3D, leídos desde este Home Assistant. En NeonPlan 3D no cambia nada.",
+ "plan_import_neon_plans": "Planos en NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D no entregó sus planos. Solo un administrador puede leerlos. También puedes guardar una copia de seguridad en NeonPlan 3D y elegir ese archivo aquí.",
+ "plan_import_w_neon_items": "{n} elementos de los paquetes de NeonPlan 3D se sustituyeron por el más parecido de tu biblioteca, en el mismo sitio y con el mismo tamaño.",
+ "plan_import_w_neon_top_hung": "{n} ventanas proyectantes pasaron a ser ventanas normales.",
+ "plan_import_w_neon_wall_slope": "{n} paredes con la parte superior inclinada pasaron a ser rectas, a la altura de su punto más alto.",
+ "plan_import_w_neon_gates": "Se omitieron {n} cancelas de las vallas. Las vallas quedan completas.",
+ "plan_import_w_neon_frames": "{n} marcos de fotos digitales se importaron sin su contenido en directo.",
+ "plan_import_w_neon_styles": "Se omitieron tus estilos de NeonPlan 3D. Elige un estilo en Home 3D.",
+ "plan_import_w_neon_map": "Se omitió el mapa de alrededor de la casa. Vuelve a cargarlo en los ajustes."
 }

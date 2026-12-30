@@ -4990,7 +4990,7 @@
  "plan_import_lead": "Räume, Wände, Türen, Fenster und Möbel aus der Datei eines anderen Programms. Die Datei wird hier im Browser gelesen; nichts ändert sich, bevor du auf Importieren tippst.",
  "plan_import_drop": "Datei hier ablegen",
  "plan_import_choose": "Datei wählen …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · RoomPlan-Scan von iPhone oder iPad (.json) · CAD-Zeichnung (.dxf) · 3D-Modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-Roboterkarte (.json) · das Home-3D-Importformat oder ein Home-3D-Plan (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · RoomPlan-Scan von iPhone oder iPad (.json) · CAD-Zeichnung (.dxf) · 3D-Modell (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · Valetudo-Roboterkarte (.json) · das Home-3D-Importformat oder ein Home-3D-Plan (.json)",
  "plan_import_reading": "{name} wird gelesen …",
  "plan_import_ai": "Prompt für eine KI kopieren",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Neue Größe: {size}",
  "note_plan_unlocked": "Räume und Wände sind entsperrt",
  "spot_opening": "Hängt vor einem Fenster oder einer Tür",
- "note_deleted_with": "Gelöscht: {name} und was darauf stand ({n})"
+ "note_deleted_with": "Gelöscht: {name} und was darauf stand ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Deine Pläne aus NeonPlan 3D, gelesen aus diesem Home Assistant. In NeonPlan 3D ändert sich nichts.",
+ "plan_import_neon_plans": "Pläne in NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D hat seine Pläne nicht übergeben. Nur ein Administrator kann sie lesen. Du kannst auch in NeonPlan 3D eine Sicherung speichern und diese Datei hier wählen.",
+ "plan_import_w_neon_items": "{n} Objekte aus den Paketen von NeonPlan 3D wurden durch das ähnlichste aus deiner Bibliothek ersetzt, an derselben Stelle und in derselben Größe.",
+ "plan_import_w_neon_top_hung": "{n} Klappfenster wurden zu normalen Fenstern.",
+ "plan_import_w_neon_wall_slope": "{n} Wände mit schräger Oberkante wurden gerade, auf der Höhe ihres höchsten Punkts.",
+ "plan_import_w_neon_gates": "{n} Gartentore in Zäunen wurden weggelassen. Die Zäune sind durchgehend.",
+ "plan_import_w_neon_frames": "{n} digitale Bilderrahmen wurden ohne ihre Live-Inhalte übernommen.",
+ "plan_import_w_neon_styles": "Deine Stile aus NeonPlan 3D wurden weggelassen. Wähle einen Stil in Home 3D.",
+ "plan_import_w_neon_map": "Die Karte rund um das Haus wurde weggelassen. Lade sie in den Einstellungen neu."
 }

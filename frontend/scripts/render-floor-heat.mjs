@@ -80,7 +80,7 @@ for (const look of LOOKS) {
   await sleep(5000);
   // --bare: without the floating cards
   if (args.includes("--bare")) await page.evaluate(() => {
-    const root = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").shadowRoot;
+    const root = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").shadowRoot;
     const css = document.createElement("style");
     css.textContent = '[class*="fp3d-holo"] { display: none !important }';
     root.append(css);
@@ -88,7 +88,7 @@ for (const look of LOOKS) {
   for (const [shot, target, radius, phi, theta] of [["above", [6, 0, 4], 12.5, 0.45, 0], ["close", [10, 0, 2.2], 6.5, 0.55, 0], ["far", [6, 0, 4], 30, 0.8, -0.6]]) {
     await page.evaluate(
       ({ target, radius, phi, theta }) => {
-        const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d").viewer;
+        const v = document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d").viewer;
         const T = v.controls.view.target.constructor;
         v.controls.flyTo({ target: new T(...target), radius, theta, phi }, 0);
       },

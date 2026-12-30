@@ -155,7 +155,7 @@ test("a phone shows the scale of the temperatures with an open floor, not over t
   const legend = (over: Record<string, unknown>, floors = [floor("a"), floor("b")]) => {
     const v = new (Fp3dView3d as any)();
     Object.assign(v, { hass: HASS, heat: () => "temperature", heatValues: new Map([["ar", 20]]), explode: false, bar: true, building: { floors, settings: {} }, floorId: null, ...over });
-    return /fp3d-heat-scale/.test(flat(v.renderLegend()));
+    return /h3d-heat-scale/.test(flat(v.renderLegend()));
   };
   assert.equal(legend({ _phoneStage: true }), false);
   assert.equal(legend({ _phoneStage: true, floorId: "a" }), true);
@@ -339,7 +339,7 @@ test("the house stays where it is while the controls are hidden, so it does not 
   const box = { width: 412, height: 700, top: 0, left: 0, right: 412, bottom: 700 };
   const view: any = { free: null, getBoundingClientRect: () => box, parentElement: { style: { setProperty: () => undefined } } };
   let over = { top: 90, right: 0, bottom: 120, left: 0 };
-  Object.defineProperty(p, "renderRoot", { value: { querySelector: (s: string) => (s === "fp3d-view3d" ? view : null) } });
+  Object.defineProperty(p, "renderRoot", { value: { querySelector: (s: string) => (s === "h3d-view3d" ? view : null) } });
   p.viewBar = () => ({ covered: () => ({ ...over }) });
   g.innerHeight = 700;
   g.innerWidth = 412;

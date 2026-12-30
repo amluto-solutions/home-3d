@@ -411,4 +411,4 @@ export class Fp3dNowList extends LitElement {
   `;
 }
 
-defineElement("fp3d-now-list", Fp3dNowList);
+defineElement("h3d-now-list", Fp3dNowList);

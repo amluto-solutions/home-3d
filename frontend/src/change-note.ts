@@ -46,7 +46,7 @@ interface Gate {
 }
 
 const none = (): Waiting => ({ at: 0, device: new Map(), home: new Map(), far: [] });
-export const gate = ((globalThis as Record<string, unknown>).__fp3dChanges ??= { load: null, hosts: new Set(), waiting: none(), timer: undefined, quiet: 0 }) as Gate;
+export const gate = ((globalThis as Record<string, unknown>).__home3dChanges ??= { load: null, hosts: new Set(), waiting: none(), timer: undefined, quiet: 0 }) as Gate;
 
 /** How long (ms) writes are gathered into one change: a slider, a colour that is dragged, a choice that writes two keys. */
 export const GATHER_MS = 250;

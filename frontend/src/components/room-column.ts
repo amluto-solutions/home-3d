@@ -203,4 +203,4 @@ export class Fp3dRoomColumn extends LitElement {
   ];
 }
 
-defineElement("fp3d-room-column", Fp3dRoomColumn);
+defineElement("h3d-room-column", Fp3dRoomColumn);

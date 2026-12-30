@@ -263,7 +263,7 @@ export class RacksPart {
     const p = this.rackSheetProps();
     if (!p) return nothing;
     need(loadRackSheet);
-    return html`<fp3d-rack-sheet
+    return html`<h3d-rack-sheet
       .heading=${p.heading}
       .space=${p.space}
       .labels=${p.labels}
@@ -278,6 +278,6 @@ export class RacksPart {
       .t=${(key: string, vars?: Record<string, string | number>) => this.t(key as I18nKey, vars)}
       @rack-change=${(e: Event) => this.onRackChange(e)}
       @rack-close=${() => (this._rackSheet = null)}
-    ></fp3d-rack-sheet>`;
+    ></h3d-rack-sheet>`;
   }
 }

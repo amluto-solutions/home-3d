@@ -2,9 +2,9 @@
 // heat map has its colour scale. A chunk of its own, loaded when the flow is switched on. What is said and where it stands
 // comes from flow-view.ts; the cables are the viewer's (flow-cables.ts).
 //
-//   <fp3d-flow-key .hass .rows .gap .unset .phone .off .edit>     flow-off · flow-power (the sheet "Power now") · flow-setup
-//   <fp3d-flow-layer .hass .points .floorId .roomId .cables .plan .free .kwh .over>     the view places its points: place(i, x, y, on)
-//   <fp3d-flow-board .hass .board .over>     sheet-close: what comes into a board and what goes out, on a phone
+//   <h3d-flow-key .hass .rows .gap .unset .phone .off .edit>     flow-off · flow-power (the sheet "Power now") · flow-setup
+//   <h3d-flow-layer .hass .points .floorId .roomId .cables .plan .free .kwh .over>     the view places its points: place(i, x, y, on)
+//   <h3d-flow-board .hass .board .over>     sheet-close: what comes into a board and what goes out, on a phone
 
 import { css, html, LitElement, nothing, svg } from "lit";
 import { BackLayers, navHosted } from "../back-stack.ts";
@@ -615,14 +615,14 @@ export class Fp3dFlowLayer extends LitElement {
     if (now - this.rects.at < RECTS_MS) return this.rects.list;
     const base = this.getBoundingClientRect();
     const root = this.getRootNode() as ShadowRoot | Document;
-    const all = [...root.querySelectorAll(".fp3d-corner > *, .fp3d-thumbs, .fp3d-vnav, .fp3d-energy, .fp3d-legend, .fp3d-clock, fp3d-room-strip"), ...(this.over?.() ?? [])];
+    const all = [...root.querySelectorAll(".fp3d-corner > *, .fp3d-thumbs, .fp3d-vnav, .fp3d-energy, .fp3d-legend, .fp3d-clock, h3d-room-strip"), ...(this.over?.() ?? [])];
     // what lies over the whole picture is only a frame (the time travel's): its parts count
     const parts = all.flatMap((e) => {
       const r = e?.getBoundingClientRect();
       return e?.shadowRoot && r && r.width > base.width * 0.9 && r.height > base.height * 0.6 ? [...e.shadowRoot.children].filter((x) => x.getBoundingClientRect().height < base.height * 0.6) : [e];
     });
-    const list = [...parts, ...this.renderRoot.querySelectorAll("fp3d-flow-board")].flatMap((e) => {
-      const r = (e?.localName === "fp3d-flow-board" ? e.shadowRoot?.querySelector(".box") : e)?.getBoundingClientRect();
+    const list = [...parts, ...this.renderRoot.querySelectorAll("h3d-flow-board")].flatMap((e) => {
+      const r = (e?.localName === "h3d-flow-board" ? e.shadowRoot?.querySelector(".box") : e)?.getBoundingClientRect();
       return r && r.width && r.height ? [{ left: r.left - base.left, top: r.top - base.top, right: r.right - base.left, bottom: r.bottom - base.top }] : [];
     });
     const cables = this.cables?.() ?? [];
@@ -897,7 +897,7 @@ export class Fp3dFlowLayer extends LitElement {
             : nothing}
         </button>`;
       })}
-      ${list ? html`<fp3d-flow-board .hass=${hass} .board=${list} .over=${this.over} @sheet-close=${() => (this._open = null)}></fp3d-flow-board>` : nothing}`;
+      ${list ? html`<h3d-flow-board .hass=${hass} .board=${list} .over=${this.over} @sheet-close=${() => (this._open = null)}></h3d-flow-board>` : nothing}`;
   }
 
   static styles = css`
@@ -1103,6 +1103,6 @@ export class Fp3dFlowLayer extends LitElement {
   `;
 }
 
-defineElement("fp3d-flow-board", Fp3dFlowBoard);
-defineElement("fp3d-flow-key", Fp3dFlowKey);
-defineElement("fp3d-flow-layer", Fp3dFlowLayer);
+defineElement("h3d-flow-board", Fp3dFlowBoard);
+defineElement("h3d-flow-key", Fp3dFlowKey);
+defineElement("h3d-flow-layer", Fp3dFlowLayer);

@@ -419,4 +419,4 @@ export class Fp3dHealthPanel extends LitElement {
   ];
 }
 
-defineElement("fp3d-health-panel", Fp3dHealthPanel);
+defineElement("h3d-health-panel", Fp3dHealthPanel);

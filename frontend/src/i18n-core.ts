@@ -28,7 +28,7 @@ interface Shared {
   /** Loads the English texts of the lazy bundles (the main bundle sets it, i18n.ts). */
   late?: () => Promise<void>;
 }
-const shared: Shared = ((globalThis as { __fp3dLanguages?: Shared }).__fp3dLanguages ??= { extra: new Map(), pending: new Map() });
+const shared: Shared = ((globalThis as { __home3dLanguages?: Shared }).__home3dLanguages ??= { extra: new Map(), pending: new Map() });
 const { extra, pending } = shared;
 
 /**

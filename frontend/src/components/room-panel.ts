@@ -658,7 +658,7 @@ export class Fp3dRoomPanel extends LitElement {
         <fieldset class="fp3d-rp-controls" ?disabled=${this.readOnly} title=${this.readOnly ? this.t(this.viewOnly ? "card_view_only_hint" : "tt_past_no") : nothing}>
         ${empty ? html`<p class="fp3d-rp-note">${this.t(!this.canEdit ? "panel_empty_viewer" : room.area_id ? "panel_empty" : "panel_no_area")}</p>` : nothing}
         ${editing
-          ? html`<fp3d-room-list-edit
+          ? html`<h3d-room-list-edit
               .hass=${this.hass}
               .roomId=${room.id}
               .arranged=${this.editList(room)}
@@ -671,7 +671,7 @@ export class Fp3dRoomPanel extends LitElement {
                 return kind ? iconPath(kind) : null;
               }}
               .t=${(key: I18nKey) => this.t(key)}
-            ></fp3d-room-list-edit>`
+            ></h3d-room-list-edit>`
           : lights
           ? html`${this.lights(lamps, sheet.whole)}${each.map((l) => this.lampRow(l))}`
           : html`${this.tiles(sheet.top.map(draw))}
@@ -733,7 +733,7 @@ export class Fp3dRoomPanel extends LitElement {
     return html`<div class="fp3d-rp-lights">
       ${level === null
         ? html`<div class="fp3d-rp-plate"><span>${name}</span><b>${this.t(on ? "state_on" : "state_off")}</b></div>`
-        : html`<fp3d-dim-bar .value=${on ? this.hoped("level", level || 100) : 0} .label=${name} .text=${on ? null : this.t("state_off")} ?disabled=${this.readOnly} @dim=${(e: CustomEvent<{ value: number }>) => void dim(e.detail.value)}></fp3d-dim-bar>`}
+        : html`<h3d-dim-bar .value=${on ? this.hoped("level", level || 100) : 0} .label=${name} .text=${on ? null : this.t("state_off")} ?disabled=${this.readOnly} @dim=${(e: CustomEvent<{ value: number }>) => void dim(e.detail.value)}></h3d-dim-bar>`}
       ${this.power({
         key: "lights",
         on: all.length > 0,
@@ -784,7 +784,7 @@ export class Fp3dRoomPanel extends LitElement {
         this.hope(l.id, true);
         this.call("light", "turn_on", { entity_id: can, brightness_pct: to });
       };
-      return html`<fp3d-dim-bar
+      return html`<h3d-dim-bar
         tile
         class="fp3d-rp-tile fp3d-rp-lamp"
         .value=${on ? this.hoped(level, lightLevel(this.hass, ids) || 100) : 0}
@@ -793,7 +793,7 @@ export class Fp3dRoomPanel extends LitElement {
         ?disabled=${this.readOnly}
         @flip=${this.lampFlip(l)}
         @dim=${(e: CustomEvent<{ value: number }>) => void dim(e.detail.value)}
-      ></fp3d-dim-bar>`;
+      ></h3d-dim-bar>`;
     }
     return html`<button class="fp3d-rp-tile fp3d-rp-lamp" role="switch" aria-checked=${on ? "true" : "false"} aria-label=${this.lampName(l)} @click=${this.lampFlip(l)}>
       <b class="fp3d-rp-name">${this.lampName(l)}</b><span class="fp3d-rp-state">${this.lampText(l)}</span>
@@ -847,7 +847,7 @@ export class Fp3dRoomPanel extends LitElement {
     const level = `${l.id} level`;
     return html`<div class="fp3d-rp-body-of">
       ${dim && !noDim
-        ? html`<fp3d-dim-bar .value=${on ? this.hoped(level, lightLevel(this.hass, ids) || 100) : 0} .label=${this.t("brightness")} .about=${name} .text=${on ? null : this.t("state_off")} ?disabled=${this.readOnly} @dim=${(e: CustomEvent<{ value: number }>) => (this.hope(level, e.detail.value), void set({ brightness_pct: e.detail.value }))}></fp3d-dim-bar>`
+        ? html`<h3d-dim-bar .value=${on ? this.hoped(level, lightLevel(this.hass, ids) || 100) : 0} .label=${this.t("brightness")} .about=${name} .text=${on ? null : this.t("state_off")} ?disabled=${this.readOnly} @dim=${(e: CustomEvent<{ value: number }>) => (this.hope(level, e.detail.value), void set({ brightness_pct: e.detail.value }))}></h3d-dim-bar>`
         : nothing}
       ${temp
         ? html`<input
@@ -1720,7 +1720,7 @@ export class Fp3dRoomPanel extends LitElement {
         transition: background-color 0.2s ease;
       }
       /* the bar fills the tile: "start" from above would leave it no width */
-      .fp3d-rp fp3d-dim-bar.fp3d-rp-lamp {
+      .fp3d-rp h3d-dim-bar.fp3d-rp-lamp {
         display: block;
         align-content: normal;
         justify-items: normal;
@@ -2177,4 +2177,4 @@ function lampParts(st: HassEntity): { dim: boolean; temp: boolean; color: boolea
   return { dim: dimmable(st), temp: modes.includes("color_temp"), color: modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m)) };
 }
 
-defineElement("fp3d-room-panel", Fp3dRoomPanel);
+defineElement("h3d-room-panel", Fp3dRoomPanel);

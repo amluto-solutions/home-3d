@@ -1,4 +1,4 @@
-// <fp3d-align>: the align and distribute buttons of the multi-selection panel (#235). Plain DOM in the editor's own
+// <h3d-align>: the align and distribute buttons of the multi-selection panel (#235). Plain DOM in the editor's own
 // tree (no shadow root), so the editor's button styles apply. It lives in its own bundle, loaded when a second item is
 // selected for the first time: the editor bundle is full.
 
@@ -82,7 +82,7 @@ export class AlignTools extends HTMLElement {
     if (!this.isConnected) return;
     const t = (k: I18nKey) => this.host?.t(k) ?? k;
     this.replaceChildren();
-    this.className = "fp3d-align";
+    this.className = "h3d-align";
     this.setAttribute("role", "group");
     this.setAttribute("aria-label", t("align_title"));
     const head = document.createElement("span");

@@ -337,4 +337,4 @@ export class Fp3dRoomListEdit extends LitElement {
   ];
 }
 
-defineElement("fp3d-room-list-edit", Fp3dRoomListEdit);
+defineElement("h3d-room-list-edit", Fp3dRoomListEdit);

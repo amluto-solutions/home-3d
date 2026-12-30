@@ -253,4 +253,4 @@ export class MicProbe extends LitElement {
   `;
 }
 
-defineElement("fp3d-mic-probe", MicProbe);
+defineElement("h3d-mic-probe", MicProbe);

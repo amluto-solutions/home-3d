@@ -1102,4 +1102,4 @@ export class ItemEditor extends LitElement {
   ];
 }
 
-defineElement("fp3d-item-editor", ItemEditor);
+defineElement("h3d-item-editor", ItemEditor);

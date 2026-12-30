@@ -265,21 +265,22 @@ function fakeStore(keys: string[]) {
 test("the device reset removes the toggles written straight to the browser and the time-travel choices, keeping unlocks and drafts (#198)", () => {
   const store = fakeStore([
     "home3d.flows", "home3d.holos", "home3d.solarDim", "home3d.sidePinned", "home3d.sideWidth", "home3d.sideMin", "home3d.thumbs_compact",
-    "home3d.editorSplit", "home3d.lib.open", "home3d.card_walls", "home3d.wallRecent", "fp3d-tt-follow", "fp3d-tt-stop", "fp3d-tt-closed",
+    "home3d.editorSplit", "home3d.lib.open", "home3d.card_walls", "home3d.wallRecent", "home3d.tt-follow", "home3d.tt-stop", "home3d.tt-closed", "fp3d-tt-closed",
     "home3d.lab", "home3d.projection", "home3d.unsaved", "home3d.unsaved.h1", "home3d.home.u1", "unrelated", "floorplan-3d.unsaved",
   ]);
   resetDevicePrefs(store);
-  assert.deepEqual([...store.m.keys()].sort(), ["floorplan-3d.unsaved", "home3d.home.u1", "home3d.lab", "home3d.projection", "home3d.unsaved", "home3d.unsaved.h1", "unrelated"]);
+  // fp3d-tt-* belongs to NeonPlan 3D in the same browser (#946)
+  assert.deepEqual([...store.m.keys()].sort(), ["floorplan-3d.unsaved", "fp3d-tt-closed", "home3d.home.u1", "home3d.lab", "home3d.projection", "home3d.unsaved", "home3d.unsaved.h1", "unrelated"]);
 });
 
-test("every home3d.* or fp3d-tt-* key the code writes is removed by the reset unless it is on the keep list (#198)", () => {
+test("every home3d.* key the code writes is removed by the reset unless it is on the keep list (#198)", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const found = new Set<string>();
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p);
-      else if (/\.ts$/.test(e.name) && !/\.(test|fixture)\.ts$/.test(e.name)) for (const m of readFileSync(p, "utf8").matchAll(/"((?:home3d\.|fp3d-tt-)[A-Za-z0-9_.-]+)"/g)) found.add(m[1]);
+      else if (/\.ts$/.test(e.name) && !/\.(test|fixture)\.ts$/.test(e.name)) for (const m of readFileSync(p, "utf8").matchAll(/"(home3d\.[A-Za-z0-9_.-]+)"/g)) found.add(m[1]);
     }
   };
   walk(root);
@@ -288,8 +289,9 @@ test("every home3d.* or fp3d-tt-* key the code writes is removed by the reset un
     const kept = KEEP_ON_RESET.some((x) => (x.endsWith(".") ? k.startsWith(x) : k === x));
     assert.equal(isDevicePrefKey(k), !kept, `${k}`);
   }
-  // the time-travel keys are built as `fp3d-tt-${key}`: the prefix covers them
-  assert.ok(isDevicePrefKey("fp3d-tt-anything"));
+  // the time-travel keys are built as `home3d.tt-${key}`: the prefix covers them
+  assert.ok(isDevicePrefKey("home3d.tt-anything"));
+  assert.ok(!isDevicePrefKey("fp3d-tt-anything"));
   for (const k of ["home3d.mic"]) assert.ok(isDevicePrefKey(k));
 });
 

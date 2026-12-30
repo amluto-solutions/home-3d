@@ -7,14 +7,14 @@ import type { DevicePrefs } from "./registry.ts";
 /**
  * What "Reset this device's preferences" leaves alone: the lab and projection unlocks, unsaved edits of the editor,
  * the remembered home and the list of recent changes (#835). Every other `home3d.*` key (the rows' own, and the toggles
- * several parts of the view and editor write straight to the browser) and every `fp3d-tt-*` time-travel choice goes.
+ * several parts of the view and editor write straight to the browser) goes. Only our own keys: NeonPlan 3D keeps `fp3d-tt-*` in the same browser (#946).
  */
 export const KEEP_ON_RESET: readonly string[] = ["home3d.lab", "home3d.projection", "home3d.unsaved", "home3d.unsaved.", "home3d.home.", "home3d.changes"];
 
 /** Whether the browser key is a device preference that a reset removes. */
 export function isDevicePrefKey(key: string): boolean {
   if (KEEP_ON_RESET.some((k) => (k.endsWith(".") ? key.startsWith(k) : key === k))) return false;
-  return key.startsWith("home3d.") || key.startsWith("fp3d-tt-");
+  return key.startsWith("home3d.");
 }
 
 /** The slice of Storage the reset needs. */

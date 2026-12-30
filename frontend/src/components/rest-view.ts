@@ -1,4 +1,4 @@
-// What a wall at rest shows over the house (<fp3d-rest-view>, #815): a clock that reads from across the room, the date, the
+// What a wall at rest shows over the house (<h3d-rest-view>, #815): a clock that reads from across the room, the date, the
 // temperature outside and at most two sentences, and the dark of the night over all of it. Nothing to press: the whole
 // layer takes the touch that wakes the screen and gives it to nobody. When it rests is rest-state.ts, its words
 // rest-words.ts. A chunk of its own.
@@ -347,4 +347,4 @@ export class Fp3dRestView extends LitElement {
     `,
   ];
 }
-defineElement("fp3d-rest-view", Fp3dRestView);
+defineElement("h3d-rest-view", Fp3dRestView);

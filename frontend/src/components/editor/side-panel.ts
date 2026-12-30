@@ -186,7 +186,7 @@ export class SidePanelPart {
       // a way back to the library: the item panel takes its place while an item is chosen (#70)
       return html`${this.furnitureItem
           ? html`${this.narrow ? this.renderNavRow(this.sideBack(), false) : nothing}
-              ${this.renderFurnitureForm(this.furnitureItem)}`
+              ${this.renderFurnitureForm(this.furnitureItem)}${this.deleteChosen()}`
           : nothing}
         ${this.renderFurnitureLibrary()}`;
     }
@@ -218,11 +218,11 @@ export class SidePanelPart {
         : nothing;
     if (item) {
       return html`${nextKind}${this.narrow ? this.renderNavRow(this.sideBack(), false) : nothing}
-        ${item}`;
+        ${item}${this.deleteChosen()}`;
     }
     if (room && this._tool !== "measure") {
       return html`${nextKind}${this.narrow ? this.renderNavRow(this.sideBack(), false) : nothing}
-        ${this.renderRoomForm(room, areas)}`;
+        ${this.renderRoomForm(room, areas)}${this.deleteChosen()}`;
     }
     // "Add rooms from HA areas": on top while the floor has no rooms (the quick start), else after the floor's fields (#262)
     const areaImport =
@@ -324,7 +324,17 @@ export class SidePanelPart {
               : nothing}
       ${admin && SHOW_PRESENCE ? this.renderPresenceSettings() : nothing}
       ${floor && admin ? this.renderBackgroundForm(floor) : nothing} ${admin ? vacuumTag(this, floor) : nothing}
+      ${floor && !this.selectedFix && !room ? this.deleteRow(floor.name, () => void this.deleteFloor()) : nothing}
     `;
+  }
+
+  /** "Delete: Kitchen" under the panel of what is chosen (#943). */
+  deleteChosen(this: Fp3dEditor) {
+    const it = this.selectedFix;
+    const pet = this._petId;
+    if (!it) return pet ? this.deleteRow("", () => void this.deletePet(pet)) : nothing;
+    if (it.kind === "furniture" && this.selection().length > 1) return nothing;
+    return this.deleteRow(it.kind === "room" ? (this.room?.name ?? "") : it.kind === "furniture" && this.furnitureItem ? this.itemTitle(this.furnitureItem) : "", () => void this.deleteItem(it.kind, it.id));
   }
 
   /**
@@ -346,13 +356,13 @@ export class SidePanelPart {
       hidden: this._hiddenItems.includes(f.id),
       selected: set.includes(f.id),
     }));
-    return this.sideFold("items", withRoom ? "floor" : "room", false, `${this.t("items_list")} (${items.length})`, "", 0, () => html`<fp3d-item-list
+    return this.sideFold("items", withRoom ? "floor" : "room", false, `${this.t("items_list")} (${items.length})`, "", 0, () => html`<h3d-item-list
         .rows=${rows}
         .texts=${{ hide: this.t("item_hide"), show: this.t("item_show"), remove: this.t("delete"), more: this.t("item_menu") }}
         ?editable=${this.isEditor}
         @item-select=${(e: CustomEvent<{ id: string }>) => this.selectFromList(e.detail.id)}
         @item-hide=${(e: CustomEvent<{ id: string }>) => this.toggleItemHidden(e.detail.id)}
         @item-delete=${(e: CustomEvent<{ id: string }>) => void this.deleteFromList(e.detail.id)}
-      ></fp3d-item-list>`);
+      ></h3d-item-list>`);
   }
 }

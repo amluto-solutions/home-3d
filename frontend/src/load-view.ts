@@ -1,6 +1,6 @@
-// The 3D view element (fp3d-view3d) loads where the panel or a card shows (#179). Home Assistant loads the main bundle
+// The 3D view element (h3d-view3d) loads where the panel or a card shows (#179). Home Assistant loads the main bundle
 // on every page, so that the card is known on any dashboard; the view is the biggest part of it and is a chunk of its
-// own (build.mjs), which shares the main bundle's modules. The panel and the card draw <fp3d-view3d> at once: the
+// own (build.mjs), which shares the main bundle's modules. The panel and the card draw <h3d-view3d> at once: the
 // element takes the properties it was given when its code arrives. The room panel (#245, load-parts.ts) follows once the
 // view is there and the page is idle, so it is not in the way of the first picture; a tapped room loads it at once.
 
@@ -31,6 +31,6 @@ export function loadView(): Promise<void> {
 
 /** The view element in `root` once its code is there (its methods exist only then), else null. */
 export function readyView<T extends HTMLElement>(root: ParentNode | null | undefined): T | null {
-  if (!customElements.get("fp3d-view3d")) return null;
-  return (root?.querySelector("fp3d-view3d") as T | null) ?? null;
+  if (!customElements.get("h3d-view3d")) return null;
+  return (root?.querySelector("h3d-view3d") as T | null) ?? null;
 }

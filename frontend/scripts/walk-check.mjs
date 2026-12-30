@@ -18,7 +18,7 @@ let good = 0;
 
 const PAGE = `
 globalThis.W = {
-  view: () => H.all("fp3d-view3d")[0],
+  view: () => H.all("h3d-view3d")[0],
   root: () => W.view().renderRoot,
   cam: () => W.view().walker?.camera,
   /** Where one stands: x, z, direction, pitch, height above the floor, floor. */
@@ -37,7 +37,7 @@ globalThis.W = {
   },
   text: (sel) => W.el(sel)?.textContent.replace(/\\s+/g, " ").trim() ?? null,
   /** What is open over the walk. */
-  windows: () => [...W.root().querySelectorAll("fp3d-card-zoom, fp3d-tv-view, fp3d-device-popup, fp3d-device-sheet, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.tagName.toLowerCase()),
+  windows: () => [...W.root().querySelectorAll("h3d-card-zoom, h3d-tv-view, h3d-device-popup, h3d-device-sheet, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.tagName.toLowerCase()),
 };`;
 
 async function check(where, name, fn) {
@@ -196,7 +196,7 @@ for (const device of which.length ? which : ["desktop", "phone"]) {
     const p = await face(10, 3.0, 10, 1.4, 0.2);
     await press(p.x, p.y);
     await sleep(1500);
-    must((await windows()).join() === "fp3d-tv-view", `open: ${(await windows()).join() || "nothing"}`);
+    must((await windows()).join() === "h3d-tv-view", `open: ${(await windows()).join() || "nothing"}`);
     const a = await at();
     await shot("tv");
     await hold("ArrowUp", "ArrowUp");
@@ -305,7 +305,7 @@ for (const device of which.length ? which : ["desktop", "phone"]) {
       await face(10, 3.0, 10, 1.4, 0.2);
       await page.mouse.click(300, 300);
       await sleep(1400);
-      must((await windows()).join() === "fp3d-tv-view" && !(await mouse()).held, `the TV view needs the mouse: ${await windows()} ${JSON.stringify(await mouse())}`);
+      must((await windows()).join() === "h3d-tv-view" && !(await mouse()).held, `the TV view needs the mouse: ${await windows()} ${JSON.stringify(await mouse())}`);
       await page.keyboard.press("Escape");
       await sleep(400);
       must(!(await windows()).length && (await page.evaluate(() => W.on())), "Escape 1: the window only");
@@ -356,17 +356,17 @@ for (const device of which.length ? which : ["desktop", "phone"]) {
   });
   await check(device, "a walk from an open room puts the room's panel away, and its end brings the room back", async () => {
     const id = await page.evaluate(() => { const p = H.panel(), f = p.data.building.floors.find((f) => f.rooms.length > 1); p._floorId = f.id; p._roomId = f.rooms[1].id; return p._roomId; });
-    await page.waitForFunction(() => H.all("fp3d-room-panel").length === 1);
+    await page.waitForFunction(() => H.all("h3d-room-panel").length === 1);
     await sleep(900);
     const target = () => page.evaluate(() => { const t = W.view().viewer.controls.view.target; return [t.x, t.z]; });
     const before = await target();
     await start();
-    must((await page.evaluate(() => H.all("fp3d-room-panel").length)) === 0, "the room's panel lies over the walk");
+    must((await page.evaluate(() => H.all("h3d-room-panel").length)) === 0, "the room's panel lies over the walk");
     must(await page.evaluate(() => H.seen(W.el(".fp3d-walk-exit"))), "Exit walk is covered");
     await shot("from-a-room");
     await page.evaluate(() => W.el(".fp3d-walk-exit").click());
     await sleep(1500);
-    must((await page.evaluate(() => H.panel()._roomId)) === id && (await page.evaluate(() => H.all("fp3d-room-panel").length)) === 1, "the room is not open after the walk");
+    must((await page.evaluate(() => H.panel()._roomId)) === id && (await page.evaluate(() => H.all("h3d-room-panel").length)) === 1, "the room is not open after the walk");
     const after = await target();
     must(Math.hypot(after[0] - before[0], after[1] - before[1]) < 0.3, `the camera does not look at the room: ${before} -> ${after}`);
   });

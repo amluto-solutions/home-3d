@@ -142,7 +142,7 @@ export class Fp3dAskDialog extends LitElement implements AskHost {
     const req = this.queue.current;
     // the panel's history (back-stack.ts) lends its hook while it is the host; a dashboard has none. Not imported, so
     // the bundles that ask (items, Settings) stay as small as they were
-    const open = (globalThis as { __fp3dNavOpen?: (close: () => void, key: string) => () => void }).__fp3dNavOpen;
+    const open = (globalThis as { __home3dNavOpen?: (close: () => void, key: string) => () => void }).__home3dNavOpen;
     if (req && !this.backRelease && open) this.backRelease = open(() => ((this.backRelease = null), this.answer(false)), "ask:question");
     else if (!req && this.backRelease) {
       const release = this.backRelease;

@@ -1,5 +1,5 @@
 // The side panel: grip, headings, lists, form rows, meters, arrows, the library, item symbols, rack cards, outdoor areas.
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 
 import { css } from "lit";
 
@@ -58,7 +58,7 @@ export const sideStyles = css`
         outline-offset: 2px;
       }
       /* align and distribute buttons of the multi-selection panel (#235) */
-      .fp3d-align {
+      .h3d-align {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
@@ -297,13 +297,13 @@ export const sideStyles = css`
         clip: rect(0 0 0 0);
         white-space: nowrap;
       }
-      .fp3d-library {
+      .h3d-library {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
         gap: 6px;
         margin-top: 8px;
       }
-      .fp3d-library .fp3d-btn {
+      .h3d-library .fp3d-btn {
         font-weight: 500;
         font-size: 13px;
       }

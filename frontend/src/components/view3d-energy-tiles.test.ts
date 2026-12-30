@@ -89,12 +89,12 @@ test("the scale of the floor colours stands only while floors have that colour, 
   const el = viewer();
   el.heatMode = "temperature";
   el.heatValues = new Map([["r", 20]]);
-  assert.match(flat(el.renderLegend()), /<fp3d-heat-scale/);
+  assert.match(flat(el.renderLegend()), /<h3d-heat-scale/);
   el.roomId = "other";
-  assert.doesNotMatch(flat(el.renderLegend()), /fp3d-heat-scale/, "the open room has no such sensor");
+  assert.doesNotMatch(flat(el.renderLegend()), /h3d-heat-scale/, "the open room has no such sensor");
   el.roomId = null;
   el.heatMode = "none";
-  assert.doesNotMatch(flat(el.renderLegend()), /fp3d-heat-scale/);
+  assert.doesNotMatch(flat(el.renderLegend()), /h3d-heat-scale/);
   const scale = new (Fp3dHeatScale as any)();
   Object.assign(scale, { hass: el.hass, mode: "temperature", stops: [17, 21, 25.5], unit: "°C", gradient: "red", off: true });
   let out = flat(scale.render());

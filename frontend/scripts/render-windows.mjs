@@ -125,7 +125,7 @@ const setUp = async ({ floorId, walls, sun = null, states }) => {
   await page.evaluate(
     async ({ look, floorId, walls, sun, states }) => {
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       const t = new Date().toISOString();
       const s = { ...panel.hass.states };
       const put = (entity_id, state, attributes = {}) => (s[entity_id] = { entity_id, state, attributes, last_changed: t, last_updated: t });

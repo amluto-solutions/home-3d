@@ -201,7 +201,7 @@ export class Fp3dMirrorPage extends LitElement {
 
   /** The editor's 3D pane (editor/pane3d.ts render3d), with its selection and drags sent to the editor. */
   private renderHouse(v: MirrorView, doc: Building, house: boolean) {
-    return html`<fp3d-view3d
+    return html`<h3d-view3d
       .walkable=${false}
       .pivotMark=${true}
       .hass=${this.hass}
@@ -242,7 +242,7 @@ export class Fp3dMirrorPage extends LitElement {
       @floor-tap=${(e: CustomEvent<{ floorId: string | null }>) => this.send({ type: "floor", floorId: e.detail.floorId })}
       @room-tap=${(e: CustomEvent<{ floorId: string | null; roomId: string | null }>) => this.send({ type: "room", floorId: e.detail.floorId, roomId: e.detail.roomId })}
       @plan-change=${(e: Event) => e.preventDefault()}
-    ></fp3d-view3d>`;
+    ></h3d-view3d>`;
   }
 
   static styles = [
@@ -257,7 +257,7 @@ export class Fp3dMirrorPage extends LitElement {
         display: block;
         background: var(--fp3d-bg, #05070d);
       }
-      fp3d-view3d {
+      h3d-view3d {
         position: absolute;
         inset: 0;
       }
@@ -295,4 +295,4 @@ export class Fp3dMirrorPage extends LitElement {
   ];
 }
 
-defineElement("fp3d-mirror-page", Fp3dMirrorPage);
+defineElement("h3d-mirror-page", Fp3dMirrorPage);

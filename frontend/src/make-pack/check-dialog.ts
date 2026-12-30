@@ -325,6 +325,6 @@ export class CheckPackDialog extends MakeDialog<CheckPackOptions> {
   ];
 }
 
-defineElement("fp3d-check-pack-dialog", CheckPackDialog);
+defineElement("h3d-check-pack-dialog", CheckPackDialog);
 
-export const openCheckPack = (options: CheckPackOptions): void => openMake("fp3d-check-pack-dialog", options);
+export const openCheckPack = (options: CheckPackOptions): void => openMake("h3d-check-pack-dialog", options);

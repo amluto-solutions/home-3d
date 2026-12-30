@@ -92,7 +92,7 @@ globalThis.PC = {
   async press(text, root) { const b = typeof text === "string" ? PC.button(text, root) : text; if (!b) return "no button " + text; b.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 150)); const r = b.getBoundingClientRect(); if (!PC.on(b, r.left + r.width / 2, r.top + r.height / 2)) return "covered: " + text; b.focus(); b.click(); return ""; },
 };`;
 
-const VIEW = "fp3d-packs-page .page";
+const VIEW = "h3d-packs-page .page";
 const seen = (page, sel) => page.evaluate(`PC.seen((${JSON.stringify(sel)}).split(" ").reduce((root, s) => root && PC.all(s, root.shadowRoot ?? root)[0], document))`);
 const press = async (page, name, text, root = "null") => {
   const why = await page.evaluate(`PC.press(${JSON.stringify(text)}, ${root} ?? undefined)`);
@@ -103,24 +103,24 @@ const until = (page, code, ms = 20000) => page.waitForFunction(code, { timeout: 
 /** The page is in sight with packs of the right kind on it, or with the preview asked for. */
 async function shown(page, name, { kind = null, preview = false } = {}) {
   const phone = page.viewport().width < 700;
-  await until(page, preview ? `PC.one("fp3d-packs-page") && PC.one("fp3d-pack-adder")?._armed` : `PC.one("fp3d-packs-page") && PC.all("fp3d-pack-browser li[data-pack]").length + PC.all("li[data-pack]").length > 1`);
+  await until(page, preview ? `PC.one("h3d-packs-page") && PC.one("h3d-pack-adder")?._armed` : `PC.one("h3d-packs-page") && PC.all("h3d-pack-browser li[data-pack]").length + PC.all("li[data-pack]").length > 1`);
   await sleep(500);
   const at = await seen(page, VIEW);
   const [w, h] = [page.viewport().width, page.viewport().height];
   check(`${name}: the page is in sight`, at.free >= 99 && (phone ? at.w > w - 3 && at.h > h - 60 : at.w >= 700 && at.h >= 600), JSON.stringify(at));
   if (preview) {
-    const p = await seen(page, "fp3d-pack-adder");
+    const p = await seen(page, "h3d-pack-adder");
     check(`${name}: with the preview`, p.w > 250 && p.h > 100, JSON.stringify(p));
   } else {
     const rows = await page.evaluate(`(() => { const on = PC.all("li[data-pack]").filter((e) => PC.seen(e).free > 90); return { n: on.length, first: on[0]?.dataset.pack ?? "", kind: PC.all(".pb-kinds [aria-pressed=true]").map(PC.text).join(), add: on.filter((e) => { const b = PC.all(".go", e)[0]; return b && PC.seen(b).free > 90 && b.getBoundingClientRect().height >= 44; }).length }; })()`);
     check(`${name}: packs with "Add" can be seen`, rows.n >= 3 && rows.add >= 3, JSON.stringify(rows));
     if (kind) check(`${name}: they are of the kind`, rows.first.includes(kind));
   }
-  const wide = await page.evaluate(`PC.all("*", PC.one("fp3d-packs-page").shadowRoot).filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length`);
+  const wide = await page.evaluate(`PC.all("*", PC.one("h3d-packs-page").shadowRoot).filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length`);
   check(`${name}: nothing is wider than the window`, !wide, String(wide));
   if (shots) await page.screenshot({ path: `${shots}/${name.replace(/\W+/g, "-")}.png` });
 }
-const place = (page) => page.evaluate(`JSON.stringify([PC.P._mode, PC.P._stylesOpen, PC.P._viewOpen, PC.P._settingsAt, PC.one("fp3d-extensions")?.scrollTop ?? null, PC.all("fp3d-extensions, fp3d-settings-page, fp3d-editor, fp3d-styles-dialog").map((e) => e.localName).join()])`);
+const place = (page) => page.evaluate(`JSON.stringify([PC.P._mode, PC.P._stylesOpen, PC.P._viewOpen, PC.P._settingsAt, PC.one("h3d-extensions")?.scrollTop ?? null, PC.all("h3d-extensions, h3d-settings-page, h3d-editor, h3d-styles-dialog").map((e) => e.localName).join()])`);
 
 /** Opens it, looks, and goes back in each way: Back of the browser, ✕, Escape. The place is the same each time. */
 async function wayIn(page, name, ask, o = {}) {
@@ -128,13 +128,13 @@ async function wayIn(page, name, ask, o = {}) {
     const from = await place(page);
     await ask();
     if (how === "Back") await shown(page, name, o);
-    else await until(page, `PC.one("fp3d-packs-page")`), await sleep(600);
+    else await until(page, `PC.one("h3d-packs-page")`), await sleep(600);
     check(`${name}: what was open stays under it`, (await place(page)).split(",")[0] === from.split(",")[0]);
     if (how === "Back") await page.evaluate("history.back()");
-    else if (how === "✕") await page.evaluate(`PC.all(".x", PC.one("fp3d-packs-page").shadowRoot)[0].click()`);
+    else if (how === "✕") await page.evaluate(`PC.all(".x", PC.one("h3d-packs-page").shadowRoot)[0].click()`);
     else await page.keyboard.press("Escape");
     await sleep(700);
-    check(`${name}: ${how} closes it, at the same place`, !(await page.evaluate(`!!PC.one("fp3d-packs-page")`)) && (await place(page)) === from, `${from} -> ${await place(page)}`);
+    check(`${name}: ${how} closes it, at the same place`, !(await page.evaluate(`!!PC.one("h3d-packs-page")`)) && (await place(page)) === from, `${from} -> ${await place(page)}`);
   }
 }
 
@@ -153,12 +153,12 @@ const mode = async (page, m, tag) => {
 const jobs = {
   async extensions(d) {
     const page = await start(d);
-    await mode(page, "extensions", "fp3d-extensions");
+    await mode(page, "extensions", "h3d-extensions");
     const n = `${d} extensions`;
-    const root = `PC.one("fp3d-extensions").shadowRoot`;
+    const root = `PC.one("h3d-extensions").shadowRoot`;
     for (const [text, kind] of [["Get more packs", ""], ["More styles", "style"], ["More languages", "lang"]]) await wayIn(page, `${n} ${text}`, () => press(page, n, text, root), { kind });
     // one of each kind is added and used
-    const inPage = `PC.one("fp3d-packs-page").shadowRoot`;
+    const inPage = `PC.one("h3d-packs-page").shadowRoot`;
     const row = (id) => `PC.all('li[data-pack="${id}"]', ${inPage})[0]`;
     await press(page, n, "Get more packs", root);
     await until(page, `${row("amluto.makers")}`);
@@ -174,7 +174,7 @@ const jobs = {
     if (shots) await page.screenshot({ path: `${shots}/${d}-style-use.png` });
     await press(page, n, "Use it", inPage);
     await sleep(600);
-    check(`${n}: and is in use`, await page.evaluate(`/amluto.style-cozy|cozy/.test(PC.P._theme) && /✓ In use/.test(PC.text(PC.one("fp3d-pack-browser").shadowRoot.querySelector(".pb-page")))`), await page.evaluate("PC.P._theme"));
+    check(`${n}: and is in use`, await page.evaluate(`/amluto.style-cozy|cozy/.test(PC.P._theme) && /✓ In use/.test(PC.text(PC.one("h3d-pack-browser").shadowRoot.querySelector(".pb-page")))`), await page.evaluate("PC.P._theme"));
     await page.evaluate("history.back()");
     await sleep(500);
     check(`${n}: Back goes from a pack to the list first`, (await page.evaluate(`PC.all("li[data-pack]", ${inPage}).length`)) > 1);
@@ -188,18 +188,18 @@ const jobs = {
   async styles(d) {
     const page = await start(d);
     await page.evaluate(`PC.P.onBarDo({ detail: { what: "styles", value: null } })`);
-    await until(page, `PC.one("fp3d-styles-dialog")?.shadowRoot?.childElementCount > 0`);
+    await until(page, `PC.one("h3d-styles-dialog")?.shadowRoot?.childElementCount > 0`);
     await sleep(1200);
-    await wayIn(page, `${d} styles dialog`, () => press(page, d, "More styles", `PC.one("fp3d-styles-dialog").shadowRoot`), { kind: "style" });
+    await wayIn(page, `${d} styles dialog`, () => press(page, d, "More styles", `PC.one("h3d-styles-dialog").shadowRoot`), { kind: "style" });
     return page;
   },
   async settings(d) {
     const page = await start(d);
     for (const [section, kind] of [["view", "style"], ["screen", "language"]]) {
       await page.evaluate(`PC.P.openSettings(${JSON.stringify(section)})`);
-      await until(page, `PC.one("fp3d-settings-page")?.shadowRoot?.childElementCount > 0`);
+      await until(page, `PC.one("h3d-settings-page")?.shadowRoot?.childElementCount > 0`);
       await sleep(1000);
-      const pick = `PC.all("select", PC.one("fp3d-settings-page").shadowRoot).find((s) => [...s.options].some((o) => o.value === "+more" && new RegExp(${JSON.stringify(kind)}, "i").test(o.textContent)))`;
+      const pick = `PC.all("select", PC.one("h3d-settings-page").shadowRoot).find((s) => [...s.options].some((o) => o.value === "+more" && new RegExp(${JSON.stringify(kind)}, "i").test(o.textContent)))`;
       // the section it is on: looked for, whatever it is called
       for (const s of await page.evaluate(`[...new Set(["general","view","screen","look","language","device","home","plan","advanced"])]`)) {
         if (await page.evaluate(`!!${pick}`)) break;
@@ -226,39 +226,39 @@ const jobs = {
   async link(d) {
     const page = await start(d);
     await page.evaluate((url) => ((PC.P.addAsked = `add=${url}`), PC.P.openAddLink()), `amluto-solutions/home-3d-packs/${SHA}/amluto.makers`);
-    await until(page, `PC.one("fp3d-pack-adder")?._armed`);
+    await until(page, `PC.one("h3d-pack-adder")?._armed`);
     await sleep(1200);
-    const at = await seen(page, "fp3d-pack-adder");
+    const at = await seen(page, "h3d-pack-adder");
     check(`${d} install link: its preview is in sight`, at.w > 250 && at.h > 150 && at.free >= 90, JSON.stringify(at));
     if (shots) await page.screenshot({ path: `${shots}/${d}-install-link.png` });
     return page;
   },
   async editor(d) {
     const page = await start(d);
-    await mode(page, "editor", "fp3d-editor");
+    await mode(page, "editor", "h3d-editor");
     await sleep(2500);
-    const sheeted = await page.evaluate(`PC.one("fp3d-editor")._sheeted`);
+    const sheeted = await page.evaluate(`PC.one("h3d-editor")._sheeted`);
     const lib = async () => {
-      await page.evaluate(`(async () => { const e = PC.one("fp3d-editor"); e.setTool("furniture"); if (e._sheeted) e.showSheet("half"); else { e._sideOpen = true; e.setSideFolded(false); } await e.updateComplete; })()`);
+      await page.evaluate(`(async () => { const e = PC.one("h3d-editor"); e.setTool("furniture"); if (e._sheeted) e.showSheet("half"); else { e._sideOpen = true; e.setSideFolded(false); } await e.updateComplete; })()`);
       await sleep(1200);
     };
     await lib();
-    const tab = () => press(page, d, "Browse packs", `PC.one("fp3d-editor").shadowRoot`);
+    const tab = () => press(page, d, "Browse packs", `PC.one("h3d-editor").shadowRoot`);
     if (sheeted) {
       await wayIn(page, `${d} library`, tab);
-      await wayIn(page, `${d} item's pack`, () => page.evaluate(`PC.one("fp3d-editor").showPacks(["amluto.makers"])`), { once: true, preview: true });
-      await wayIn(page, `${d} library search`, () => page.evaluate(`PC.one("fp3d-editor").openPackPreview({ pack: "amluto.makers", query: "x", items: ["3d_printer"] })`), { once: true, preview: true });
+      await wayIn(page, `${d} item's pack`, () => page.evaluate(`PC.one("h3d-editor").showPacks(["amluto.makers"])`), { once: true, preview: true });
+      await wayIn(page, `${d} library search`, () => page.evaluate(`PC.one("h3d-editor").openPackPreview({ pack: "amluto.makers", query: "x", items: ["3d_printer"] })`), { once: true, preview: true });
     } else {
       await tab();
       await until(page, `PC.all("li[data-pack]").length > 1`);
       await sleep(500);
-      const at = await seen(page, "fp3d-editor fp3d-pack-browser");
+      const at = await seen(page, "h3d-editor h3d-pack-browser");
       const rows = await page.evaluate(`PC.all("li[data-pack]").filter((e) => PC.seen(e).free > 90).length`);
-      check(`${d} library: its own list is in sight`, at.w > 250 && at.h > 250 && rows >= 3 && !(await page.evaluate(`!!PC.one("fp3d-packs-page")`)), JSON.stringify({ at, rows }));
+      check(`${d} library: its own list is in sight`, at.w > 250 && at.h > 250 && rows >= 3 && !(await page.evaluate(`!!PC.one("h3d-packs-page")`)), JSON.stringify({ at, rows }));
       if (shots) await page.screenshot({ path: `${shots}/${d}-library.png` });
-      await page.evaluate(`PC.one("fp3d-editor").showPacks(["amluto.makers"])`);
-      await until(page, `PC.one("fp3d-pack-adder")?._armed`);
-      const p = await seen(page, "fp3d-pack-adder");
+      await page.evaluate(`PC.one("h3d-editor").showPacks(["amluto.makers"])`);
+      await until(page, `PC.one("h3d-pack-adder")?._armed`);
+      const p = await seen(page, "h3d-pack-adder");
       check(`${d} item's pack: its preview is in sight`, p.w > 250 && p.h > 100, JSON.stringify(p));
     }
     return page;
@@ -270,13 +270,13 @@ for (const look of pictures?.split(",") ?? [])
     const [theme, lang, size] = look.split(":");
     const page = await start(device, { prefs: { theme }, lang });
     if (size) await page.evaluate(`document.documentElement.style.fontSize = "${size}%"`);
-    for (const [name, ask, then] of [["list", "{}"], ["style", '{ kind: "style" }'], ["pack", "{}", `PC.all("fp3d-pack-browser")[0].openPack("amluto.makers")`], ["preview", '{ ids: ["amluto.makers", "amluto.unifi"] }']]) {
+    for (const [name, ask, then] of [["list", "{}"], ["style", '{ kind: "style" }'], ["pack", "{}", `PC.all("h3d-pack-browser")[0].openPack("amluto.makers")`], ["preview", '{ ids: ["amluto.makers", "amluto.unifi"] }']]) {
       await page.evaluate(`PC.P.openPacks(${ask})`);
-      await until(page, name === "preview" ? `PC.one("fp3d-pack-adder")?._armed` : `PC.all("li[data-pack]").length > 1`);
+      await until(page, name === "preview" ? `PC.one("h3d-pack-adder")?._armed` : `PC.all("li[data-pack]").length > 1`);
       if (then) await page.evaluate(then);
       await sleep(1500);
-      const small = await page.evaluate(`PC.all("button, a.fp3d-btn, input, select, summary", PC.one("fp3d-packs-page").shadowRoot).filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 43.5; }).map(PC.text).join("|")`);
-      const wide = await page.evaluate(`PC.all("*", PC.one("fp3d-packs-page").shadowRoot).filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length`);
+      const small = await page.evaluate(`PC.all("button, a.fp3d-btn, input, select, summary", PC.one("h3d-packs-page").shadowRoot).filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 43.5; }).map(PC.text).join("|")`);
+      const wide = await page.evaluate(`PC.all("*", PC.one("h3d-packs-page").shadowRoot).filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length`);
       check(`${look} ${device} ${name}`, !wide, small && `low: ${small}`);
       await page.screenshot({ path: `${shots}/${look.replaceAll(":", "-")}-${device}-${name}.png` });
       await page.evaluate("PC.P.closePacks()");

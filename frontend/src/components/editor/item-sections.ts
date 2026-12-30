@@ -121,7 +121,6 @@ export function setSideFold(ed: object, key: string, open: boolean): void {
 
 interface PanelUi {
   id: string;
-  menu: boolean;
   /** The folds opened for this selection (#407): all but Appearance start closed on each new selection. */
   folds: Set<PanelFold>;
   help: string | null;
@@ -130,17 +129,20 @@ interface PanelUi {
   adding: string | null;
 }
 const ui = new WeakMap<object, PanelUi>();
+/** The header whose "⋯" menu is open, by its id. Apart from PanelUi: the "i" buttons of a room's panel keep theirs under another id, and one took the other's away on every draw (#943). */
+export const openMenus = new WeakMap<object, string>();
 
 /** The panel's passing state for the chosen item; a new item starts closed. */
 export function panelUi(ed: object, id: string): PanelUi {
   let s = ui.get(ed);
-  if (!s || s.id !== id) ui.set(ed, (s = { id, menu: false, help: null, found: false, adding: null, folds: new Set() }));
+  if (!s || s.id !== id) ui.set(ed, (s = { id, help: null, found: false, adding: null, folds: new Set() }));
   return s;
 }
 
 /** A new selection (#407): the panel's passing state (open menu, help, the folds opened for the last one) is let go. */
 export function forgetPanelUi(ed: object): void {
   ui.delete(ed);
+  openMenus.delete(ed);
 }
 
 /** ItemSectionsPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
@@ -357,7 +359,7 @@ export class ItemSectionsPart {
     };
     return html`<label class="fp3d-field fp3d-wide"
       >${label}
-      <fp3d-entity-picker
+      <h3d-entity-picker
         .options=${shown}
         .fixed=${[{ id: "none", label: this.t("entity_none") }]}
         .value=${device ?? "none"}
@@ -368,7 +370,7 @@ export class ItemSectionsPart {
           e.stopPropagation();
           choose(e.detail.value);
         }}
-      ></fp3d-entity-picker></label
+      ></h3d-entity-picker></label
     >`;
   }
 

@@ -79,8 +79,8 @@ await page.evaluate(() => {
     window.__files.push({ name: this.download, blob: fetch(this.href).then((r) => r.blob()) });
   };
   window.__panel = () => document.querySelector("fake-ha-panel-custom home-3d-panel");
-  window.__view = () => window.__panel().shadowRoot.querySelector("fp3d-view3d");
-  window.__dlg = () => document.querySelector("fp3d-share-dialog");
+  window.__view = () => window.__panel().shadowRoot.querySelector("h3d-view3d");
+  window.__dlg = () => document.querySelector("h3d-share-dialog");
   window.__camera = () => {
     const v = window.__view().viewer;
     const { target: t, radius, theta, phi } = v.getView();

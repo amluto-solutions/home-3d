@@ -136,7 +136,7 @@ const setup = async (mesh) =>
   page.evaluate(
     async ({ states, entities, devices, look, mesh, zha, matter }) => {
       const panel = document.querySelector("fake-ha-panel-custom home-3d-panel");
-      const view = panel.shadowRoot.querySelector("fp3d-view3d");
+      const view = panel.shadowRoot.querySelector("h3d-view3d");
       const s = { ...panel.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 30, azimuth: 180 } } };
       for (const st of states) s[st.entity_id] = st;
       const base = panel.hass;
@@ -154,13 +154,13 @@ const setup = async (mesh) =>
     { states: STATES, entities: ENTITIES, devices: DEVICES, look: LOOK, mesh, zha: ZHA, matter: MATTER },
   );
 
-const viewOf = () => 'document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-view3d")';
+const viewOf = () => 'document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-view3d")';
 const drawn = () =>
   page.evaluate(`(() => {
     const view = ${viewOf()};
     let n = 0;
     view.viewer?.scene?.traverse?.((o) => { if (o.name === "fp3d-mesh-map") n++; });
-    const chip = view.shadowRoot.querySelector("fp3d-mesh-panel")?.shadowRoot.querySelector(".chip");
+    const chip = view.shadowRoot.querySelector("h3d-mesh-panel")?.shadowRoot.querySelector(".chip");
     return { meshes: n, chip: chip ? chip.getAttribute("aria-label") : null };
   })()`);
 
@@ -194,11 +194,11 @@ await page.evaluate(`(() => {
   const v = view.viewer;
   const T = v.controls.view.target.constructor;
   v.controls.flyTo({ target: new T(6, 0, 4), radius: 14, theta: 0, phi: 0.62 }, 0);
-  view.shadowRoot.querySelector("fp3d-mesh-panel")?.shadowRoot.querySelector(".chip")?.click();
+  view.shadowRoot.querySelector("h3d-mesh-panel")?.shadowRoot.querySelector(".chip")?.click();
 })()`);
 await sleep(2200);
 const list = await page.evaluate(`(() => {
-  const el = ${viewOf()}.shadowRoot.querySelector("fp3d-mesh-panel");
+  const el = ${viewOf()}.shadowRoot.querySelector("h3d-mesh-panel");
   return [...(el?.shadowRoot.querySelectorAll(".sum span, h3, .line, .warn") ?? [])].map((l) => l.textContent.replace(/\\s+/g, " ").trim());
 })()`);
 console.log("list:", list.join(" | "));

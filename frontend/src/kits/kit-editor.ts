@@ -1101,4 +1101,4 @@ export class KitEditor extends LitElement {
   ];
 }
 
-defineElement("fp3d-kit-editor", KitEditor);
+defineElement("h3d-kit-editor", KitEditor);

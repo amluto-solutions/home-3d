@@ -30,51 +30,51 @@ export function freshPicture(url: string, n: number): string {
 }
 
 const STYLE = html`<style>
-  fp3d-printer-card.fp3d-holo[hidden] { display: none; }
-  fp3d-printer-card .fp3d-holo-car-main b.paused { color: #ffb833 !important; }
-  fp3d-printer-card .fp3d-holo-car-bar i { transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease; }
-  fp3d-printer-card .p-track { display: grid; gap: 2px; margin-top: 7px; min-width: 0; }
-  fp3d-printer-card .p-track b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  fp3d-printer-card .p-track span { font-size: 11px; opacity: 0.8; }
-  fp3d-printer-card .p-pics { position: relative; margin-top: 7px; }
-  fp3d-printer-card figure { min-width: 0; margin: 0; }
-  fp3d-printer-card figure.p-inset { position: absolute; right: 5px; top: 5px; width: 40%; }
-  fp3d-printer-card figure.p-inset .p-pic { border-color: rgba(160, 240, 255, 0.6); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
-  fp3d-printer-card figure.p-inset figcaption { position: absolute; left: 4px; bottom: 3px; margin: 0; font-size: 8px; text-shadow: 0 0 3px #000; pointer-events: none; }
-  fp3d-printer-card .p-pic { display: block; width: 100%; padding: 0; border: 1px solid rgba(160, 240, 255, 0.3); border-radius: 8px; background: rgba(8, 16, 34, 0.5); overflow: hidden; }
-  fp3d-printer-card .p-pic:focus-visible { outline: 2px solid #8ff0ff; outline-offset: 2px; }
-  fp3d-printer-card .p-pic img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; box-shadow: none; border-radius: 0; }
-  fp3d-printer-card figcaption { margin-top: 2px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
-  fp3d-printer-card .fp3d-holo-plants { margin: 7px 0 0; }
-  fp3d-printer-card .p-swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6); vertical-align: -1px; }
-  fp3d-printer-card[zoom] figure.p-inset { width: 32%; }
-  fp3d-printer-card[zoom] .p-track b { white-space: normal; overflow-wrap: anywhere; }
-  fp3d-printer-card .p-ams { margin-top: 8px; min-width: 0; }
-  fp3d-printer-card .p-ams-h { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
-  fp3d-printer-card .p-ams-h span:last-child { text-transform: none; letter-spacing: 0; white-space: nowrap; }
-  fp3d-printer-card .p-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
-  fp3d-printer-card .p-slot { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 5px 2px 4px; box-sizing: border-box; border: 1px solid rgba(160, 240, 255, 0.22); border-radius: 8px; background: rgba(8, 16, 34, 0.4); color: inherit; font: inherit; font-size: 10px; line-height: 1.2; transition: border-color 0.2s ease, background-color 0.2s ease; }
-  fp3d-printer-card button { cursor: pointer; }
+  h3d-printer-card.fp3d-holo[hidden] { display: none; }
+  h3d-printer-card .fp3d-holo-car-main b.paused { color: #ffb833 !important; }
+  h3d-printer-card .fp3d-holo-car-bar i { transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease; }
+  h3d-printer-card .p-track { display: grid; gap: 2px; margin-top: 7px; min-width: 0; }
+  h3d-printer-card .p-track b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  h3d-printer-card .p-track span { font-size: 11px; opacity: 0.8; }
+  h3d-printer-card .p-pics { position: relative; margin-top: 7px; }
+  h3d-printer-card figure { min-width: 0; margin: 0; }
+  h3d-printer-card figure.p-inset { position: absolute; right: 5px; top: 5px; width: 40%; }
+  h3d-printer-card figure.p-inset .p-pic { border-color: rgba(160, 240, 255, 0.6); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+  h3d-printer-card figure.p-inset figcaption { position: absolute; left: 4px; bottom: 3px; margin: 0; font-size: 8px; text-shadow: 0 0 3px #000; pointer-events: none; }
+  h3d-printer-card .p-pic { display: block; width: 100%; padding: 0; border: 1px solid rgba(160, 240, 255, 0.3); border-radius: 8px; background: rgba(8, 16, 34, 0.5); overflow: hidden; }
+  h3d-printer-card .p-pic:focus-visible { outline: 2px solid #8ff0ff; outline-offset: 2px; }
+  h3d-printer-card .p-pic img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; box-shadow: none; border-radius: 0; }
+  h3d-printer-card figcaption { margin-top: 2px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+  h3d-printer-card .fp3d-holo-plants { margin: 7px 0 0; }
+  h3d-printer-card .p-swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6); vertical-align: -1px; }
+  h3d-printer-card[zoom] figure.p-inset { width: 32%; }
+  h3d-printer-card[zoom] .p-track b { white-space: normal; overflow-wrap: anywhere; }
+  h3d-printer-card .p-ams { margin-top: 8px; min-width: 0; }
+  h3d-printer-card .p-ams-h { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+  h3d-printer-card .p-ams-h span:last-child { text-transform: none; letter-spacing: 0; white-space: nowrap; }
+  h3d-printer-card .p-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+  h3d-printer-card .p-slot { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 5px 2px 4px; box-sizing: border-box; border: 1px solid rgba(160, 240, 255, 0.22); border-radius: 8px; background: rgba(8, 16, 34, 0.4); color: inherit; font: inherit; font-size: 10px; line-height: 1.2; transition: border-color 0.2s ease, background-color 0.2s ease; }
+  h3d-printer-card button { cursor: pointer; }
   /* the details of every slot lie on one another, one of them shown: the card keeps its size whichever is chosen */
-  fp3d-printer-card .p-slot-ds { display: grid; }
-  fp3d-printer-card .p-slot-ds > * { grid-area: 1 / 1; }
-  fp3d-printer-card .p-slot-d.off { visibility: hidden; }
-  fp3d-printer-card .p-slot[aria-pressed="true"] { background: rgba(60, 130, 190, 0.35); border-color: rgba(160, 240, 255, 0.7); }
-  fp3d-printer-card .p-slot.now { border-color: #4dff80; }
-  fp3d-printer-card .p-slot:focus-visible { outline: 2px solid #8ff0ff; outline-offset: 2px; }
-  fp3d-printer-card .p-slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  fp3d-printer-card .p-reel { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
-  fp3d-printer-card .p-reel i { display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; background: #0b1626; color: #fff; font-size: 8px; font-style: normal; font-weight: 700; }
-  fp3d-printer-card .p-reel.empty { border-style: dashed; border-color: rgba(160, 240, 255, 0.5); box-shadow: none; }
-  fp3d-printer-card .p-reel.empty i { background: none; }
-  fp3d-printer-card .p-slot-d { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(8, 16, 34, 0.5); font-size: 11px; }
-  fp3d-printer-card .p-slot-d > b { display: block; font-size: 12px; overflow-wrap: anywhere; }
-  fp3d-printer-card .p-slot-d .fp3d-holo-plants { margin-top: 4px; }
-  fp3d-printer-card .p-open { margin-top: 6px; min-height: 32px; padding: 4px 10px; border: 1px solid rgba(160, 240, 255, 0.4); border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  h3d-printer-card .p-slot-ds { display: grid; }
+  h3d-printer-card .p-slot-ds > * { grid-area: 1 / 1; }
+  h3d-printer-card .p-slot-d.off { visibility: hidden; }
+  h3d-printer-card .p-slot[aria-pressed="true"] { background: rgba(60, 130, 190, 0.35); border-color: rgba(160, 240, 255, 0.7); }
+  h3d-printer-card .p-slot.now { border-color: #4dff80; }
+  h3d-printer-card .p-slot:focus-visible { outline: 2px solid #8ff0ff; outline-offset: 2px; }
+  h3d-printer-card .p-slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h3d-printer-card .p-reel { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
+  h3d-printer-card .p-reel i { display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; background: #0b1626; color: #fff; font-size: 8px; font-style: normal; font-weight: 700; }
+  h3d-printer-card .p-reel.empty { border-style: dashed; border-color: rgba(160, 240, 255, 0.5); box-shadow: none; }
+  h3d-printer-card .p-reel.empty i { background: none; }
+  h3d-printer-card .p-slot-d { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(8, 16, 34, 0.5); font-size: 11px; }
+  h3d-printer-card .p-slot-d > b { display: block; font-size: 12px; overflow-wrap: anywhere; }
+  h3d-printer-card .p-slot-d .fp3d-holo-plants { margin-top: 4px; }
+  h3d-printer-card .p-open { margin-top: 6px; min-height: 32px; padding: 4px 10px; border: 1px solid rgba(160, 240, 255, 0.4); border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
   .fp3d-printer-phase-paused { color: #ffb833; }
   .fp3d-printer-phase-error { color: #ff6a5a; }
   .fp3d-printer-phase-idle, .fp3d-printer-phase-offline, .fp3d-printer-phase-finished { color: #aee9ff; }
-  @media (prefers-reduced-motion: reduce) { fp3d-printer-card .fp3d-holo-car-bar i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { h3d-printer-card .fp3d-holo-car-bar i { transition: none; } }
 </style>`;
 
 /** A reel's face: its colour, or equal slices of a multi-colour filament's. */
@@ -300,4 +300,4 @@ export class Fp3dPrinterCard extends LitElement {
   }
 }
 
-defineElement("fp3d-printer-card", Fp3dPrinterCard);
+defineElement("h3d-printer-card", Fp3dPrinterCard);

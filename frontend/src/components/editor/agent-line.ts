@@ -167,4 +167,4 @@ export class AgentLine extends LitElement {
   }
 }
 
-defineElement("fp3d-agent-line", AgentLine);
+defineElement("h3d-agent-line", AgentLine);

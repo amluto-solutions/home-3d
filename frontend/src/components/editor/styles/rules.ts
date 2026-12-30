@@ -1,5 +1,5 @@
 // The "Show and hide" rules of an item (#539, #544): one sentence per rule, opened in place with ready choices.
-// Part of the editor's styles (fp3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
+// Part of the editor's styles (h3d-editor static styles, #202): the slices are applied in the order editor.ts lists them.
 
 import { css } from "lit";
 

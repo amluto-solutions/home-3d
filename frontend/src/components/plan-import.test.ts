@@ -195,7 +195,7 @@ test("the entries: floor menu, empty home's checklist, Settings › Backup, a fi
   assert.match(text(ed.renderBackup()), /Plans from other programs[\s\S]*Import a plan/);
   assert.equal(ed.renderImport(), (await import("lit")).nothing);
   ed.openImport();
-  assert.match(text(ed.renderImport()), /<fp3d-plan-import/);
+  assert.match(text(ed.renderImport()), /<h3d-plan-import/);
   ed.closeImport();
   // the empty home's checklist offers it beside the sample home
   const empty = await makeEditor([]);

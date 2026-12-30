@@ -209,7 +209,7 @@ test("inside Settings the form takes the plan it is handed and fetches nothing",
 test("the page is its own element in a chunk of Settings, sending changes as the other Settings cards do", () => {
   const page = readFileSync(new URL("./settings/settings-page.ts", import.meta.url), "utf8");
   assert.match(page, /import\("\.\.\/components\/card-templates\.ts"\)/);
-  assert.match(page, /<fp3d-card-templates /);
+  assert.match(page, /<h3d-card-templates /);
   const src = readFileSync(new URL("./components/card-templates.ts", import.meta.url), "utf8");
   assert.match(src, /new CustomEvent\("settings-edit"/);
   assert.match(src, /previewHass\(this\.hass\)/);

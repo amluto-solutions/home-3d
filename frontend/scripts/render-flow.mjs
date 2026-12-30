@@ -66,23 +66,23 @@ const STEPS = {
   room: `P._floorId = b.floors[0].id; P._roomId = b.floors[0].rooms.find((r) => /kitchen/i.test(r.name)).id; await wait(3500);`,
   upstairs: `P._roomId = null; P._floorId = b.floors[1].id; await wait(2500);`,
   sheet: `v.barDo("energy", null); await wait(1500); v._energySheet = true; await wait(1500);`,
-  board: `v.renderRoot.querySelector("fp3d-flow-layer").renderRoot.querySelector(".end[aria-label^='Garage board'], .end[aria-label*='onsumer']")?.click(); await wait(900);`,
+  board: `v.renderRoot.querySelector("h3d-flow-layer").renderRoot.querySelector(".end[aria-label^='Garage board'], .end[aria-label*='onsumer']")?.click(); await wait(900);`,
   off: `P._flows = false; localStorage.setItem("home3d.flows", "0"); await wait(2500);`,
   plan: `P._plan2d = true; P._floorId = b.floors[0].id; await wait(3000);`,
   // the editor's list of consumer units; `treeopen`: a circuit of it open, `treeboard`: the second unit
-  tree: `P.openEditorAt("energy"); for (let i = 0; i < 60 && !P.renderRoot.querySelector("fp3d-editor"); i++) await wait(500); await wait(4000); const ed = P.renderRoot.querySelector("fp3d-editor"); ed._boardSel = null; await wait(300); [...ed.renderRoot.querySelectorAll("button, summary")].find((x) => /Boards and circuits/.test(x.textContent))?.click(); await wait(1200); ed.renderRoot.querySelector(".fp3d-tree")?.scrollIntoView({ block: "start" }); await wait(800);`,
-  treeopen: `const ed = P.renderRoot.querySelector("fp3d-editor"); const r = ed.renderRoot.querySelector('[data-row="c:c-kitchen"]'); r.click(); await wait(1200); r.scrollIntoView({ block: "start" }); await wait(800);`,
-  treeboard: `const ed = P.renderRoot.querySelector("fp3d-editor"); const r = ed.renderRoot.querySelector('[data-row="b:sample_garage_board"]'); r.click(); await wait(1200); r.scrollIntoView({ block: "start" }); await wait(800);`,
-  feed: `const ed = P.renderRoot.querySelector("fp3d-editor"); ed.layCable("feed:sample_garage_board"); ed._cableId = null; await wait(600); const row = () => [...ed.renderRoot.querySelectorAll(".fp3d-pick-row")].find((x) => /Main board .{1,8}Garage board/.test(x.textContent)); if (!row()) [...ed.renderRoot.querySelectorAll("button, summary")].find((x) => /Cables \\(/.test(x.textContent))?.click(); await wait(800); row()?.click(); await wait(1500); ed.renderRoot.querySelector("[data-cable-form]")?.scrollIntoView({ block: "center" }); await wait(800);`,
+  tree: `P.openEditorAt("energy"); for (let i = 0; i < 60 && !P.renderRoot.querySelector("h3d-editor"); i++) await wait(500); await wait(4000); const ed = P.renderRoot.querySelector("h3d-editor"); ed._boardSel = null; await wait(300); [...ed.renderRoot.querySelectorAll("button, summary")].find((x) => /Boards and circuits/.test(x.textContent))?.click(); await wait(1200); ed.renderRoot.querySelector(".fp3d-tree")?.scrollIntoView({ block: "start" }); await wait(800);`,
+  treeopen: `const ed = P.renderRoot.querySelector("h3d-editor"); const r = ed.renderRoot.querySelector('[data-row="c:c-kitchen"]'); r.click(); await wait(1200); r.scrollIntoView({ block: "start" }); await wait(800);`,
+  treeboard: `const ed = P.renderRoot.querySelector("h3d-editor"); const r = ed.renderRoot.querySelector('[data-row="b:sample_garage_board"]'); r.click(); await wait(1200); r.scrollIntoView({ block: "start" }); await wait(800);`,
+  feed: `const ed = P.renderRoot.querySelector("h3d-editor"); ed.layCable("feed:sample_garage_board"); ed._cableId = null; await wait(600); const row = () => [...ed.renderRoot.querySelectorAll(".fp3d-pick-row")].find((x) => /Main board .{1,8}Garage board/.test(x.textContent)); if (!row()) [...ed.renderRoot.querySelectorAll("button, summary")].find((x) => /Cables \\(/.test(x.textContent))?.click(); await wait(800); row()?.click(); await wait(1500); ed.renderRoot.querySelector("[data-cable-form]")?.scrollIntoView({ block: "center" }); await wait(800);`,
   // one more board, a new circuit, the main board taken out, as a person does it: with taps
-  addboard: `const ed = P.renderRoot.querySelector("fp3d-editor"); [...ed.renderRoot.querySelectorAll("button")].find((x) => /^\\s*(\\+\\s*)?Add a board/.test(x.textContent)).click(); await wait(1800);`,
-  addcircuit: `const ed = P.renderRoot.querySelector("fp3d-editor"); [...ed.renderRoot.querySelectorAll("button")].find((x) => /Add a circuit/.test(x.textContent)).click(); await wait(1800);`,
-  delmain: `const ed = P.renderRoot.querySelector("fp3d-editor"); const r = ed.renderRoot.querySelector('[data-row^="b:"]'); if (r.getAttribute("aria-expanded") !== "true") r.click(); await wait(900); await wait(6000); ed.renderRoot.querySelector(".fp3d-tree .fp3d-danger").click(); await wait(2500);`,
+  addboard: `const ed = P.renderRoot.querySelector("h3d-editor"); [...ed.renderRoot.querySelectorAll("button")].find((x) => /^\\s*(\\+\\s*)?Add a board/.test(x.textContent)).click(); await wait(1800);`,
+  addcircuit: `const ed = P.renderRoot.querySelector("h3d-editor"); [...ed.renderRoot.querySelectorAll("button")].find((x) => /Add a circuit/.test(x.textContent)).click(); await wait(1800);`,
+  delmain: `const ed = P.renderRoot.querySelector("h3d-editor"); const r = ed.renderRoot.querySelector('[data-row^="b:"]'); if (r.getAttribute("aria-expanded") !== "true") r.click(); await wait(900); await wait(6000); ed.renderRoot.querySelector(".fp3d-tree .fp3d-danger").click(); await wait(2500);`,
   // a tap on the name of the biggest user
-  label: `const l = v.renderRoot.querySelector("fp3d-flow-layer").renderRoot; const t = [...l.querySelectorAll("[data-tag]")].find((x) => /Oven|Hob|Car charging/.test(x.textContent)); (t.matches("button") ? t : t.querySelector("button") ?? t).click(); await wait(2500);`,
+  label: `const l = v.renderRoot.querySelector("h3d-flow-layer").renderRoot; const t = [...l.querySelectorAll("[data-tag]")].find((x) => /Oven|Hob|Car charging/.test(x.textContent)); (t.matches("button") ? t : t.querySelector("button") ?? t).click(); await wait(2500);`,
   // the time travel, two hours back: every reading was half of what it is now (see fake-hass.js above)
   past: `P.toggleTimeTravel(); for (let i = 0; i < 60 && !P.tt.session?.playback; i++) await wait(250); await wait(1500); P.tt.session.seek(P.tt.session.playback.end - 7200e3, true); await wait(3000);`,
-  boardtap: `v.renderRoot.querySelector("fp3d-flow-layer").renderRoot.querySelector("[data-tag^='board:sample_garage_board']")?.click(); await wait(1200);`,
+  boardtap: `v.renderRoot.querySelector("h3d-flow-layer").renderRoot.querySelector("[data-tag^='board:sample_garage_board']")?.click(); await wait(1200);`,
   apart: `P._explode = true; await wait(2500);`,
 };
 for (const name of cases.split(","))
@@ -109,7 +109,7 @@ for (const name of cases.split(","))
         if (!at) throw new Error(`${name} ${size}: nothing to tap`);
         await page.mouse.click(at[0], at[1]);
         await sleep(4500);
-        const seen = await page.evaluate(`(() => { ${V} const on = (e) => { const r = e?.getBoundingClientRect(); const s = e && getComputedStyle(e); return !!r && r.width > 0 && r.right <= innerWidth + 1 && s.visibility !== "hidden" && s.opacity !== "0"; }; const k = v.renderRoot.querySelector("fp3d-flow-key"); return { key: on(k), cross: on(k?.renderRoot.querySelector(".off")), clock: on(v.renderRoot.querySelector(".fp3d-clockrow, .fp3d-clock")), away: v.renderRoot.querySelectorAll("[data-away]").length, toast: P.renderRoot.querySelector("fp3d-undo-bar")?.renderRoot?.textContent.trim() ?? "" }; })()`);
+        const seen = await page.evaluate(`(() => { ${V} const on = (e) => { const r = e?.getBoundingClientRect(); const s = e && getComputedStyle(e); return !!r && r.width > 0 && r.right <= innerWidth + 1 && s.visibility !== "hidden" && s.opacity !== "0"; }; const k = v.renderRoot.querySelector("h3d-flow-key"); return { key: on(k), cross: on(k?.renderRoot.querySelector(".off")), clock: on(v.renderRoot.querySelector(".fp3d-clockrow, .fp3d-clock")), away: v.renderRoot.querySelectorAll("[data-away]").length, toast: P.renderRoot.querySelector("fp3d-undo-bar")?.renderRoot?.textContent.trim() ?? "" }; })()`);
         console.log(`  after the tap (${at[2]}):`, JSON.stringify(seen));
         if (!seen.key || !seen.cross) process.exitCode = 1;
       }

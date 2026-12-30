@@ -4948,7 +4948,7 @@
  "plan_import_lead": "Pokoje, ściany, drzwi, okna i meble z pliku innego programu. Plik jest odczytywany tutaj, w przeglądarce; nic się nie zmienia, dopóki nie naciśniesz Importuj.",
  "plan_import_drop": "Upuść plik tutaj",
  "plan_import_choose": "Wybierz plik …",
- "plan_import_formats": "Sweet Home 3D (.sh3d) · skan RoomPlan z iPhone lub iPad (.json) · rysunek CAD (.dxf) · model 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa robota Valetudo (.json) · format importu Home 3D lub plan Home 3D (.json)",
+ "plan_import_formats": "NeonPlan 3D (.json) · Sweet Home 3D (.sh3d) · skan RoomPlan z iPhone lub iPad (.json) · rysunek CAD (.dxf) · model 3D (.glb, .gltf, .obj, .stl) · Floorplanner (.json) · mapa robota Valetudo (.json) · format importu Home 3D lub plan Home 3D (.json)",
  "plan_import_reading": "Odczytywanie {name} …",
  "plan_import_ai": "Skopiuj polecenie dla AI",
  "plan_import_kind_sh3d": "Sweet Home 3D",
@@ -6224,5 +6224,16 @@
  "note_new_size": "Nowy rozmiar: {size}",
  "note_plan_unlocked": "Pokoje i ściany są odblokowane",
  "spot_opening": "Zasłania okno lub drzwi",
- "note_deleted_with": "Usunięto: {name} i to, co na nim stało ({n})"
+ "note_deleted_with": "Usunięto: {name} i to, co na nim stało ({n})",
+ "plan_import_kind_neonplan": "NeonPlan 3D",
+ "plan_import_neon_lead": "Twoje plany z NeonPlan 3D, odczytane z tego Home Assistant. W NeonPlan 3D nic się nie zmienia.",
+ "plan_import_neon_plans": "Plany w NeonPlan 3D",
+ "plan_import_e_neon_failed": "NeonPlan 3D nie przekazał swoich planów. Czytać je może tylko administrator. Możesz też zapisać kopię zapasową w NeonPlan 3D i wybrać tutaj ten plik.",
+ "plan_import_w_neon_items": "{n} elementów z pakietów NeonPlan 3D zastąpiono najbardziej podobnymi z Twojej biblioteki, w tym samym miejscu i rozmiarze.",
+ "plan_import_w_neon_top_hung": "{n} okien z zawiasami u góry stało się zwykłymi oknami.",
+ "plan_import_w_neon_wall_slope": "{n} ścian ze skośną górną krawędzią wyrównano do wysokości ich najwyższego punktu.",
+ "plan_import_w_neon_gates": "{n} furtek w płotach pominięto. Płoty są ciągłe.",
+ "plan_import_w_neon_frames": "{n} cyfrowych ramek na zdjęcia zaimportowano bez ich treści na żywo.",
+ "plan_import_w_neon_styles": "Twoje style z NeonPlan 3D zostały pominięte. Wybierz styl w Home 3D.",
+ "plan_import_w_neon_map": "Mapa wokół domu została pominięta. Wczytaj ją ponownie w ustawieniach."
 }

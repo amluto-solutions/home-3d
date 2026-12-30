@@ -88,4 +88,4 @@ export class Fp3dViewNav extends LitElement {
   ];
 }
 
-defineElement("fp3d-view-nav", Fp3dViewNav);
+defineElement("h3d-view-nav", Fp3dViewNav);

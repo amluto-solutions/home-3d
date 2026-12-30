@@ -5,6 +5,7 @@ import { html, nothing, svg } from "lit";
 import { areaEntities, CLIMATE_CLASSES, entityAreaId, isRoomClimateSensor, roomClimateSensors, type ClimateKey } from "../../devices.ts";
 import { netRoomArea } from "../../geometry/area.ts";
 import { unitLabel } from "../../units.ts";
+import { takeAway } from "../../geometry/stands-on.ts";
 import { itemsByRoom } from "../../item-list.ts";
 import { CLIMATE_ATTRS } from "../../devices.ts";
 import { furnishRoom, PACKAGES, type PackageId } from "../../packages.ts";
@@ -254,6 +255,8 @@ export class RoomsPart {
     const id = this._roomId;
     if (!id || !this.isEditor || !(await this.confirmFixedDelete("room", id))) return;
     const name = this.room?.name || this.t("room");
+    // the furniture stays where it stood; the line on the plan offers to take it too (#943)
+    const left = this.floor ? (itemsByRoom(this.floor.rooms, this.floor.furniture).get(id) ?? []).map((f) => f.id) : [];
     this.change((_, floor) => {
       const room = floor.rooms.find((r) => r.id === id);
       floor.rooms = floor.rooms.filter((r) => r.id !== id);
@@ -264,7 +267,17 @@ export class RoomsPart {
     });
     this._roomId = null;
     this._vertex = null;
-    this.sayChange("note_deleted", undefined, { name });
+    const acts: [string, () => void][] = [[this.t("undo"), () => this.undo()]];
+    if (left.length) acts.push([`${this.t("delete")}: ${this.t("items_list")} (${left.length})`, () => void this.deleteLeft(left)]);
+    this.sayChange("note_deleted", acts, { name });
+  }
+
+  /** The furniture a deleted room left behind (#943); locked items ask first, as they do one by one. */
+  async deleteLeft(this: Fp3dEditor, ids: string[]): Promise<void> {
+    if (ids.some((x) => this.isFixedItem("furniture", x)) && !(await this.ask(this.t("block_delete_fixed", { n: ids.length })))) return;
+    let n = 0;
+    this.change((_, floor) => void (n = takeAway(floor, ids)));
+    this.sayChange("note_deleted_items", undefined, { n });
   }
 
   duplicateRoom(this: Fp3dEditor): void {

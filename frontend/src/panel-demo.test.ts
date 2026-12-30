@@ -29,7 +29,7 @@ function hassOn(v: unknown, tags: string[], out: HomeAssistant[] = []): HomeAssi
   }
   return out;
 }
-const VIEWS = ["fp3d-view3d", "fp3d-room-panel"];
+const VIEWS = ["h3d-view3d", "h3d-room-panel"];
 
 /** The text of a lit template. */
 function flat(v: unknown): string {

@@ -16,6 +16,6 @@ test("a sheet that closes by its X or a pull keeps a quick second tap from what 
   let closed = 0;
   quietly(() => closed++);
   assert.equal(closed, 1);
-  const { until } = (globalThis as unknown as { __fp3dOutside: { until: number } }).__fp3dOutside;
+  const { until } = (globalThis as unknown as { __home3dOutside: { until: number } }).__home3dOutside;
   assert.ok(until > performance.now());
 });

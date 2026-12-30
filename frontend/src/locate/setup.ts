@@ -969,4 +969,4 @@ export class LocateSetup extends LitElement {
   `;
 }
 
-defineElement("fp3d-locate-setup", LocateSetup);
+defineElement("h3d-locate-setup", LocateSetup);

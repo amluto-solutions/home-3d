@@ -126,7 +126,7 @@ async function open(link, { phone = false, light = false, editor = true } = {}) 
       () => {
         const deep = (root) => {
           for (const el of root.querySelectorAll("*")) {
-            if (el.localName === "fp3d-pack-adder" && el.shadowRoot?.querySelector("h3")) return el;
+            if (el.localName === "h3d-pack-adder" && el.shadowRoot?.querySelector("h3")) return el;
             const inside = el.shadowRoot && deep(el.shadowRoot);
             if (inside) return inside;
           }
@@ -179,7 +179,7 @@ for (const [name, how] of [["desktop-dark", {}], ["phone-dark", { phone: true }]
   check((await a.asked("home_3d/packs/install_many")).map((m) => m.packs.length).join() === "3,1", `${name}: the failed pack was tried again alone`);
   check(await a.press(el, "Close"), `${name}: "Close" after the result`);
   await sleep(300);
-  check(await a.page.evaluate(() => !document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-extensions").shadowRoot.querySelector("fp3d-pack-adder")), `${name}: closed`);
+  check(await a.page.evaluate(() => !document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-extensions").shadowRoot.querySelector("h3d-pack-adder")), `${name}: closed`);
   await a.page.close();
 }
 
@@ -209,7 +209,7 @@ for (const [name, how] of [["desktop-dark", {}], ["phone-light", { phone: true, 
   const s = await a.state(el);
   check(s.button === "Add 1 item" && /Not in this pack: rose/.test(s.text), `${name}: "${s.button}", and the item that is not there is named`);
   check((await a.search()) === "?copies=one#extensions", `${name}: the items left the address too`);
-  const ticks = await a.page.waitForFunction((x) => x.shadowRoot.querySelector("fp3d-item-ticks")?.shadowRoot?.querySelector("summary") && x.shadowRoot.querySelector("fp3d-item-ticks"), { timeout: 20000 }, el);
+  const ticks = await a.page.waitForFunction((x) => x.shadowRoot.querySelector("h3d-item-ticks")?.shadowRoot?.querySelector("summary") && x.shadowRoot.querySelector("h3d-item-ticks"), { timeout: 20000 }, el);
   await ticks.evaluate((x) => x.shadowRoot.querySelector("summary").click());
   await sleep(300);
   await ticks.evaluate((x) => x.shadowRoot.querySelectorAll("li input")[0].click());
@@ -248,9 +248,9 @@ for (const [name, how] of [["desktop-dark", {}], ["phone-light", { phone: true, 
   // the Library's Browse tab, with unsaved edits in the editor
   const a = await open("", how);
   await a.page.evaluate(() => window.check.editor());
-  const ed = await a.page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("fp3d-editor"));
+  const ed = await a.page.evaluateHandle(() => document.querySelector("fake-ha-panel-custom home-3d-panel").shadowRoot.querySelector("h3d-editor"));
   await ed.evaluate(async (e) => { e._tool = "furniture"; e._libBrowse = true; if (innerWidth < 600) e._sheet = "full"; await e.updateComplete; });
-  const browse = await a.page.waitForFunction((e) => [...e.shadowRoot.querySelectorAll("fp3d-pack-browser")].find((b) => b.shadowRoot?.querySelector("[data-set]")), { timeout: 20000 }, ed).catch(() => null);
+  const browse = await a.page.waitForFunction((e) => [...e.shadowRoot.querySelectorAll("h3d-pack-browser")].find((b) => b.shadowRoot?.querySelector("[data-set]")), { timeout: 20000 }, ed).catch(() => null);
   check(!!browse, `${name}: the sets are in the Library`);
   if (browse) {
     await a.shot(`${name}-5-sets`);
@@ -269,7 +269,7 @@ for (const [name, how] of [["desktop-dark", {}], ["phone-light", { phone: true, 
   await a.page.evaluate(() => window.check.editor());
   const before = await a.page.evaluate(() => {
     const p = document.querySelector("fake-ha-panel-custom home-3d-panel");
-    const ed = p.shadowRoot.querySelector("fp3d-editor");
+    const ed = p.shadowRoot.querySelector("h3d-editor");
     ed.updateFloor({ name: "Renamed floor" });
     return p.data.building.floors.map((f) => f.name).join();
   });

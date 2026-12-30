@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Furniture, Opening, OutdoorArea, Pet, RoofSection, SolarField } from "../model.ts";
-import { panelUi } from "./editor/item-sections.ts";
+import { openMenus } from "./editor/item-sections.ts";
 import { sentenceCase, stateChip } from "./editor/panel-head.ts";
 import { makeEditor, square, type TestEditor } from "./editor-harness.ts";
 
@@ -84,10 +84,10 @@ for (const [name, id, open] of PANELS) {
     assert.match(side, /class="fp3d-item-head fp3d-panel-head[^"]*"[^>]*>\s*<div class="fp3d-item-title">\s*<h2>/, "the name is the heading");
     assert.match(side, /aria-label=More actions/, "the ⋯ menu");
     if (name !== "pet") assert.match(side, /class="fp3d-btn fp3d-fix fp3d-icon-btn" aria-pressed=(true|false) aria-label=(Lock position|Lock all rooms, walls and doors)/, "the lock icon button");
-    for (const old of ["🔓", "🔒", ">Fix<", "Release", "fp3d-h3row\"><h3>", "fp3d-btn fp3d-danger"]) assert.ok(!side.includes(old), `${name}: no ${old}`);
-    assert.doesNotMatch(side, />\s*(Delete|Remove)\s*<\/button>/, "no Delete button in the form");
+    for (const old of ["🔓", "🔒", ">Fix<", "Release", "fp3d-h3row\"><h3>"]) assert.ok(!side.includes(old), `${name}: no ${old}`);
+    assert.equal(side.match(/fp3d-btn fp3d-danger/g)?.length, 1, `${name}: one Delete, at the end of the panel (#943)`);
     // the menu opened: Delete (or Delete floor) is there, named
-    panelUi(ed, id).menu = true;
+    openMenus.set(ed, id);
     const menu = flat(ed.renderSide(ed.floor));
     assert.match(menu, /role="menuitem" class=fp3d-ctx-danger[^>]*><span>Delete( floor)?<\/span>/, `${name}: Delete in ⋯`);
   });
@@ -96,7 +96,7 @@ for (const [name, id, open] of PANELS) {
 test("the actions that were button rows are in ⋯ by name: room, roof section, solar field, floor, device pin (#409, CONS-2/8)", async () => {
   const ed = await editor();
   const menuOf = (id: string) => {
-    panelUi(ed, id).menu = true;
+    openMenus.set(ed, id);
     const side = flat(ed.renderSide(ed.floor));
     return [...side.matchAll(/role="menuitem"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
   };

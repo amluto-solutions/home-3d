@@ -86,7 +86,7 @@ export class AreaSelectPart {
     const n = items.length + areas.length;
     return html`<section>
       <div class="fp3d-h3row"><h3>${this.t("mixed_title", { n })}</h3></div>
-      <p class="fp3d-sub">${touchOnly() && this._multiMode ? this.t("multi_hint_on_touch") : touchWording(touchOnly(), "mixed_hint", (k, p) => this.t(k, p))}</p>
+      <p class="fp3d-sub">${this._multiMode && this.planHidden() ? "" : touchOnly() && this._multiMode ? this.t("multi_hint_on_touch") : touchWording(touchOnly(), "mixed_hint", (k, p) => this.t(k, p))}</p>
       <div class="fp3d-block-parts">
         ${items.map((m) => html`<button class="fp3d-chip" @click=${() => this.selectItem("furniture", m.id)}>${m.name || furnitureName(this.hass, m.type)}</button>`)}
         ${areas.map((o) => html`<button class="fp3d-chip" @click=${() => this.selectItem("outdoor", o.id)}>${o.name || this.t(`out_${o.type}` as I18nKey)}</button>`)}

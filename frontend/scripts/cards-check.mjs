@@ -15,7 +15,7 @@ let good = 0;
 
 const PAGE = `
 globalThis.C = {
-  view: () => H.all("fp3d-view3d")[0],
+  view: () => H.all("h3d-view3d")[0],
   root: () => C.view().renderRoot,
   el: (i) => C.root().querySelector('.fp3d-holo[data-holo="' + i + '"]'),
   box(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },
@@ -39,13 +39,13 @@ globalThis.C = {
   windows() {
     const v = C.view();
     const p = H.panel();
-    const seen = [...C.root().querySelectorAll("fp3d-card-zoom, fp3d-tv-view, fp3d-device-popup, fp3d-device-sheet, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, fp3d-cards-menu, .fp3d-central, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.tagName + (typeof e.className === "string" && e.className ? "." + e.className.split(" ").pop() : "")).toLowerCase());
+    const seen = [...C.root().querySelectorAll("h3d-card-zoom, h3d-tv-view, h3d-device-popup, h3d-device-sheet, .fp3d-gang-menu, .fp3d-bin-info, .fp3d-sheet, h3d-cards-menu, .fp3d-central, fp3d-rack-view, .fp3d-rack-view-box")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.tagName + (typeof e.className === "string" && e.className ? "." + e.className.split(" ").pop() : "")).toLowerCase());
     if (p._barSheet) seen.push("sheet:" + p._barSheet);
     if (p._viewOpen) seen.push("view-panel");
     if (p._stylesOpen) seen.push("styles");
     return seen;
   },
-  zoomName: () => { const z = C.root().querySelector("fp3d-card-zoom"); return z ? (z.name ?? z.shadowRoot?.textContent ?? "").trim() : null; },
+  zoomName: () => { const z = C.root().querySelector("h3d-card-zoom"); return z ? (z.name ?? z.shadowRoot?.textContent ?? "").trim() : null; },
   over() {
     const v = C.view();
     return [...(v.overView?.() ?? []), ...C.root().querySelectorAll(".fp3d-clock, .fp3d-corner > *, .fp3d-hh")].filter((e) => e && e.getBoundingClientRect().width > 1).map((e) => ({ name: (e.className || e.tagName).toString(), ...C.box(e) }));
@@ -216,7 +216,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
         must(!open.length, `the solar card opened ${open}`);
       } else {
         must(open.length === 1, `${name}: ${open.length ? open : "nothing"} opened`);
-        if (kind !== "bin") must(open[0].startsWith("fp3d-card-zoom") || open[0].startsWith("fp3d-tv"), `${name} opened ${open}`);
+        if (kind !== "bin") must(open[0].startsWith("h3d-card-zoom") || open[0].startsWith("fp3d-tv"), `${name} opened ${open}`);
         await shot(`open-${kind}`);
       }
       const after = await cards();
@@ -323,7 +323,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
     await sleep(500);
     await page.evaluate(() => { const v = C.view(); v.zoomTo(v._holos.find((c) => c.kind === "printer")); });
     await sleep(700);
-    must((await windows()).join() === "fp3d-card-zoom", `open: ${await windows()}`);
+    must((await windows()).join() === "h3d-card-zoom", `open: ${await windows()}`);
     await page.evaluate(() => history.back());
     await sleep(600);
     must(!(await windows()).length, `Back left ${await windows()}`);
@@ -398,7 +398,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
       if (!s.at) continue;
       await press(s.at.x, s.at.y);
       await sleep(700);
-      const chosen = await page.evaluate(() => { const z = C.root().querySelector("fp3d-card-zoom"); return z ? H.all('[aria-pressed="true"].p-slot', z).map((e) => e.getAttribute("aria-label")) : null; });
+      const chosen = await page.evaluate(() => { const z = C.root().querySelector("h3d-card-zoom"); return z ? H.all('[aria-pressed="true"].p-slot', z).map((e) => e.getAttribute("aria-label")) : null; });
       must(chosen?.length === 1, `slot ${s.id}: ${JSON.stringify(chosen)}`);
       s.label = chosen[0];
       await away();
@@ -411,7 +411,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
     const c = await find("printer");
     await press(c.at.x, c.at.y);
     await sleep(900);
-    const read = () => page.evaluate(() => { const z = C.root().querySelector("fp3d-card-zoom"); const card = H.all(".fp3d-holo", z)[0]; return { box: C.box(card), slots: H.all("button.p-slot", z).map((e) => ({ ...C.spot(e, false), box: C.box(e) })) }; });
+    const read = () => page.evaluate(() => { const z = C.root().querySelector("h3d-card-zoom"); const card = H.all(".fp3d-holo", z)[0]; return { box: C.box(card), slots: H.all("button.p-slot", z).map((e) => ({ ...C.spot(e, false), box: C.box(e) })) }; });
     const a = await read();
     for (const s of a.slots) {
       await press(s.x, s.y);
@@ -435,7 +435,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
     // the ✕
     await press(c.at.x, c.at.y);
     await sleep(600);
-    const x = await page.evaluate(() => { const b = H.all("button", C.root().querySelector("fp3d-card-zoom")).find((e) => /close/i.test(e.getAttribute("aria-label") ?? "")); return b && C.box(b); });
+    const x = await page.evaluate(() => { const b = H.all("button", C.root().querySelector("h3d-card-zoom")).find((e) => /close/i.test(e.getAttribute("aria-label") ?? "")); return b && C.box(b); });
     must(x && Math.min(x.w, x.h) >= 32, `no close button of a good size: ${JSON.stringify(x)}`);
     await press(x.x + x.w / 2, x.y + x.h / 2);
     await sleep(400);
@@ -451,13 +451,13 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
           if (w === "camera") v.openPopup("camera.cards_printer", mid.x, mid.y, false);
           if (w === "menu") v.openMenu ? v.openMenu("light.sample_lounge_ceiling", mid.x, mid.y) : (v._menu = { entity: "light.sample_lounge_ceiling", x: mid.x, y: mid.y });
           if (w === "cards") v._cardsMenu = true;
-          if (w === "more") H.all("fp3d-view-bar")[0].open("more");
+          if (w === "more") H.all("h3d-view-bar")[0].open("more");
           if (w === "view") H.panel().setViewOpen(true);
         }, w);
         await sleep(700);
         const now = await windows();
         must(now.length === 1, `${first} then ${then}: ${now.length ? now : "nothing"} open`);
-        const inside = await page.evaluate(() => { const e = C.root().querySelector("fp3d-device-popup, fp3d-device-sheet, .fp3d-gang-menu"); return e && { ...C.box(e), stage: C.stage(), x2: H.all("button", e).some((b) => b.textContent.trim() === "✕" || /close/i.test(b.getAttribute("aria-label") ?? "")) }; });
+        const inside = await page.evaluate(() => { const e = C.root().querySelector("h3d-device-popup, h3d-device-sheet, .fp3d-gang-menu"); return e && { ...C.box(e), stage: C.stage(), x2: H.all("button", e).some((b) => b.textContent.trim() === "✕" || /close/i.test(b.getAttribute("aria-label") ?? "")) }; });
         if (inside) {
           must(inside.x2, `${w} has no ✕`);
           must(inside.x >= inside.stage.x - 1 && inside.y >= inside.stage.y - 1 && inside.x + inside.w <= inside.stage.x + inside.stage.w + 1 && inside.y + inside.h <= inside.stage.y + inside.stage.h + 1, `${w} leaves the view ${JSON.stringify(inside)}`);
@@ -479,11 +479,11 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
 
   await check(where, "the TV view closes with ✕, Back and a click beside it, and Escape closes one thing per press (#761 #764)", async () => {
     const tv = () => page.evaluate(() => C.view().onDeviceTap("media_player.sample_lounge_tv", 300, 300)).then(() => sleep(700));
-    const only = async (what) => must((await windows()).join() === "fp3d-tv-view", `${what}: ${(await windows()).join() || "nothing"} open`);
+    const only = async (what) => must((await windows()).join() === "h3d-tv-view", `${what}: ${(await windows()).join() || "nothing"} open`);
     await tv();
     await only("a tap on the TV");
     await shot("tv");
-    const x = await page.evaluate(() => { const b = H.all("button", C.root().querySelector("fp3d-tv-view")).find((e) => /close/i.test(e.getAttribute("aria-label") ?? "")); return b && C.box(b); });
+    const x = await page.evaluate(() => { const b = H.all("button", C.root().querySelector("h3d-tv-view")).find((e) => /close/i.test(e.getAttribute("aria-label") ?? "")); return b && C.box(b); });
     must(x && Math.min(x.w, x.h) >= 44, `no close button of a good size: ${JSON.stringify(x)}`);
     await press(x.x + x.w / 2, x.y + x.h / 2);
     await sleep(400);
@@ -552,7 +552,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
     const c = await find("car");
     await press(c.at.x, c.at.y);
     await sleep(800);
-    const at = () => page.evaluate(() => C.box(H.all(".fp3d-holo", C.root().querySelector("fp3d-card-zoom"))[0]));
+    const at = () => page.evaluate(() => C.box(H.all(".fp3d-holo", C.root().querySelector("h3d-card-zoom"))[0]));
     const a = await at();
     for (let k = 0; k < 6; k++) {
       await page.evaluate(() => { C.orbit({ theta: C.view().viewer.getView().theta + 0.4 }); C.set({ "sensor.cards_car_range": Math.round(Math.random() * 400) }); });
@@ -593,7 +593,7 @@ for (const where of which.length ? which : ["desktop", "small", "phone", "sideba
     // a tap on the TV opens its view all the same, and no card comes back with it (#764)
     await page.evaluate(() => C.view().onDeviceTap("media_player.sample_lounge_tv", 300, 300));
     await sleep(700);
-    must((await windows()).join() === "fp3d-tv-view", `a tap on the TV with the cards off: ${(await windows()).join() || "nothing"} open`);
+    must((await windows()).join() === "h3d-tv-view", `a tap on the TV with the cards off: ${(await windows()).join() || "nothing"} open`);
     await away();
     must((await cards()).filter((c) => !c.hidden && !c.tag).length === 0 && (await at()).on === "false", "the TV brought the cards back");
     await shot("cards-off");
