@@ -23,7 +23,7 @@ export interface FaceState {
 /** The classes of a tile. */
 export const faceClass = (v: TileView, s: FaceState): string => {
   const label = s.label ?? v.button?.label ?? "";
-  return ["tile", v.lit && "lit", (v.pressed || v.here) && "is-on", v.warn && "warn", s.picture && "picture", s.button && "two", s.button && isCrowded(v.title, label) && "crowd", s.button && longest(v.title) + label.length > 16 && "bare", v.says && "says", s.again && "armed", s.place?.full ? "full" : s.place && !s.place.col && "start", s.place?.row && "under"].filter(Boolean).join(" ");
+  return ["tile", v.lit && "lit", (v.pressed || v.here) && "is-on", v.warn && "warn", s.picture && "picture", s.button && "two", s.button && isCrowded(v.title, label) && "crowd", s.button && longest(v.title) + label.length > 16 && "bare", v.says && "says", v.open?.what === "lights" && "lamps", s.again && "armed", s.place?.full ? "full" : s.place && !s.place.col && "start", s.place?.row && "under"].filter(Boolean).join(" ");
 };
 
 /** What stands in a tile: the sign, its place, the main line and the small one. */
@@ -73,6 +73,20 @@ const narrow = (width: number, tile: string) => {
       padding-inline: 6px;
       margin-inline-end: 5px;
       font-size: 0.875rem;
+    }
+  }`);
+};
+
+/** The lights that are on, on such a phone (#941): every line stands beside the sign, none below it. */
+const beside = (width: number, tile: string) => {
+  const title = `${tile}.two:not(.says, .armed, .full) .main > b`;
+  return unsafeCSS(`@media (max-width: ${width}px) {
+    ${title} {
+      padding-inline-start: 25px;
+      hyphens: manual;
+    }
+    ${title}::before {
+      content: none;
     }
   }`);
 };
@@ -355,6 +369,8 @@ export const faceCss = css`
   }
   ${narrow(374, ".tile")}
   ${narrow(430, ".crowd")}
+  ${beside(374, ".lamps")}
+  ${beside(430, ".lamps.crowd")}
   /* two long words: the button shows its sign */
   @media (max-width: 430px) {
     .bare .act {

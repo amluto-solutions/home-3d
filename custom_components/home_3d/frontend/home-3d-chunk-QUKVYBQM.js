@@ -1,1 +1,0 @@
-import{b as o}from"./home-3d-chunk-OA2ZLIM7.js";var n="68e5a5ba6ba4",i=new URL(import.meta.url),d=new URL(`./home-3d-3d.js?v=${n}`,i).href,r;function _(){return r??=o(import(d)),r}var t=!1;function m(){if(t||r||typeof document>"u")return;t=!0;let e=document.createElement("link");e.rel="modulepreload",e.href=d,document.head.append(e)}export{_ as a,m as b};

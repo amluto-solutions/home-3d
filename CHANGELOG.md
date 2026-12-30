@@ -2,6 +2,13 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.8.1 (30 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Lights tile:** the words stay beside the lamp sign on a narrow phone, also with ten lights or more.
+- **Website:** the live house and its editor have a full screen button on phones and tablets.
+
 ## Home 3D 2.8.0 (29 December 2026)
 
 The plan format is still 10. Your plan opens as it is.
