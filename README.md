@@ -178,7 +178,7 @@ affiliated with it; see [NOTICE](NOTICE).
 
 ## Support
 
-Home 3D is free and stays free. If it is useful to you, [buy Amluto a coffee](https://buymeacoffee.com/amluto).
+Home 3D is free and stays free. If it is useful to you, [buy Amluto a coffee](https://ko-fi.com/amluto).
 
 - **Ideas:** [Discussions → Ideas](https://github.com/amluto-solutions/home-3d/discussions/categories/ideas)
 - **Questions:** [Discussions → Q&A](https://github.com/amluto-solutions/home-3d/discussions/categories/q-a)
