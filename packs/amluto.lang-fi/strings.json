@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} aitaporttia jätettiin pois. Aidat ovat yhtenäiset.",
  "plan_import_w_neon_frames": "{n} digitaalista kuvakehystä tuotiin ilman live-sisältöään.",
  "plan_import_w_neon_styles": "NeonPlan 3D -tyylisi jätettiin pois. Valitse tyyli Home 3D:ssä.",
- "plan_import_w_neon_map": "Talon ympärillä oleva kartta jätettiin pois. Lataa se uudelleen asetuksissa."
+ "plan_import_w_neon_map": "Talon ympärillä oleva kartta jätettiin pois. Lataa se uudelleen asetuksissa.",
+ "plan_import_packs_first": "Lisää ne nyt, niin tuonti käyttää niitä.",
+ "plan_import_swaps": "Näytä muutokset ({n})",
+ "plan_import_own_stairs": "Mittojen mukaan tehdyt portaat",
+ "swaps_line": "{n} tuotua esinettä korvattiin lähimmällä vastaavalla.",
+ "swaps_line_one": "1 tuotu esine korvattiin lähimmällä vastaavalla.",
+ "swaps_check": "Tarkista ne",
+ "swaps_at": "{i} / {n}: ”{from}” on nyt ”{to}”."
 }

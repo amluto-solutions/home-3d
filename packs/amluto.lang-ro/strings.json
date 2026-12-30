@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} porți din garduri au fost lăsate afară. Gardurile sunt complete.",
  "plan_import_w_neon_frames": "{n} rame foto digitale au fost importate fără conținutul lor live.",
  "plan_import_w_neon_styles": "Stilurile tale din NeonPlan 3D au fost lăsate afară. Alege un stil în Home 3D.",
- "plan_import_w_neon_map": "Harta din jurul casei a fost lăsată afară. Încarc-o din nou în setări."
+ "plan_import_w_neon_map": "Harta din jurul casei a fost lăsată afară. Încarc-o din nou în setări.",
+ "plan_import_packs_first": "Adaugă-le acum, iar importul le folosește.",
+ "plan_import_swaps": "Vezi ce s-a schimbat ({n})",
+ "plan_import_own_stairs": "Scară construită la măsură",
+ "swaps_line": "Obiecte importate înlocuite cu cea mai apropiată variantă: {n}.",
+ "swaps_line_one": "1 obiect importat a fost înlocuit cu cea mai apropiată variantă.",
+ "swaps_check": "Verifică-le",
+ "swaps_at": "{i} din {n}: „{from}” este acum „{to}”."
 }

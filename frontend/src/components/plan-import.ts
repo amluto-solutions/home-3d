@@ -13,9 +13,9 @@ import { html, LitElement, nothing, svg } from "lit";
 import { defineElement } from "../define.ts";
 import { modalFocus } from "../dialog-focus.ts";
 import { onVeil } from "../veil.ts";
-import { FURNITURE_SIZE, polygonArea, type Building, type Floor, type Vec2 } from "../model.ts";
+import { FURNITURE_SIZE, pointInPolygon, polygonArea, type Building, type Floor, type Vec2 } from "../model.ts";
 import type { AgentDraft, AgentState } from "../agent-api.ts";
-import { fetchPackNames } from "../api.ts";
+import { addPacks, fetchPackNames } from "../api.ts";
 import { awayIndex } from "../away-packs.ts";
 import { fileStem, save } from "../export/files.ts";
 import type { LibraryEntry } from "../library-index.ts";
@@ -27,9 +27,11 @@ import { MAX_PASTE, planFromAnswer } from "../import/answer.ts";
 import { buildPlan, type BuildOptions, type BuildResult, type Warning } from "../import/builder.ts";
 import { isObject, unitOf } from "../import/draft.ts";
 import { finder, findEntry } from "../import/find-item.ts";
-import { betterAway, takeBetter, type BetterItem } from "../import/better-away.ts";
+import { betterAway, markSwaps, takeBetter, takeSwaps, type Better, type BetterItem, type SwapItem } from "../import/better-away.ts";
 import { areaOf, linkChoices, withLinks, type LinkChoice } from "../import/links.ts";
-import { matchPackItems } from "../import/neonplan.ts";
+import { matchPackItems, wantsStairKit, type MakeStair, type Swap } from "../import/neonplan.ts";
+import { loadKits } from "../load-kits.ts";
+import { loadPackIndex } from "../pack-index.ts";
 import { openingEnds } from "../import/opening-ends.ts";
 import { paintItems } from "../import/paint.ts";
 import { labelSpot, pictureBlob, things } from "../import/picture.ts";
@@ -71,6 +73,8 @@ export interface ImportApply {
   agent?: number;
   /** Items that a pack that is not installed has a better match for (#732). */
   better?: BetterItem[];
+  /** Items of another program's packs that became the nearest of ours (#951). */
+  swaps?: SwapItem[];
   /** Stored pictures that come with the plan, by id (#947). */
   pictures?: Record<string, string>;
 }
@@ -103,6 +107,12 @@ h3d-plan-import .fp3d-pi-error { margin: 0 0 10px; padding: 8px 10px; border-rad
 h3d-plan-import .fp3d-pi-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; }
 h3d-plan-import .fp3d-pi-warn { margin: 0 0 8px; padding: 8px 10px 8px 26px; border-radius: 10px; background: color-mix(in srgb, var(--fp3d-warn, #ffd166) 14%, transparent); font-size: 12.5px; }
 h3d-plan-import .fp3d-pi-warn li + li { margin-top: 3px; }
+h3d-plan-import .fp3d-pi-packs { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--fp3d-line); border-radius: 10px; font-size: 13px; }
+h3d-plan-import .fp3d-pi-packs p { margin: 0 0 8px; }
+h3d-plan-import .fp3d-pi-swaps { margin: 0 0 10px; font-size: 13px; }
+h3d-plan-import .fp3d-pi-swaps summary { padding: 8px 2px; cursor: pointer; }
+h3d-plan-import .fp3d-pi-swaps ul { margin: 0; padding: 0 0 0 18px; max-height: 220px; overflow: auto; }
+h3d-plan-import .fp3d-pi-swaps li + li { margin-top: 4px; }
 h3d-plan-import .fp3d-pi-size { margin: 0 0 8px; font-size: 13px; }
 h3d-plan-import .fp3d-pi-size.fp3d-pi-bad { color: var(--fp3d-warn, #ffd166); }
 h3d-plan-import .fp3d-pi-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
@@ -162,6 +172,8 @@ export class PlanImport extends LitElement {
     _links: { state: true },
     _ticked: { state: true },
     _mark: { state: true },
+    _adding: { state: true },
+    _packsFailed: { state: true },
   };
 
   /** The home's plan now (for "new floors" and "add to this floor"). */
@@ -201,6 +213,9 @@ export class PlanImport extends LitElement {
   declare _ticked: ReadonlySet<string>;
   /** The finding chosen in the list (counted from 0). */
   declare _mark: number | null;
+  /** Packs are being added; some could not be. */
+  declare _adding: boolean;
+  declare _packsFailed: boolean;
   /** What was copied last; "failed" when the browser refused. */
   declare _copied: "prompt" | "check" | "address" | "failed" | null;
   /** The text in the paste box. */
@@ -246,6 +261,8 @@ export class PlanImport extends LitElement {
     this._links = [];
     this._ticked = new Set();
     this._mark = null;
+    this._adding = false;
+    this._packsFailed = false;
   }
 
   protected createRenderRoot() {
@@ -261,7 +278,8 @@ export class PlanImport extends LitElement {
     // the packs came in after the plan was read: its items are looked up again
     if (this.packs !== this.packsRead) {
       this.packsRead = this.packs;
-      if (this._read?.draft !== undefined) {
+      if (this._read?.neon) void this.loadAway().then(() => this.rebuild());
+      else if (this._read?.draft !== undefined) {
         this.check();
         this.rebuild();
       }
@@ -374,7 +392,10 @@ export class PlanImport extends LitElement {
     try {
       this._read = await readFile(this.name, this.bytes, this.readOpt, this.meshCache);
       this.check();
-      if (this._read.draft !== undefined) await this.loadAway();
+      if (this._read.draft !== undefined || this._read.neon) await this.loadAway();
+      const plan = this._read.neon?.plans[this.readOpt.plan ?? 0];
+      // the nearest built-in stair stands in when the kits do not load
+      if (plan && !this.makeStair && wantsStairKit(plan.building, plan.names)) this.makeStair = await loadKits().then((k) => k.stairForImport, () => null);
       this.rebuild();
     } catch (err) {
       this.fail(err);
@@ -382,6 +403,10 @@ export class PlanImport extends LitElement {
       this._busy = null;
     }
   }
+
+  /** What builds a stair with the stair kit, once a plan needed it; and what became of the other program's items. */
+  private makeStair: MakeStair | null = null;
+  private swaps: Swap[] = [];
 
   /** The items of our packs that are not installed, by name (#732): Home Assistant has the list, without the internet. */
   private away: LibraryEntry[] = [];
@@ -402,7 +427,10 @@ export class PlanImport extends LitElement {
       if (r.building) {
         const building = structuredClone(r.building);
         const plan = r.neon?.plans[this.readOpt.plan ?? 0];
-        const near = plan ? matchPackItems(building, plan.names, this.library ? finder(this.library()) : null) : 0;
+        const lib = this.library?.() ?? null;
+        this.swaps = plan ? matchPackItems(building, plan.names, lib && finder(lib), { better: lib && this.away.length ? betterAway(lib, this.away) : null, stair: this.makeStair }) : [];
+        markSwaps(building, this.swaps);
+        const near = this.swaps.length;
         this._result = { building, warnings: [...(near ? [{ code: "neon_items", n: near }] : []), ...r.warnings] };
       }
       else if (r.raw) {
@@ -537,7 +565,16 @@ export class PlanImport extends LitElement {
       this._busy = null;
     }
     const detail = this.applied();
-    if (detail) detail.better = takeBetter(detail.building);
+    if (detail) {
+      // things made in the other plan bring their shape along, also into a home that has a plan
+      const made = this._read?.neon ? this._result?.building.recipes : null;
+      const used = new Set(detail.building.floors.flatMap((f) => f.furniture.map((m) => m.type as string)));
+      for (const [type, recipe] of Object.entries(made ?? {})) if (used.has(type)) (detail.building.recipes ??= {})[type] ??= recipe;
+      detail.better = takeBetter(detail.building);
+      // offered before the import already (#950)
+      if (this._read?.neon) detail.better = [];
+      detail.swaps = takeSwaps(detail.building);
+    }
     if (detail && this._read?.neon) {
       this._busy = this.name;
       detail.pictures = await this.neonPictures(detail.building);
@@ -668,7 +705,7 @@ export class PlanImport extends LitElement {
           </p>`
         : nothing}
       ${notes.length ? html`<ul class="fp3d-pi-warn" aria-label=${t("plan_import_notes")}>${notes.map((n) => html`<li>${n}</li>`)}</ul>` : nothing}
-      ${ai ? renderFindings(this) : this.renderConverterOptions(read)}
+      ${this.renderMissing(b)} ${this.renderSwaps(b)} ${ai ? renderFindings(this) : this.renderConverterOptions(read)}
       ${read?.neon && read.neon.plans.length > 1
         ? html`<div class="fp3d-pi-tabs" role="group" aria-label=${t("plan_import_neon_plans")}>
             ${read.neon.plans.map((p, i) => html`<button class="fp3d-chip" aria-pressed=${i === (this.readOpt.plan ?? 0) ? "true" : "false"} @click=${() => { this.readOpt = { ...this.readOpt, plan: i }; this._floor = 0; void this.reread(); }}>${p.name}</button>`)}
@@ -700,6 +737,57 @@ export class PlanImport extends LitElement {
         <button class="fp3d-btn" @click=${() => this.close()}>${t("cancel")}</button>
         <button class="fp3d-btn fp3d-primary" ?disabled=${!!this._busy} @click=${() => void this.apply()}>${t("plan_import_apply")}</button>
       </div>`;
+  }
+
+  /** Packs with a better match for things of the plan, offered before it is imported (#950). */
+  private renderMissing(b: Building) {
+    const items = b.floors.flatMap((f) => f.furniture as { better?: Better }[]).flatMap((m) => (m.better ? [m.better] : []));
+    if (!this._read?.neon || !items.length || !this.hass) return nothing;
+    const packs = [...new Map(items.map((i) => [i.pack, i.packName]))];
+    const n = items.length;
+    return html`<div class="fp3d-pi-packs" role="status">
+      <p>${this.t(n === 1 ? "better_away_one" : "better_away", { n, packs: packs.map(([, name]) => name).join(", ") })} ${this.t("plan_import_packs_first")}</p>
+      ${this._packsFailed ? html`<p role="alert">${this.t("left_failed", { packs: packs.map(([, name]) => name).join(", ") })}</p>` : nothing}
+      <button class="fp3d-btn" ?disabled=${this._adding || !!this._busy} @click=${() => void this.addMissing(packs.map(([id]) => id))}>
+        ${this._adding ? this.t("left_adding") : packs.length === 1 ? this.t("box_add_pack") : this.t("left_add", { n: packs.length })}
+      </button>
+    </div>`;
+  }
+
+  /** Adds these packs; the library that comes back finds the better matches (willUpdate). */
+  private async addMissing(ids: string[]): Promise<void> {
+    const hass = this.hass;
+    if (!hass || this._adding) return;
+    this._adding = true;
+    this._packsFailed = false;
+    try {
+      const index = await loadPackIndex(hass);
+      const want = index.packs.filter((p) => ids.includes(p.id) && p.commit);
+      const done = !want.length ? [] : await addPacks(hass, want.map((p) => ({ url: p.url, commit: p.commit!, pack_id: p.id, confirmed: [] })));
+      this._packsFailed = want.length < ids.length || done.some((r) => !r.ok);
+      if (done.some((r) => r.ok)) this.dispatchEvent(new CustomEvent("packs-changed", { bubbles: true, composed: true }));
+    } catch {
+      this._packsFailed = true;
+    } finally {
+      this._adding = false;
+    }
+  }
+
+  /** What each swapped thing was and is, by room (#951). */
+  private renderSwaps(b: Building) {
+    if (!this._read?.neon || !this.swaps.length) return nothing;
+    const own = b.recipes ?? {};
+    const labels = new Map((this.library?.() ?? []).filter((e) => !e.mirror).map((e) => [e.type, e.label]));
+    const now = (type: string) => labels.get(type) ?? (own[type] ? this.t("plan_import_own_stairs") : type);
+    const was = new Map(this.swaps.map((s) => [s.id, s]));
+    const rows = b.floors.flatMap((f) =>
+      f.furniture.flatMap((m) => {
+        const s = was.get(m.id);
+        const room = f.rooms.find((r) => r.points.length >= 3 && pointInPolygon([m.x, m.z], r.points))?.name ?? f.name;
+        return s ? [html`<li><b>${s.from}</b> → ${now(s.type)} <span class="fp3d-pi-small">${room}</span></li>`] : [];
+      }),
+    );
+    return html`<details class="fp3d-pi-swaps"><summary>${this.t("plan_import_swaps", { n: rows.length })}</summary><ul>${rows}</ul></details>`;
   }
 
   private modeRow(mode: ImportMode, label: string, hint: string) {

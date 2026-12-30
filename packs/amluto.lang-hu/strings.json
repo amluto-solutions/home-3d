@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} kerítéskapu kimaradt. A kerítések folytonosak.",
  "plan_import_w_neon_frames": "{n} digitális képkeret élő tartalom nélkül került át.",
  "plan_import_w_neon_styles": "A NeonPlan 3D-stílusaid kimaradtak. Válassz stílust a Home 3D-ben.",
- "plan_import_w_neon_map": "A ház körüli térkép kimaradt. Töltsd be újra a beállításokban."
+ "plan_import_w_neon_map": "A ház körüli térkép kimaradt. Töltsd be újra a beállításokban.",
+ "plan_import_packs_first": "Add hozzá most, és az import ezeket használja.",
+ "plan_import_swaps": "Változások megtekintése ({n})",
+ "plan_import_own_stairs": "Méretre épített lépcső",
+ "swaps_line": "{n} importált elemet a legközelebbi megfelelőre cseréltek.",
+ "swaps_line_one": "1 importált elemet a legközelebbi megfelelőre cseréltek.",
+ "swaps_check": "Ellenőrzés",
+ "swaps_at": "{i} / {n}: „{from}” most „{to}”."
 }

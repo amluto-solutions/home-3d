@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} grindar i staket utelämnades. Staketen är hela.",
  "plan_import_w_neon_frames": "{n} digitala bildramar importerades utan sitt liveinnehåll.",
  "plan_import_w_neon_styles": "Dina stilar från NeonPlan 3D utelämnades. Välj en stil i Home 3D.",
- "plan_import_w_neon_map": "Kartan runt huset utelämnades. Läs in den igen i inställningarna."
+ "plan_import_w_neon_map": "Kartan runt huset utelämnades. Läs in den igen i inställningarna.",
+ "plan_import_packs_first": "Lägg till dem nu så använder importen dem.",
+ "plan_import_swaps": "Se vad som ändrats ({n})",
+ "plan_import_own_stairs": "Trappa byggd efter mått",
+ "swaps_line": "{n} importerade föremål byttes ut mot den närmaste matchningen.",
+ "swaps_line_one": "1 importerat föremål byttes ut mot den närmaste matchningen.",
+ "swaps_check": "Granska dem",
+ "swaps_at": "{i} av {n}: ”{from}” är nu ”{to}”."
 }

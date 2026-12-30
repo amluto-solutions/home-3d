@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} låger i hegn blev udeladt. Hegnene er ubrudte.",
  "plan_import_w_neon_frames": "{n} digitale billedrammer blev importeret uden deres live-indhold.",
  "plan_import_w_neon_styles": "Dine stilarter fra NeonPlan 3D blev udeladt. Vælg en stilart i Home 3D.",
- "plan_import_w_neon_map": "Kortet rundt om huset blev udeladt. Indlæs det igen i indstillingerne."
+ "plan_import_w_neon_map": "Kortet rundt om huset blev udeladt. Indlæs det igen i indstillingerne.",
+ "plan_import_packs_first": "Tilføj dem nu, så bruger importen dem.",
+ "plan_import_swaps": "Se hvad der er ændret ({n})",
+ "plan_import_own_stairs": "Trappe bygget efter mål",
+ "swaps_line": "{n} importerede ting blev byttet ud med det nærmeste match.",
+ "swaps_line_one": "1 importeret ting blev byttet ud med det nærmeste match.",
+ "swaps_check": "Gennemgå dem",
+ "swaps_at": "{i} af {n}: „{from}“ er nu „{to}“."
 }

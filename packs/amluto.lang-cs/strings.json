@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} bran v plotech bylo vynecháno. Ploty jsou bez přerušení.",
  "plan_import_w_neon_frames": "{n} digitálních rámečků bylo přeneseno bez živého obsahu.",
  "plan_import_w_neon_styles": "Tvé styly z NeonPlan 3D byly vynechány. Vyber styl v Home 3D.",
- "plan_import_w_neon_map": "Mapa kolem domu byla vynechána. Načti ji znovu v nastavení."
+ "plan_import_w_neon_map": "Mapa kolem domu byla vynechána. Načti ji znovu v nastavení.",
+ "plan_import_packs_first": "Přidej je teď, import je pak použije.",
+ "plan_import_swaps": "Zobrazit změny ({n})",
+ "plan_import_own_stairs": "Schody na míru",
+ "swaps_line": "Importovaných položek nahrazeno nejbližší shodou: {n}.",
+ "swaps_line_one": "1 importovaná položka byla nahrazena nejbližší shodou.",
+ "swaps_check": "Zkontrolovat",
+ "swaps_at": "{i} z {n}: „{from}“ je nyní „{to}“."
 }

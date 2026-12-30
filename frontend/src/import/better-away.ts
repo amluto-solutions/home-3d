@@ -58,6 +58,26 @@ export function markBetter(f: Furniture, better: Better | null | undefined): voi
   if (better) (f as Marked).better = better;
 }
 
+/** What an item was in the program it came from (#951), noted on it the same way. */
+export interface SwapItem {
+  id: string;
+  from: string;
+}
+type Swapped = Furniture & { was?: string };
+export function markSwaps(b: Building, swaps: readonly SwapItem[]): void {
+  const was = new Map(swaps.map((s) => [s.id, s.from]));
+  for (const f of b.floors) for (const m of f.furniture as Swapped[]) if (was.has(m.id)) m.was = was.get(m.id);
+}
+export function takeSwaps(b: Building): SwapItem[] {
+  return b.floors.flatMap((floor) =>
+    (floor.furniture as Swapped[]).flatMap((f) => {
+      const from = f.was;
+      delete f.was;
+      return from ? [{ id: f.id, from }] : [];
+    }),
+  );
+}
+
 /** … and here the notes come off again, before the plan is stored. */
 export function takeBetter(b: Building): BetterItem[] {
   return b.floors.flatMap((floor) =>

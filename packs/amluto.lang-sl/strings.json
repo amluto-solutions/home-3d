@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} vrat v ograjah je bilo izpuščenih. Ograje so sklenjene.",
  "plan_import_w_neon_frames": "{n} digitalnih okvirjev za slike je bilo uvoženih brez njihove vsebine v živo.",
  "plan_import_w_neon_styles": "Tvoji slogi iz NeonPlan 3D so bili izpuščeni. Izberi slog v Home 3D.",
- "plan_import_w_neon_map": "Zemljevid okoli hiše je bil izpuščen. Naloži ga znova v nastavitvah."
+ "plan_import_w_neon_map": "Zemljevid okoli hiše je bil izpuščen. Naloži ga znova v nastavitvah.",
+ "plan_import_packs_first": "Dodaj jih zdaj, uvoz jih bo uporabil.",
+ "plan_import_swaps": "Poglej, kaj se je spremenilo ({n})",
+ "plan_import_own_stairs": "Stopnice po meri",
+ "swaps_line": "Število uvoženih kosov, zamenjanih z najbližjim ujemanjem: {n}.",
+ "swaps_line_one": "1 uvožen kos je bil zamenjan z najbližjim ujemanjem.",
+ "swaps_check": "Preglej jih",
+ "swaps_at": "{i} od {n}: „{from}“ je zdaj „{to}“."
 }

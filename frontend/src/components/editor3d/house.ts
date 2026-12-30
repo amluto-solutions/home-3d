@@ -199,8 +199,9 @@ export class House implements EditHook {
   /**
    * The camera comes to a place of the floor for a clear look (a warning pressed, #914): the walls are cut (for now, the
    * person's own choice stays kept), it looks from above, and from a side where no wall stands before the place.
+   * `near`: no closer than this, for a large thing.
    */
-  showSpot(at: Vec2): void {
+  showSpot(at: Vec2, near = 0): void {
     const y = this.floorDrawn?.group.position.y;
     const floor = this.plan;
     if (y === undefined || !floor) return;
@@ -208,7 +209,7 @@ export class House implements EditHook {
     const now = this.viewer.getView();
     const walls = [...floor.rooms.flatMap((r) => r.points.map((p, i) => [p, r.points[(i + 1) % r.points.length]] as const)), ...(floor.walls ?? []).map((w) => [w.a, w.b] as const)];
     this.viewer.flyTo(
-      { target: new this.lib.Vector3(at[0], y + 0.4, at[1]), radius: Math.min(now.radius, SPOT_NEAR), phi: Math.min(now.phi, SPOT_PHI), theta: clearTheta(walls, at, now.theta) },
+      { target: new this.lib.Vector3(at[0], y + 0.4, at[1]), radius: Math.max(near, Math.min(now.radius, SPOT_NEAR)), phi: Math.min(now.phi, SPOT_PHI), theta: clearTheta(walls, at, now.theta) },
       matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700,
     );
   }

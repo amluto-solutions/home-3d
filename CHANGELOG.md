@@ -2,6 +2,18 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.9.1 (30 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+All of this is about **Import a plan → NeonPlan 3D**. If you imported with 2.9.0, import again to get it.
+
+- **Stairs:** U-shaped stairs go up on the side they did; they came over mirrored. L-shaped, winding, spiral and space-saver stairs keep their shape, built for the height of your floor.
+- **Mirrored furniture:** a mirrored corner sofa and other one-sided things stay on the right side.
+- **Packs first:** when a furniture pack has better matches for your things, the preview says how many and adds the pack with one tap. You can also import without it.
+- **What changed:** the preview lists each thing from a NeonPlan pack with what it is now and its room. After the import, **Check them** takes you to one after the other in the plan.
+- **Things you made in NeonPlan 3D:** they keep their shape when you add the plan to a home that has rooms already, and stairs you made keep their opening in the floor above.
+
 ## Home 3D 2.9.0 (30 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

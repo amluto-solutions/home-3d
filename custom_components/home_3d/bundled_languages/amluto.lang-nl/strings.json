@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} poorten in hekken zijn weggelaten. De hekken lopen nu door.",
  "plan_import_w_neon_frames": "{n} digitale fotolijsten zijn zonder live-inhoud overgezet.",
  "plan_import_w_neon_styles": "Je NeonPlan 3D-stijlen zijn weggelaten. Kies een stijl in Home 3D.",
- "plan_import_w_neon_map": "De kaart rond het huis is weggelaten. Laad die opnieuw in de instellingen."
+ "plan_import_w_neon_map": "De kaart rond het huis is weggelaten. Laad die opnieuw in de instellingen.",
+ "plan_import_packs_first": "Voeg ze nu toe, dan gebruikt de import ze.",
+ "plan_import_swaps": "Bekijk wat er veranderd is ({n})",
+ "plan_import_own_stairs": "Op maat gemaakte trap",
+ "swaps_line": "{n} geïmporteerde items zijn vervangen door de dichtstbijzijnde match.",
+ "swaps_line_one": "1 geïmporteerd item is vervangen door de dichtstbijzijnde match.",
+ "swaps_check": "Bekijk ze",
+ "swaps_at": "{i} van {n}: “{from}” is nu “{to}”."
 }

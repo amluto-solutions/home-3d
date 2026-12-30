@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} Gartentore in Zäunen wurden weggelassen. Die Zäune sind durchgehend.",
  "plan_import_w_neon_frames": "{n} digitale Bilderrahmen wurden ohne ihre Live-Inhalte übernommen.",
  "plan_import_w_neon_styles": "Deine Stile aus NeonPlan 3D wurden weggelassen. Wähle einen Stil in Home 3D.",
- "plan_import_w_neon_map": "Die Karte rund um das Haus wurde weggelassen. Lade sie in den Einstellungen neu."
+ "plan_import_w_neon_map": "Die Karte rund um das Haus wurde weggelassen. Lade sie in den Einstellungen neu.",
+ "plan_import_packs_first": "Füge sie jetzt hinzu, dann verwendet der Import sie.",
+ "plan_import_swaps": "Änderungen anzeigen ({n})",
+ "plan_import_own_stairs": "Treppe nach Maß",
+ "swaps_line": "{n} importierte Objekte wurden durch das ähnlichste ersetzt.",
+ "swaps_line_one": "1 importiertes Objekt wurde durch das ähnlichste ersetzt.",
+ "swaps_check": "Durchgehen",
+ "swaps_at": "{i} von {n}: „{from}“ ist jetzt „{to}“."
 }

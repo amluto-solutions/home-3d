@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} cancelli nelle recinzioni sono stati esclusi. Le recinzioni sono continue.",
  "plan_import_w_neon_frames": "{n} cornici digitali sono state importate senza il loro contenuto in tempo reale.",
  "plan_import_w_neon_styles": "I tuoi stili di NeonPlan 3D sono stati esclusi. Scegli uno stile in Home 3D.",
- "plan_import_w_neon_map": "La mappa intorno alla casa è stata esclusa. Caricala di nuovo nelle impostazioni."
+ "plan_import_w_neon_map": "La mappa intorno alla casa è stata esclusa. Caricala di nuovo nelle impostazioni.",
+ "plan_import_packs_first": "Aggiungili ora e l’importazione li userà.",
+ "plan_import_swaps": "Vedi le modifiche ({n})",
+ "plan_import_own_stairs": "Scala su misura",
+ "swaps_line": "{n} oggetti importati sono stati sostituiti con l’equivalente più simile.",
+ "swaps_line_one": "1 oggetto importato è stato sostituito con l’equivalente più simile.",
+ "swaps_check": "Controllali",
+ "swaps_at": "{i} di {n}: «{from}» ora è «{to}»."
 }

@@ -1,0 +1,1 @@
+import{a as t}from"./home-3d-editor-chunk-KCQ3MQ5B.js";var o=t("home-3d-kits",()=>"e4ad7b6226a7");var r=[{id:"stairs",icon:"\u{1FA9C}",follows:"rise"},{id:"kitchen",icon:"\u{1F373}"},{id:"wardrobe",icon:"\u{1F6AA}"},{id:"bathroom",icon:"\u{1F6C1}"}];export{r as a,o as b};

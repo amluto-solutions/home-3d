@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} 个围栏门已省略。围栏保持完整。",
  "plan_import_w_neon_frames": "{n} 个数字相框已导入，但不含实时内容。",
  "plan_import_w_neon_styles": "您的 NeonPlan 3D 样式已省略。请在 Home 3D 中选择一种样式。",
- "plan_import_w_neon_map": "房屋周围的地图已被省略。请在设置中重新加载。"
+ "plan_import_w_neon_map": "房屋周围的地图已被省略。请在设置中重新加载。",
+ "plan_import_packs_first": "现在添加，导入时就会使用它们。",
+ "plan_import_swaps": "查看更改（{n}）",
+ "plan_import_own_stairs": "定制尺寸的楼梯",
+ "swaps_line": "已将 {n} 件导入物件替换为最接近的匹配项。",
+ "swaps_line_one": "已将 1 件导入物件替换为最接近的匹配项。",
+ "swaps_check": "逐一检查",
+ "swaps_at": "{i}/{n}：“{from}”已变为“{to}”。"
 }

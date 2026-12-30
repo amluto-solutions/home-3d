@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} portões em vedações foram deixados de fora. As vedações ficam completas.",
  "plan_import_w_neon_frames": "{n} molduras digitais foram importadas sem o seu conteúdo em direto.",
  "plan_import_w_neon_styles": "Os teus estilos do NeonPlan 3D foram deixados de fora. Escolhe um estilo no Home 3D.",
- "plan_import_w_neon_map": "O mapa à volta da casa foi deixado de fora. Carrega-o de novo nas definições."
+ "plan_import_w_neon_map": "O mapa à volta da casa foi deixado de fora. Carrega-o de novo nas definições.",
+ "plan_import_packs_first": "Adiciona-os agora e a importação vai usá-los.",
+ "plan_import_swaps": "Ver o que mudou ({n})",
+ "plan_import_own_stairs": "Escadas feitas à medida",
+ "swaps_line": "{n} itens importados foram trocados pela correspondência mais próxima.",
+ "swaps_line_one": "1 item importado foi trocado pela correspondência mais próxima.",
+ "swaps_check": "Verificar",
+ "swaps_at": "{i} de {n}: «{from}» passa a ser «{to}»."
 }

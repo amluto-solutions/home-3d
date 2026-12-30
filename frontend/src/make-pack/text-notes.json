@@ -343,6 +343,7 @@
   "plan": "Editor, floor plan in general",
   "plan_check": "Import a plan, list of problems found",
   "plan_import": "Import a plan window",
+  "swaps": "Message in the plan editor after an import",
   "play": "Media player buttons",
   "point": "Editor, corner of a shape",
   "points": "Editor, corners of a shape",

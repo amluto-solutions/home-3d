@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "Se omitieron {n} cancelas de las vallas. Las vallas quedan completas.",
  "plan_import_w_neon_frames": "{n} marcos de fotos digitales se importaron sin su contenido en directo.",
  "plan_import_w_neon_styles": "Se omitieron tus estilos de NeonPlan 3D. Elige un estilo en Home 3D.",
- "plan_import_w_neon_map": "Se omitió el mapa de alrededor de la casa. Vuelve a cargarlo en los ajustes."
+ "plan_import_w_neon_map": "Se omitió el mapa de alrededor de la casa. Vuelve a cargarlo en los ajustes.",
+ "plan_import_packs_first": "Añádelos ahora y la importación los usará.",
+ "plan_import_swaps": "Ver qué ha cambiado ({n})",
+ "plan_import_own_stairs": "Escalera hecha a medida",
+ "swaps_line": "{n} elementos importados se sustituyeron por la coincidencia más cercana.",
+ "swaps_line_one": "1 elemento importado se sustituyó por la coincidencia más cercana.",
+ "swaps_check": "Revisarlos",
+ "swaps_at": "{i} de {n}: «{from}» ahora es «{to}»."
 }

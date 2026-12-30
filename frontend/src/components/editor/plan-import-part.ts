@@ -14,7 +14,7 @@ import type { I18nKey } from "../../i18n.ts";
 import type { ImportApply } from "../plan-import.ts";
 import type { AgentLine } from "./agent-line.ts";
 import { loadAgentLine, loadPlanImport, need } from "./lazy.ts";
-import { renderBetter, setBetter } from "./better-items.ts";
+import { renderBetter, setBetter, setSwaps } from "./better-items.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** A drag that carries files from the computer (not an item or a device from the side bar). */
@@ -91,6 +91,7 @@ export class PlanImportPart {
       for (const [id, data] of Object.entries(a.pictures ?? {})) if (this.hass) await storeImage(this.hass, id, data, home).catch(() => undefined);
     };
     setBetter(this, a.better ?? []);
+    setSwaps(this, a.swaps ?? []);
     if (a.mode === "home") {
       if (!this.hass) return;
       try {

@@ -6,8 +6,11 @@
 // nearest thing in our library (matchPackItems), at the same place, in the same size, with the same links.
 
 import { FURNITURE_SIZE, type Building, type Furniture } from "../model.ts";
+import { markBetter, type Better } from "./better-away.ts";
 import type { Found, RawFurniture, Warning } from "./builder.ts";
 import { furnitureType } from "./furniture-map.ts";
+import { kitContext } from "../kits/kit-follow.ts";
+import type { ImportStair, stairForImport } from "../kits/stairs/for-import.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -17,6 +20,8 @@ const CLOCK = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 /** The household's own items here (packs.py CUSTOM_PACK_ID), and as many parts as one may have. */
 const OWN = "household.custom";
 const MAX_PARTS = 60;
+/** As packs.py takes an item's opening. */
+const [MAX_OPENINGS, MAX_POINTS, MAX_OUT] = [24, 32, 0.5];
 
 export interface NeonPlan {
   id: string;
@@ -66,6 +71,14 @@ function packNames(packs: unknown): Record<string, string> {
   return names;
 }
 
+/** The openings a stair cuts into the floor above: theirs in metres from its middle, ours in parts of its width and depth. */
+function openingOf(holes: unknown, size: unknown): [number, number][][] | null {
+  if (!Array.isArray(holes) || !Array.isArray(size) || !(Number(size[0]) > 0) || !(Number(size[1]) > 0)) return null;
+  const part = (v: unknown, by: unknown) => Math.round(Math.min(MAX_OUT, Math.max(-MAX_OUT, Number(v) / Number(by))) * 1e4) / 1e4;
+  const out = holes.filter((h): h is unknown[][] => Array.isArray(h) && h.length >= 3 && h.length <= MAX_POINTS && h.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)));
+  return out.length ? out.slice(0, MAX_OPENINGS).map((h) => h.map(([x, z]) => [part(x, size[0]), part(z, size[1])] as [number, number])) : null;
+}
+
 /** Leaves out the keys whose value is no colour. */
 function colours(o: Obj, ...keys: string[]): void {
   for (const k of keys) if (o[k] != null && !(typeof o[k] === "string" && HEX.test(o[k] as string))) delete o[k];
@@ -89,7 +102,9 @@ function convert(input: Obj, packNamesByType: Record<string, string>): Pick<Neon
     names[`pack:plan:${id}`] = String(n ?? "");
     const parts = list(item.parts);
     if (id.length > 40 || !parts.length || parts.length > MAX_PARTS || parts.some((p) => p.shape === "mesh" || p.mesh)) continue;
-    const { holes: _h, fixed_size: _f, ...recipe } = item;
+    const { holes, fixed_size: _f, ...recipe } = item;
+    const opening = openingOf(holes, item.size);
+    if (opening) recipe.opening = opening;
     recipes[`pack:${OWN}:${id}`] = { pack: OWN, item: id, release: 1, recipe };
   }
   delete settings.items;
@@ -188,18 +203,99 @@ function look(s: Obj, miss: (what: string) => void): void {
   for (const k of ["roof_color", "styles_custom", "sun_arc", "tap_in_room", "right_click_back", "mods"]) delete s[k];
 }
 
-/** A pack item that is not here becomes the nearest thing of ours: same place, size and links. How many did. */
-export function matchPackItems(b: Building, names: Record<string, string>, find: ((m: RawFurniture) => Found | null) | null): number {
-  let n = 0;
-  const own = (b as Building & { recipes?: Obj }).recipes ?? {};
+/** A thing of a NeonPlan pack that became one of ours: what it was called, and what it is now. */
+export interface Swap {
+  id: string;
+  from: string;
+  type: string;
+}
+
+/** What building a stair with our stair kit takes (kits/stairs/for-import.ts, in the kits bundle). */
+export type MakeStair = typeof stairForImport;
+
+/** The stairs of NeonPlan's pack by item: a built-in stair of ours with these options … */
+const STAIRS: Record<string, Partial<Furniture>> = {
+  straight: { type: "stairs" },
+  straight_open: { type: "stairs", stair_open: true },
+  floating: { type: "stairs", stair_open: true },
+  winder_bottom: { type: "stairs", stair_turn: "right" },
+  // theirs starts on the right and comes back on the left, ours the other way round
+  u_shape: { type: "stairs_u", mirror: true },
+};
+/** … or one the stair kit builds; without the kit the nearest built-in one. */
+const KIT_STAIRS: Record<string, [ImportStair, Partial<Furniture>]> = {
+  l_shape: ["l", { type: "stairs" }],
+  corner_bottom: ["corner", { type: "stairs", stair_turn: "right" }],
+  u_open_winder: ["u_winders", { type: "stairs_u", mirror: true }],
+  spiral: ["spiral", { type: "stairs" }],
+  space_saver: ["alternating", { type: "stairs" }],
+};
+/** The item of a stair of theirs we know by shape, else null. */
+function stairOf(m: Pick<Furniture, "type">, words: string): string | null {
+  const [, pack = "", item = ""] = m.type.split(":");
+  return (item in STAIRS || item in KIT_STAIRS) && /stair|treppe/i.test(`${pack} ${words}`) ? item : null;
+}
+const wordsOf = (m: Pick<Furniture, "type">, names: Record<string, string>) => names[m.type] || m.type.split(":").pop()!.replace(/_/g, " ");
+
+/** Whether a plan has a stair the kit builds: only then is the kits bundle loaded. */
+export function wantsStairKit(b: Building, names: Record<string, string>): boolean {
+  return b.floors.some((f) => f.furniture.some((m) => (stairOf(m, wordsOf(m, names)) ?? "") in KIT_STAIRS));
+}
+
+/** A stair of theirs as ours: it goes up the same way in the same place, to the next floor. */
+function stair(b: Building, floorId: string, m: Furniture, item: string, words: string, recipes: Obj, make: MakeStair | null): void {
+  const mirrored = !!m.mirror;
+  const rise = kitContext(b, floorId).floorToFloor;
+  const kit = KIT_STAIRS[item];
+  if (kit && make) {
+    const id = `neon_stairs_${Object.keys(recipes).filter((k) => k.includes(":neon_stairs_")).length + 1}`;
+    const made = make(kit[0], m.w, m.d, b, floorId, id, words);
+    m.type = `pack:${OWN}:${id}`;
+    recipes[m.type] = { pack: OWN, item: id, release: 1, recipe: made.item };
+    if (made.turn) {
+      [m.w, m.d] = [m.d, m.w];
+      m.rotation = (((m.rotation + (mirrored ? -made.turn : made.turn)) % 360) + 360) % 360;
+    }
+    m.h = made.h;
+    return;
+  }
+  const { mirror, ...own } = kit?.[1] ?? STAIRS[item];
+  Object.assign(m, own);
+  m.mirror = mirrored !== !!mirror;
+  // a pack's stair may count its rails: ours is as high as it climbs; a few steps to a raised place stay as they are
+  if (m.h > rise * 0.6) m.h = rise;
+}
+
+/**
+ * A pack item that is not here becomes the nearest thing of ours: same place, size and links. What each was and is.
+ * `better`: a better match in a pack that is not installed, noted on the item (better-away.ts takeBetter).
+ */
+export function matchPackItems(
+  b: Building,
+  names: Record<string, string>,
+  find: ((m: RawFurniture) => Found | null) | null,
+  opt: { better?: ((m: Pick<RawFurniture, "item" | "find">) => Better | null) | null; stair?: MakeStair | null } = {},
+): Swap[] {
+  const swaps: Swap[] = [];
+  const recipes = ((b as Building & { recipes?: Obj }).recipes ??= {});
   for (const f of b.floors)
     for (const m of f.furniture) {
-      if (!m.type.startsWith("pack:") || m.type in own) continue;
-      const words = names[m.type] || m.type.split(":").pop()!.replace(/_/g, " ");
-      const { x, z, rotation, w, d, h } = m;
-      const type = find?.({ name: words, find: words, x, z, rotation, w, d, h } as RawFurniture)?.type ?? furnitureType(words);
-      m.type = (type ?? "sideboard") as Furniture["type"];
-      if (!type && !m.name) m.name = words.slice(0, 60);
+      if (!m.type.startsWith("pack:") || m.type in recipes) continue;
+      const words = wordsOf(m, names);
+      const known = stairOf(m, words);
+      if (known) stair(b, f.id, m, known, words, recipes, opt.stair ?? null);
+      else {
+        const { x, z, rotation, w, d, h } = m;
+        const found = find?.({ name: words, find: words, x, z, rotation, w, d, h } as RawFurniture) ?? null;
+        const guess = furnitureType(words);
+        // "tree" is also a word for a coat rack: what grows stays a plant, unless a pack has the very thing
+        const type = found && (guess !== "plant" || found.type.startsWith("pack:")) ? found.type : guess;
+        m.type = (type ?? "sideboard") as Furniture["type"];
+        // the twin for the other side is the same item, mirrored
+        if (found?.mirror) m.mirror = !m.mirror;
+        if (!type && !m.name) m.name = words.slice(0, 60);
+        markBetter(m, opt.better?.({ find: words }));
+      }
       m.variant = null;
       // the entity of a live part it had, unless it has one of its own
       const bound = Object.values((m as { binds?: Record<string, string> | null }).binds ?? {})[0];
@@ -207,7 +303,7 @@ export function matchPackItems(b: Building, names: Record<string, string>, find:
       delete (m as { binds?: unknown }).binds;
       const size = FURNITURE_SIZE[m.type as keyof typeof FURNITURE_SIZE];
       if (size) [m.w, m.d, m.h] = [m.w || size[0], m.d || size[1], m.h || size[2]];
-      n++;
+      swaps.push({ id: m.id, from: words, type: m.type });
     }
-  return n;
+  return swaps;
 }

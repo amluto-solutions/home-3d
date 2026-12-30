@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import type { Building } from "../model.ts";
 import { readFile } from "./detect.ts";
-import { isNeonPlan, matchPackItems, readNeonPlan } from "./neonplan.ts";
+import { isNeonPlan, matchPackItems, wantsStairKit, readNeonPlan } from "./neonplan.ts";
+import { markSwaps, takeBetter, takeSwaps } from "./better-away.ts";
+import { stairForImport } from "../kits/stairs/for-import.ts";
+import { stairLayout } from "../kits/stairs/layout.ts";
+import type { StairParams } from "../kits/stairs/params.ts";
+import type { CustomItem } from "../custom-items.ts";
 
 const box = (id: string, extra = {}) => ({ id, name: { de: "Regal", en: "Shelf" }, size: [1, 0.4, 2], parts: [{ shape: "box", x: 0, y: 0, z: 0, w: 1, h: 1, d: 1, color: "wood" }], ...extra });
 const thing = (id: string, type: string, extra = {}) => ({ id, type, x: 2, z: 2, rotation: 90, w: 1.2, d: 0.6, h: 0.8, ...extra });
@@ -66,7 +71,7 @@ test("a NeonPlan 3D backup reads with every plan, its pictures and the names of 
 test("what has another name in NeonPlan 3D becomes ours, and what cannot come is told (#947)", async () => {
   const { building, warnings, neon } = await readFile("backup.json", bytes(backup()));
   const b = building!;
-  assert.equal(matchPackItems(b, neon!.plans[0].names, null), 2);
+  assert.equal(matchPackItems(b, neon!.plans[0].names, null).length, 2);
   const [f] = b.floors;
   const m = items(b);
   assert.deepEqual(f.openings.map((o) => o.style), ["up_and_over", "sliding", null]);
@@ -77,6 +82,7 @@ test("what has another name in NeonPlan 3D becomes ours, and what cannot come is
   assert.match(String(m.f2.type), /^sofa/);
   assert.deepEqual([m.f2.x, m.f2.w, m.f2.rotation, m.f2.entity, m.f2.name], [2, 1.2, 90, "light.sofa", "Our sofa"]);
   assert.equal(m.f3.type, "pack:household.custom:shelf1");
+  assert.equal((b.recipes!["pack:household.custom:shelf1"].recipe as { opening?: number[][][] }).opening!.length, 1);
   assert.ok(!String(m.f4.type).startsWith("pack:"), "a mesh is not drawn here: the nearest kind");
   assert.deepEqual(m.f5.show_when, { entity: "input_boolean.xmas", when: "state", state: "on" });
   assert.ok(!("frame_source" in m.f6));
@@ -91,4 +97,67 @@ test("what has another name in NeonPlan 3D becomes ours, and what cannot come is
 test("only NeonPlan 3D's own files are taken for one (#947)", () => {
   assert.ok(!isNeonPlan({ format: "home3d", building: {} }) && !isNeonPlan(null) && !isNeonPlan({ format: "neonplan3d" }));
   assert.throws(() => readNeonPlan({ format: "neonplan3d", building: { floors: 1 } }), /not_plan/);
+});
+
+/** A house with one of their stairs on the ground floor. */
+const withStair = (item: string, more: Record<string, unknown> = {}, name = item): { b: Building; names: Record<string, string> } => {
+  const type = `pack:mastershort.stairs:${item}`;
+  const b = plan() as unknown as Building;
+  b.floors = [b.floors[0], { ...structuredClone(b.floors[0]), id: "og", elevation: 2.8, furniture: [], placements: [], openings: [], outdoor: [], walls: [] }];
+  b.floors[0].furniture = [{ id: "s", type, x: 3, z: 2, rotation: 0, w: 2.2, d: 2.6, h: 3.8, variant: null, ...more } as never];
+  return { b, names: { [type]: `${name} stairs` } };
+};
+
+test("a stair of NeonPlan's pack goes up on the side it did (#949)", () => {
+  for (const [mirror, want] of [[undefined, true], [true, false]] as const) {
+    const { b, names } = withStair("u_shape", { mirror });
+    matchPackItems(b, names, null);
+    const m = b.floors[0].furniture[0];
+    // theirs starts on the right (+x), our U-stair on the left: mirrored, it starts on the right too
+    assert.deepEqual([m.type, m.mirror, m.h], ["stairs_u", want, 2.8]);
+  }
+  const { b, names } = withStair("winder_bottom", { w: 0.9, d: 3 });
+  assert.deepEqual(matchPackItems(b, names, null), [{ id: "s", from: "winder_bottom stairs", type: "stairs" }]);
+  assert.equal(b.floors[0].furniture[0].stair_turn, "right");
+});
+
+test("the stair kit builds the other shapes: foot and top where NeonPlan has them (#949)", () => {
+  // foot and top in their stair's own box (fun/pets.ts stairWay): the walk starts and ends on the same sides
+  const ways: Record<string, [number, number, number, number]> = { l_shape: [0.6, 1.3, -1.1, -0.8], u_open_winder: [0.6, 1.5, -0.6, 1.4], corner_bottom: [1, 0.8, -0.5, -1.3], spiral: [0, -0.5, -0.4, -0.25] };
+  for (const [item, [fx, fz, tx, tz]] of Object.entries(ways)) for (const mirror of [false, true]) for (const rotation of [0, 90]) {
+    const { b, names } = withStair(item, { mirror, rotation, ...(item === "spiral" ? { w: 1.6, d: 1.6 } : {}) });
+    assert.ok(wantsStairKit(b, names));
+    matchPackItems(b, names, null, { stair: stairForImport });
+    const m = b.floors[0].furniture[0];
+    const recipe = (b as unknown as { recipes: Record<string, { recipe: CustomItem }> }).recipes[m.type].recipe;
+    const p = recipe.kit!.params as unknown as StairParams;
+    const L = stairLayout(p);
+    const ring = L.steps.flatMap((s) => s.ring);
+    const mid = [0, 1].map((k) => (Math.min(...ring.map((q) => q[k])) + Math.max(...ring.map((q) => q[k]))) / 2);
+    const place = ([x, z]: readonly number[], turn: number): [number, number] => {
+      const a = (turn * Math.PI) / 180, X = mirror ? -x : x;
+      return [X * Math.cos(a) - z * Math.sin(a), X * Math.sin(a) + z * Math.cos(a)];
+    };
+    const ends = [L.walk[0], L.walk[L.walk.length - 1]].map(([x, z]) => place([x - mid[0], z - mid[1]], m.rotation));
+    for (const [i, theirs] of [place([fx, fz], rotation), place([tx, tz], rotation)].entries())
+      assert.ok(Math.hypot(ends[i][0] - theirs[0], ends[i][1] - theirs[1]) < 0.75, `${item} ${mirror} ${rotation} ${i ? "top" : "foot"}: ${ends[i].map((v) => v.toFixed(2))} for ${theirs.map((v) => v.toFixed(2))}`);
+    assert.equal(p.rise, 2.8);
+  }
+});
+
+test("a match that is another item's twin is mirrored, and every swap is told (#949, #951)", () => {
+  const { b, names } = withStair("sofa_x", { type: "pack:mastershort.living:sofa_x", mirror: false });
+  const swaps = matchPackItems(b, { ...names, "pack:mastershort.living:sofa_x": "Corner sofa right" }, () => ({ type: "sofa_l", size: [2, 2, 1], mirror: true }));
+  assert.equal(b.floors[0].furniture[0].mirror, true);
+  assert.deepEqual(swaps, [{ id: "s", from: "Corner sofa right", type: "sofa_l" }]);
+  const oak = withStair("t", { type: "pack:a:tree_oak" });
+  assert.equal(matchPackItems(oak.b, {}, () => ({ type: "coat_rack", size: [1, 1, 1] }))[0].type, "plant");
+  markSwaps(b, swaps);
+  assert.deepEqual([takeSwaps(b), takeSwaps(b)], [[{ id: "s", from: "Corner sofa right" }], []]);
+});
+
+test("a better match in a pack that is not here is noted (#950)", () => {
+  const { b, names } = withStair("x", { type: "pack:a:x" });
+  matchPackItems(b, { ...names, "pack:a:x": "Punching bag" }, null, { better: (m) => (m.find === "Punching bag" ? { type: "pack:amluto.hobby:bag", pack: "amluto.hobby", packName: "Hobby" } : null) });
+  assert.deepEqual(takeBetter(b).map((i) => i.pack), ["amluto.hobby"]);
 });

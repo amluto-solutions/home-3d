@@ -403,6 +403,20 @@ export const planStyles = css`
         transform: none;
         max-width: calc(100% - 96px);
       }
+      /* the warnings button stands under the floor chip: the message comes below it, and in the house, where the views
+         stand on the other side, at the bottom beside the star and the search (the hint waits) */
+      .fp3d-phone .fp3d-better {
+        top: 110px;
+      }
+      .fp3d-phone .fp3d-house ~ .fp3d-better {
+        inset: auto 12px 12px 66px;
+        width: auto;
+        max-width: none;
+      }
+      .fp3d-phone .fp3d-better ~ .fp3d-hint:not(.fp3d-say),
+      .fp3d-phone .fp3d-house ~ .fp3d-better:has(~ .fp3d-say) {
+        display: none;
+      }
       /* the empty home's checklist (#193): where the hint pill sits, bigger, with the next step as the main button */
       .fp3d-start {
         position: absolute;

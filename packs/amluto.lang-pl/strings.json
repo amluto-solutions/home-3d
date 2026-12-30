@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} furtek w płotach pominięto. Płoty są ciągłe.",
  "plan_import_w_neon_frames": "{n} cyfrowych ramek na zdjęcia zaimportowano bez ich treści na żywo.",
  "plan_import_w_neon_styles": "Twoje style z NeonPlan 3D zostały pominięte. Wybierz styl w Home 3D.",
- "plan_import_w_neon_map": "Mapa wokół domu została pominięta. Wczytaj ją ponownie w ustawieniach."
+ "plan_import_w_neon_map": "Mapa wokół domu została pominięta. Wczytaj ją ponownie w ustawieniach.",
+ "plan_import_packs_first": "Dodaj je teraz, a import ich użyje.",
+ "plan_import_swaps": "Zobacz zmiany ({n})",
+ "plan_import_own_stairs": "Schody wykonane na miarę",
+ "swaps_line": "Liczba zaimportowanych przedmiotów zastąpionych najbliższym dopasowaniem: {n}.",
+ "swaps_line_one": "1 zaimportowany przedmiot został zastąpiony najbliższym dopasowaniem.",
+ "swaps_check": "Sprawdź je",
+ "swaps_at": "{i} z {n}: „{from}” to teraz „{to}”."
 }

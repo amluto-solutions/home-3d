@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} porter i gjerder ble utelatt. Gjerdene er hele.",
  "plan_import_w_neon_frames": "{n} digitale bilderammer ble importert uten live-innholdet.",
  "plan_import_w_neon_styles": "Stilene dine fra NeonPlan 3D ble utelatt. Velg en stil i Home 3D.",
- "plan_import_w_neon_map": "Kartet rundt huset ble utelatt. Last det inn på nytt i innstillingene."
+ "plan_import_w_neon_map": "Kartet rundt huset ble utelatt. Last det inn på nytt i innstillingene.",
+ "plan_import_packs_first": "Legg dem til nå, så bruker importen dem.",
+ "plan_import_swaps": "Se hva som er endret ({n})",
+ "plan_import_own_stairs": "Trapp laget etter mål",
+ "swaps_line": "{n} importerte elementer ble byttet ut med det nærmeste treffet.",
+ "swaps_line_one": "1 importert element ble byttet ut med det nærmeste treffet.",
+ "swaps_check": "Sjekk dem",
+ "swaps_at": "{i} av {n}: «{from}» er nå «{to}»."
 }

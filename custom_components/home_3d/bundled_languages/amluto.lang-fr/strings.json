@@ -6235,5 +6235,12 @@
  "plan_import_w_neon_gates": "{n} portillons de clôture ont été écartés. Les clôtures sont continues.",
  "plan_import_w_neon_frames": "{n} cadres photo numériques ont été importés sans leur contenu en direct.",
  "plan_import_w_neon_styles": "Tes styles NeonPlan 3D ont été écartés. Choisis un style dans Home 3D.",
- "plan_import_w_neon_map": "La carte autour de la maison a été écartée. Charge-la de nouveau dans les paramètres."
+ "plan_import_w_neon_map": "La carte autour de la maison a été écartée. Charge-la de nouveau dans les paramètres.",
+ "plan_import_packs_first": "Ajoute-les maintenant, l’import les utilisera.",
+ "plan_import_swaps": "Voir les changements ({n})",
+ "plan_import_own_stairs": "Escalier sur mesure",
+ "swaps_line": "{n} objets importés ont été remplacés par l’équivalent le plus proche.",
+ "swaps_line_one": "1 objet importé a été remplacé par l’équivalent le plus proche.",
+ "swaps_check": "Les vérifier",
+ "swaps_at": "{i} sur {n} : « {from} » devient « {to} »."
 }
