@@ -483,7 +483,7 @@ It needs a board in the plan and at least one power sensor. When one is missing,
 
 #### Gas and water
 
-Choose a gas or water meter in the editor under **Energy**: a counter in m³ or litres, or in kWh for gas. When your Energy dashboard has one, Home 3D offers it. **Power now** and the key of the power flow then show what was used today, and **Power now** the cost too when the Energy dashboard knows it. Put a gas or water meter from the library in the plan, and the power flow shows the figure there as well. Both are only totals of the day: nothing flows through the cables, and they never count as electricity.
+Choose a gas or water meter in **Settings → Energy**: a counter in m³ or litres, or in kWh for gas. When your Energy dashboard has one, Home 3D offers it. **Power now** and the key of the power flow then show what was used today, and **Power now** the cost too when the Energy dashboard knows it. Put a gas or water meter from the library in the plan, and the power flow shows the figure there as well. Both are only totals of the day: nothing flows through the cables, and they never count as electricity.
 
 #### Boards and circuits
 
