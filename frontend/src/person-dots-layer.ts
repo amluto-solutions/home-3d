@@ -506,7 +506,7 @@ export class PersonDotsLayer {
       const root = new lib.Group();
       root.name = "fp3d-person-dot";
       const mk = (geo: THREE.BufferGeometry, base: () => number, order: number, depth: boolean) => {
-        const mat = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide });
+        const mat = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, forceSinglePass: true });
         mat.color.setRGB(d.rgb[0], d.rgb[1], d.rgb[2]);
         mat.depthTest = depth;
         const m = new lib.Mesh(geo, mat);

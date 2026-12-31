@@ -115,6 +115,19 @@ export function* lightSurfaceSteps(
     }
   };
 
+  // a cut cell: its triangles, each drawn as a quad with a repeated corner (the surface is read in quads)
+  const cutCell = (part: Vec2[], y: (x: number, z: number) => number, r: number) => {
+    const at = (p: Vec2) => [p[0], y(p[0], p[1]), p[1]];
+    for (const [i0, i1, i2] of triangulate(part)) {
+      let p0 = part[i0];
+      let p2 = part[i2];
+      const p1 = part[i1];
+      // facing up like the whole cells
+      if ((p1[1] - p0[1]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[1] - p0[1]) < 0) [p0, p2] = [p2, p0];
+      quad(at(p0), at(p1), at(p2), at(p2), [0, 1, 0], r, -1);
+    }
+  };
+
   // floors: the grid's cells, cut to the room – a cell the room's edge runs through keeps only its part inside, so the
   // light reaches every wall (no dark strip where a wall is off the grid) and never spills past it (#300)
   for (const [ri, r] of floor.rooms.entries()) {
@@ -149,15 +162,7 @@ export function* lightSurfaceSteps(
           quad([a, LIFT, b], [a, LIFT, b1], [a1, LIFT, b1], [a1, LIFT, b], [0, 1, 0], ri, -1);
           continue;
         }
-        // a cut cell: its triangles, each drawn as a quad with a repeated corner (the surface is read in quads)
-        for (const [i0, i1, i2] of triangulate(part)) {
-          let p0 = part[i0];
-          let p2 = part[i2];
-          const p1 = part[i1];
-          // facing up like the whole cells
-          if ((p1[1] - p0[1]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[1] - p0[1]) < 0) [p0, p2] = [p2, p0];
-          quad([p0[0], LIFT, p0[1]], [p1[0], LIFT, p1[1]], [p2[0], LIFT, p2[1]], [p2[0], LIFT, p2[1]], [0, 1, 0], ri, -1);
-        }
+        cutCell(part, () => LIFT, ri);
       }
     }
     yield;
@@ -176,6 +181,12 @@ export function* lightSurfaceSteps(
     const z0 = Math.floor(Math.min(...zs) / cell) * cell;
     const nx = Math.max(1, Math.ceil((Math.max(...xs) - x0) / cell));
     const nz = Math.max(1, Math.ceil((Math.max(...zs) - z0) / cell));
+    const boxes = new Map(flat.map((a) => [a, [Math.min(...a.points.map((p) => p[0])), Math.min(...a.points.map((p) => p[1])), Math.max(...a.points.map((p) => p[0])), Math.max(...a.points.map((p) => p[1]))]]));
+    // (its box first: most areas are nowhere near the cell)
+    const has = (a: (typeof flat)[number], c: Vec2) => {
+      const e = boxes.get(a)!;
+      return c[0] >= e[0] && c[0] <= e[2] && c[1] >= e[1] && c[1] <= e[3] && pointInPolygon(c, a.points);
+    };
     const yAt = (a: (typeof flat)[number], x: number, z: number) => outdoorSurface(floor, a) - groundDrop(floor, a, x, z) + LIFT;
     // Light only falls near the house and near what stands outside (lamps are furniture or placed devices). A grid
     // over the whole bounding box of large lawns made hundreds of thousands of cells nothing ever lights, and every
@@ -191,6 +202,14 @@ export function* lightSurfaceSteps(
     };
     for (const r of floor.rooms) if (r.points.length >= 3) mark(r.points);
     for (const m of [...(floor.furniture ?? []), ...(floor.placements ?? [])]) mark([[m.x, m.z]]);
+    const corners = (i: number, j: number): Vec2[] => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, w]) => [x0 + (i + u) * cell, z0 + (j + w) * cell]);
+    const ground = new Map<number, boolean>();
+    const onGround = (i: number, j: number): boolean => {
+      const key = i * (nz + 1) + j;
+      let on = ground.get(key);
+      if (on === undefined) ground.set(key, (on = flat.some((o) => has(o, [x0 + i * cell, z0 + j * cell]))));
+      return on;
+    };
     for (let i = 0; i < nx; i++) {
       for (let j = 0; j < nz; j++) {
         const px = x0 + i * cell;
@@ -200,10 +219,18 @@ export function* lightSurfaceSteps(
         let a: (typeof flat)[number] | undefined;
         const c: Vec2 = [px + cell / 2, pz + cell / 2];
         // a pool owns its cells whatever is listed after it (it is cut out of the lawn around it)
-        a = flat.find((o) => o.type === "pool" && pointInPolygon(c, o.points));
-        for (let k = flat.length - 1; k >= 0 && !a; k--) if (pointInPolygon(c, flat[k].points)) a = flat[k];
+        a = flat.find((o) => o.type === "pool" && has(o, c));
+        for (let k = flat.length - 1; k >= 0 && !a; k--) if (has(flat[k], c)) a = flat[k];
+        // a cell at the edge of the ground ends where the ground does: over it, the light was a row of black teeth on a light sky
+        const edge = !(onGround(i, j) && onGround(i + 1, j) && onGround(i, j + 1) && onGround(i + 1, j + 1));
+        if (!a && edge) a = [...flat].reverse().find((o) => corners(i, j).some((p) => has(o, p)));
         if (!a) continue;
         const v = (x: number, z: number): [number, number, number] => [x, yAt(a, x, z), z];
+        if (edge) {
+          const part = clipConvex(a.points, corners(i, j));
+          if (part.length >= 3 && Math.abs(shoelace(part)) >= 1e-4) cutCell(part, (x, z) => yAt(a, x, z), outside);
+          continue;
+        }
         quad(v(px, pz), v(px, pz + cell), v(px + cell, pz + cell), v(px + cell, pz), [0, 1, 0], outside, -1);
       }
       yield;

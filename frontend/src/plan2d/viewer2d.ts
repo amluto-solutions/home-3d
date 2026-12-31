@@ -520,6 +520,9 @@ export class Plan2dViewer implements ViewerSurface {
   setPools(): void {}
   setProjections(): void {}
   setQuality(): void {}
+  cameraBusy(): boolean {
+    return false;
+  }
   setRobots(): void {}
   setRoofWindows(): void {}
   setSelectedDevice(): void {}

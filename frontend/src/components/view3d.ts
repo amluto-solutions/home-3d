@@ -346,7 +346,7 @@ import { pathLength, pipePath, pointAlong, type P3 } from "../geometry/runs.ts";
 import { pipePieces, poolAreas, poolNodeAt, poolWallNormal, underBasin, PIPE_IDLE, type PipePiece } from "../pool-runs.ts";
 import type { PipeTube } from "../viewer/viewer3d.ts";
 import type { PoolPiece } from "../viewer/pool-water.ts";
-import { EDITOR_SENSOR_SYNC_MS, pacedSyncDelay, REST_SENSOR_MS, sensorSyncDelay } from "../viewer/pace.ts";
+import { EDITOR_SENSOR_SYNC_MS, MOVE_HOLD_MAX, MOVE_SYNC_MS, pacedSyncDelay, REST_SENSOR_MS, sensorSyncDelay } from "../viewer/pace.ts";
 import type { RestKit } from "../viewer/rest-pace.ts";
 import { nextTask } from "../viewer/slices.ts";
 import { flyInAllowed } from "../viewer/fly-in-gate.ts";
@@ -1700,6 +1700,8 @@ export class Fp3dView3d extends LitElement {
     this.printers?.stop();
     this.boards?.stop();
     this.boards = undefined;
+    clearTimeout(this.pacedTimer);
+    this.pacedTimer = undefined;
     clearTimeout(this.showBackTimer);
     clearTimeout(this.flyTimer);
     this.showBack = null;
@@ -1885,6 +1887,11 @@ export class Fp3dView3d extends LitElement {
         onStats: (s) => {
           if (this.showStats) this._stats = s;
         },
+        onLevel: (low) => {
+          this._low = low;
+          this.syncSurfaces();
+          this.replay?.setQuality(this.quality, low);
+        },
       });
       this.viewer.setWallMode(this.wallMode);
       this.viewer.setKeepView(this.keepView);
@@ -2034,6 +2041,11 @@ export class Fp3dView3d extends LitElement {
       forwardHass(this.hassKids ?? this.renderRoot, HASS_CHILDREN["components/view3d.ts"], [[old, hass]]);
       return false;
     }
+    if (this.syncPace <= 0 && this.viewHold(old, hass)) {
+      forwardHass(this.hassKids ?? this.renderRoot, HASS_CHILDREN["components/view3d.ts"], [[old, hass]]);
+      if (this.live?.el) this.live.el.hass = hass;
+      return false;
+    }
     if (this.hassWatch.matters(old, hass)) return this.pacedPass();
     if (old.states !== hass.states) {
       // what the scene shows (syncDevices notes no reads, see there): the watched entities and the items shown only
@@ -2073,9 +2085,47 @@ export class Fp3dView3d extends LitElement {
     return true;
   }
 
+  /** Since when new states wait for the view to come to rest (0: none waits). */
+  private turnHeld = 0;
+
+  /**
+   * The House view: a new hass alone waits while the view is turned (each update takes whole frames on a slow device),
+   * and one that brought only new measured values waits until the last update is a second old (two on the tablet
+   * level). A switch, a door or an alarm in a view at rest shows at once. As with `pacedHold`, one update follows.
+   */
+  private viewHold(old: HomeAssistant, hass: HomeAssistant): boolean {
+    const now = performance.now();
+    let wait = 0;
+    if (this.viewer?.cameraBusy?.()) {
+      this.turnHeld ||= now;
+      if (now - this.turnHeld < MOVE_HOLD_MAX) wait = MOVE_SYNC_MS;
+    }
+    if (!wait) {
+      this.turnHeld = 0;
+      const from = this.pacedOld ?? old;
+      if (!this.hassWatch.onlySensors(from, hass, this.watched)) {
+        // what waited goes along with it
+        clearTimeout(this.pacedTimer);
+        this.pacedTimer = undefined;
+        this.pacedOld = undefined;
+        return false;
+      }
+      wait = sensorSyncDelay(now - this.pacedAt, this._low);
+      if (wait <= 0 && !this.pacedTimer) return false;
+    }
+    this.pacedOld ??= old;
+    this.pacedTimer ??= setTimeout(() => {
+      this.pacedTimer = undefined;
+      const from = this.pacedOld;
+      this.pacedOld = undefined;
+      this.requestUpdate("hass", from);
+    }, Math.max(wait, 0));
+    return true;
+  }
+
   /** A hass update goes through: the pace counts from now. */
   private pacedPass(): true {
-    if (this.syncPace > 0) this.pacedAt = performance.now();
+    this.pacedAt = performance.now();
     return true;
   }
 
@@ -2359,7 +2409,7 @@ export class Fp3dView3d extends LitElement {
     }
     if (changed.has("weather") || changed.has("weatherEntityId")) this.syncDevices(true);
     if (changed.has("quality") && changed.get("quality") !== undefined) {
-      v.setQuality(this.quality);
+      v.setQuality(this.quality, true);
       this._low = v.low;
       this.syncSurfaces();
       // a replay ticks as often as the new quality allows
@@ -5400,7 +5450,9 @@ export class Fp3dView3d extends LitElement {
         const link = linked ?? (extra || extraSensor || shade ? { entity: null, power: null } : undefined);
         if (!link) return v;
         // a battery goes by its charge first: its power sensor is often placed on its own as well
-        const id = (energyRole(f.type) === "home_battery" ? (extra ?? link.entity ?? link.power) : (link.entity ?? link.power ?? extra ?? extraSensor))!;
+        // a radiator that only has a temperature goes by that sensor: without one here every device after it stayed dark
+        const own = energyRole(f.type) === "home_battery" ? (extra ?? link.entity ?? link.power) : (link.entity ?? link.power ?? extra ?? extraSensor);
+        const id = own ?? shade?.sensor ?? `item:${f.id}`;
         targets.set(f.id, id);
         const st = link.entity ? hass.states[link.entity] : undefined;
         // the meter's sensor is the grid (+ = import), the battery's can point the other way as well
@@ -7514,6 +7566,7 @@ export class Fp3dView3d extends LitElement {
         now: () => (this.building?.settings.easter_eggs === false || this.ghostOn === false ? null : seasonNow(this.building?.settings.seasons, undefined, this.building?.settings.season_dates, this.building?.settings.season_rules)),
         text: (key, vars) => translate(this.hass, key as I18nKey, vars),
         low: () => this._low,
+        turning: () => !!this.viewer?.cameraBusy(),
         effect: () => this.building?.settings.season_effect,
         avoid: () => [
           ...stage.querySelectorAll<HTMLElement>(TOP_CONTROLS_SELECTOR),
@@ -10099,6 +10152,15 @@ export class Fp3dView3d extends LitElement {
         inset: 0;
         pointer-events: none;
       }
+      /* the box a label moves in (label-box.ts) */
+      .fp3d-at {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .fp3d-at-front {
+        z-index: 3;
+      }
       .fp3d-pin-info {
         display: grid;
         gap: 1px;
@@ -10172,6 +10234,14 @@ export class Fp3dView3d extends LitElement {
         -webkit-user-select: none;
         user-select: none;
         transition: opacity 0.2s ease;
+      }
+      .fp3d-turning .fp3d-dev,
+      .fp3d-turning .fp3d-pin {
+        backdrop-filter: none;
+        transition: none;
+      }
+      .fp3d-turning .fp3d-at {
+        will-change: transform;
       }
       .fp3d-dev-icon {
         display: grid;
@@ -12436,8 +12506,8 @@ export class Fp3dView3d extends LitElement {
         pointer-events: none;
         animation: fp3d-pin-pulse 6s ease-out infinite;
       }
-      .fp3d-pulse .fp3d-dev:nth-child(3n + 2)::after { animation-delay: 2s; }
-      .fp3d-pulse .fp3d-dev:nth-child(3n)::after { animation-delay: 4s; }
+      .fp3d-pulse .fp3d-at:nth-child(3n + 2) > .fp3d-dev::after { animation-delay: 2s; }
+      .fp3d-pulse .fp3d-at:nth-child(3n) > .fp3d-dev::after { animation-delay: 4s; }
       @keyframes fp3d-pin-pulse {
         0%, 20%, 100% { opacity: 0; transform: scale(1); }
         5% { opacity: 0.45; }

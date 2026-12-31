@@ -1,0 +1,1 @@
+var u=120,i=3e3,n=2e3;function r(t){return Math.max(0,n-t)}var o=1e3;function l(t,e){return e?r(t):Math.max(0,o-t)}var _=1e3,a=2e3;function c(t,e){return e>0?Math.max(0,e-t):0}var p=6e4;export{u as a,i as b,l as c,_ as d,a as e,c as f,p as g};

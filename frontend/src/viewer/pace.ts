@@ -41,6 +41,106 @@ export function lowEndDevice(ua: string, memory: number | undefined, cores: numb
   return /Android/.test(ua) && /\bKF[A-Z]{2,5}\b/.test(ua);
 }
 
+/**
+ * "Auto" also watches how the view turns: while it is turned, the time between frames is measured, and when half of
+ * them take longer than SLOW_FRAME_MS (under 25 frames a second) the device is too slow for the full level, however
+ * many cores it says it has. Idea from NeonPlan 3D (#952, MIT, (c) 2026 Mastershort).
+ */
+export const SLOW_FRAME_MS = 40;
+/** Frames measured before deciding: two to three seconds of turning on a slow device. */
+export const SLOW_SAMPLES = 50;
+/** The first moments after the house is built are left out (shaders still compiling, textures loading). */
+export const SLOW_WARMUP_MS = 1000;
+
+/** A device this slow (under 10 frames a second) is known after far fewer frames: nobody waits eight seconds for it. */
+const CRAWL_MS = 100;
+const CRAWL_SAMPLES = 6;
+
+/** A browser that draws 3D without a graphics card (its name for the renderer): the full level is out of reach. */
+export const softwareGpu = (name: string | null | undefined): boolean => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name ?? "");
+
+/** Whether the measured frame times (ms, while turning) show a device too slow for the level it has. */
+export function slowFrames(ms: readonly number[]): boolean {
+  if (ms.length < CRAWL_SAMPLES) return false;
+  const sorted = [...ms].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] > (ms.length < SLOW_SAMPLES ? CRAWL_MS : SLOW_FRAME_MS);
+}
+
+/**
+ * What "Auto" does on a slow device: 0 nothing, 1 fewer pixels on a sharp screen (the picture keeps all it shows),
+ * 2 the tablet level.
+ */
+export type SlowStep = 0 | 1 | 2;
+/** The sharpness of step 1. */
+export const SLOW_RATIO = 1.25;
+/** The next step for a device that is too slow at `step` with `ratio` pixels per point (`useless`: fewer pixels do not help it). */
+export const nextSlowStep = (step: SlowStep, ratio: number, useless = false): SlowStep => (step === 0 && !useless && ratio > SLOW_RATIO + 0.2 ? 1 : 2);
+
+/** Slower than this while turning (under some 40 frames a second), fewer pixels are tried. */
+const SOFT_FRAME_MS = 24;
+const SOFT_SAMPLES = 5;
+/** The part of the pixels' width and height left while turning. */
+export const SOFT_FACTOR = 0.6;
+/** After this long the full sharpness gets a new try: the device may have been busy with something else. */
+const SOFT_AGAIN_MS = 60_000;
+
+/**
+ * Fewer pixels while the view turns, all of them as soon as it stands: for a device whose graphics card is the slow
+ * part. It is tried, and kept only when it helps; where the processor is the slow part the picture stays sharp.
+ */
+export class TurnPixels {
+  private ms: number[] = [];
+  private state: "full" | "try" | "on" | "off" = "full";
+  private before = 0;
+  private since = 0;
+
+  /** The time (ms) one frame took while turning. */
+  frame(ms: number, now: number): void {
+    if (this.state === "off" || ms >= 1000) return;
+    if (this.state === "on") {
+      if (now - this.since > SOFT_AGAIN_MS) this.state = "full";
+      return;
+    }
+    if (this.ms.push(ms) < SOFT_SAMPLES) return;
+    const half = this.ms.sort((a, b) => a - b)[SOFT_SAMPLES >> 1];
+    this.ms = [];
+    if (this.state === "try") this.state = half < this.before * 0.85 ? "on" : "off";
+    else if (half > SOFT_FRAME_MS) {
+      this.before = half;
+      this.state = "try";
+    }
+    this.since = now;
+  }
+
+  factor(turning: boolean): number {
+    return turning && (this.state === "try" || this.state === "on") ? SOFT_FACTOR : 1;
+  }
+
+  get trying(): boolean {
+    return this.state === "try";
+  }
+
+  /** Whether fewer pixels were tried and changed nothing. */
+  get useless(): boolean {
+    return this.state === "off";
+  }
+}
+
+/** Where a slow device is remembered (per browser), and for how long: after that it is measured again. */
+export const SLOW_KEY = "home3d.slow_device";
+const SLOW_DAYS = 30;
+export function readSlow(raw: string | null, now: number): SlowStep {
+  const [step, at] = (raw ?? "").split("|").map(Number);
+  return (step === 1 || step === 2) && now - at < SLOW_DAYS * 86_400_000 ? step : 0;
+}
+
+/**
+ * While the view is turned (and while it glides on), new states wait: showing one takes whole frames on a slow device
+ * (NeonPlan 3D #952). They are shown this soon after the view came to rest, and after MOVE_HOLD_MAX at the latest.
+ */
+export const MOVE_SYNC_MS = 120;
+export const MOVE_HOLD_MAX = 3000;
+
 /** Tablet level: a change of measured values alone (power, temperature …) reaches the 3D view at most this often. */
 export const SENSOR_SYNC_MS = 2000;
 

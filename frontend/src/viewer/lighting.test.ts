@@ -316,3 +316,26 @@ test("light cones: one alone is as strong as ever, many in one room share, other
   // a lamp coming on takes nothing at once
   assert.ok(coneShares([at(0), at(0.5, 0, 0.01)])[0] > 0.98);
 });
+
+test("the light outside ends where the ground does, also at a slanted edge (black teeth on a light sky)", () => {
+  const floor = newFloor("eg", "EG", 0);
+  floor.rooms = [rect("house", 0, 0, 4, 3)];
+  const lawn: [number, number][] = [[-1, 3.13], [6.3, 3.13], [5.1, 7.77], [-1, 6.2]];
+  floor.outdoor = [{ id: "lawn", type: "lawn", points: lawn } as never];
+  const s = surfaceOf(floor, 0.5);
+  let area = 0;
+  for (let v = 0; v < s.room.length; v += 3) {
+    if (s.room[v] !== 1 || s.normal[v * 3 + 1] !== 1) continue;
+    const [a, b, c] = [0, 1, 2].map((k) => [s.pos[(v + k) * 3], s.pos[(v + k) * 3 + 2]]);
+    area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+    for (const [x, z] of [a, b, c]) {
+      const inside = lawn.every((p, k) => {
+        const q = lawn[(k + 1) % 4];
+        return (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]) > -1e-3;
+      });
+      assert.ok(inside, `${x}, ${z}`);
+    }
+  }
+  const whole = Math.abs(lawn.reduce((n, p, k) => n + p[0] * lawn[(k + 1) % 4][1] - lawn[(k + 1) % 4][0] * p[1], 0)) / 2;
+  assert.ok(Math.abs(area - whole) < 0.01, `${area} of ${whole} m2`);
+});

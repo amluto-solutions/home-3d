@@ -51,11 +51,16 @@ interface Chain {
   speed: Float32Array;
 }
 
+/** How long after the first roof a home still counts as opening (its states come in after the plan). */
+const OPENING_MS = 5000;
+
 export class FestiveRoof {
   private parts: FestivePart[] = [];
   private all: readonly RoofFace[] = [];
   private holes: ReadonlyMap<string, readonly FaceHole[]> = new Map();
   private snowTarget = 0;
+  /** When the first roof was there: what a home opens with stands at once, only a change after it fades. */
+  private openedAt: number | null = null;
   private snowO = 0;
   private mode: RoofLightsMode = "off";
   private outline = false;
@@ -64,6 +69,7 @@ export class FestiveRoof {
   private lightObjs: Object3D[] = [];
   private chains: Chain[] = [];
   private twinkled = false;
+  private twinkledAt = -1e9;
   private snowMat: MeshBasicMaterial | null = null;
   private coreMat: PointsMaterial | null = null;
   private haloMat: PointsMaterial | null = null;
@@ -76,6 +82,8 @@ export class FestiveRoof {
     this.parts = parts;
     this.all = all;
     this.holes = holes;
+    this.openedAt ??= performance.now();
+    this.standAtOnce();
     if (this.snowTarget > 0 || this.snowO > 0) this.buildSnow();
     if (this.mode !== "off" || this.lightsO > 0) this.buildLights();
   }
@@ -92,6 +100,7 @@ export class FestiveRoof {
     const l = Math.round(Math.max(0, Math.min(1, level)) * 10) / 10;
     if (l === this.snowTarget) return;
     this.snowTarget = l;
+    this.standAtOnce();
     if (l > 0 && !this.snowObjs.length) this.buildSnow();
   }
 
@@ -101,7 +110,14 @@ export class FestiveRoof {
     const rebuild = mode !== "off" && (mode !== this.mode || outline !== this.outline || !this.lightObjs.length);
     this.mode = mode;
     this.outline = outline;
+    this.standAtOnce();
     if (rebuild) this.buildLights();
+  }
+
+  private standAtOnce(): void {
+    if (this.openedAt === null || performance.now() - this.openedAt > OPENING_MS) return;
+    this.snowO = this.snowTarget;
+    this.lightsO = this.mode === "off" ? 0 : 1;
   }
 
   /** Whether anything festive is on the roof now (snow or lights, also while fading). */
@@ -131,13 +147,19 @@ export class FestiveRoof {
     // faint by day, bright after sunset
     if (this.coreMat) this.coreMat.opacity = this.lightsO * r * (0.35 + 0.65 * night);
     if (this.haloMat) this.haloMat.opacity = this.lightsO * r * (0.04 + 0.18 * night);
+    // a glow nobody can see in daylight is not drawn
+    const dim = !!this.haloMat && this.haloMat.opacity < 0.05;
     for (const o of this.snowObjs) o.visible = r > 0;
-    for (const o of this.lightObjs) o.visible = r > 0 && !(low && (o as Points).material === this.haloMat);
+    for (const o of this.lightObjs) o.visible = r > 0 && !((low || dim) && (o as Points).material === this.haloMat);
     const moving = before[0] !== this.snowO || before[1] !== this.lightsO;
     const shown = this.lightObjs.length > 0 && r > 0.02;
     const twinkling = twinkle && shown;
-    if (twinkling) this.twinkle(now / 1000);
-    else if (this.twinkled) this.still();
+    // four small steps a second, also while the house turns: each writes every bulb's colour again
+    if (twinkling && now - this.twinkledAt > 200) {
+      this.twinkledAt = now;
+      this.twinkle(now / 1000);
+    }
+    if (!twinkling && this.twinkled) this.still();
     return { moving, twinkling };
   }
 
@@ -155,7 +177,7 @@ export class FestiveRoof {
     for (const part of this.parts) {
       const g = roofSnowGeometry(part.faces, part.dy, this.holes);
       if (!g) continue;
-      this.snowMat ??= new MeshBasicMaterial({ color: 0xf1f5ff, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false });
+      this.snowMat ??= new MeshBasicMaterial({ color: 0xf1f5ff, transparent: true, opacity: 0, side: DoubleSide, forceSinglePass: true, depthWrite: false });
       const mesh = new Mesh(g, this.snowMat);
       // under the living solar overlay (render order 9): the modules stay readable in the snow
       mesh.renderOrder = 8;

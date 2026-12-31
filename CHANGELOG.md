@@ -2,6 +2,17 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.11.1 (31 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Faster and smoother:** the 3D house shows sooner, turns more smoothly, most of all just after it opens, and works less while nobody touches it. Measured with the sample home on a PC slowed down four times: the longest freeze while it opens is 0.6 seconds instead of 0.8, and it turns at about 107 frames a second just after it opens instead of 57.
+- **Slow tablets and phones:** when a device cannot keep up, the picture gets a little less sharp while you turn the house, and is sharp again when it stands still. If that is not enough, the app changes to the lighter "Tablet" picture by itself.
+- **Lights and other devices that did not load** ([#3](https://github.com/amluto-solutions/home-3d/issues/3)): a radiator or a hot water cylinder that has only a temperature sensor stopped the devices after it. They all show now, and a tap on the radiator opens its temperature. Thank you, @JSVHolmes, for finding the line.
+- **Choosing editors** ([#4](https://github.com/amluto-solutions/home-3d/issues/4)): **Show service users** no longer closes the list.
+- **Back to Home Assistant on a phone** ([#5](https://github.com/amluto-solutions/home-3d/issues/5)): before you have a floor plan, the first page has a button to Home Assistant's menu too.
+- **Day style in the evening:** with an outdoor light on, the edge of the garden had a row of small black teeth. The light ends at the edge now.
+
 ## Home 3D 2.11.0 (31 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

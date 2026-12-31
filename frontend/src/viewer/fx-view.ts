@@ -89,7 +89,7 @@ function puddleGeometry(L: FxLib, seed: number): BufferGeometry {
 }
 
 function material(L: FxLib, colour: number, opacity: number): MeshBasicMaterial {
-  return new L.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: L.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  return new L.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: L.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
 /** The room effects of #627 (env-fx.ts, a lazy chunk): the viewer steps them on the same frames (viewer3d.ts fxExtra). */

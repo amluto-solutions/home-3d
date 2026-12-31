@@ -354,7 +354,7 @@ test("switched on and off again: off is what counted before anybody chose, so no
 const NO_SETTING = new Set(
   `building-controller card-state changes components/card-templates components/editor/from-pin components/editor/furniture components/editor/item-sections components/editor/map-template components/editor/pane3d components/editor/phone components/editor/side-panel components/editor/solar components/editor/wall-kit components/editor/wall-view components/editor/warnings-list
    components/editor/walls components/extensions components/heat-scale components/library components/tool-panel components/view3d device-prefs features float-panel float-window
-   i18n-core items/item-editor kits/kit-editor make-pack/check-dialog make-pack/make-dialog make-pack/translate-page style-override`.split(/\s+/),
+   i18n-core items/item-editor kits/kit-editor make-pack/check-dialog make-pack/make-dialog make-pack/translate-page style-override viewer/viewer3d`.split(/\s+/),
 );
 
 test("every other part writes a setting of this device through device-prefs.ts, or it could not be taken back", () => {

@@ -328,7 +328,7 @@ function filePiece(tpl: ModelTemplate, mesh: number, prim: number): NonNullable<
 
 /** The glass of a copy in the file's colours: see-through, fading with its floor like the surfaces beside it. */
 function glassMaterial(alpha: number): Material {
-  return new L.MeshBasicMaterial({ vertexColors: true, color: 0xb4b4b4, transparent: true, opacity: alpha, depthWrite: false, side: L.DoubleSide });
+  return new L.MeshBasicMaterial({ vertexColors: true, color: 0xb4b4b4, transparent: true, opacity: alpha, depthWrite: false, side: L.DoubleSide, forceSinglePass: true });
 }
 
 /** The model's own materials (realistic look), made once per template. */

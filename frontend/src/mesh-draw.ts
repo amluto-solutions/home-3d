@@ -143,7 +143,7 @@ export class MeshDraw {
   constructor(lib: MeshLib, viewer: MeshViewer) {
     this.lib = lib;
     this.viewer = viewer;
-    this.material = new lib.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: lib.DoubleSide, opacity: 0.92 });
+    this.material = new lib.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: lib.DoubleSide, forceSinglePass: true, opacity: 0.92 });
   }
 
   private geometry(t: Tris): THREE.BufferGeometry {

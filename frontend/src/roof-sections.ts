@@ -153,58 +153,84 @@ export function hangsFrom(H: number, under: ((x: number, z: number) => number | 
  * the top floor's walls anyway).
  */
 export function roofUnderAt(b: RoofHolder, x: number, z: number, level?: number): number | null {
-  let best: number | null = null;
-  // the roofs that end a few centimetres beside the point, and the ones covering it (see below)
-  const besides: { s: RoofSection; y: number }[] = [];
-  const covering: RoofSection[] = [];
+  return roofUnderOf(b, level)(x, z);
+}
+
+/**
+ * The same for many points: the sections' frames, slopes and planes are worked out once. A floor's walls ask for
+ * thousands of points while they are built, and working the roof out for each took a third of a home's opening.
+ */
+export function roofUnderOf(b: RoofHolder, level?: number): (x: number, z: number) => number | null {
   const o = Math.max(0, b.settings.roof.overhang ?? 0);
   const m = 1e-6;
   // where sections overlap, the higher roof is the ceiling: a dormer or a cross gable over the main
   // slope, a lower annex roof running under a higher one
   const all = activeSections(b);
-  for (const s of all) {
-    if (s.open) continue;
+  const roofs = all.flatMap((s) => {
     // with a floor level: roofs lying wholly below that floor are left out (#621)
-    if (level !== undefined && !sectionAbove(s, level)) continue;
-    const [u, v] = sectionUV(s, x, z);
-    const fr = sectionFrame({ ...s, rotation: 0 });
-    // how far the point lies outside the section's frame (≤ 0: on it)
-    const off = Math.max(fr.u0 - u, u - fr.u1, -v, v - fr.w);
-    // a free-shaped flat roof covers its polygon only, nothing beside it
-    const shaped = !!s.points && s.points.length >= 3;
-    if (off > ROOF_NEAR) continue;
-    // its edge included: a roof that took the floor's outline ends exactly on the outer wall faces, and a face on the
-    // edge counted as beside the roof, so that wall stood up through it with a slanting top (#1389, NeonPlan 3D 4.1.0)
-    if (shaped && !pointInPolygon([x, z], s.points!) && !nearOutline(s.points!, x, z, ROOF_NEAR)) continue;
-    // hipped ends and broken slopes: the planes decide, the profile across is the fallback; a point just beside the
-    // section takes the height at its edge
+    if (s.open || (level !== undefined && !sectionAbove(s, level))) return [];
     const flat = s.shape === "flat" || s.shape === "parapet";
     const so = Math.max(0, s.overhang ?? o);
-    const [cu, cv] = [Math.min(fr.u1, Math.max(fr.u0, u)), Math.min(fr.w, Math.max(0, v))];
-    const planes = flat ? null : sectionHeightAt(sectionGeometry(s, { u0: so, u1: so, a: so, b: so }), cu, cv);
-    // a sloped roof's slab hangs below its profile; a flat or parapet roof's slab lies on top of its eave, so the walls
-    // under it reach up to the eave, with no strip of air between wall and roof (#1404, NeonPlan 3D 4.1.1)
-    const y = (planes ?? sectionProfile(s).y(cv)) - (flat ? 0 : ROOF_THICK);
-    if (off > m && !shaped) besides.push({ s, y });
-    else {
-      best = best === null ? y : Math.max(best, y);
-      covering.push(s);
+    let geometry: ReturnType<typeof sectionGeometry> | null = null;
+    let profile: SectionProfile | null = null;
+    return [
+      {
+        s,
+        fr: sectionFrame({ ...s, rotation: 0 }),
+        // a free-shaped flat roof covers its polygon only, nothing beside it
+        shaped: !!s.points && s.points.length >= 3,
+        flat,
+        parent: undefined as RoofSection | null | undefined,
+        // hipped ends and broken slopes: the planes decide, the profile across is the fallback
+        height(u: number, v: number): number {
+          const planes = flat ? null : sectionHeightAt((geometry ??= sectionGeometry(s, { u0: so, u1: so, a: so, b: so })), u, v);
+          return planes ?? (profile ??= sectionProfile(s)).y(v);
+        },
+      },
+    ];
+  });
+  if (!roofs.length) return () => null;
+  return (x, z) => {
+    let best: number | null = null;
+    // the roofs that end a few centimetres beside the point, and the ones covering it (see below)
+    const besides: { r: (typeof roofs)[number]; y: number }[] = [];
+    const covering: RoofSection[] = [];
+    for (const r of roofs) {
+      const { s, fr, shaped } = r;
+      const [u, v] = sectionUV(s, x, z);
+      // how far the point lies outside the section's frame (≤ 0: on it)
+      const off = Math.max(fr.u0 - u, u - fr.u1, -v, v - fr.w);
+      if (off > ROOF_NEAR) continue;
+      // its edge included: a roof that took the floor's outline ends exactly on the outer wall faces, and a face on the
+      // edge counted as beside the roof, so that wall stood up through it with a slanting top (#1389, NeonPlan 3D 4.1.0)
+      if (shaped && !pointInPolygon([x, z], s.points!) && !nearOutline(s.points!, x, z, ROOF_NEAR)) continue;
+      // a point just beside the section takes the height at its edge
+      const cu = Math.min(fr.u1, Math.max(fr.u0, u));
+      const cv = Math.min(fr.w, Math.max(0, v));
+      // a sloped roof's slab hangs below its profile; a flat or parapet roof's slab lies on top of its eave, so the walls
+      // under it reach up to the eave, with no strip of air between wall and roof (#1404, NeonPlan 3D 4.1.1)
+      const y = r.height(cu, cv) - (r.flat ? 0 : ROOF_THICK);
+      if (off > m && !shaped) besides.push({ r, y });
+      else {
+        best = best === null ? y : Math.max(best, y);
+        covering.push(s);
+      }
     }
-  }
-  // a wall face a few millimetres outside its own roof, over a lower roof (an annex roof whose ridge pokes above this
-  // floor): the wall ends under its own roof's edge, not at the lower roof (#446). Where no roof covers the point at
-  // all, nothing changes. A dormer or cross gable beside the point does not count when the roof it sits on covers the
-  // point: the slope opens only within the dormer's rectangle, so a wall meeting the dormer steps up right at its
-  // edge, not 3 cm before it (#480, NeonPlan 3D 3.4.2).
-  let beside: number | null = null;
-  if (best !== null)
-    for (const { s, y } of besides) {
-      if (beside !== null && y <= beside) continue;
-      const parent = dormerParent(all, s);
-      if (parent && covering.includes(parent)) continue;
-      beside = y;
-    }
-  return best !== null && beside !== null && beside > best ? beside : best;
+    // a wall face a few millimetres outside its own roof, over a lower roof (an annex roof whose ridge pokes above this
+    // floor): the wall ends under its own roof's edge, not at the lower roof (#446). Where no roof covers the point at
+    // all, nothing changes. A dormer or cross gable beside the point does not count when the roof it sits on covers the
+    // point: the slope opens only within the dormer's rectangle, so a wall meeting the dormer steps up right at its
+    // edge, not 3 cm before it (#480, NeonPlan 3D 3.4.2).
+    let beside: number | null = null;
+    if (best !== null)
+      for (const { r, y } of besides) {
+        if (beside !== null && y <= beside) continue;
+        const parent = r.parent === undefined ? (r.parent = dormerParent(all, r.s)) : r.parent;
+        if (parent && covering.includes(parent)) continue;
+        beside = y;
+      }
+    return best !== null && beside !== null && beside > best ? beside : best;
+  };
 }
 
 /**
@@ -219,7 +245,7 @@ export function dormerRise(b: RoofHolder, level: number): ((x: number, z: number
   const all = activeSections(b);
   const pairs = all.flatMap((d) => {
     const parent = d.open ? null : dormerParent(all, d);
-    return parent && !parent.open ? [{ d, slope: { settings: { roof: { ...b.settings.roof, sections: [parent] } } }, start: d.base - ROOF_THICK }] : [];
+    return parent && !parent.open ? [{ d, slope: roofUnderOf({ settings: { roof: { ...b.settings.roof, sections: [parent] } } }, level), start: d.base - ROOF_THICK }] : [];
   });
   if (!pairs.length) return null;
   return (x, z, top) => {
@@ -227,7 +253,7 @@ export function dormerRise(b: RoofHolder, level: number): ((x: number, z: number
     let out: number | null = null;
     for (const { d, slope, start } of pairs) {
       if (start <= wallTop + 1e-6 || (out !== null && start <= out) || !onSection(d, x, z)) continue;
-      const under = roofUnderAt(slope, x, z, level);
+      const under = slope(x, z);
       if (under === null || under >= wallTop - 1e-6) continue;
       out = start;
     }

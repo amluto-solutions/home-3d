@@ -28,7 +28,6 @@ import {
   BufferGeometry as Geometry,
   Vector3,
   WebGLRenderTarget,
-  type Blending,
   type WebGLRenderer,
 } from "three";
 import type { Vec2 } from "../model.ts";
@@ -153,19 +152,15 @@ export class SunFx {
     this.clearArc();
     if (a.fade <= 0.01 || a.points.length < 2) return;
     const blending = a.light ? NormalBlending : AdditiveBlending;
-    const tube = (radius: number, opacity: number) => {
-      const g = tubeGeometry(
-        a.points.map((p) => p.at),
-        radius,
-        a.points.map((p) => dayColor(p.elevation, a.light).multiplyScalar(p.t <= a.now ? 1 : a.light ? 0.75 : 0.5)),
-      );
-      const m = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: opacity * a.fade, blending, depthWrite: false }));
-      m.renderOrder = 6;
-      return m;
-    };
-    // the strand and, on the dark looks, its soft halo
-    this.arc.add(tube(a.size * 0.09, a.light ? 0.95 : 1));
-    if (!a.light) this.arc.add(tube(a.size * 0.3, 0.22));
+    // the strand and, on the dark looks, its soft halo, in one drawing step
+    const strand = tubeGeometry(
+      a.points.map((p) => p.at),
+      a.light ? [[a.size * 0.09, 0.95]] : [[a.size * 0.09, 1], [a.size * 0.3, 0.22]],
+      a.points.map((p) => dayColor(p.elevation, a.light).multiplyScalar(p.t <= a.now ? 1 : a.light ? 0.75 : 0.5)),
+    );
+    const way = new Mesh(strand, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: a.fade, blending, depthWrite: false }));
+    way.renderOrder = 6;
+    this.arc.add(way);
     // a bead per hour, brighter where the sun has passed
     const beads = new Points(
       geometry(a.hours.flat()),
@@ -175,22 +170,23 @@ export class SunFx {
     this.arc.add(beads);
     // the sun: an orb with a crown of rays
     if (a.sun) {
-      const orb = this.sprite(sunTexture(a.light), a.size * 5, a.size * 5, a.fade, blending);
+      const tex = sunTexture(a.light);
+      this.textures.push(tex);
+      const orb = new Sprite(new SpriteMaterial({ map: tex, transparent: true, opacity: a.fade, blending, depthWrite: false }));
+      orb.scale.set(a.size * 5, a.size * 5, 1);
+      orb.renderOrder = 6;
       orb.position.set(...a.sun);
       this.arc.add(orb);
     }
     // sunrise and sunset: little tags at the strand's ends
-    for (const l of a.labels) {
-      const tag = this.sprite(tagTexture(`${l.rising ? "↑" : "↓"} ${l.text}`, a.light), a.size * 5.2, a.size * 1.7, a.fade, NormalBlending, true);
-      tag.position.set(...l.at);
-      this.arc.add(tag);
-    }
-    this.buildRing(a);
+    const signs: Sign[] = a.labels.map((l) => ({ picture: tagPicture(`${l.rising ? "↑" : "↓"} ${l.text}`, a.light), at: l.at, w: a.size * 5.2, h: a.size * 1.7 }));
+    this.buildRing(a, signs);
+    this.arc.add(this.signBoard(signs, a.fade));
     this.arc.visible = true;
   }
 
   /** The compass ring on the ground: a circle with a tick every 15°, longer ones at the four directions, and their letters. */
-  private buildRing(a: ArcInput): void {
+  private buildRing(a: ArcInput, signs: Sign[]): void {
     const { center, r, north, letters } = a.ring;
     const y = center[1] + 0.03;
     const at = (deg: number, rr: number): V3 => {
@@ -207,19 +203,47 @@ export class SunFx {
     ring.renderOrder = 6;
     this.arc.add(ring);
     letters.forEach((text, i) => {
-      const s = this.sprite(letterTexture(text, i === 0, a.light), a.size * 1.6, a.size * 1.6, a.fade, NormalBlending, true);
-      s.position.set(...at(i * 90, r * 1.07));
-      s.position.y += a.size * 0.6;
-      this.arc.add(s);
+      const [x, y0, z] = at(i * 90, r * 1.07);
+      signs.push({ picture: letterPicture(text, i === 0, a.light), at: [x, y0 + a.size * 0.6, z], w: a.size * 1.6, h: a.size * 1.6 });
     });
   }
 
-  private sprite(tex: CanvasTexture, w: number, h: number, opacity: number, blending: Blending, front = false): Sprite {
-    this.textures.push(tex);
-    const s = new Sprite(new SpriteMaterial({ map: tex, transparent: true, opacity, blending, depthWrite: false, depthTest: !front }));
-    s.scale.set(w, h, 1);
-    s.renderOrder = 6;
-    return s;
+  /** Letters and tags that face the camera and stand before everything, all in one drawing step (a sprite each took one each). */
+  private signBoard(signs: readonly Sign[], opacity: number): Mesh {
+    const wide = Math.max(...signs.map((s) => s.picture.width));
+    const [c, ctx] = canvas(wide, signs.reduce((sum, s) => sum + s.picture.height + 8, 0));
+    const pos: number[] = [];
+    const corner: number[] = [];
+    const uv: number[] = [];
+    const index: number[] = [];
+    let top = 0;
+    signs.forEach(({ picture: p, at, w, h }, i) => {
+      ctx.drawImage(p, 0, top);
+      for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+        pos.push(...at);
+        corner.push((x - 0.5) * w, (y - 0.5) * h);
+        uv.push((x * p.width) / c.width, 1 - (top + (1 - y) * p.height) / c.height);
+      }
+      index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      top += p.height + 8;
+    });
+    const g = geometry(pos);
+    g.setAttribute("corner", new Float32BufferAttribute(corner, 2));
+    g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    g.setIndex(index);
+    const map = new CanvasTexture(c);
+    this.textures.push(map);
+    const mat = new MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, depthTest: false });
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec2 corner;")
+        .replace("#include <project_vertex>", "vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);\nmvPosition.xy += corner;\ngl_Position = projectionMatrix * mvPosition;");
+    };
+    mat.customProgramCacheKey = () => "fp3d-signs";
+    const m = new Mesh(g, mat);
+    m.frustumCulled = false;
+    m.renderOrder = 6;
+    return m;
   }
 
   hideArc(): void {
@@ -262,8 +286,16 @@ function dayColor(elevation: number, light: boolean): Color {
   return k < 0.4 ? low.lerp(mid, k / 0.4) : mid.lerp(high, (k - 0.4) / 0.6);
 }
 
-/** A tube along the points with a colour per point (a few sides, enough for a thin strand). */
-function tubeGeometry(pts: V3[], radius: number, colors: Color[]): Geometry {
+/** A letter or a tag that faces the camera: its picture, its middle, its size in metres. */
+interface Sign {
+  picture: HTMLCanvasElement;
+  at: V3;
+  w: number;
+  h: number;
+}
+
+/** Tubes along the points (radius, strength) with a colour per point (a few sides, enough for a thin strand). */
+export function tubeGeometry(pts: V3[], tubes: readonly (readonly [number, number])[], colors: Color[]): Geometry {
   const pos: number[] = [];
   const col: number[] = [];
   const index: number[] = [];
@@ -277,24 +309,25 @@ function tubeGeometry(pts: V3[], radius: number, colors: Color[]): Geometry {
     if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
     n.normalize();
     const b = new Vector3().crossVectors(n, t).normalize();
-    for (let k = 0; k < SIDES; k++) {
-      const a = (k / SIDES) * Math.PI * 2;
-      const v = p.clone().addScaledVector(n, Math.cos(a) * radius).addScaledVector(b, Math.sin(a) * radius);
-      pos.push(v.x, v.y, v.z);
-      col.push(colors[i].r, colors[i].g, colors[i].b);
-    }
-    if (i === 0) continue;
-    for (let k = 0; k < SIDES; k++) {
-      const a0 = (i - 1) * SIDES + k;
-      const a1 = (i - 1) * SIDES + ((k + 1) % SIDES);
-      const b0 = i * SIDES + k;
-      const b1 = i * SIDES + ((k + 1) % SIDES);
-      index.push(a0, b0, b1, a0, b1, a1);
-    }
+    const row = SIDES * tubes.length;
+    tubes.forEach(([radius, strength], j) => {
+      for (let k = 0; k < SIDES; k++) {
+        const a = (k / SIDES) * Math.PI * 2;
+        const v = p.clone().addScaledVector(n, Math.cos(a) * radius).addScaledVector(b, Math.sin(a) * radius);
+        pos.push(v.x, v.y, v.z);
+        col.push(colors[i].r, colors[i].g, colors[i].b, strength);
+      }
+      if (i === 0) return;
+      for (let k = 0; k < SIDES; k++) {
+        const b0 = i * row + j * SIDES + k;
+        const b1 = i * row + j * SIDES + ((k + 1) % SIDES);
+        index.push(b0 - row, b0, b1, b0 - row, b1, b1 - row);
+      }
+    });
   }
   const g = new Geometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new Float32BufferAttribute(col, 3));
+  g.setAttribute("color", new Float32BufferAttribute(col, 4));
   g.setIndex(index);
   return g;
 }
@@ -355,7 +388,7 @@ function sunTexture(light: boolean): CanvasTexture {
 }
 
 /** A rounded tag with a time (sunrise or sunset). */
-function tagTexture(text: string, light: boolean): CanvasTexture {
+function tagPicture(text: string, light: boolean): HTMLCanvasElement {
   const [c, ctx] = canvas(320, 104);
   ctx.font = "600 52px system-ui, sans-serif";
   ctx.textAlign = "center";
@@ -373,11 +406,11 @@ function tagTexture(text: string, light: boolean): CanvasTexture {
   ctx.stroke();
   ctx.fillStyle = light ? "#a34f00" : "#ffe2a8";
   ctx.fillText(text, 160, 54);
-  return new CanvasTexture(c);
+  return c;
 }
 
 /** A compass letter on the ground ring; north stands out. */
-function letterTexture(text: string, north: boolean, light: boolean): CanvasTexture {
+function letterPicture(text: string, north: boolean, light: boolean): HTMLCanvasElement {
   const [c, ctx] = canvas(96, 96);
   ctx.font = `${north ? 800 : 600} 64px system-ui, sans-serif`;
   ctx.textAlign = "center";
@@ -386,5 +419,5 @@ function letterTexture(text: string, north: boolean, light: boolean): CanvasText
   ctx.shadowBlur = 12;
   ctx.fillStyle = north ? (light ? "#c0301a" : "#ff6a4a") : light ? "#7a5a2a" : "#ffd9a0";
   ctx.fillText(text, 48, 52);
-  return new CanvasTexture(c);
+  return c;
 }

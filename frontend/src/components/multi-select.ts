@@ -148,6 +148,7 @@ export class MultiSelect extends LitElement {
     }
   }
 
+  /** Only a press outside the field and its list closes it: the list keeps the focus in the field (`.pop`'s mousedown). */
   private onFocusOut(e: FocusEvent): void {
     const next = e.relatedTarget as Node | null;
     if (!next || !this.renderRoot.contains(next)) this.closeList();
@@ -190,7 +191,7 @@ export class MultiSelect extends LitElement {
             />`}
       </div>
       ${this._open
-        ? html`<div class="pop">
+        ? html`<div class="pop" @mousedown=${(e: Event) => e.preventDefault()}>
             <ul id="list" class="list" role="listbox" aria-multiselectable="true" aria-label=${this.label}>
               ${rows.length ? nothing : html`<li class="empty" role="presentation">${this.emptyText}</li>`}
               ${rows.map((o, i) => {
@@ -199,7 +200,6 @@ export class MultiSelect extends LitElement {
                   role="option"
                   aria-selected=${on}
                   class="${i === this._cursor ? "cursor" : ""} ${on ? "on" : ""}"
-                  @mousedown=${(e: Event) => e.preventDefault()}
                   @click=${() => this.toggle(o.id)}
                 >
                   <span class="tick" aria-hidden="true">${on ? "✓" : ""}</span><span>${o.label}</span>${o.note ? html`<small>${o.note}</small>` : nothing}

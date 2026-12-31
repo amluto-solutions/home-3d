@@ -15,3 +15,16 @@ test("snow and fairy lights go before the roof does, and a roof that is open dra
   assert.deepEqual(at(0.6), { snow: 0, drawn: false, lights: false });
   assert.deepEqual(at(0), { snow: 0, drawn: false, lights: false });
 });
+
+test("what a home opens with stands at once; a change later fades in", () => {
+  const roof = new FestiveRoof();
+  const inside = roof as unknown as { openedAt: number | null; lightsO: number };
+  roof.attach([], [], new Map());
+  roof.setLights("warm", false);
+  assert.equal(inside.lightsO, 1);
+  assert.deepEqual(roof.step(16, 0, 1, 1, false, false), { moving: false, twinkling: false });
+  inside.openedAt! -= 60_000;
+  roof.setLights("off", false);
+  assert.equal(inside.lightsO, 1);
+  assert.equal(roof.step(16, 0, 1, 1, false, false).moving, true);
+});

@@ -1,6 +1,7 @@
 // Devices of a room: which entities belong to an area, what kind they are, how they are placed and
 // what their state looks like. Pure functions (no Lit, no three.js) so they can be tested directly.
 
+import { stateCount } from "./hass-watch.ts";
 import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placement, RoofWindow, Room, Vec2 } from "./model.ts";
 import { centroid, inZone, outdoorZones, pointInPolygon } from "./model.ts";
 import { isCameraItem, isPlainTowelRail, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
@@ -336,7 +337,7 @@ function registryOf(hass: HomeAssistant): Registry {
   if (reg && reg.entities === hass.entities && reg.devices === hass.devices) {
     if (reg.states === hass.states) return reg;
     reg.states = hass.states;
-    if (Object.keys(hass.states).length === reg.stateCount) return reg;
+    if (stateCount(hass.states) === reg.stateCount) return reg;
   }
   const areas = new Map<string, string[]>();
   const power = new Map<string, string[]>();
@@ -378,7 +379,7 @@ function registryOf(hass: HomeAssistant): Registry {
     });
   }
   const hubs = new Set([...deviceAreas].filter(([, set]) => set.size > 1).map(([device]) => device));
-  registry = { entities: hass.entities, devices: hass.devices, states: hass.states, stateCount: Object.keys(hass.states).length, areas, power, unassigned, domains, hubs, binaries };
+  registry = { entities: hass.entities, devices: hass.devices, states: hass.states, stateCount: stateCount(hass.states), areas, power, unassigned, domains, hubs, binaries };
   return registry;
 }
 

@@ -2,6 +2,7 @@
 // inside the editor, so the editor's own classes style it; `css` of a tool (types.ts) adds what is new. Those with a
 // `rank` share the picture: lay-out.ts gives each its place.
 
+import { labelAt } from "../../viewer/label-box.ts";
 import type { House } from "./house.ts";
 import { layOut, meet, offMarks, type Ask, type Box, type Side, type Spot } from "./lay-out.ts";
 import type { P3 } from "./marks.ts";
@@ -215,10 +216,10 @@ export class Labels {
   private part(names: readonly { pin: HTMLElement; own: Box; dx: number }[], faded: ReadonlyMap<HTMLElement, string>): void {
     const width = this.h.viewer.size.w;
     const all = this.pins.flatMap((el) => {
-      const at = el.hidden ? null : /^translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(el.style.transform);
+      const at = el.hidden ? null : labelAt(el);
       if (!at) return [];
       const { w, h } = this.nameSize(el);
-      return [{ el, box: { x: +at[1] - w / 2, y: +at[2] - h / 2, w, h } }];
+      return [{ el, box: { x: at.x - w / 2, y: at.y - h / 2, w, h } }];
     });
     const marks = all.map(({ el, box }) => {
       const wide = box.w > box.h * 1.4;

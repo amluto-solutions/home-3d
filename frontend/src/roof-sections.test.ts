@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyBuilding, newFloor, ROOF_SHAPES, type Room, type RoofSection, type Vec2 } from "./model.ts";
-import { onSection, sectionTurn, turnPoint, turnSectionAbout, coversIn, crossAsWing, cutHole, cutUnder, dormerHole, dormerHoles, dormerParent, sectionsCut, turnedDormer, floorOutline, hangsFrom, lineOutside, sectionCovers, sectionEnds, sectionUV, wingJunction, wingSection, offsetPolygon, polygonBox, proposeDormer, ridgeHeight, roofRider, roofSectionsFromRooms, roofUnderAt, sectionFrame, sectionGeometry, sectionHeightAt, sectionOverhang, sectionPolygon, sectionProfile, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_DEFAULT, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "./roof-sections.ts";
+import { onSection, sectionTurn, turnPoint, turnSectionAbout, coversIn, crossAsWing, cutHole, cutUnder, dormerHole, dormerHoles, dormerParent, sectionsCut, turnedDormer, floorOutline, hangsFrom, lineOutside, sectionCovers, sectionEnds, sectionUV, wingJunction, wingSection, offsetPolygon, polygonBox, proposeDormer, ridgeHeight, roofRider, roofSectionsFromRooms, roofUnderAt, roofUnderOf, sectionFrame, sectionGeometry, sectionHeightAt, sectionOverhang, sectionPolygon, sectionProfile, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_DEFAULT, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "./roof-sections.ts";
 import { buildRoof } from "./viewer/roof.ts";
 import { roofFaces } from "./solar.ts";
 
@@ -715,4 +715,20 @@ test("walls under a flat or parapet roof reach up to its slab; under a sloped ro
   near(under("flat")!, 2.82);
   near(under("parapet")!, 2.82);
   assert.ok(under("gable")! < 2.82 - 0.1);
+});
+
+test("the roof asked for many points in a row answers each as if asked alone", () => {
+  const s = (id: string, more: object) => ({ id, x0: 0, z0: 0, x1: 8, z1: 6, axis: "x", shape: "gable", base: 2.5, eave_a: 2.5, eave_b: 2.5, pitch_a: 40, pitch_b: 40, ...more }) as unknown as RoofSection;
+  const b = { settings: { roof: { type: "custom", overhang: 0.4, sections: [s("a", {}), s("b", { x0: 3, x1: 5, z0: -0.5, z1: 2, axis: "z", base: 3.5, eave_a: 3.6, eave_b: 3.6 }), s("c", { x0: 8, x1: 11, shape: "flat", eave_a: 2.8 }), s("d", { z0: 7, z1: 9, open: true })] } } };
+  for (const level of [undefined, 0, 2.6]) {
+    const roof = roofUnderOf(b, level);
+    let covered = 0;
+    for (let x = -1; x < 12; x += 0.31)
+      for (let z = -1; z < 10; z += 0.29) {
+        const y = roof(x, z);
+        if (y !== null) covered++;
+        assert.equal(y, roofUnderAt(b, x, z, level));
+      }
+    assert.ok(covered > 100);
+  }
 });

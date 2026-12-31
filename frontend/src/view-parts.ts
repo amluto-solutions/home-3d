@@ -6,6 +6,7 @@
 // has no switch of its own there, or belongs to homes with certain devices, is named below. All of it changes this screen and
 // never the home's plan, so everybody may use it. No Lit; a chunk with the menu, loaded for a home that has such a tile.
 
+import { stateCount } from "./hass-watch.ts";
 import { pickPanel } from "./alarm.ts";
 import { gate } from "./change-note.ts";
 import type { BarContext, BarInfo } from "./components/view-bar.ts";
@@ -76,7 +77,7 @@ let memo: { entities: unknown; count: number; building: Building; owned: Owned }
 
 /** Worked out once per plan and set of entities: the tiles are drawn with every new state. */
 function ownedBy(hass: HomeAssistant, b: Building): Owned {
-  const count = Object.keys(hass.states).length;
+  const count = stateCount(hass.states);
   if (memo && memo.entities === hass.entities && memo.count === count && memo.building === b) return memo.owned;
   const placed = b.floors.flatMap((f) => f.placements.map((p) => p.entity_id));
   const owned: Owned = {

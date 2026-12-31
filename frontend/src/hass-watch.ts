@@ -24,7 +24,8 @@ function unwrap<T extends object>(value: T): T {
 const counts = new WeakMap<object, [number, string | undefined]>();
 /** How many entities a states object has, counted once per object (#392: the editor's lists ask on every render). */
 export function stateCount(states: object | undefined): number {
-  return countOf(states as States | undefined)[0];
+  // (through a watch's proxy the keys would be listed one by one, and counted again for each proxy)
+  return countOf(states && (unwrap(states) as States))[0];
 }
 function countOf(states: States | undefined): [number, string | undefined] {
   if (!states) return [0, undefined];
@@ -121,6 +122,21 @@ export class HassWatch {
     });
     targets.set(proxy, states);
     return proxy;
+  }
+
+  /** Whether all that changed from `old` to `next` of what the last render read (and of `more`) are measured values (sensor.*). */
+  onlySensors(old: HomeAssistant, next: HomeAssistant, more: readonly string[] = []): boolean {
+    if (this.all) return false;
+    old = unwrap(old);
+    next = unwrap(next);
+    const a = old as unknown as Record<string, unknown>;
+    const b = next as unknown as Record<string, unknown>;
+    for (const key in b) if (key !== "states" && a[key] !== b[key] && typeof b[key] !== "function") return false;
+    const was = unwrap(old.states ?? {});
+    const now = unwrap(next.states ?? {});
+    const other = (id: string) => was[id] !== now[id] && !id.startsWith("sensor.");
+    for (const id of this.watched) if (other(id)) return false;
+    return !more.some(other);
   }
 
   /** Whether going from `old` to `next` changes anything the last render read. */

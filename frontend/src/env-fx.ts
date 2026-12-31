@@ -498,7 +498,7 @@ export class EnvFx implements FxExtra {
   }
 
   private mat(colour: number, map: THREE.Texture | null = null, additive = false): THREE.MeshBasicMaterial {
-    const m = new this.lib.MeshBasicMaterial({ color: colour, map, transparent: true, opacity: 0, depthWrite: false, side: this.lib.DoubleSide });
+    const m = new this.lib.MeshBasicMaterial({ color: colour, map, transparent: true, opacity: 0, depthWrite: false, side: this.lib.DoubleSide, forceSinglePass: true });
     if (additive) m.blending = this.lib.AdditiveBlending;
     return m;
   }

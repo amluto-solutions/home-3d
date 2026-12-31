@@ -126,7 +126,7 @@ export class Marks {
       .map(([p, opacity]) => {
         const g = new lib.BufferGeometry();
         g.setAttribute("position", new lib.Float32BufferAttribute(p, 3));
-        const mesh = new lib.Mesh(g, new lib.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: !!mark.behind, depthWrite: false, side: lib.DoubleSide, toneMapped: false }));
+        const mesh = new lib.Mesh(g, new lib.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: !!mark.behind, depthWrite: false, side: lib.DoubleSide, forceSinglePass: true, toneMapped: false }));
         mesh.renderOrder = 19;
         mesh.frustumCulled = false;
         viewer.scene.add(mesh);

@@ -173,7 +173,7 @@ export class AlarmDraw {
     const g = new this.lib.BufferGeometry();
     g.setAttribute("position", new this.lib.Float32BufferAttribute(t.pos, 3));
     g.setAttribute("color", new this.lib.Float32BufferAttribute(t.col, 4));
-    const mat = new this.lib.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: this.lib.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mat = new this.lib.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: this.lib.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const mesh = new this.lib.Mesh(g, mat);
     mesh.name = "fp3d-alarm-map";
     mesh.frustumCulled = false;

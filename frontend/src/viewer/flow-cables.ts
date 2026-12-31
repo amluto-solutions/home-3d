@@ -270,7 +270,7 @@ export class FlowCables {
   }
 
   private material(): ShaderMaterial {
-    const m = new this.lib.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.shared, uOn: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, side: this.lib.DoubleSide });
+    const m = new this.lib.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.shared, uOn: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, side: this.lib.DoubleSide, forceSinglePass: true });
     // the quiet that lies over the house leaves it alone (focus.ts)
     m.userData.fp3dFocus = true;
     return m;

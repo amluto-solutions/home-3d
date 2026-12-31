@@ -259,7 +259,7 @@ export class IrrigationDraw {
       return g;
     };
     const mat = (order: number, opacity: () => number, vertexColors = false) => {
-      const m = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, vertexColors });
+      const m = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, forceSinglePass: true, vertexColors });
       return { m, order, opacity };
     };
     const mesh = (g: THREE.BufferGeometry, spec: ReturnType<typeof mat>) => {

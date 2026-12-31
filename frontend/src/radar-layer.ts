@@ -327,7 +327,7 @@ export class RadarLayer {
   /** A mesh whose opacity is `base()` times its floor's share, worked out as it is drawn (no work while nothing moves). */
   private mesh(geo: THREE.BufferGeometry, rgb: RGB, base: () => number, floorId: string, order: number, vertexColors = false): [THREE.Mesh, THREE.MeshBasicMaterial] {
     const lib = this.lib!;
-    const mat = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, vertexColors });
+    const mat = new lib.MeshBasicMaterial({ transparent: true, depthWrite: false, side: lib.DoubleSide, forceSinglePass: true, vertexColors });
     mat.color.setRGB(rgb[0], rgb[1], rgb[2]);
     const m = new lib.Mesh(geo, mat);
     m.frustumCulled = false;

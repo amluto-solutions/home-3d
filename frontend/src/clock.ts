@@ -35,11 +35,20 @@ export interface ClockEnv {
   locale?: HassLocale;
 }
 
+/** The formatters made so far: making one costs far more than using it, and the clock is drawn with every update of the view. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const formatter = (lang: string, o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
+  const key = `${lang}|${JSON.stringify(o)}`;
+  let f = formatters.get(key);
+  if (!f) formatters.set(key, (f = new Intl.DateTimeFormat(lang, o)));
+  return f;
+};
+
 const format = (env: ClockEnv, o: Intl.DateTimeFormatOptions): string => {
   try {
-    return env.now.toLocaleString(env.lang, env.timeZone ? { ...o, timeZone: env.timeZone } : o);
+    return formatter(env.lang, env.timeZone ? { ...o, timeZone: env.timeZone } : o).format(env.now);
   } catch {
-    return env.now.toLocaleString(env.lang, o);
+    return formatter(env.lang, o).format(env.now);
   }
 };
 
@@ -55,7 +64,7 @@ export const dateText = (env: ClockEnv): string => format(env, { weekday: "short
 /** Hour, minute and second of the clock's time zone. */
 export function clockParts(env: ClockEnv): { h: number; m: number; s: number } {
   const get = (tz?: string) => {
-    const parts = new Intl.DateTimeFormat("en-GB", { hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric", timeZone: tz }).formatToParts(env.now);
+    const parts = formatter("en-GB", { hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric", timeZone: tz }).formatToParts(env.now);
     const n = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
     return { h: n("hour") % 24, m: n("minute"), s: n("second") };
   };

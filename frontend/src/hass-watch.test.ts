@@ -156,3 +156,14 @@ test("HASS_CHILDREN names every element a render hands hass to, so a skipped ren
     assert.deepEqual([...bound].sort(), [...tags].sort(), file);
   }
 });
+
+test("only measured values changed: not when anything else that was read or watched did", () => {
+  const watch = new HassWatch();
+  const hass = base();
+  render(watch, hass, (h) => [h.states["light.a"]?.state, h.states["sensor.t"]?.state]);
+  assert.equal(watch.onlySensors(hass, withState(hass, "sensor.t", "21")), true);
+  assert.equal(watch.onlySensors(hass, withState(hass, "light.a", "off")), false);
+  assert.equal(watch.onlySensors(hass, withState(hass, "light.b", "on")), true);
+  assert.equal(watch.onlySensors(hass, withState(hass, "light.b", "on"), ["light.b"]), false);
+  assert.equal(watch.onlySensors(hass, { ...hass, areas: { a: {} } } as unknown as HomeAssistant), false);
+});

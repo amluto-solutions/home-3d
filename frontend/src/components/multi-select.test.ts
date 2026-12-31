@@ -134,3 +134,18 @@ test("with noSearch (#306) there is no search field: the box takes the focus and
   m.onKey(key("Enter"));
   assert.deepEqual(m.value, ["b"], "the arrows move the cursor and Enter ticks the option");
 });
+
+test("a press in the open list keeps the focus in the field, so the service users' box does not close it (public issue 4)", () => {
+  const m = select();
+  m._open = true;
+  const find = (v: unknown): ((e: unknown) => void) | undefined => {
+    if (Array.isArray(v)) return v.map(find).find(Boolean);
+    if (!v || typeof v !== "object" || !("strings" in v)) return undefined;
+    const t = v as { strings: readonly string[]; values: unknown[] };
+    const i = t.strings.findIndex((s) => /class="pop" @mousedown=$/.test(s));
+    return i >= 0 ? (t.values[i] as (e: unknown) => void) : find(t.values);
+  };
+  let kept = 0;
+  find(m.render())!({ preventDefault: () => kept++ });
+  assert.equal(kept, 1);
+});

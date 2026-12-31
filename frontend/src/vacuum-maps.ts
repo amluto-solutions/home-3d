@@ -89,7 +89,7 @@ function flat(lib: VacuumLib, pts: Pt[]): THREE.BufferGeometry {
 }
 
 const mat = (lib: VacuumLib, color: number, opacity = 1) =>
-  new lib.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: lib.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  new lib.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: lib.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
 /** The robot: a white disc with a dark rim and a cyan wedge to the front (+x of the group), a little over life size. */
 function robotMarker(lib: VacuumLib): THREE.Group {
@@ -232,7 +232,7 @@ export function startVacuumMaps(ctx: VacuumContext): VacuumController {
       // the picture's colours as drawn (an sRGB picture, like the 3D bundle's own textures)
       s.texture.colorSpace = "srgb";
       if (!s.picture) {
-        const m = new lib.MeshBasicMaterial({ map: s.texture, transparent: true, opacity: s.map.opacity ?? DEFAULT_OPACITY, side: lib.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const m = new lib.MeshBasicMaterial({ map: s.texture, transparent: true, opacity: s.map.opacity ?? DEFAULT_OPACITY, side: lib.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         s.picture = new lib.Mesh(new lib.BufferGeometry(), m);
         s.picture.position.y = MAP_Y;
         s.picture.renderOrder = 3;

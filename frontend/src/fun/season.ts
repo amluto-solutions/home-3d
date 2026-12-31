@@ -15,6 +15,8 @@ export interface SeasonContext {
   text: (key: string, vars: Record<string, number>) => string;
   /** The tablet level: the effect is drawn about 5 times a second. */
   low: () => boolean;
+  /** The house is being turned right now. */
+  turning?: () => boolean;
   /** How long the effect plays (#385); missing = "brief". */
   effect?: () => SeasonEffectMode | null | undefined;
   /** Controls the greeting must not cover (the energy values, the Walk button): it moves below them when they meet. */
@@ -147,6 +149,11 @@ function sprite(glyph: string): Sprite {
   }
   return c;
 }
+
+/** Between two pictures of the falling and twinkling things (ms). */
+const SEASON_MS = 32;
+/** The same while the house is turned: each picture lies over the whole view and holds up the turning. */
+const TURNING_MS = 90;
 
 export function startSeason(ctx: SeasonContext): SeasonController {
   const { host } = ctx;
@@ -395,11 +402,12 @@ export function startSeason(ctx: SeasonContext): SeasonController {
     }
     if (!document.hidden && season && !reduce) draw(now);
     if (!season || reduce) return;
-    if (ctx.low()) timer = setTimeout(() => (raf = requestAnimationFrame(frame)), 180);
-    else raf = requestAnimationFrame(frame);
+    // slow drifting things: about 25 pictures a second look the same as every one the screen could show
+    timer = setTimeout(() => (raf = requestAnimationFrame(frame)), ctx.low() ? 180 : ctx.turning?.() ? TURNING_MS : SEASON_MS);
   };
   const run = () => {
     if (!raf && !disposed && live() && !reduce) {
+      clearTimeout(timer);
       last = 0;
       raf = requestAnimationFrame(frame);
     }

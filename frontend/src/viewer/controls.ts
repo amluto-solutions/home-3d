@@ -462,6 +462,11 @@ export class OrbitControls {
     return this.flight !== null || this.pointers.size > 0;
   }
 
+  /** Nothing moves the view: no finger, no flight, no glide or zoom that runs out. */
+  get still(): boolean {
+    return !this.active && !this.zr && Math.abs(this.velocity.theta) < 1e-4 && Math.abs(this.velocity.phi) < 1e-4;
+  }
+
   private local(e: MouseEvent): [number, number] {
     const rect = this.el.getBoundingClientRect();
     return [e.clientX - rect.left, e.clientY - rect.top];

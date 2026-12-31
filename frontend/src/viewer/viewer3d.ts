@@ -6,6 +6,7 @@
 // animated independently.
 
 import type { HealthBadge } from "./health-badge.ts";
+import { dropLabel, labelIn, moveLabel } from "./label-box.ts";
 import { rackDrawOf, type RackDraw } from "../rack-elevation.ts";
 import { RACK_STATUS_COLOURS, slotEntities, type RackStatus } from "../rack-links.ts";
 import { rackContents, rackTapSlot, type RackSlot } from "../rack.ts";
@@ -84,7 +85,7 @@ import { buildEarth } from "./earth.ts";
 import { clampIntoRoom } from "../geometry/snap.ts";
 import { NEIGHBOUR_SNAP, snapToNeighbours } from "../geometry/snap.ts";
 import { alignLines, halfSize, itemBox, snapPoint, SNAP_GUIDE_PX, type AlignLines, type Box } from "../geometry/snap-guides.ts";
-import { activeSections, dormerRise, hangsFrom, roofRider, roofUnderAt, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
+import { activeSections, dormerRise, hangsFrom, roofRider, roofUnderOf, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
 import { itemNear } from "./item-near.ts";
 import { buildFloorGeometry, buildRackGear, floorGeometrySteps, keepFurnitureOf, primeStoredPieces, roomTopColor, SLAB, stairHoleParts, takeCollected, type FloorGeometry, type RackGearAt, type RoomTop } from "./build.ts";
 import { idleClock, nextTask, pageClock, runSliced, SLICE_MS, type SliceJob } from "./slices.ts";
@@ -92,7 +93,7 @@ import { openStore, readFloor, writeFloor, type StoredFloor } from "./piece-stor
 import { compileAhead, compileInSlices, firstUsers, type Dress } from "./warm.ts";
 import { rackDetailWanted } from "./rack-lod.ts";
 import { BASE_FOV, ease as easeFlight, lookFov, OrbitControls, type OrbitView, type Push } from "./controls.ts";
-import { ALL_THERE, HANGS_ON, makeFoldable, NO_UPSTAIRS, type FoldMasks } from "./fold.ts";
+import { ALL_THERE, HANGS_ON, hasFaint, makeFoldable, NO_UPSTAIRS, type FoldMasks } from "./fold.ts";
 import { layersIn, NeonGlassLayers, neonGlass, neonGlassMaterial, plainGlass } from "./neon-glass.ts";
 import { FLOOR_DEPTH, NEAR_PLANE, nearPlane } from "./depth.ts";
 import { CameraProjections, PROJECTION_LAYER, type ProjectionSurface, type ProjectorPose } from "./projection.ts";
@@ -158,7 +159,7 @@ import { meanHeight } from "./shaped-window.ts";
 import { jointMaterial } from "./tile-joints.ts";
 import { buildOpeningParts, CLOSED, openingCover, type OpeningState } from "./openings.ts";
 import { circlePath, cleaningPath, crossesOutline, freeWay, roundTrip, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
-import { decorDelay, lowEndDevice, petDelay } from "./pace.ts";
+import { decorDelay, lowEndDevice, nextSlowStep, petDelay, readSlow, SLOW_KEY, SLOW_RATIO, SLOW_SAMPLES, SLOW_WARMUP_MS, slowFrames, softwareGpu, TurnPixels, type SlowStep } from "./pace.ts";
 import type { RestKit } from "./rest-pace.ts";
 import { flowSpeed } from "./flow-style.ts";
 import { HALO_SIZE, haloSize } from "./halo-size.ts";
@@ -240,6 +241,8 @@ export interface ViewerOptions {
   onFurnitureSelect?: (furnitureId: string | null) => void;
   onFurnitureMove?: (furnitureId: string, x: number, z: number, free?: boolean) => void;
   onStats?: (stats: ViewerStats) => void;
+  /** "Auto" changed the level by itself: the device turned the view too slowly. */
+  onLevel?: (low: boolean) => void;
   /** Text for the floor labels in the house view, e.g. "5 rooms". */
   floorInfo?: (floor: Floor) => string;
 }
@@ -661,6 +664,24 @@ interface RackView {
   near: boolean;
 }
 
+/** The view stands this long before the picture is sharp again. */
+const SHARP_AGAIN_MS = 180;
+
+interface Drawn {
+  groupOrder: number;
+  renderOrder: number;
+  material: Material & { id?: number };
+  z: number;
+  id: number;
+}
+
+/** Solid things, one kind of material after the other over all floors: the graphics card changes its shader less often. */
+function byShader(a: Drawn, b: Drawn): number {
+  return a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.material.userData.fp3dKind ?? 0) - (b.material.userData.fp3dKind ?? 0) || (a.material.id ?? 0) - (b.material.id ?? 0) || a.z - b.z || a.id - b.id;
+}
+
+const drawCount = (g: BufferGeometry): number => g.index?.count ?? g.getAttribute("position")?.count ?? 0;
+
 interface FloorView {
   /** The glass child meshes of the item meshes in the neon look (#612). */
   glassLayers: NeonGlassLayers;
@@ -680,6 +701,9 @@ interface FloorView {
   /** Light zone per room index (rooms joined by "no wall" share one); null when every room is its own. */
   lightZones: number[] | null;
   framesMesh: Mesh;
+  /** The walls once more, as glass; `faint`: something is drawn in that pass also while no wall is glass. */
+  glassWalls: Mesh;
+  faint: boolean;
   glassMesh: Mesh;
   blindsMesh: Mesh;
   flowMesh: Mesh;
@@ -781,6 +805,29 @@ export function isLowEnd(): boolean {
   return lowEndDevice(navigator.userAgent, nav.deviceMemory, navigator.hardwareConcurrency);
 }
 
+/** The fairy lights twinkle this long after the last touch, then glow steadily. */
+const TWINKLE_REST_MS = 60_000;
+
+/** What "Auto" found out about this device while the view was turned; also kept here when storage is blocked. */
+let slowStep: SlowStep | null = null;
+function slowNow(): SlowStep {
+  if (slowStep !== null) return slowStep;
+  try {
+    return (slowStep = readSlow(localStorage.getItem(SLOW_KEY), Date.now()));
+  } catch {
+    return (slowStep = 0);
+  }
+}
+function keepSlow(step: SlowStep): void {
+  slowStep = step;
+  try {
+    if (step) localStorage.setItem(SLOW_KEY, `${step}|${Date.now()}`);
+    else localStorage.removeItem(SLOW_KEY);
+  } catch {
+    // nothing remembered: it is measured again next time
+  }
+}
+
 /** A dormer's cheeks stay in the floor view when they start no higher than this above the floor (m). */
 const CHEEK_FOOT = 0.6;
 
@@ -879,6 +926,20 @@ export class FloorplanViewer {
   private worstFrame = 0;
   private lastStatsFrame = 0;
   private lowQuality = false;
+  private glassTurn = 0;
+  /** The plan the last frame showed, and when that was. */
+  private drawnFor: Building | null = null;
+  private drawnAt = 0;
+  /** "Auto" on the full level: the frame times while the view is turned, until it is decided. */
+  private slowWatch: { since: number; ms: number[] } | null = null;
+  private turnPixels = new TurnPixels();
+  /** The sharpness of the standing picture. */
+  private fullRatio = 1;
+  private builtAt = 0;
+  private movedAt = -1e9;
+  private sharpTimer?: ReturnType<typeof setTimeout>;
+  /** When the camera last moved. */
+  private turnedAt = -Infinity;
   private highQuality = false;
   /** Tablet level: when the view was last touched or something began to move (decorative animations rest 30 s later). */
   private lastWake = performance.now();
@@ -1189,6 +1250,40 @@ export class FloorplanViewer {
     return this.lowQuality;
   }
 
+  /** Whether the view is being turned right now: a finger or the mouse on it, a flight, or the glide after a swipe. */
+  cameraBusy(): boolean {
+    return this.controls.busy || performance.now() - this.turnedAt < 100;
+  }
+
+  /** Tells when a floor's name gets a size again: the layout shows the names, so they need their places. */
+  private labelWatch =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          const back = this.floors.filter((fv) => fv.labelSize?.w === 0 && fv.label.offsetWidth > 0);
+          if (!back.length || this.disposed) return;
+          for (const fv of back) fv.labelSize = null;
+          this.labelsDirty = true;
+          this.invalidate();
+        })
+      : null;
+
+  private turnTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The camera moves: the icons leave out their blurred ground meanwhile (each one costs the page a pass per frame). */
+  private turned(): void {
+    this.turnedAt = performance.now();
+    if (this.turnTimer) return;
+    this.labels.classList.add("fp3d-turning");
+    const over = () => {
+      const left = 200 - (performance.now() - this.turnedAt);
+      if (left > 0) this.turnTimer = setTimeout(over, left);
+      else {
+        this.turnTimer = undefined;
+        this.labels.classList.remove("fp3d-turning");
+      }
+    };
+    this.turnTimer = setTimeout(over, 200);
+  }
+
   /** Tablet level: the decorative animations rest (nobody touched the view for a while). */
   get resting(): boolean {
     return this.decor(0) === null;
@@ -1403,7 +1498,9 @@ export class FloorplanViewer {
     this.fitted = this.controls.goal;
   }
 
-  setQuality(quality: Quality): void {
+  /** `chosen`: somebody picked it now. "Auto" then measures the device anew. */
+  setQuality(quality: Quality, chosen = false): void {
+    if (chosen && quality === "auto") keepSlow(0);
     const next = this.makeRenderer(quality);
     this.rebuildTier();
     // own models (#633): stand-in boxes at the Tablet quality, the models again above it
@@ -2138,7 +2235,7 @@ export class FloorplanViewer {
     }
     for (const [id, pin] of this.devicePins) {
       if (seen.has(id)) continue;
-      pin.el.remove();
+      dropLabel(pin.el);
       this.devicePins.delete(id);
     }
     // beside the editor's plan (#393) the lamps' light follows after the next frame, in a task of its own: a sync and
@@ -2421,7 +2518,7 @@ export class FloorplanViewer {
       geo.setAttribute("position", new Float32BufferAttribute(p, 3));
       return geo;
     };
-    const core = new Mesh(build(0), new MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide }));
+    const core = new Mesh(build(0), new MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide, forceSinglePass: true }));
     const glow = new Mesh(
       build(0.05),
       new MeshBasicMaterial({ color, transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true }),
@@ -2509,7 +2606,7 @@ export class FloorplanViewer {
     }
     for (const [id, pin] of this.personPins) {
       if (seen.has(id)) continue;
-      pin.remove();
+      dropLabel(pin);
       this.personPins.delete(id);
       this.personAt.delete(id);
       this.dropFigure(id);
@@ -3155,7 +3252,15 @@ export class FloorplanViewer {
    * The sun's arc over the house and the house's shadow on the ground (⚙ House, on by default). The shadow belongs
    * to the whole-house view and rests on the tablet level; the arc shows by day on every level.
    */
+  /** The sun's way or the shadow may have changed: worked out once, with the next frame (a home that opens asks for it several times). */
+  private sunStale = false;
   private buildSunFx(): void {
+    this.sunStale = true;
+    this.invalidate();
+  }
+
+  private drawSunFx(): void {
+    this.sunStale = false;
     const b = this.building;
     const sun = this.sun;
     const on = !!b && !!sun && b.settings.sun_shadow !== false;
@@ -3896,6 +4001,7 @@ export class FloorplanViewer {
     clearTimeout(this.orbitTimer);
     clearTimeout(this.weatherTimer);
     clearTimeout(this.festiveTimer);
+    clearTimeout(this.turnTimer);
     for (const o of [this.rain, this.snow, this.skyDisc]) {
       o.geometry.dispose();
       (o.material as Material).dispose();
@@ -3946,6 +4052,7 @@ export class FloorplanViewer {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
     this.labels.remove();
+    this.labelWatch?.disconnect();
   }
 
   /** Asks for a frame. `moving`: something of the picture is on its way and may finish, also at rest. */
@@ -3967,13 +4074,21 @@ export class FloorplanViewer {
   // ------------------------------------------------------------------ internals
 
   private makeRenderer(quality: Quality): WebGLRenderer {
-    const low = quality === "low" || (quality === "auto" && isLowEnd());
+    const slow = quality === "auto" ? slowNow() : 0;
+    const low = quality === "low" || (quality === "auto" && (isLowEnd() || slow === 2 || noGpu()));
     this.lowQuality = low;
     this.applyWeather();
     this.highQuality = quality === "high";
     // its render can be wrapped (timing) but never deleted (#213)
     const renderer = keepRender(new WebGLRenderer({ antialias: !low, alpha: true, powerPreference: low ? "low-power" : "default" }));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : quality === "high" ? 2.5 : 2));
+    this.fullRatio = Math.min(window.devicePixelRatio || 1, low ? 1 : quality === "high" ? 2.5 : slow ? SLOW_RATIO : 2);
+    renderer.setPixelRatio(this.fullRatio);
+    this.turnPixels = new TurnPixels();
+    this.builtAt = performance.now();
+    this.slowWatch = quality === "auto" && !low ? { since: performance.now(), ms: [] } : null;
+    // reading each shader's log waits for the graphics card; a shader that fails draws nothing either way
+    renderer.debug.checkShaderErrors = false;
+    renderer.setOpaqueSort(byShader);
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.domElement.className = "fp3d-canvas";
@@ -4204,9 +4319,11 @@ export class FloorplanViewer {
     this.floors = [];
     this.floorMap = new Map();
     // device pins survive a rebuild; only floor and room labels are recreated (a kept floor keeps its own)
-    for (const el of [...this.labels.children]) {
-      const data = (el as HTMLElement).dataset;
-      if (!data.entity && !(data.floor && keep.has(data.floor))) el.remove();
+    for (const box of [...this.labels.children]) {
+      const el = labelIn(box as HTMLElement);
+      if (el.dataset.entity || (el.dataset.floor && keep.has(el.dataset.floor))) continue;
+      this.labelWatch?.unobserve(el);
+      box.remove();
     }
   }
 
@@ -4500,12 +4617,17 @@ export class FloorplanViewer {
   /** A floor's glass as its look draws it: a film of its own in every look but Realistic. */
   private syncGlass(fv: FloorView): void {
     const look = this.themeUniform.value;
-    // one draw call a layer in Day and High contrast; Neon and the styles draw their backs first, as they always did
-    fv.materials.itemGlass.forceSinglePass = plainGlass(look);
     fv.glassLayers.sync(fv.group, layersIn(look) && fv.group.visible, look !== 0, plainGlass(look));
   }
 
   private makeMaterials(mask: FoldMasks): FloorMaterials {
+    const all = this.floorMaterials(mask);
+    // one kind of material after the other on every floor (byShader)
+    Object.values(all).forEach((m: Material, i) => (m.userData.fp3dKind = i + 1));
+    return all;
+  }
+
+  private floorMaterials(mask: FoldMasks): FloorMaterials {
     return {
       floor: Object.assign(themed(new MeshBasicMaterial({ vertexColors: true, ...FLOOR_DEPTH.floor }), this.themeUniform, false, 2), { defines: { FP3D_FLOOR: "" } }),
       pattern: patternMaterial(this.patternTexture, this.themeUniform),
@@ -4521,7 +4643,7 @@ export class FloorplanViewer {
         premultipliedAlpha: true,
         transparent: true,
         depthWrite: false,
-        side: DoubleSide,
+        side: DoubleSide, forceSinglePass: true,
         ...FLOOR_DEPTH.shadow,
       }),
       lines: themed(
@@ -4548,11 +4670,11 @@ export class FloorplanViewer {
         mask,
       )),
       blinds: ofOpenings(themed(makeFoldable(new MeshBasicMaterial({ map: this.blindTexture, vertexColors: true, side: DoubleSide }), mask), this.themeUniform)),
-      water: themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide }), this.themeUniform),
+      water: themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide, forceSinglePass: true }), this.themeUniform),
       flow: flowMaterial(this.flowTime),
       pipeLine: pipeLineMaterial(this.flowTime),
       // a module's surfaces: colour and opacity per vertex, over the floor without hiding what stands on it
-      patch: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      patch: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       patchGlow: new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       solarLive: solarLiveMaterial(this.flowTime),
       // lamps, and the moving parts of items (fridge doors, pack motions): their glass as well (#612)
@@ -4571,7 +4693,7 @@ export class FloorplanViewer {
       screens: new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true }),
       // drawn with the see-through layers (transparent, fully opaque), after the lamps' light cones: a cone over the
       // printer lifted the amber to a pale yellow
-      rings: new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      rings: new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       earth: themed(new MeshBasicMaterial({ vertexColors: true }), this.themeUniform),
       earthWell: themed(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), this.themeUniform),
       earthLines: themed(new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), this.themeUniform, true),
@@ -4736,7 +4858,7 @@ export class FloorplanViewer {
         glowMesh,
         wallMesh,
         ...(jointsMesh ? [jointsMesh] : []),
-        waterMesh,
+        ...(drawCount(geo.water) ? [waterMesh] : []),
         new LineSegments(geo.lines, materials.lines),
         framesMesh,
         blindsMesh,
@@ -4774,6 +4896,7 @@ export class FloorplanViewer {
       info.textContent = this.floorInfo.get(floor.id) ?? this.options.floorInfo?.(floor) ?? "";
       label.append(name, info);
       label.addEventListener("click", () => this.options.onFloorTap?.(floor.id));
+      this.labelWatch?.observe(label);
       this.labels.append(label);
 
       const prev = previous.get(floor.id);
@@ -4803,6 +4926,8 @@ export class FloorplanViewer {
         }
       }
       this.floors.push({
+        glassWalls,
+        faint: hasFaint(geo.walls.getAttribute("fold")?.array ?? []),
         glassLayers: new NeonGlassLayers(new Set([materials.wall, materials.lamps]), materials.itemGlass),
         floor,
         key: keys.get(floor.id) ?? "",
@@ -5068,8 +5193,9 @@ export class FloorplanViewer {
     // every floor whose ceiling lies above a section's base is cut by the slopes – the attic, and the
     // floor below it when the slope already starts there (a roof that reaches down past the ceiling)
     const sloped = activeSections(b).some((s) => sectionCutsBelow(s, floor.elevation + floor.height) && sectionAbove(s, floor.elevation));
+    const roofAt = roofUnderOf(b, floor.elevation);
     const under = (x: number, z: number) => {
-      const y = roofUnderAt(b, x, z, floor.elevation);
+      const y = roofAt(x, z);
       return y === null ? null : y - floor.elevation;
     };
     const roofUnder = sloped ? under : undefined;
@@ -5208,15 +5334,15 @@ export class FloorplanViewer {
     live.userData.fp3dFocus = true;
     const lives: SolarLive[] = [];
     const group = new Group();
-    const solid = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide }), this.themeUniform);
+    const solid = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, forceSinglePass: true }), this.themeUniform);
     const lines = themed(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(this.theme, this.palette.natural), depthWrite: false }), this.themeUniform, true);
     // canopies: faint see-through panels that do not hide what is below
-    const glass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: false }), this.themeUniform);
+    const glass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, forceSinglePass: true, depthWrite: false }), this.themeUniform);
     const wins = new Group();
     const winSolid = themed(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), this.themeUniform);
     // the glass of the windows over a room: see-through like the windows in the walls (#598)
-    const winGlass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }), this.themeUniform);
-    const roofWinGlass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }), this.themeUniform);
+    const winGlass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, side: DoubleSide, forceSinglePass: true, depthWrite: false }), this.themeUniform);
+    const roofWinGlass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, side: DoubleSide, forceSinglePass: true, depthWrite: false }), this.themeUniform);
     const winLines = themed(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(this.theme, this.palette.natural), depthWrite: false }), this.themeUniform, true);
     // a dormer's front and cheeks are walls of the room below it: where they face the camera they turn into glass like
     // the outer walls, so the room shows (#645, from NeonPlan 3D 4.2.0, MIT, Mastershort)
@@ -7140,7 +7266,7 @@ export class FloorplanViewer {
   /** The device whose sheet is open (#809): a ring stands on it, whether it has a pin or not; one with words has it round them. */
   setAsked(id: string | null): void {
     if (id === (this.asked?.id ?? null)) return;
-    this.asked?.el.remove();
+    if (this.asked) dropLabel(this.asked.el);
     this.asked = null;
     if (id) {
       const el = document.createElement("span");
@@ -7968,6 +8094,9 @@ export class FloorplanViewer {
     if (this.warming || this.held) return;
     // a new home with none of its floors built yet: nothing to draw (the first one built asks for a frame)
     if (!this.floors.length && this.pendingFloors.size) return;
+    // a home's other floors are still being built: the picture of the first ones stays meanwhile, unless somebody turns
+    // it (each frame in between only holds the building up; the last floor asks for one)
+    if (this.pendingFloors.size && this.drawnFor === this.building && this.controls.still && this.lastWake < this.drawnAt && now - this.drawnAt < 1500) return;
     const dt = this.lastFrame ? Math.min(100, now - this.lastFrame) : 16;
     let orbiting = false;
     if (this.orbitSpeed && !this.controls.active) {
@@ -7979,6 +8108,8 @@ export class FloorplanViewer {
     const cameraMoving = this.controls.update(now) || lensMoving;
     // the view moves under a mouse that rests: what it rested on may be gone from there (#918)
     if (cameraMoving && this.hoverEntity && this.hoverSpot) this.onHover(...this.hoverSpot);
+    if (cameraMoving) this.turned();
+    this.watchSlow(now, cameraMoving || this.controls.busy);
     const zoomMoving = this.stepZoom(dt);
     // this view's palette for whatever the frame models (several views on a page, #436)
     this.usePalette();
@@ -8017,11 +8148,12 @@ export class FloorplanViewer {
     const fansTurning = this.stepFans(now) || live.turning || fxMoving;
     const weatherMoving = this.stepWeather(now);
     // festive roof (#594): its fade and, but for the tablet level and reduced motion, a slow twinkle
-    const still = this.lowQuality || document.hidden || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const festive = this.festive.active ? this.festive.step(dt, now, this.nightFactor(), this.roofO / ROOF_OPACITY, !still, this.lowQuality, this.renderer.getPixelRatio()) : { moving: false, twinkling: false };
+    const still = this.lowQuality || document.hidden || !!this.motionQuery?.matches;
+    // (nobody touched the view for a while: the bulbs glow steadily, and nothing is drawn)
+    const festive = this.festive.active ? this.festive.step(dt, now, this.nightFactor(), this.roofO / ROOF_OPACITY, !still && performance.now() - this.lastWake < TWINKLE_REST_MS, this.lowQuality, this.renderer.getPixelRatio()) : { moving: false, twinkling: false };
     // underfloor heating (#664): it warms up and cools down over a moment, then lies still and draws nothing more
     const warming = !!this.warmth?.step(dt, this.floors, this.floorHeat, this.shownBase() === "neon" && !this.shownNatural(), still);
-    const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving || zoomMoving || warming || festive.moving || focusMoving || cablesMoving;
+    const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving || zoomMoving || warming || focusMoving || cablesMoving;
     const busy: string[] = [];
     // a finger or the mouse turning the view draws frames too, though no inertia runs yet
     if (cameraMoving || this.controls.busy) busy.push("camera");
@@ -8047,6 +8179,7 @@ export class FloorplanViewer {
     this.updateWalls();
     this.updateRackDetail();
     if (this.projections.active) this.updateProjections();
+    if (this.sunStale) this.drawSunFx();
     // the house's shadow belongs to the whole house; a house of one floor is whole with that floor shown, as a card shows it
     this.sunFx.showShadow(shadowWanted(this.floorId, this.building?.floors.length ?? 0, this.shadowSig));
     // roof, facade and floor patterns (#635, their lazy chunk): laid on new floors and roofs, in this look's way
@@ -8056,7 +8189,9 @@ export class FloorplanViewer {
     if (this.realism.active) this.realism.realize(this.scene, !!this.realPlan(), this.renderer, floorsMoving || openingsMoving || roofMoving || robotsMoving || fansTurning);
     this.editHook?.ready();
     // the items' glass (#612): split anew only where a geometry changed
-    for (const fv of this.floors) this.syncGlass(fv);
+    // (while only the camera moves nothing new comes: a look now and then is enough)
+    const turnOnly = (cameraMoving || this.controls.busy) && !floorsMoving && !openingsMoving && !roofMoving;
+    if (!turnOnly || ++this.glassTurn % 8 === 0) for (const fv of this.floors) this.syncGlass(fv);
     // lamp glows keep a visible size when zoomed out (#89): one number per floor material, no rebuild
     const halo = haloSize(this.controls.view.radius, this.size.h);
     for (const fv of this.floors) fv.materials.halos.size = halo;
@@ -8067,8 +8202,11 @@ export class FloorplanViewer {
       const h = this.focus3d.shared.uFHaze.value;
       this.renderer.setClearColor(this.quietColour.setRGB(h.x, h.y, h.z, SRGBColorSpace), quiet * 0.92);
     }
+    this.sharpen(now, cameraMoving);
     this.depthStart();
     this.renderer.render(this.scene, this.camera);
+    this.drawnFor = this.building;
+    this.drawnAt = now;
     this.rest?.drawn();
     this.disposeRetired();
     // labels are placed only when the view or something on it moved (style writes cost layout)
@@ -8120,12 +8258,12 @@ export class FloorplanViewer {
         this.invalidate();
       }, 33);
     }
-    if (!moving && festive.twinkling && !this.festiveTimer) {
-      // twinkling fairy lights: about 8 frames per second are enough for a slow swell
+    if (!moving && (festive.twinkling || festive.moving) && !this.festiveTimer) {
+      // fairy lights swell slowly: a few frames a second are enough, and a fade gets by with some more
       this.festiveTimer = setTimeout(() => {
         this.festiveTimer = undefined;
         this.invalidate();
-      }, 125);
+      }, festive.moving ? 66 : 250);
     }
     const flowing = this.flowActive || this.solarActive || this.soundActive || this.poolActive;
     if (this.lowQuality) {
@@ -8193,6 +8331,7 @@ export class FloorplanViewer {
       const hangs = cut && this.furnish ? fv.geo.buckets.reduce((m, normal, b) => (normal && facing(normal) ? m : m | (1 << (HANGS_ON + b))), 0) : 0;
       fv.mask.standing.value = cut ? hangs : fv.floor.id === this.floorId ? 0xffff | NO_UPSTAIRS : 0xffff;
       fv.mask.glass.value = glass | (this.furnish ? ALL_THERE : 0);
+      fv.glassWalls.visible = glass !== 0 || fv.faint;
     }
   }
 
@@ -8217,7 +8356,7 @@ export class FloorplanViewer {
     if (el.hidden !== hidden) el.hidden = hidden;
     if (transform !== null && this.placed.get(el) !== transform) {
       this.placed.set(el, transform);
-      el.style.transform = transform;
+      moveLabel(el, this.labels, transform);
     }
   }
 
@@ -8248,6 +8387,8 @@ export class FloorplanViewer {
       }
       if (fv.label.hidden) fv.label.hidden = false;
       fv.labelSize ??= { w: fv.label.offsetWidth, h: fv.label.offsetHeight };
+      // a layout that leaves these names out (display: none): nothing to place until they are back (labelWatch)
+      if (fv.labelSize.w === 0 && this.labelWatch) continue;
       const lw = fv.labelSize.w;
       const minLeft = 8 + this.labelInset;
       let left = best!.x - lw - 14;
@@ -8432,8 +8573,9 @@ export class FloorplanViewer {
       // a step to another place is a short glide, the house's own movement is followed at once
       const old = had.get(pin.key);
       if (old && Math.hypot(at.dx - old.dx, at.dy - old.dy) > 12) {
-        el.classList.add("fp3d-dev-ease");
-        setTimeout(() => el.classList.remove("fp3d-dev-ease"), 200);
+        const box = el.parentElement!;
+        box.classList.add("fp3d-dev-ease");
+        setTimeout(() => box.classList.remove("fp3d-dev-ease"), 200);
       }
       this.place(el, `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%)`);
     }
@@ -8533,6 +8675,52 @@ export class FloorplanViewer {
     return quiet;
   }
 
+  /**
+   * "Auto": a device that turns the view at under 25 frames a second gets a lighter picture, and keeps it (pace.ts).
+   * Measured from this frame to the moment the browser could draw the next one; no frame is drawn for it.
+   */
+  private watchSlow(now: number, turning: boolean): void {
+    const w = this.slowWatch;
+    if (!turning || this.busy() || now - (w?.since ?? this.builtAt) < SLOW_WARMUP_MS) return;
+    requestAnimationFrame((next) => {
+      if (this.disposed) return;
+      this.turnPixels.frame(next - now, next);
+      if (!w || this.slowWatch !== w) return;
+      // measured again with the pixels that are left
+      if (this.turnPixels.trying) return void (w.ms = []);
+      // a pause (a long task, the tab in the background) is not a frame
+      if (next - now < 1000) w.ms.push(next - now);
+      if (slowFrames(w.ms)) this.goLighter(next);
+      else if (w.ms.length >= SLOW_SAMPLES) this.slowWatch = null;
+    });
+  }
+
+  /** Fewer pixels while the view turns, where that makes it smoother (pace.ts TurnPixels); all of them once it stands. */
+  private sharpen(now: number, turning: boolean): void {
+    if (turning) this.movedAt = now;
+    const ratio = this.fullRatio * this.turnPixels.factor(now - this.movedAt < SHARP_AGAIN_MS);
+    if (Math.abs(this.renderer.getPixelRatio() - ratio) > 0.01) this.renderer.setPixelRatio(ratio);
+    if (ratio >= this.fullRatio) return;
+    clearTimeout(this.sharpTimer);
+    this.sharpTimer = setTimeout(() => !this.disposed && this.invalidate(true), SHARP_AGAIN_MS + 10);
+  }
+
+  private goLighter(now: number): void {
+    const step = nextSlowStep(slowNow(), this.fullRatio, this.turnPixels.useless);
+    keepSlow(step);
+    this.slowWatch = null;
+    if (step === 1) {
+      // fewer pixels first: it is measured again with them
+      this.fullRatio = SLOW_RATIO;
+      this.renderer.setPixelRatio(SLOW_RATIO);
+      this.slowWatch = { since: now, ms: [] };
+      return this.resize();
+    }
+    this.setQuality("auto");
+    // the view around it paces its own work by the level
+    this.options.onLevel?.(this.lowQuality);
+  }
+
   private reportStats(now: number, busy: string[]): void {
     if (!this.statsOn || !this.options.onStats) return;
     const moving = busy.length > 0;
@@ -8573,6 +8761,22 @@ function gpuNameOf(renderer: WebGLRenderer): string | null {
   } catch {
     return null;
   }
+}
+
+let gpuLess: boolean | null = null;
+/** Whether the browser draws 3D with the processor alone; asked once, with a canvas of its own. */
+function noGpu(): boolean {
+  if (gpuLess !== null) return gpuLess;
+  gpuLess = false;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+    gpuLess = softwareGpu(gl && String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  } catch {
+    // no WebGL at all: the viewer says so itself
+  }
+  return gpuLess;
 }
 
 /** Pattern atlas: 3 × 2 tiles of 1 m each (wood, oak, tiles / carpet, stone, concrete), faint cyan lines. */
@@ -8750,7 +8954,7 @@ function flowKey(f: FlowPiece): string {
  * tube, a soft brightening running along the core while it flows (the direction from a to b).
  */
 function pipeLineMaterial(time: { value: number }): MeshBasicMaterial {
-  const m = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uFlowTime = time;
     shader.vertexShader = shader.vertexShader

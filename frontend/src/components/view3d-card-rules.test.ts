@@ -151,3 +151,14 @@ test("'Today in the household' has its rule in its own settings (#537)", () => {
   sync({ ...BASE, "binary_sensor.dark": "on" });
   assert.equal(el._hhRuled, false);
 });
+
+test("a radiator with only a temperature has a pin on that sensor, and the devices after it show (public issue 3)", () => {
+  const b = plan();
+  const item = (id: string, over: Partial<Furniture>): Furniture => ({ id, type: "radiator", x: 1, z: 2, rotation: 0, w: 1, d: 0.1, h: 0.6, variant: null, ...over }) as Furniture;
+  b.floors[0].furniture = [item("rad", { temp_sensor: "sensor.warm" }), item("rad2", { temp_sensor: "sensor.warm" }), ...b.floors[0].furniture];
+  const { sync, el } = view(b, { ...BASE, "sensor.warm": { state: "41", attributes: { device_class: "temperature", unit_of_measurement: "°C" } } });
+  assert.ok(has(sync().cards, "f:tv1"), "the TV after the radiators");
+  const { markers, targets } = el.furnitureMarkers(el.hass, b, new Set(), new Set());
+  assert.equal(targets.get("rad"), "sensor.warm");
+  assert.deepEqual(markers.filter((m: { furnitureId: string }) => m.furnitureId.startsWith("rad")).map((m: { id: string; text: string }) => [m.id, m.text]), [["sensor.warm", "41 °C"], ["sensor.warm", "41 °C"]]);
+});

@@ -3,6 +3,7 @@
  * The plan keeps what it stored before: a vehicle item's `entity` (or a parking spot's `car.device`) holds one entity
  * of the device, and the car's readings are found beside it (devices.ts carEntities).
  */
+import { stateCount } from "./hass-watch.ts";
 import type { HomeAssistant } from "./types.ts";
 
 /** A car-like device: it has a tracker, a lock, a climate entity or a battery sensor. */
@@ -35,7 +36,7 @@ let memo: { entities: unknown; devices: unknown; count: number; options: { id: s
 
 /** The devices a car can be: the car-like ones, by name (kept while the registry stays). */
 export function carDeviceOptions(hass: HomeAssistant): { id: string; label: string }[] {
-  const count = Object.keys(hass.states).length;
+  const count = stateCount(hass.states);
   if (memo && memo.entities === hass.entities && memo.devices === hass.devices && memo.count === count) return memo.options;
   const devices = new Set<string>();
   for (const e of Object.values(hass.entities ?? {})) if (e.device_id && CARRISH(hass, e.entity_id)) devices.add(e.device_id);

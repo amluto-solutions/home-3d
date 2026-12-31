@@ -1494,13 +1494,25 @@ export class Floorplan3dPanel extends LitElement {
         ${this._micProbe && this.hass ? html`<h3d-mic-probe .hass=${this.rawHass} .building=${b} @close=${() => ((this._micProbe = false), micProbeDone())}></h3d-mic-probe>` : nothing}
         ${this.pageBehind === "view" ? nothing : this.renderHeader(notices.length)}
         ${this.renderNotices(notices)}
-        ${this.data.error && !b ? html`<p class="fp3d-message">${this.t("load_error")}: ${this.data.error}</p>` : nothing}
+        ${this.data.error && !b ? html`<div class="fp3d-empty"><p>${this.t("load_error")}: ${this.data.error}</p>${this.wayBack()}</div>` : nothing}
         ${!b && !this.data.error ? html`<p class="fp3d-message">${this.t("loading")}</p>` : nothing}
         ${b ? (this.pageBehind === "editor" && this.canEdit ? this.renderEditor(b) : this.pageBehind === "extensions" && this.canEdit ? this.renderExtensions() : this.renderView(b)) : nothing}
         ${b && this._mode === "settings" && !this._tablet ? this.renderSettings(b) : nothing}
         ${this._packsAsk && this.canEdit && !this._tablet ? this.renderPacks(this._packsAsk) : nothing}
       </div>
     `;
+  }
+
+  /** Home Assistant hides its sidebar on a phone, and where its user says so: then the page has a button for it. */
+  private get haMenu(): boolean {
+    return !this._tablet && (this.narrow || (this.hass as { dockedSidebar?: string } | undefined)?.dockedSidebar === "always_hidden");
+  }
+
+  /** The way back to Home Assistant on a page without the view bar: no plan yet, or none that loads. */
+  private wayBack() {
+    return this.haMenu
+      ? html`<button class="fp3d-btn fp3d-way-back" @click=${() => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }))}>${uiIcon("menu")} Home Assistant</button>`
+      : nothing;
   }
 
   /** What the view bar shows of the panel (#754). */
@@ -1520,8 +1532,7 @@ export class Floorplan3dPanel extends LitElement {
       canEdit: this.canEdit && !this._tablet,
       share: this.canShare(b),
       tablet: this._tablet,
-      // Home Assistant hides its sidebar on a phone, and where its user says so
-      haMenu: !this._tablet && (this.narrow || (this.hass as { dockedSidebar?: string }).dockedSidebar === "always_hidden"),
+      haMenu: this.haMenu,
       haButton: this._haButton,
       notices: this._noticesHidden === this.noticeKey ? noticeCount : 0,
       solo: this._solo,
@@ -2211,6 +2222,7 @@ export class Floorplan3dPanel extends LitElement {
               <button class="fp3d-btn" @click=${() => void this.loadSample()}>${this.t("home_sample")}</button>
               <p class="fp3d-phone-only">${this.t("phone_hint")}</p>`
           : nothing}
+        ${this.wayBack()}
       </div>`;
     }
     const tt = this.tt.active;
@@ -2990,6 +3002,12 @@ export class Floorplan3dPanel extends LitElement {
         padding: 32px 20px;
         color: var(--fp3d-muted);
         text-align: center;
+      }
+      .fp3d-way-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
       }
       .fp3d-phone-only {
         display: none;

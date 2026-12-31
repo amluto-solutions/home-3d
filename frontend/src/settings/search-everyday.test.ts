@@ -183,7 +183,7 @@ test("every setting the plan of a home stores has a row or a place", () => {
 
 /** What a browser keeps that is no setting (where a window stands, what is folded, a draft), or is set where it is used (the editor's own switches; `cards_always` and `tv_hidden` on the page "card_when" leads to). */
 const DEVICE_AT = new Set(
-  "add camera_wall_dock camera_wall_rect card_sizes card_walls cards_always changes editor3d editorNames editorSplit energy_fold example flow_unset_seen fromPin hhFolded hintOff itemFolds lab legendMin living mapStart mic module_full projection sideMin sidePinned sideWidth snap solarDim style_override template_preview template_screen thumbs_compact toolRecent tv_hidden unsaved wall3d wallRecent walls3d wallsOpen warningsAside winter_last_snow".split(" "),
+  "add camera_wall_dock camera_wall_rect card_sizes card_walls cards_always changes editor3d editorNames editorSplit energy_fold example flow_unset_seen fromPin hhFolded hintOff itemFolds lab legendMin living mapStart mic module_full projection sideMin sidePinned sideWidth slow_device snap solarDim style_override template_preview template_screen thumbs_compact toolRecent tv_hidden unsaved wall3d wallRecent walls3d wallsOpen warningsAside winter_last_snow".split(" "),
 );
 
 test("every choice a device keeps has a row, or is known to be none", () => {

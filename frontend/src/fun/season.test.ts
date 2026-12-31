@@ -27,6 +27,10 @@ class El {
   }
 }
 
+/** The short wait between two pictures passes at once: these tests ask for each frame by hand. */
+const realTimeout = globalThis.setTimeout;
+globalThis.setTimeout = ((f: () => void, ms = 0) => (ms > 0 && ms < 200 ? (f(), 0) : realTimeout(f, ms))) as typeof setTimeout;
+
 const christmas: Season = { id: "christmas", effect: "snow", tint: "rgba(200, 16, 46, 0.33)", key: "season_christmas", vars: {} };
 
 test("the holiday overlay shows the greeting, then goes when the day ends and when disposed (#239)", async () => {

@@ -49,10 +49,30 @@ test("beside the editor a watched power reading updates once a pace; the reading
   clearTimeout(v.pacedTimer);
 });
 
-test("the House view (no pace) updates for every watched reading, as before", () => {
-  const v = view(hassWith({ "sensor.sample_plug_power": "1" }), 0);
+test("the House view shows measured values once a second; a switch shows at once and takes along what waited", () => {
+  const v = view(hassWith({ "sensor.sample_plug_power": "1", "light.sample": "off" }), 0);
+  v.watched = ["sensor.sample_plug_power", "light.sample"];
+  v.pacedAt = -1e6;
   assert.equal(updatesFor(v, changed(v.hass, "sensor.sample_plug_power", "2")), true);
-  assert.equal(updatesFor(v, changed(v.hass, "sensor.sample_plug_power", "3")), true);
+  assert.equal(updatesFor(v, changed(v.hass, "sensor.sample_plug_power", "3")), false);
+  assert.ok(v.pacedTimer, "one update follows");
+  assert.equal(updatesFor(v, changed(v.hass, "light.sample", "on")), true);
+  assert.equal(v.pacedTimer, undefined);
+});
+
+test("while the view turns every new state waits, a switch too, but never for good", () => {
+  const v = view(hassWith({ "light.sample": "off" }), 0);
+  v.watched = ["light.sample"];
+  let turning = true;
+  v.viewer = { cameraBusy: () => turning };
+  assert.equal(updatesFor(v, changed(v.hass, "light.sample", "on")), false);
+  assert.ok(v.pacedTimer);
+  v.turnHeld -= 5000;
+  assert.equal(updatesFor(v, changed(v.hass, "light.sample", "off")), true, "a view that turns by itself still shows what changed");
+  assert.equal(updatesFor(v, changed(v.hass, "light.sample", "on")), false);
+  turning = false;
+  assert.equal(updatesFor(v, changed(v.hass, "light.sample", "off")), true, "at rest: at once");
+  assert.equal(v.pacedTimer, undefined);
 });
 
 test("the editor's 3D keeps the plan it shows: the next sync does not hand it over again", () => {

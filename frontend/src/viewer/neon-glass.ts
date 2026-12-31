@@ -86,7 +86,7 @@ export function neonGlass<T extends Material>(material: T): T {
  * brighter at a glancing angle. Follows cut walls like the items (fold), and the floor's fade through `opacity`.
  */
 export function neonGlassMaterial(masks: FoldMasks, theme: ThemeUniform = { value: 0 }): MeshBasicMaterial {
-  const m = makeFoldable(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide }), masks);
+  const m = makeFoldable(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true }), masks);
   const fold = m.onBeforeCompile.bind(m);
   const key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (shader, renderer) => {

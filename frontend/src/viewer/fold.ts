@@ -50,6 +50,15 @@ export interface FoldMasks {
 /** How much is left of a small device while its wall is away. */
 const FAINT = 0.35;
 
+/** Whether these walls have parts the glass pass draws faint while everything else stands (what hangs up there, #869). */
+export function hasFaint(fold: ArrayLike<number>): boolean {
+  for (let i = 0; i < fold.length; i++) {
+    const f = fold[i] - Math.floor(fold[i]);
+    if (f > 0.09 && f < 0.34) return true;
+  }
+  return false;
+}
+
 export type FoldRole = "plain" | "solid" | "glass";
 
 export function makeFoldable<T extends Material>(material: T, masks: FoldMasks, role: FoldRole = "plain"): T {

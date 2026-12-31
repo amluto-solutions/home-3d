@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BarContext } from "./components/view-bar.ts";
-import type { Building } from "./model.ts";
+import { emptyBuilding, type Building } from "./model.ts";
 
 const g = globalThis as Record<string, unknown>;
 for (const k of ["VIEWER", "EDITOR", "LOCATE", "ITEMS", "LANG", "PLAN2D", "FUN", "VOICE", "TIMETRAVEL", "CARD_EDITOR"]) g[`__FP3D_${k}_HASH__`] = "test";
@@ -141,4 +141,22 @@ test("the page and an idle tablet open with the floor chosen in Settings; one th
   p.seenHome = null;
   p.dropStaleSelection(b);
   assert.equal(p._floorId, null);
+});
+
+test("no plan yet, or none that loads: a phone has a button to Home Assistant's menu, a wall tablet and a wide screen do not (public issue 5)", () => {
+  at("");
+  const p = panel(emptyBuilding());
+  assert.doesNotMatch(shown(p), /fp3d-way-back/, "the sidebar stands beside it");
+  p.narrow = true;
+  assert.match(shown(p), /fp3d-way-back/);
+  p.narrow = false;
+  p.hass = { ...p.hass, dockedSidebar: "always_hidden" };
+  assert.match(shown(p), /fp3d-way-back/);
+  p.data.building = null;
+  p.data.error = "no answer";
+  assert.match(shown(p), /no answer[^]*fp3d-way-back/);
+  at("?tablet");
+  const wall = panel(emptyBuilding());
+  wall.narrow = true;
+  assert.doesNotMatch(shown(wall), /fp3d-way-back/);
 });
