@@ -1255,8 +1255,12 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, offline):
 | `amluto.it` | IT & network | racks, switches, routers, NAS, access points, UPS |
 | `amluto.decor` | Decor & plants | deco, frame, candle, vase, tray, cushion, throw, plant |
 | `amluto.outdoor` | Garden & outdoor | outdoor, sport, vehicle, heating, pets, kids (climbing frame, playhouse); the garden round of #630 (garden buildings, play kit, decking) is made by `tools/gen_garden26.py` |
-| `amluto.outdoor-plants` | Garden plants & ground | plant (50 plants in sizes and colours), outdoor (grass, soils and mulch, raised beds); made by `tools/gen_plants.py` |
+| `amluto.outdoor-plants` | Garden plants & ground | plant (50 plants in sizes and colours, and 90 more: flowers, shrubs, climbers, trees and hedges), outdoor (grass, soils and mulch, raised beds); the 90 are made by `tools/gen_garden_packs.py` |
 | `amluto.outdoor-hardscape` | Garden hardscape & street | outdoor (fences, walls, gates, kerbs, roads and pavements, driveways), lamp (street lights); made by `tools/gen_hardscape.py` |
+| `amluto.garden-water` | Pools & ponds | 57 models: plunge pools, steps, covers and pool gear, ponds, fountains and water features; made by `tools/gen_garden_packs.py`, as the three below |
+| `amluto.garden-kitchen` | Kitchen garden & orchard | 135 models: raised beds and planters, fruit, vegetables and herbs, greenhouses, an orchard with its picking gear |
+| `amluto.garden-tools` | Garden tools & watering | 60 models: hoses, sprinklers, drip lines and water butts, hand and power tools, compost |
+| `amluto.garden-living` | Garden living | 67 models: homes for wildlife, play for children and pets, seats, shade and outdoor cooking |
 | `amluto.household` | Household & building | household, architecture, pets; later living and access (stairlift, through-floor lift, grab rails, bathroom aids, riser recliner, profiling bed, wheelchairs, walkers, hoist, ramps; made by `tools/gen_access.py`) |
 | `amluto.makers` | Makers | 3D printers (FDM and resin), wash and cure stations, maker and workshop kit |
 | `amluto.workshop` | Garage & workshop | appliance (table saw, mitre saw, bandsaw, grinder, welder, compressor, vacuum, pressure washer, drinks fridge), storage (cabinet, lockers, shelving, tyre rack), household (bike stand and holder, two-post car lift, wheel stops, parking traffic light), energy (e-bike charging station), lamp (hexagon grid, work light, batten), outdoor (snow blower); made by `tools/gen_workshop.py` |

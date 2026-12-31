@@ -6,7 +6,7 @@
       "name": { "en": "Styles", "de": "Stile", "fr": "Styles", "es": "Estilos", "nl": "Stijlen" },
       "packs": ["amluto.style-cozy", "amluto.style-studio", "amluto.style-night", "amluto.style-southern", "amluto.style-dusk"]
     },
-    { "id": "garden", "name": { "en": "Garden" }, "packs": ["amluto.outdoor-plants", "amluto.outdoor-hardscape"] },
+    { "id": "garden", "name": { "en": "Garden" }, "packs": ["amluto.outdoor-plants", "amluto.outdoor-hardscape", "amluto.garden-kitchen", "amluto.garden-water", "amluto.garden-tools", "amluto.garden-living"] },
     {
       "id": "lights",
       "name": { "en": "Lights" },

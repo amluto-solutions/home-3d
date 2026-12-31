@@ -186,6 +186,11 @@ def _compact(obj) -> str:
 
 def dump_item(data: dict) -> str:
     recolour(data["id"], data["parts"], data)  # the colour rows of items in fixed colours (#677)
+    if names := data.get("role_names"):  # only the roles that are drawn get a colour row (#411)
+        used = {p.get(k) for p in data["parts"] for k in ("color", "top", "finish")}
+        data["role_names"] = {role: name for role, name in names.items() if role in used}
+        if not data["role_names"]:
+            del data["role_names"]
     lines = ["{"]
     keys = [k for k in data if k not in ("parts", "symbol")]
     for k in keys:

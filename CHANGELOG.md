@@ -2,6 +2,17 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.10.1 (31 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **409 new things for the garden:** the furniture search finds them and offers the pack. Four packs are new:
+  - **Kitchen garden & orchard:** greenhouses, polytunnels, raised beds, vegetables and fruit trees.
+  - **Pools & ponds:** pools and what stands around them, ponds, waterfalls and footbridges.
+  - **Garden tools & watering:** hand tools, lawn care, composters, watering cans, hoses and sprinklers.
+  - **Garden living:** barbecues and outdoor kitchens, play equipment, cat enclosures, hutches, and homes for birds, hedgehogs and insects.
+- **90 more plants** in the pack Garden plants & ground: flowers, shrubs, climbers, trees and hedges.
+
 ## Home 3D 2.10.0 (30 December 2026)
 
 The plan format is still 10. Your plan opens as it is: nothing in it moves by itself.

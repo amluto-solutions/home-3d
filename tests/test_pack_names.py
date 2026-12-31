@@ -19,6 +19,10 @@ from tests.all_packs import left_packs
 
 NEVER_SHIPPED = (
     "amluto.easter",
+    "amluto.garden-kitchen",
+    "amluto.garden-living",
+    "amluto.garden-tools",
+    "amluto.garden-water",
     "amluto.lights-christmas",
     "amluto.lights-modern",
     "amluto.lights-outdoor",
@@ -52,7 +56,7 @@ def test_the_list_names_every_item_of_the_packs_that_do_not_ship() -> None:
             said = build_bundled._words(" ".join([item["id"], *item["name"].values()]))
             for tag in set(item.get("tags") or []) - set(named.get("tags") or []):
                 assert build_bundled._words(tag) <= said, (item["id"], tag)
-    assert len(names) < 450_000
+    assert len(names) < 500_000
 
 
 def test_the_names_of_the_packs_that_left_are_those_of_the_list() -> None:
