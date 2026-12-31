@@ -7,6 +7,7 @@
 // setting (degrees clockwise from "up") and puts the origin at a plan point (x, z), so the sun and the map agree.
 // Ported from NeonPlan 3D 3.4.1 (MIT, Mastershort).
 
+import { flatDrop } from "./flat-home.ts";
 import type { Building, Floor, SurroundArea, Surroundings, SurroundWay, Vec2 } from "./model.ts";
 import { centroid, levelFloor, pointInPolygon, polygonArea } from "./model.ts";
 import { sectionPolygon } from "./roof-sections.ts";
@@ -299,7 +300,8 @@ function mapGround(b: Building, s: Surroundings, at: (p: Vec2) => Vec2): PlacedS
   const level = floors[0]?.elevation ?? 0;
   // below the ground: the rooms of lower floors, pools in the ground, areas set or falling below it, cut-out patches
   const sunk: Vec2[][] = [];
-  for (const f of b.floors) {
+  // a flat above the street reaches nowhere below it
+  for (const f of flatDrop(b) ? [] : b.floors) {
     if (f.elevation < level - 0.05) for (const r of f.rooms) if (r.points.length >= 3) sunk.push(r.points);
     for (const a of f.outdoor ?? []) {
       if (a.points.length < 3) continue;
@@ -356,7 +358,8 @@ export function placedSurroundings(b: Building | null | undefined): PlacedSurrou
     trees: s.trees.map(at),
     flat: s.flat === true,
     roofs: s.roofs === true,
-    y: surroundHeight(b),
+    // around a flat the street lies its floors down (public #7)
+    y: surroundHeight(b) - flatDrop(b),
     ground: mapGround(b, s, at),
   };
 }
@@ -393,7 +396,7 @@ export function mapCorners(b: Building): Vec2[] {
 /** A short key that changes whenever what is drawn of the neighbourhood changes (for redrawing it and its shadows). */
 export function surroundKey(b: Building | null | undefined): string {
   const s = b?.settings.surroundings;
-  return s?.on ? `${s.at},${s.x},${s.z},${s.own ?? ""},${s.buildings.length},${s.hide?.join(".") ?? ""},${s.show?.join(".") ?? ""},${s.flat ? 1 : 0}${s.roofs ? "r" : ""},${surroundHeight(b)}` : "";
+  return s?.on ? `${s.at},${s.x},${s.z},${s.own ?? ""},${s.buildings.length},${s.hide?.join(".") ?? ""},${s.show?.join(".") ?? ""},${s.flat ? 1 : 0}${s.roofs ? "r" : ""},${surroundHeight(b) - flatDrop(b)}` : "";
 }
 
 /**

@@ -61,6 +61,10 @@ export interface SheetArgs {
   printer?: { info: PrinterCardInfo; details: (hass: HomeAssistant) => PrinterDetails };
   /** The left and the right speaker that it is one of (#830): the controls are for both. */
   pair?: { ids: readonly string[]; name: string | null };
+  /** A window with a motor and a blind (public #7): the one not shown, to change to. */
+  parts?: readonly { id: string; name: string }[];
+  /** The cover opens a window: no cloth is drawn for it. */
+  motor?: boolean;
 }
 
 /** Clicks this soon after it opened belong to the tap that opened it (Android sends them late, #1208). */
@@ -414,15 +418,20 @@ export class Fp3dDeviceSheet extends LitElement {
 
   // --- blinds ---
 
+  private opensWindow(st: HassEntity): boolean {
+    return st.entity_id.startsWith("cover.") && (!!this.args.motor || st.attributes.device_class === "window");
+  }
+
   private cover(st: HassEntity) {
     const c = coverControls(st);
     const pos = typeof st.attributes.current_position === "number" && coverPositionable(st) ? Math.round(st.attributes.current_position as number) : null;
     const tilt = c.tiltPosition ? slatTilt(st, !!slatsInverted(this.args.building, st.entity_id)) : null;
     const move = (verb: I18nKey, service: string, data?: Record<string, unknown>) => void this.guard(this.t(verb), () => this.call(service, data));
+    const pane = this.opensWindow(st);
     const main =
       pos !== null
-        ? html`<div class="shade">${this.bar({
-            shade: true,
+        ? html`<div class=${pane ? "" : "shade"}>${this.bar({
+            shade: !pane,
             value: pos,
             step: 5,
             label: this.t("position"),
@@ -798,10 +807,11 @@ export class Fp3dDeviceSheet extends LitElement {
     if (!st) return nothing;
     const kind = this.kind;
     const [control, main] = this.parts(kind, st);
-    const icon = kind === "printer" ? PRINTER : kind === "car" ? CAR : (/^binary_sensor\./.test(entity) && readingIcon(st.attributes.device_class)) || iconPath(symbolOf(st));
+    const icon = kind === "printer" ? PRINTER : kind === "car" ? CAR : (/^binary_sensor\./.test(entity) && readingIcon(st.attributes.device_class)) || (this.opensWindow(st) && readingIcon("window")) || iconPath(symbolOf(st));
     const lit = kind === "printer" ? printer!.info.phase === "printing" : kind === "car" ? !!this.carNow()?.charging : (this.args.charger?.on ?? isActive(st));
     return html`<section class="box k-${kind}" role="dialog" aria-label=${this.name} tabindex="-1" ${modalFocus()}>
       ${frameHead({ icon: svg(icon, 30), on: lit, name: this.name, line: this.line(kind, st), close: this.t("close"), onClose: () => this.close() })}
+      ${this.args.parts ? html`<div class="chips parts">${this.args.parts.map((p) => this.chip(p.name, p.id === entity, () => p.id !== entity && this.dispatchEvent(new CustomEvent("part", { detail: p.id }))))}</div>` : nothing}
       <div class="body">${this._past ? this.past() : control}</div>
       ${main === nothing ? nothing : html`<div class="act">${main as TemplateResult}</div>`}
       <footer>${this.second(kind, st)}<button class="more" @click=${() => this.settings()}>${this.t(kind === "printer" ? "details" : "ds_all")} ›</button></footer>

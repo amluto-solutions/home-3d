@@ -210,6 +210,9 @@ export const PLAN_CONTRACT = {
           "tilt_max": 23.25,
           "tilt_offset": -180.0,
           "tilt_invert": true,
+          "window": "text",
+          "window_moves": "tilt",
+          "tilt_only": true,
           "shut": true,
           "open_angle": 45.0,
           "contact_invert": true,
@@ -1329,6 +1332,10 @@ export const PLAN_CONTRACT = {
     },
     "open_floor": "g",
     "editor_floor": "g",
+    "home_flat": {
+      "floor": 3,
+      "floors": 6
+    },
     "surroundings_y": -1.25,
     "surroundings": {
       "on": true,

@@ -6,12 +6,13 @@ import { boardName, partName } from "./board-names.ts";
 import { openBoards } from "./boards.ts";
 import type { Consumer, EnergySummary } from "./energy.ts";
 import { readPower } from "./energy.ts";
+import { meterKind, type MeterToday } from "./energy-meters.ts";
 import type { DashboardDevice } from "./energy-names.ts";
 import { flowPlan, gridPoint, devicesOf, fieldStart, heightOf, type FlowPlan } from "./energy-routes.ts";
 import { agreed, type Sums } from "./fit-power.ts";
 import { boardSums, type BoardPart } from "./power-balance.ts";
 import { dressCables, type Dressed, type Exit } from "./flow-pieces.ts";
-import { FLOW_IDLE, flowGap, flowKey, flowUsers, type BoardRow, type FlowGap, type FlowPoint, type FlowUser, type KeyRow } from "./flow-view.ts";
+import { FLOW_IDLE, flowGap, flowKey, flowUsers, meterRows, type BoardRow, type FlowGap, type FlowPoint, type FlowUser, type KeyRow } from "./flow-view.ts";
 import { carSensor, realUsers } from "./house-use.ts";
 import { translate } from "./i18n.ts";
 import type { Building } from "./model.ts";
@@ -38,6 +39,8 @@ export interface FlowInputs {
   devicePower: ReadonlyMap<string, number>;
   /** The devices of Home Assistant's Energy dashboard, for their names. */
   named: readonly DashboardDevice[] | null;
+  /** Gas and water today. */
+  meters?: readonly MeterToday[];
   /** The open floor and room: they show their own cables. */
   floorId: string | null;
   roomId: string | null;
@@ -82,6 +85,8 @@ export function flowScene(input: FlowInputs): FlowScene {
   const rows = flowKey(hass, b, agreed(summary), plan.use.house);
   const out = isOutage(hass.states[b.settings.outage_entity ?? ""]) ? rows.find((r) => r.source === "grid") : null;
   if (out) (out.label = translate(hass, "power_outage")), delete out.short;
+  const meters = meterRows(hass, input.meters ?? []);
+  rows.push(...meters);
   const points: FlowPoint[] = [];
   const anchors: FlowAnchor[] = [];
   const at = (point: FlowPoint, floorId: string, x: number, y: number, z: number, more: Partial<FlowAnchor> = {}) => {
@@ -121,6 +126,11 @@ export function flowScene(input: FlowInputs): FlowScene {
     const first = pieces.filter((s) => s.cable.startsWith("solar:") && s.floorId === input.floorId).sort((p, q) => p.dist - q.dist)[0];
     const elevation = b.floors.find((f) => f.id === input.floorId)?.elevation ?? 0;
     if (first) anchors[sun] = { ...anchors[sun]!, p: [first.a[0], elevation + first.a[1], first.a[2]], floorId: input.floorId, roof: false, ...(first.oa ? { lane: first.oa } : {}) };
+  }
+  // a gas or water meter that stands in the plan says today's use where it stands
+  for (const m of input.meters ?? []) {
+    const on = b.floors.flatMap((f) => f.furniture.filter((x) => meterKind(x.type) === m.kind).map((x) => ({ ...x, floorId: f.id })))[0];
+    if (on) at({ kind: "meter", key: `meter:${m.kind}`, meter: m.kind, name: meters.find((r) => r.source === m.kind)!.label, text: m.text, watts: 0 }, on.floorId, on.x, heightOf(on), on.z);
   }
   if (input.roomId) leads(input, plan, users, exits, sums, at);
   return {

@@ -32,7 +32,7 @@ export interface WatchLinks {
 
 /** Every entity the view watches, each once, in a stable order. */
 export function watchedEntities(hass: HomeAssistant, b: Building, w: WatchLinks): string[] {
-  const links = [...w.openings.values()].flatMap((e) => [e.cover, e.contact, e.tilt, e.contact2 ?? null, e.tilt2 ?? null, e.position ?? null, e.tiltAngle ?? null, e.lock ?? null]);
+  const links = [...w.openings.values()].flatMap((e) => [e.cover, e.motor ?? null, e.contact, e.tilt, e.contact2 ?? null, e.tilt2 ?? null, e.position ?? null, e.tiltAngle ?? null, e.lock ?? null]);
   const placed = placedEntities(b);
   const cameraSensors = placed.filter((id) => kindOf(id) === "camera").flatMap((id) => cameraMotionSensors(hass, id));
   const power = placed.map((id) => powerSensorFor(hass, id));
@@ -42,7 +42,7 @@ export function watchedEntities(hass: HomeAssistant, b: Building, w: WatchLinks)
   const furniture = [...w.furniture.values()].flatMap((l) => [l.entity, l.power]);
   const states = b.floors.flatMap((f) => f.furniture.flatMap((m) => [m.state_entity ?? null, m.state_entity2 ?? null, m.color_entity ?? null, m.sign_entity ?? null, m.show_when?.entity ?? null]));
   const doors = b.floors.flatMap((f) => f.furniture.flatMap((m) => [m.door_left ?? null, m.door_right ?? null, m.soc ?? null, m.status ?? null, m.charge ?? null, m.export ?? null, m.fan ?? null, ...Object.values(m.binds ?? {})]).concat(f.placements.flatMap((p) => Object.values(p.binds ?? {}))));
-  const roofWindowIds = (b.settings.roof?.windows ?? []).flatMap((x) => [x.cover, x.contact, x.tilt]).filter((x): x is string => !!x && x !== "none");
+  const roofWindowIds = (b.settings.roof?.windows ?? []).flatMap((x) => [x.cover, x.contact, x.tilt, x.window]).filter((x): x is string => !!x && x !== "none");
   // the solar fields' and strings' sensors feed the roof cables
   const solarIds = [...(b.settings.roof?.solar ?? []).map((f) => f.entity), ...(b.settings.roof?.strings ?? []).map((s) => s.entity)].filter((x): x is string => !!x && x !== "none");
   const robotRooms = b.floors.flatMap((f) => f.furniture.filter((m) => isRobotVacuum(m.type)).map((m) => robotRoomSensor(hass, w.furniture.get(m.id)?.entity ?? null, m.room_sensor)));

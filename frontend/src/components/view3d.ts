@@ -24,6 +24,7 @@ import { loadAreaSensors, carState, hasCarCard, type CarState, heatSensorOn, roo
   chargerStatus,
   kindOf,
   lightGlow,
+  motorOpen,
   openingEntities,
   openingOpen,
   openingState,
@@ -102,20 +103,9 @@ function safeCall(hass: HomeAssistant, domain: string, service: string, data: Re
 }
 
 /** A hologram card: the house's balance on the main plant, one plant (a balcony plant) on its own, or a device. */
-/** The unit a meter counts in (m³ when it does not say). */
-function meterUnit(hass: HomeAssistant, id: string | null | undefined): string {
-  return String((id && hass.states[id]?.attributes.unit_of_measurement) || "m³");
-}
-
-/** Today's water: litres while it is less than 10 m³ (a household's day), else in the meter's unit. */
 /** A module card's small curve (the last hours) in its colour. */
 function sparkLine(values: readonly number[], color: string) {
   return html`<svg class="fp3d-holo-spark" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true">${svg`<polyline points=${sparkPoints(values, 120, 22)} style=${`stroke:${color}`} />`}</svg>`;
-}
-
-function waterText(hass: HomeAssistant, v: number, unit: string): string {
-  if ((unit === "m³" || unit === "m3") && v < 10) return `${formatNumber(hass, v * 1000, 0)} l`;
-  return `${formatNumber(hass, v, v < 10 ? 2 : 0)} ${unit}`;
 }
 
 /** A furniture item's pin as furnitureMarkers makes it. */
@@ -281,6 +271,7 @@ type RackView = RackElevation & { name: string };
 import { fetchImage } from "../api.ts";
 import { FallbackPlanSaver } from "../plan-fallback.ts";
 import { PictureCache } from "../picture-cache.ts";
+import { metersToday, type MeterUse } from "../energy-meters.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { boardAspect, BOARD_MAX, boardSource, isBoardItem, type BoardSource } from "../board.ts";
 import type { BoardFeed, BoardStyle, BoardTexts } from "../board-draw.ts";
@@ -458,14 +449,8 @@ const writeCardKeys = (pref: "tv_hidden" | "cards_always", ids: ReadonlySet<stri
 function roofWindowState(hass: HomeAssistant, w: RoofWindow): { open: number; tilt: number; cover: number } {
   const ref = (e: string | null | undefined) => (e && e !== "none" ? e : null);
   const s = openingState(hass, { cover: ref(w.cover), contact: ref(w.contact), tilt: ref(w.tilt) }, "window");
-  // a window motor: its position (0–100) opens the sash that far; a plain open/closed state fully
-  const motor = ref(w.window) ? hass.states[ref(w.window)!] : undefined;
-  let open = s.open;
-  if (motor && !isUnavailable(motor)) {
-    const pos = motor.attributes.current_position;
-    open = typeof pos === "number" ? Math.min(1, Math.max(0, pos / 100)) : motor.state === "open" || motor.state === "opening" ? 1 : 0;
-  }
-  return { open, tilt: s.tilt, cover: s.cover ?? 0 };
+  const motor = ref(w.window);
+  return { open: motorOpen(motor ? hass.states[motor] : undefined) ?? s.open, tilt: s.tilt, cover: s.cover ?? 0 };
 }
 
 /** Height the open room's line of buttons takes above the bar (px). */
@@ -910,7 +895,7 @@ export class Fp3dView3d extends LitElement {
   /** The quick menu has just opened and takes no touch yet. */
   /** The kinds of the cards drawn last (see updated). */
   /** The device whose sheet is open (#809, device-sheet.ts): a car by its parking spot, a printer by its item, a garage door driven by a pulse. */
-  private declare _menu: { entity: string; car?: string; printer?: string; pulse?: boolean } | null;
+  private declare _menu: { entity: string; car?: string; printer?: string; pulse?: boolean; /** The window whose motor and blind this is. */ opening?: string } | null;
   /** The device popup (#272 #271 #284): a light's, a robot vacuum's or a camera's card; `hover`: a camera's floating live preview. */
   private declare _popup: { entity: string; x: number; y: number; hover?: boolean } | null;
   private popupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1689,6 +1674,7 @@ export class Fp3dView3d extends LitElement {
 
   /** A wall tablet's screen on again: stale day curves are fetched at once. */
   private onVisible = (): void => {
+    if (!document.hidden && this.meterKey && !this._meters) void this.askMeters?.();
     if (!document.hidden) this.holoRefetch?.();
   };
 
@@ -3309,7 +3295,7 @@ export class Fp3dView3d extends LitElement {
     });
     const shownCards = cards.filter((_, i) => keep[i]);
     // the power flow (#871): its cables, and the points that carry a name, an anchor each behind the cards'
-    this.powerNow = { hass, b, consumers, summary, battery: batteryPlaced ?? null, fieldPower: powers, devicePower, named: this.flowNames, roomId: this.roomId, floorId: this.floorId };
+    this.powerNow = { hass, b, consumers, summary, battery: batteryPlaced ?? null, fieldPower: powers, devicePower, named: this.flowNames, meters: metersToday(hass, b, this._meters), roomId: this.roomId, floorId: this.floorId };
     const flow = this.syncFlow(this.powerNow);
     this.holoCount = shownCards.length;
     const shownAnchors = anchors.filter((_, i) => keep[i]);
@@ -3457,7 +3443,7 @@ export class Fp3dView3d extends LitElement {
     for (const floor of b.floors) {
       const opening = floor.openings.find((o) => {
         const l = this.openingLinks?.get(o.id);
-        return !!l && [l.contact, l.tilt, l.contact2, l.tilt2, l.cover].includes(entity);
+        return !!l && [l.contact, l.tilt, l.contact2, l.tilt2, l.cover, l.motor].includes(entity);
       });
       const room = floor.rooms.find((r) => r.points.length >= 3 && (opening ? r.id === opening.room_id : !!area && r.area_id === area));
       if (!room) continue;
@@ -3724,9 +3710,11 @@ export class Fp3dView3d extends LitElement {
   }
 
   /** Energy: today's gas and water use (meter unit), fetched every five minutes. */
-  private declare _meters: { gas: number | null; water: number | null } | null;
+  private declare _meters: MeterUse | null;
   private meterKey = "";
   private meterTimer?: ReturnType<typeof setInterval>;
+  /** Asks for them again: a page that opened behind another one has none yet. */
+  private askMeters?: () => Promise<void>;
 
   private watchMeters(gas: string | null, water: string | null): void {
     const ids = [gas, water].filter((x): x is string => !!x);
@@ -3742,8 +3730,12 @@ export class Fp3dView3d extends LitElement {
     const fetch = async () => {
       if (!this.hass || document.hidden) return;
       const got = await fetchTodayChange(this.hass, ids);
-      if (this.meterKey === key && got) this._meters = { gas: gas ? (got.get(gas) ?? null) : null, water: water ? (got.get(water) ?? null) : null };
+      if (this.meterKey !== key || !got) return;
+      this._meters = { gas: gas ? (got.get(gas) ?? null) : null, water: water ? (got.get(water) ?? null) : null };
+      // the power flow says it too
+      if (this.flowUp) this.syncDevices(true);
     };
+    this.askMeters = fetch;
     void fetch();
     this.meterTimer = setInterval(() => void fetch(), 300000);
   }
@@ -4745,6 +4737,7 @@ export class Fp3dView3d extends LitElement {
     const t = (k: Parameters<typeof translate>[1]) => translate(hass, k);
     const day = this.dayOf(card);
     const main = card.kind === "main";
+    const meters = main ? metersToday(hass, this.building, this._meters) : [];
     // the solar card in its third size (#144): what the energy dashboard adds
     const grown = main && this.sizeOf(card) === 2;
     if (grown) void this.loadSolarMore();
@@ -4821,14 +4814,8 @@ export class Fp3dView3d extends LitElement {
                   : nothing}
                 ${main && e.consumption !== null ? html`<div class="fp3d-holo-cell fp3d-holo-house">${t("holo_house")}<br /><b>${formatPower(hass, e.house ?? e.consumption)}</b></div>` : nothing}
                 ${main && this._wallboxW !== null ? html`<div class="fp3d-holo-cell fp3d-holo-wb">${t("holo_wallbox")}<br /><b>${formatPower(hass, this._wallboxW)}</b></div>` : nothing}
+                ${meters.map((m) => html`<div class="fp3d-holo-cell fp3d-holo-${m.kind}">${t(`flow_${m.kind}_today`)}<br /><b>${m.text}</b></div>`)}
               </div>
-              ${main && this._meters && (this._meters.gas !== null || this._meters.water !== null)
-                ? html`<div class="fp3d-holo-sub fp3d-holo-meters">
-                    ${this._meters.gas !== null ? html`<span>🔥 ${t("holo_gas")} <b>${formatNumber(hass, this._meters.gas, this._meters.gas < 10 ? 2 : 1)} ${meterUnit(hass, this.building?.energy.gas)}</b></span>` : nothing}
-                    ${this._meters.water !== null ? html`<span>💧 ${t("holo_water")} <b>${waterText(hass, this._meters.water, meterUnit(hass, this.building?.energy.water))}</b></span>` : nothing}
-                    <span>${t("holo_today_short")}</span>
-                  </div>`
-                : nothing}
               ${autarky !== null
                 ? html`<div class="fp3d-holo-bar"><div style="width:${autarky}%"></div></div>
                     <div class="fp3d-holo-foot"><span>${t("holo_autarky")}</span><b>${autarky} %</b></div>`
@@ -6736,7 +6723,8 @@ export class Fp3dView3d extends LitElement {
         out.set(id, `opening:${id}`);
         continue;
       }
-      const target = e.cover ?? e.contact ?? e.tilt;
+      // a window with a motor and a blind has two things to move: its sheet shows both (public #7)
+      const target = e.motor && e.cover ? `opening:${id}` : (e.motor ?? e.cover ?? e.contact ?? e.tilt);
       if (target) out.set(id, target);
     }
     return out;
@@ -6878,6 +6866,9 @@ export class Fp3dView3d extends LitElement {
 
   /** Swipe up or down on a lamp (brightness) or a blind (position). */
   private onDeviceSwipe(entityId: string, phase: "start" | "move" | "end", dy: number, x: number, y: number): boolean {
+    // a window with a motor and a blind: the swipe moves the blind, as on every window
+    const both = entityId.startsWith("opening:") ? this.openingLinks?.get(entityId.slice(8)) : undefined;
+    if (both?.motor && both.cover) entityId = both.cover;
     const st = this.hass?.states[entityId];
     if (this.locked) return false;
     if (phase === "start") {
@@ -8262,7 +8253,7 @@ export class Fp3dView3d extends LitElement {
         const s = openingState(hass, e, o.type);
         const open = openingOpen(s, o.type);
         const tilted = !open && (s.tilt > 0.02 || s.tilt2 > 0.02);
-        for (const id of [e.contact, e.contact2, e.cover, e.tilt, e.tilt2]) {
+        for (const id of [e.contact, e.contact2, e.cover, e.motor, e.tilt, e.tilt2]) {
           if (id && id !== "none") out.push({ id: o.id, entity: id, kind, name: t(`opening_${o.type}`), room: rooms.get(o.room_id) ?? "", floorId: floor.id, roomId: o.room_id, open, tilted });
         }
       }
@@ -8922,6 +8913,12 @@ export class Fp3dView3d extends LitElement {
     return this.whereCache?.get(id)?.[0] ?? null;
   }
 
+  /** A window's motor and its blind, by name, for the sheet that shows both. */
+  private partsOf(opening: string | undefined): SheetArgs["parts"] {
+    const e = opening ? this.openingLinks?.get(opening) : undefined;
+    return e?.motor && e.cover ? [{ id: e.motor, name: translate(this.hass, "opening_window") }, { id: e.cover, name: translate(this.hass, "window_blind") }] : undefined;
+  }
+
   /** The sheet of a device (#809); a chunk of its own. */
   private renderMenu() {
     const m = this._menu;
@@ -8941,6 +8938,8 @@ export class Fp3dView3d extends LitElement {
       car: m.car,
       printer: info && { info, details: (hass) => this.printers!.details(hass, info) },
       pair: this.pairOf.get(m.entity),
+      parts: this.partsOf(m.opening),
+      motor: [...(this.openingLinks?.values() ?? [])].some((e) => e.motor === m.entity),
       charger: m.car ? undefined : this.chargerOf(m.entity),
     };
     return html`<h3d-device-sheet
@@ -8949,6 +8948,7 @@ export class Fp3dView3d extends LitElement {
       .over=${this.overView}
       .from=${this.growFrom}
       @close=${() => (this._menu = null)}
+      @part=${(e: CustomEvent<string>) => (this._menu = { ...m, entity: e.detail })}
       @camera-look=${(e: CustomEvent<{ entity: string }>) => {
         this._menu = null;
         this.lookThrough(e.detail.entity);
@@ -9250,7 +9250,7 @@ export class Fp3dView3d extends LitElement {
       else this.openDevice(e.lock);
       return;
     }
-    const drive = e.cover;
+    const drive = e.motor ?? e.cover;
     if (!drive) return;
     if (this.ro) {
       this.showInfo(e.contact ?? drive, x, y);
@@ -9265,7 +9265,7 @@ export class Fp3dView3d extends LitElement {
       openMoreInfo(this, drive);
       return;
     }
-    this._menu = { entity: drive, pulse: true };
+    this._menu = e.motor ? { entity: drive, opening: openingId } : { entity: drive, pulse: true };
   }
 
   /** The chrome and the glass cards go light or high contrast with the style shown (the cards are darker glass on a bright house, #86 #1126). */
@@ -9527,6 +9527,7 @@ export class Fp3dView3d extends LitElement {
       .building=${b}
       .consumers=${this.lastConsumers}
       .known=${this.powerNow}
+      .meters=${metersToday(this.rawHass, b, this._meters)}
       .today=${!!main}
       .flow=${!this.flowsShown()}
       .over=${this.overView ?? null}
@@ -11659,11 +11660,6 @@ export class Fp3dView3d extends LitElement {
         border-radius: 3px;
         box-shadow: 0 0 8px currentColor;
       }
-      .fp3d-holo-meters {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2px 10px;
-      }
       .fp3d-holo-mrow {
         display: grid;
         grid-template-columns: 50px 64px 1fr;
@@ -12184,6 +12180,12 @@ export class Fp3dView3d extends LitElement {
       }
       .fp3d-holo-house {
         border-left-color: #a9c0ff;
+      }
+      .fp3d-holo-gas {
+        border-left-color: ${unsafeCSS(tone("gas"))};
+      }
+      .fp3d-holo-water {
+        border-left-color: ${unsafeCSS(tone("water"))};
       }
       .fp3d-holo-wb {
         border-left-color: #63c9ff;

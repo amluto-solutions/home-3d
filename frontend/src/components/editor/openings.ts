@@ -11,7 +11,7 @@ import { sidelightLayout } from "../../model.ts";
 import { edgeReach, freeOpeningTurned, generateWalls, locateOpening, openingHost, pointOnRoomEdge, type Wall } from "../../geometry/walls.ts";
 import { edgeStartCorner, openingTap, reachBeside } from "../../geometry/openings.ts";
 import type { I18nKey } from "../../i18n.ts";
-import { signedArea, OPENING_PRESETS, openingPreset, type OpeningPreset, pointInPolygon, uid, type Floor, type Opening, type OpeningType, type Room, type Vec2, SILL_BOARDS, openingStyle, panesOf, topPanesOf, isFrontDoor, type SillBoard } from "../../model.ts";
+import { signedArea, OPENING_PRESETS, openingPreset, type OpeningPreset, pointInPolygon, uid, type Floor, type Opening, type OpeningType, type Room, type Vec2, SILL_BOARDS, openingStyle, panesOf, tiltsOnly, topPanesOf, isFrontDoor, type SillBoard } from "../../model.ts";
 import { dressingOf, GARAGE_WOOD, transomOf, VENETIAN_COLOURS } from "../../geometry/opening-extras.ts";
 import { shapeLow, windowShape, type WindowShape } from "../../geometry/window-shape.ts";
 import { windowGetsWell } from "../../geometry/wells.ts";
@@ -772,7 +772,7 @@ export class OpeningsPart {
             </div>`
           : nothing}
         ${window ? this.renderShapeFields(o) : nothing}
-        ${garage
+        ${garage || tiltsOnly(o)
           ? nothing
           : this.segField(
               this.t(o.leaves === 2 ? "main_leaf" : "hinge"),
@@ -783,6 +783,7 @@ export class OpeningsPart {
               ],
               (v) => this.updateOpening({ hinge: v }),
             )}
+        ${window && o.style !== "glass_wall" ? html`<p class="fp3d-sub fp3d-wide">${this.t(tiltsOnly(o) ? "tilt_only_hint" : "hinge_tilt_hint")}</p>` : nothing}
         ${!garage && (door || (window && o.sill < 0.1))
           ? this.segField(
               this.t("swing_label"),
@@ -804,6 +805,23 @@ export class OpeningsPart {
           </select></label
         >
         ${window || garage || door ? this.entitySelect(this.t(window ? "cover_entity" : "door_cover"), o.cover, autoPick("cover"), garage ? garageDrives : covers, (v) => this.updateOpening({ cover: v })) : nothing}
+        ${window && o.style !== "glass_wall"
+          ? html`${this.entitySelect(this.t("window_motor"), o.window ?? null, undefined, covers, (v) => this.updateOpening({ window: v === "none" ? null : v }))}
+              ${o.window && !tiltsOnly(o)
+                ? this.segField(
+                    this.t("window_moves_who"),
+                    o.window_moves === "tilt" ? "tilt" : "turn",
+                    [
+                      ["turn", this.t("window_moves_turn")],
+                      ["tilt", this.t("window_moves_tilt")],
+                    ],
+                    (v) => this.updateOpening({ window_moves: v === "tilt" ? v : null }),
+                  )
+                : nothing}
+              ${o.window && (o.cover === "none" || !(o.cover || autoPick("cover")))
+                ? html`<label class="fp3d-check fp3d-wide"><input type="checkbox" ?disabled=${!admin} .checked=${!!o.confirm} @change=${(ev: Event) => this.updateOpening({ confirm: (ev.target as HTMLInputElement).checked })} /> ${this.t("device_confirm")}</label>`
+                : nothing}`
+          : nothing}
         ${garage && o.style === "roller"
           ? html`<label class="fp3d-field fp3d-wide"
               >${this.t("roller_box_sits")}

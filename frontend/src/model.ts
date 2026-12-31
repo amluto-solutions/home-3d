@@ -243,6 +243,11 @@ export interface Opening {
   open_angle?: number | null;
   /** The contact sensors report the other way round (on = closed, #329). */
   contact_invert?: boolean;
+  /** Windows: its motor (a cover, public #7), and whether it turns the sash (null) or tilts it ("tilt"). The blind stays `cover`. */
+  window?: EntityRef;
+  window_moves?: string | null;
+  /** Windows: hinged at the bottom only, so it tilts and never turns (public #7). */
+  tilt_only?: boolean | null;
   /** Windows: no rain warning for this one (it may stay open in the rain, under a canopy, D328). */
   rain_ignore?: boolean;
   /** Windows below the ground: false leaves out the light well (a path runs past the window, #524). */
@@ -1307,6 +1312,8 @@ export interface BuildingSettings {
    * or lower; absent = 0 (#482). Beside the map, not in it: the map's object takes no new keys without a plan version.
    */
   surroundings_y?: number;
+  /** The home is a flat (public #7, flat-home.ts): the floor it is on (0 = ground floor) and how many the building has. */
+  home_flat?: { floor: number; floors: number } | null;
 }
 
 /** A building of the neighbourhood: its footprint in map metres (east, north from the origin) and its height (m). */
@@ -2688,6 +2695,9 @@ const TOP_PANES_MAX = 6;
 export function topPanesOf(o: Pick<Opening, "top_panes">): number {
   return Math.min(TOP_PANES_MAX, Math.max(0, Math.round(o.top_panes ?? 0) || 0));
 }
+
+/** Whether a window tilts only: marked so, and of a kind that has sashes to tilt. */
+export const tiltsOnly = (o: Pick<Opening, "type" | "style" | "tilt_only">): boolean => o.type === "window" && !!o.tilt_only && o.style !== "glass_wall";
 
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */
 export function openingStyle(o: Pick<Opening, "type" | "style">, exterior: boolean): OpeningStyle {

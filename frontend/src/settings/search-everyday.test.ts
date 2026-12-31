@@ -161,6 +161,7 @@ const HOME_AT: Record<string, string> = {
   season_rules: "ext:holidays",
   winter: "winter.roof_lights",
   surroundings_y: "surroundings",
+  home_flat: "flat",
   mods: "ext:modules",
   alarm: "alarm_map",
   roof: "editor:roof",

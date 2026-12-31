@@ -154,6 +154,9 @@ export const sheetStyles = [
       display: flex;
       gap: 8px;
     }
+    .parts {
+      margin: 0 0 12px;
+    }
     .chips .chip {
       flex: 1 1 0;
     }

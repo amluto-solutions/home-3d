@@ -5,6 +5,7 @@
 // and the page's own bundle stays small.
 
 import { drawnStyle } from "../drawn-style.ts";
+import { FLAT_FLOORS_MAX, flatOf, ownFloors } from "../flat-home.ts";
 import { houseInLook } from "../look-surface.ts";
 import type { Building, BuildingSettings, StartView } from "../model.ts";
 import { DEFAULT_WEATHER_EFFECTS, householdCalendars, labelScale, WEATHER_EFFECTS } from "../model.ts";
@@ -273,6 +274,7 @@ export const SECTIONS: Section[] = [
       { id: "backdrop", title: "st_card_backdrop" },
       { id: "facade", title: "st_card_facade" },
       { id: "style_plan", title: "st_card_style_plan" },
+      { id: "flat", title: "st_card_flat" },
       { id: "surroundings", title: "st_card_surround" },
     ],
   },
@@ -1040,7 +1042,49 @@ const planTime = (key: PlanTimeKey, label: TextKey, def: string, visible: (env: 
 
 const planByClock = (env: SettingsEnv): boolean => settingsOf(env).style_switch === "time";
 
+/** The floor of the flat (0 = the ground floor) and how many floors the building has (public #7). */
+function flatNumber(key: "floor" | "floors", label: TextKey, hint: TextKey, keywords: string[]): Setting<number> {
+  const read = (env: SettingsEnv) => flatOf(env.building)?.[key] ?? 0;
+  return {
+    id: `flat.${key}`,
+    section: "scene",
+    card: "flat",
+    scope: "house",
+    permission: "editor",
+    label,
+    hint,
+    keywords,
+    control: { kind: "number", step: 1, min: key === "floor" ? 0 : 1, max: FLAT_FLOORS_MAX },
+    default: key === "floor" ? 1 : 3,
+    visible: (env) => !!flatOf(env.building),
+    read,
+    write: (env, v) => {
+      const next = { ...flatOf(env.building)!, [key]: Math.round(v) };
+      // the building always reaches up to the flat
+      if (key === "floors") next.floor = Math.max(0, Math.min(next.floor, next.floors - ownFloors(env.building!)));
+      return withSettings(env.building!, { home_flat: { floor: next.floor, floors: Math.max(next.floors, next.floor + ownFloors(env.building!)) } });
+    },
+  };
+}
+
 const SCENE: Setting[] = [
+  /* a flat (public #7): the other floors of the building as plain blocks */
+  {
+    id: "flat",
+    section: "scene",
+    card: "flat",
+    scope: "house",
+    permission: "editor",
+    label: "st_flat",
+    hint: "st_flat_hint",
+    keywords: ["apartment", "condo", "building", "block of flats", "floors", "storeys", "neighbours"],
+    control: { kind: "switch" },
+    default: false,
+    read: (env) => !!flatOf(env.building),
+    write: (env, v) => withSettings(env.building!, { home_flat: v ? { floor: 1, floors: 2 + ownFloors(env.building!) } : null }),
+  } as Setting<boolean>,
+  flatNumber("floor", "st_flat_floor", "st_flat_floor_hint", ["storey", "level"]),
+  flatNumber("floors", "st_flat_floors", "st_flat_floors_hint", ["storeys", "levels", "tall"]),
   /* the neighbourhood from OpenStreetMap (#464): the map is fetched from public servers, so only Home Assistant admins load it */
   {
     id: "surroundings",

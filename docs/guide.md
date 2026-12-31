@@ -421,6 +421,12 @@ A cover that reports a slat tilt (a venetian blind) shows single slats in 3D. Th
 
 ![A loft with a glass front between two sloped windows](images/readme-windows.jpg)
 
+**Tilt, turn and motors.** A window opens at its hinge side. It tilts too when it has a **Handle sensor** (open, tilted, closed) or a **Tilt sensor**. For a window that only tilts, pick **Tilt-only window** under **Type**: its hinge is at the bottom, and a contact, a tilt sensor or a motor shows it open. **Window motor** takes the cover that opens the window itself; say if it turns or tilts it. The window moves in 3D as far as the motor reports, and a tap opens its sheet with Open and Close, and Stop while it moves. The blind stays a field of its own: with both, the sheet has **Window** and **Blind**.
+
+### A flat
+
+Turn on **My home is a flat** in **Settings → Scene → Flat**, and say which floor you live on (0 is the ground floor) and how many floors the building has. The other floors show as a plain see-through block below and above your home. They are not in the list of floors. The block above shows when you move away from the house, so it is never between you and your rooms. With the neighbourhood map on, the block takes the outline of the real building, and your home sits at its height.
+
 ### Underfloor heating
 
 Open a room in the editor, unfold **Underfloor heating** and tick *This room has underfloor heating*. The floor glows warm while the room's thermostat heats, and blue while it cools. If something else switches your floor, such as a relay, a valve or a pump, choose it under *Shows when it heats*.
@@ -474,6 +480,10 @@ Tap the power figure in the bar at the foot, for example **House uses 1.4 kW**. 
 - The ✕ beside the key brings back the view you had. So do Back and Escape. The same switch is under More → Views → What shows → **Power flow**, and a tile of the first screen can have it: see [A tile for the 3D view](phone-view.md#a-tile-for-the-3d-view).
 
 It needs a board in the plan and at least one power sensor. When one is missing, a line says which; **Add a board** puts one in the plan and opens it. A plan without a board opens **Power now** from the figure as before. A second board that nobody has connected yet stays out of the picture until you say what feeds it: a line offers **Set up**, or hide it for good.
+
+#### Gas and water
+
+Choose a gas or water meter in the editor under **Energy**: a counter in m³ or litres, or in kWh for gas. When your Energy dashboard has one, Home 3D offers it. **Power now** and the key of the power flow then show what was used today, and **Power now** the cost too when the Energy dashboard knows it. Put a gas or water meter from the library in the plan, and the power flow shows the figure there as well. Both are only totals of the day: nothing flows through the cables, and they never count as electricity.
 
 #### Boards and circuits
 

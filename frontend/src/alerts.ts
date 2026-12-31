@@ -163,8 +163,8 @@ export function findAlerts(hass: HomeAssistant, building: Building, sources: Ale
         if (s.open < 0.5 && s.tilt < 0.5 && s.open2 < 0.5 && s.tilt2 < 0.5) continue;
         // since the window's sensors last changed (opened, tilted); the rain's own changes do not count: a rain rate or
         // a weather condition moves all the time
-        const since = latestChange(hass, [link.contact, link.tilt, link.contact2, link.tilt2]);
-        out.push({ kind: "window_rain", entity: link.contact ?? link.tilt ?? link.contact2 ?? o.id, roomId: o.room_id, floorId: floor.id, opening: o.id, since });
+        const since = latestChange(hass, [link.contact, link.tilt, link.contact2, link.tilt2, link.motor]);
+        out.push({ kind: "window_rain", entity: link.contact ?? link.tilt ?? link.contact2 ?? link.motor ?? o.id, roomId: o.room_id, floorId: floor.id, opening: o.id, since });
       }
     }
   }

@@ -2,6 +2,16 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.12.0 (31 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Gas and water** ([#9](https://github.com/amluto-solutions/home-3d/issues/9)): what your home used today stands in **Power now** and beside the power flow, with the cost when Home Assistant knows it. A gas meter that counts in kWh works too, and the editor offers the meters of your Energy dashboard. Gas and water never count as electricity.
+- **Windows with a motor** ([#7](https://github.com/amluto-solutions/home-3d/issues/7)): link the motor of a wall window, and the window turns or tilts in the 3D house as far as the motor says. A tap opens its controls. A window can have a motor and a blind: the sheet has a button for each.
+- **Tilt-only windows** ([#7](https://github.com/amluto-solutions/home-3d/issues/7)): a new window type with its hinge at the bottom. The editor also says when a window with a side hinge tilts too: as soon as it has a handle sensor or a tilt sensor.
+- **My home is a flat** ([#7](https://github.com/amluto-solutions/home-3d/issues/7)): say which floor you live on and how many the building has. The rest of the building shows as a plain see-through block below and above your home. With the neighbourhood map on, it takes the real outline of the building.
+- **Warnings about rain** look at roof windows and wall windows with a motor too.
+
 ## Home 3D 2.11.1 (31 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

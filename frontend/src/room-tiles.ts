@@ -2,7 +2,7 @@
 // its temperature, the lights on, the open windows and doors, a player that plays, and the room's blinds. The room's
 // entities are the room panel's own choice (roomPanelEntities), so tile and panel agree. What a room holds is worked out
 // once per registry and plan; a state change only reads the states again.
-import { floorLinks, fromCelsius, kindOf, primaryEntities, roomClimateValue, roomPanelEntities, type FloorLinks } from "./devices.ts";
+import { floorLinks, fromCelsius, kindOf, primaryEntities, roomClimateValue, roomPanelEntities, type FloorLinks, windowMotors } from "./devices.ts";
 import { mainPart, zonesOf, type Building, type Floor, type Room } from "./model.ts";
 import { roofWindowsOver } from "./solar.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -51,6 +51,7 @@ function roomEntities(hass: HomeAssistant, b: Building, floor: Floor, room: Room
 export function roomTiles(hass: HomeAssistant, b: Building, floorId: string | null): RoomTile[] {
   const floors = floorId ? b.floors.filter((f) => f.id === floorId) : [...b.floors].sort((p, q) => p.elevation - q.elevation);
   const out: RoomTile[] = [];
+  const motors = windowMotors(b.floors, b.settings.roof?.windows);
   for (const floor of floors) {
     const zones = zonesOf(floor);
     let links: FloorLinks | undefined;
@@ -66,7 +67,7 @@ export function roomTiles(hass: HomeAssistant, b: Building, floorId: string | nu
         return kindOf(id) === "binary" && st?.state === "on" && OPENINGS.has(String(st.attributes.device_class ?? ""));
       }).length;
       const playing = ids.some((id) => kindOf(id) === "media" && hass.states[id]?.state === "playing");
-      const covers = ids.filter((id) => kindOf(id) === "cover" && hass.states[id]);
+      const covers = ids.filter((id) => kindOf(id) === "cover" && hass.states[id] && !motors.has(id));
       const climates = ids.filter((id) => kindOf(id) === "climate" && hass.states[id]);
       const c = roomClimateValue(hass, floor, room, "temperature");
       let temp = c === null ? null : fromCelsius(hass, c);

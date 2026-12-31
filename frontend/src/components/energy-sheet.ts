@@ -8,7 +8,9 @@ import { css, html, LitElement, nothing, unsafeCSS } from "lit";
 import { defineElement } from "../define.ts";
 import { unreadWord } from "../board-names.ts";
 import { unreadOf, type Consumer, type EnergySummary } from "../energy.ts";
+import type { MeterToday } from "../energy-meters.ts";
 import type { DashboardDevice } from "../energy-names.ts";
+import { costTile, fetchCostsToday, meterCost, type EnergyInfo, type RatePrefs } from "../energy-rates.ts";
 import { tone } from "../flow-colors.ts";
 import { formatPower } from "../format-power.ts";
 import { translate, type I18nKey } from "../i18n.ts";
@@ -29,10 +31,12 @@ export class Fp3dEnergySheet extends LitElement {
     building: { attribute: false },
     consumers: { attribute: false },
     known: { attribute: false },
+    meters: { attribute: false },
     today: { attribute: false },
     flow: { attribute: false },
     over: { attribute: false },
     _named: { state: true },
+    _costs: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -42,6 +46,8 @@ export class Fp3dEnergySheet extends LitElement {
   declare consumers: readonly Consumer[];
   /** The exact readings that the cables count with (power-balance.ts); without them the summary is all. */
   declare known: (PowerKnown & { summary: EnergySummary }) | null;
+  /** Gas and water today (public #9): beside the electricity, never in its sums. */
+  declare meters: readonly MeterToday[];
   /** There is a card with the day's numbers. */
   declare today: boolean;
   /** The way of the power through the house is not on the picture now (#871). */
@@ -51,6 +57,9 @@ export class Fp3dEnergySheet extends LitElement {
 
   /** The devices of Home Assistant's Energy dashboard: their names (#854). */
   private declare _named: readonly DashboardDevice[] | null;
+  /** What gas and water cost today, where Home Assistant knows a price. */
+  private declare _costs: Partial<Record<MeterToday["kind"], string>>;
+  private asked = "";
 
   constructor() {
     super();
@@ -60,6 +69,8 @@ export class Fp3dEnergySheet extends LitElement {
     this.today = this.flow = false;
     this.over = this.known = null;
     this._named = null;
+    this.meters = [];
+    this._costs = {};
     new SheetFrame(this, () => this.close());
   }
 
@@ -76,6 +87,26 @@ export class Fp3dEnergySheet extends LitElement {
   private async askNames(): Promise<void> {
     const prefs = await this.hass?.callWS<{ device_consumption?: DashboardDevice[] }>({ type: "energy/get_prefs" }).catch(() => null);
     this._named = prefs?.device_consumption ?? null;
+  }
+
+  protected updated(): void {
+    void this.askCosts();
+  }
+
+  /** Today's cost of each meter, once for the meters that are there. */
+  private async askCosts(): Promise<void> {
+    const [hass, e] = [this.hass, this.building?.energy];
+    const key = this.meters.map((m) => `${m.kind}=${e?.[m.kind]}`).join();
+    if (!hass || !e || !key || key === this.asked) return;
+    this.asked = key;
+    const [prefs, info] = await Promise.all([hass.callWS<RatePrefs>({ type: "energy/get_prefs" }).catch(() => null), hass.callWS<EnergyInfo>({ type: "energy/info" }).catch(() => null)]);
+    const costs: typeof this._costs = {};
+    for (const { kind } of this.meters) {
+      const id = meterCost(prefs, info, kind, e[kind]);
+      const got = id ? await fetchCostsToday(hass, { cost_sensors: [id], earning_sensors: [] }) : null;
+      if (got) costs[kind] = costTile(hass, got).value;
+    }
+    if (this.asked === key) this._costs = costs;
   }
 
   protected render() {
@@ -110,6 +141,9 @@ export class Fp3dEnergySheet extends LitElement {
       ${frameHead({ icon: BOLT, on: true, name: t("power_title"), line: powerSentence(hass, e, battery), close: t("close"), onClose: () => this.close() })}
       <div class="body">
         <dl>${tiles.map((x) => html`<div class=${x.cls}><dt>${x.label}</dt><dd>${x.value}${x.note ? html`<small>${x.note}</small>` : nothing}${x.why ? html`<small class="why">${x.why}</small>` : nothing}</dd></div>`)}</dl>
+        ${this.meters.length
+          ? html`<dl class="meters">${this.meters.map((m) => html`<div class=${m.kind}><dt>${t(`flow_${m.kind}_today`)}</dt><dd>${m.text}${this._costs[m.kind] ? html`<small>${this._costs[m.kind]}</small>` : nothing}</dd></div>`)}</dl>`
+          : nothing}
         ${now.users.length
           ? html`<h3>${t("power_users")}</h3>
               <ul>
@@ -165,6 +199,12 @@ export class Fp3dEnergySheet extends LitElement {
       }
       .solar {
         --tone: ${unsafeCSS(tone("solar"))};
+      }
+      .gas {
+        --tone: ${unsafeCSS(tone("gas"))};
+      }
+      .water {
+        --tone: ${unsafeCSS(tone("water"))};
       }
       dt {
         display: flex;

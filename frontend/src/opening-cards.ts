@@ -18,6 +18,8 @@ export interface OpeningCard {
   style: OpeningStyle | null;
   /** A window with a sloped top, a triangle or a gable peak (#663): its shape and low side (null = half its height). */
   shaped?: { shape: WindowShape; shape_low: number | null };
+  /** A window hinged at the bottom only (public #7). */
+  tilts?: boolean;
 }
 
 const card = (id: string, group: OpeningType, name: string, preset: OpeningPreset, style: OpeningStyle | null, shaped?: OpeningCard["shaped"]): OpeningCard => ({ id, group, name: name as I18nKey, preset, style, ...(shaped ? { shaped } : {}) });
@@ -36,6 +38,7 @@ export const OPENING_CARDS: readonly OpeningCard[] = [
   card("passage", "door", "style_passage", "door", "passage"),
   card("window", "window", "preset_window", "window", null),
   card("window_double", "window", "preset_window_double", "window_double", null),
+  { ...card("window_tilt", "window", "ocard_window_tilt", "window", null), tilts: true },
   card("window_bars", "window", "ocard_window_bars", "window", "bars"),
   card("window_slope", "window", "ocard_window_slope", "window", null, { shape: "slope_left", shape_low: null }),
   card("window_triangle", "window", "ocard_window_triangle", "window", null, { shape: "slope_left", shape_low: 0 }),
@@ -62,7 +65,7 @@ export function isCellarWindow(o: Pick<Opening, "type" | "leaves" | "height" | "
 }
 
 /** The card an opening shows as its type. */
-export function openingCardOf(o: Pick<Opening, "type" | "leaves" | "sill" | "height" | "style" | "shape" | "shape_low">): OpeningCard {
+export function openingCardOf(o: Pick<Opening, "type" | "leaves" | "sill" | "height" | "style" | "shape" | "shape_low" | "tilt_only">): OpeningCard {
   const by = (id: string) => OPENING_CARDS.find((c) => c.id === id)!;
   const two = o.leaves === 2;
   if (o.type === "garage") return by(o.style === "up_and_over" || o.style === "roller" ? o.style : "garage");
@@ -72,6 +75,7 @@ export function openingCardOf(o: Pick<Opening, "type" | "leaves" | "sill" | "hei
     return own ?? by("door");
   }
   if (o.style === "glass_wall") return by("glass_wall");
+  if (o.tilt_only) return by("window_tilt");
   const shape = windowShape(o);
   if (shape) return by(shape === "peak" ? "window_peak" : o.shape_low === 0 ? "window_triangle" : "window_slope");
   if (o.sill < 0.1) return by(two ? "terrace_double" : "terrace");
@@ -91,14 +95,16 @@ const TWO_SASHES = 0.8;
  * hinge stay as they are. A shaped window's card sets the shape (a slope keeps the side it falls to), any other card
  * takes it away.
  */
-export function openingCardPatch(o: Pick<Opening, "type" | "leaves" | "sill" | "height" | "width" | "shape">, c: OpeningCard, ceiling: number): Partial<Opening> {
+export function openingCardPatch(o: Pick<Opening, "type" | "leaves" | "sill" | "height" | "width" | "shape" | "tilt_only">, c: OpeningCard, ceiling: number): Partial<Opening> {
   const d = OPENING_PRESETS[c.preset];
   const same = o.type === d.type && (o.leaves === 2) === (d.leaves === 2) && o.sill < 0.1 === d.sill < 0.1;
   const shaped = c.shaped ? { ...c.shaped, ...(c.shaped.shape !== "peak" && o.shape === "slope_right" ? { shape: o.shape } : {}) } : o.shape && c.style !== "glass_wall" ? { shape: null, shape_low: null } : {};
-  const look = { type: d.type, leaves: d.leaves, style: c.style, ...shaped } as Partial<Opening>;
+  const look = { type: d.type, leaves: d.leaves, style: c.style, ...shaped, ...(c.tilts ? { tilt_only: true } : o.tilt_only ? { tilt_only: null } : {}) } as Partial<Opening>;
   if (c.id === "cellar") return { ...look, width: 1, height: 0.5, sill: Math.max(0, Math.round((ceiling - 0.75) * 100) / 100) };
   const kept = o.type === "window" && d.type === "window" && o.sill < 0.1 === d.sill < 0.1 && !isCellarWindow({ ...o, style: null });
   if (kept && !same) return d.leaves === 2 && o.width < TWO_SASHES ? { ...look, width: d.width } : look;
+  // a small window that only tilts keeps its size, whichever way round
+  if (same && (c.tilts || o.tilt_only)) return look;
   // from a cellar window back to a plain window: its usual size again
   if (same && !(isCellarWindow({ ...o, style: null }) && c.id !== "cellar" && o.type === "window")) return look;
   return { ...look, width: d.width, sill: d.sill, height: d.height };

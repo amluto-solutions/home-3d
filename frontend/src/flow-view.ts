@@ -8,6 +8,7 @@ import { cleanName, planName } from "./names.ts";
 import type { Building } from "./model.ts";
 import { batteryNow, LEAST_WATTS, powerUsers, type PowerKnown } from "./power-users.ts";
 import type { DashboardDevice } from "./energy-names.ts";
+import type { MeterKind, MeterToday } from "./energy-meters.ts";
 import { roomAt } from "./person-dots.ts";
 import type { Source } from "./energy.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -64,7 +65,8 @@ export type FlowPoint =
   | { kind: "inverter"; key: string; name: string; /** What runs through it. */ watts: number }
   | { kind: "feed"; key: string; name: string; watts: number; /** The labels of the boards it comes from and goes to. */ from: string; to: string }
   | { kind: "dot"; key: string; source: Source; /** A further battery that shares the first one's figure: the end of its cable. */ name: string; watts: number }
-  | { kind: "exit"; key: string; name: string; watts: number };
+  | { kind: "exit"; key: string; name: string; watts: number }
+  | { kind: "meter"; key: string; /** What it counts, and how much of it today. */ meter: MeterKind; name: string; text: string; watts: 0 };
 
 /** How many users the whole house names, on a phone and on a wider picture. */
 export const NAMED = { narrow: 3, wide: 5 };
@@ -408,7 +410,7 @@ export function* placing(wishes: readonly LabelWish[], area: Rect, taken: readon
 
 export interface KeyRow {
   /** "house": in a home where nothing but its devices is measured. */
-  source: Source | "house";
+  source: Source | "house" | MeterKind;
   /** "Solar", "Battery is charging", "To the grid"; `short`: beside its sign on a narrow screen. */
   label: string;
   short?: string;
@@ -419,6 +421,8 @@ export interface KeyRow {
   why?: string;
   /** The same with the source's name, for a line of its own. */
   note?: string;
+  /** Gas and water: today's use in words instead of watts. */
+  text?: string;
   /** It does something now. */
   on: boolean;
   /** It takes power now instead of giving it. */
@@ -454,6 +458,11 @@ export function flowKey(hass: HomeAssistant, b: Building, e: EnergySummary, hous
   // where no source is measured the devices are all that is known
   if (house !== null && rows.every((r) => r.watts === null)) rows.unshift({ source: "house", label: t("energy_consumption"), watts: house, soc: null, on: house > FLOW_IDLE, takes: false });
   return rows;
+}
+
+/** Gas and water in the key (public #9): what went through today. No power, so nothing of it is in the sums. */
+export function meterRows(hass: HomeAssistant, meters: readonly MeterToday[]): KeyRow[] {
+  return meters.map((m) => ({ source: m.kind, label: translate(hass, `flow_${m.kind}_today`), watts: null, soc: null, text: m.text, on: m.on, takes: false }));
 }
 
 /** What the flow has to have before it can show anything: a meter or consumer unit in the plan, a sensor that tells watts. */

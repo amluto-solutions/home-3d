@@ -135,6 +135,8 @@ import { keepRender } from "./keep-render.ts";
 import { deviceTier, shadowPlan, type ShadowPlan } from "../realistic.ts";
 import { houseShadow, neighbourShadows, shadowBox } from "./sun-shadow.ts";
 import { hiddenBuildings, placedSurroundings, surroundFloorId, surroundKey, type PlacedSurroundings } from "../surroundings.ts";
+import { flatBlock, flatDrop, flatReach } from "../flat-home.ts";
+import { flatMesh, type FlatMesh } from "./flat-block.ts";
 import { DEEPEST, surroundingsGeometry } from "./surroundings.ts";
 import { sunArcStretch, type SunHeight, type SunPath } from "../sun-path.ts";
 import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces } from "../solar.ts";
@@ -2701,7 +2703,7 @@ export class FloorplanViewer {
     this.usePalette();
     if (redraw) this.rebuilds.request(true);
     const blending = lineBlending(style.base, natural);
-    const lineMats = [...this.floors.map((f) => f.materials.lines), ...(this.roof ? [this.roof.lines, this.roof.winLines] : [])];
+    const lineMats = [...this.floors.map((f) => f.materials.lines), ...(this.roof ? [this.roof.lines, this.roof.winLines] : []), ...(this.flat?.lines ?? [])];
     for (const m of lineMats) {
       if (m.blending === blending) continue;
       m.blending = blending;
@@ -2918,7 +2920,7 @@ export class FloorplanViewer {
   private zoomExtras(): void {
     const s = this.zoomOn && this.zoomStyle ? this.zoomStyle : this.style;
     const blending = lineBlending(s.base, !!s.natural);
-    for (const m of [...this.floors.map((f) => f.materials.lines), ...(this.roof ? [this.roof.lines, this.roof.winLines] : [])]) {
+    for (const m of [...this.floors.map((f) => f.materials.lines), ...(this.roof ? [this.roof.lines, this.roof.winLines] : []), ...(this.flat?.lines ?? [])]) {
       if (m.blending === blending) continue;
       m.blending = blending;
       m.needsUpdate = true;
@@ -3021,7 +3023,7 @@ export class FloorplanViewer {
     // the lawn lies a little under the drawn ground (outdoor areas, terraces) so they cover it
     // with the neighbourhood from the map it lies under the map's flat layers too (#463)
     const below = b?.settings.surroundings?.on ? DEEPEST - 0.03 : -0.03;
-    const lawn = gf && frame ? gf.elevation + groundUnder(gf, { x: frame.x - frame.r, z: frame.z }) + below : -0.23;
+    const lawn = gf && frame ? gf.elevation + groundUnder(gf, { x: frame.x - frame.r, z: frame.z }) + below - flatDrop(b) : -0.23;
     this.realism.update(this.sun, this.weather, b?.settings.north ?? 0, frame ? { x: frame.x, y: lawn, z: frame.z, r: Math.max(12, frame.r * 1.8) } : { x: 0, y: lawn, z: 0, r: 15 });
   }
 
@@ -3429,7 +3431,7 @@ export class FloorplanViewer {
     const xs = rooms.flatMap((r) => r.points.map((p) => p[0]));
     const zs = rooms.flatMap((r) => r.points.map((p) => p[1]));
     // the lawn beside the house (by default 20 cm below the floor)
-    const lawn = gf.elevation + groundUnder(gf, { x: Math.min(...xs) - 1, z: (Math.min(...zs) + Math.max(...zs)) / 2 });
+    const lawn = gf.elevation + groundUnder(gf, { x: Math.min(...xs) - 1, z: (Math.min(...zs) + Math.max(...zs)) / 2 }) - flatDrop(b);
     const az = sun.azimuth * DEG;
     const toSun: [number, number] = [Math.sin(north + az), -Math.cos(north + az)];
     const tris = houseShadow(b, this.roofGeos, toSun, sun.elevation, lawn);
@@ -3974,6 +3976,7 @@ export class FloorplanViewer {
     this.flyInLayer = null;
     this.sky.dispose();
     this.dropAround();
+    this.flat?.mesh.dispose();
     this.projections.dispose();
     this.realism.dispose();
     this.disposed = true;
@@ -5060,6 +5063,7 @@ export class FloorplanViewer {
     this.applyRealism();
     this.updateGhost();
     this.placeAround();
+    this.placeFlat();
     this.pendingFloors = pending;
     // the open room keeps its light over a change of the plan
     this.focusAgain = true;
@@ -5170,6 +5174,44 @@ export class FloorplanViewer {
     this.around.lines.geometry.dispose();
     this.around = null;
     this.invalidate();
+  }
+
+  /** The other floors of the building around a flat (public #7); built again only when they change. */
+  private flat: { key: string; mesh: FlatMesh; lines: LineBasicMaterial[]; all: number; over: number } | null = null;
+
+  private placeFlat(): void {
+    const block = flatBlock(this.building);
+    const key = block ? `${JSON.stringify(block)}|${paletteKey()}` : "";
+    if ((this.flat?.key ?? "") === key) return;
+    this.flat?.mesh.dispose();
+    this.flat = null;
+    this.invalidate();
+    if (!block) return;
+    const mesh = flatMesh(block, (m, line) => {
+      if (line) m.blending = lineBlending(this.theme, this.palette.natural);
+      themed(m, this.themeUniform, line);
+    });
+    // far enough out to see the whole building
+    this.controls.maxRadius = Math.max(this.controls.maxRadius, flatReach(block));
+    this.scene.add(mesh.group);
+    this.flat = { key, mesh, lines: mesh.lines, all: 0, over: 0 };
+    this.fadeFlat();
+  }
+
+  /** The blocks show around the whole home; the one above comes as one moves away from it, so it never lies over the rooms. True while they still fade. */
+  private fadeFlat(dt = 1000): boolean {
+    const f = this.flat;
+    if (!f) return false;
+    const whole = (this.floorId === null || this.floors.length === 1) && !(this.explode && this.floors.length > 1);
+    const want = [whole && this.roomId === null ? 1 : 0, this.wallMode === "cut" || this.hideRoof ? 0 : this.roofOpens === "1" ? 1 : Math.min(1, Math.max(0, (this.controls.view.radius / this.houseRadius - 1.1) / 0.4))];
+    const k = 1 - Math.exp(-dt / FLOOR_TAU);
+    const step = (now: number, to: number) => (Math.abs(to - now) < 0.004 ? to : now + (to - now) * k);
+    const [all, over] = [step(f.all, want[0]), step(f.over, want[1])];
+    const moves = all !== f.all || over !== f.over;
+    f.all = all;
+    f.over = over;
+    f.mesh.show(all, over);
+    return moves;
   }
 
   /** The neighbourhood's meshes, and the job building them (#463). */
@@ -6815,7 +6857,7 @@ export class FloorplanViewer {
     const points = this.framedPoints();
     const at0 = points.length ? framePoints(points, angle, BASE_FOV, this.size.h, this.part, FIT_FILL) : null;
     const radius = Math.max(6, at0?.radius ?? 12);
-    this.controls.maxRadius = Math.max(40, radius * 3);
+    this.controls.maxRadius = Math.max(40, radius * 3, flatReach(flatBlock(this.building)));
     if (at0) center.set(...at0.target);
     else center.y = box.min.y + size.y * 0.3;
     if (this.floorId === null || this.floors.length === 1) this.houseRadius = radius;
@@ -6878,7 +6920,7 @@ export class FloorplanViewer {
     // the texture has 32 cells: 1 m each for a normal house, 2 m for a very large one
     const span = GROUND_CELLS * Math.ceil((Math.max(s.x, s.z) + 16) / GROUND_CELLS);
     this.ground.scale.set(span, span, 1);
-    this.ground.position.set(c.x, y - SLAB - 0.02, c.z);
+    this.ground.position.set(c.x, y - SLAB - 0.02 - flatDrop(this.building), c.z);
   }
 
   /**
@@ -7577,6 +7619,7 @@ export class FloorplanViewer {
     const out: { floorId: string; url: string }[] = [];
     try {
       if (this.roof) this.roof.group.visible = this.roof.wins.visible = false;
+      if (this.flat) this.flat.mesh.group.visible = false;
       if (this.ghost) this.ghost.visible = false;
       this.renderer.setClearAlpha(0);
       // the neighbourhood from the map stays out of the pictures (#463)
@@ -7647,6 +7690,7 @@ export class FloorplanViewer {
         this.roof.group.visible = roofVisible;
         this.roof.wins.visible = true;
       }
+      if (this.flat) this.flat.mesh.group.visible = true;
       if (this.ghost) this.ghost.visible = ghostVisible;
       target.dispose();
       this.invalidate();
@@ -8135,7 +8179,8 @@ export class FloorplanViewer {
       flashing = this.flashes.size > 0;
       for (const fv of this.floors) if (touched.has(fv.floor.id)) this.buildLamps(fv);
     }
-    const roofMoving = this.placeRoof(dt);
+    const flatMoving = this.fadeFlat(dt);
+    const roofMoving = this.placeRoof(dt) || flatMoving;
     const cablesMoving = this.stepCables(dt);
     const robotsMoving = this.stepRobots(now);
     if (this.savedGoal && !this.savedAt) {

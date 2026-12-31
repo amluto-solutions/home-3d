@@ -6,6 +6,7 @@ import { entityName, furnitureEntities } from "../../devices.ts";
 import { snapToWall } from "../../geometry/snap.ts";
 import { numbered } from "../../board-names.ts";
 import { asksWhere, boardsOf } from "../../boards.ts";
+import { countsAs, METERS, type MeterKind } from "../../energy-meters.ts";
 import { deviceSensors, energySummary, mainSolarSensor, proposeEnergySensors, type EnergyPrefs, proposeMeters } from "../../energy.ts";
 import { flowSegments, gridPoint, type FlowSegment } from "../../energy-routes.ts";
 import { energySensorFor } from "../../wire-ends.ts";
@@ -99,6 +100,9 @@ export function nameSpot(at: readonly [number, number], name: string, spots: rea
   };
   return ways.reduce((best, s) => (cost(s) < cost(best) - 1 ? s : best));
 }
+
+/** The Energy dashboard's gas and water meters; undefined: not asked yet. */
+export type DashMeters = ReturnType<typeof proposeMeters> | null | undefined;
 
 /** EnergyPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class EnergyPart {
@@ -648,6 +652,22 @@ export class EnergyPart {
     this.setDoc(next);
   }
 
+  /** A gas or water meter that the Energy dashboard has and the plan has not (public #9): offered beside the fields. */
+  meterTips(this: Fp3dEditor): { kind: MeterKind; id: string }[] {
+    const e = this._doc.energy;
+    if (this.hass?.callWS && this._dashMeters === undefined && METERS.some((k) => !e[k])) {
+      this._dashMeters = null;
+      this.hass.callWS<EnergyPrefs>({ type: "energy/get_prefs" }).then(
+        (p) => (this._dashMeters = proposeMeters(p)),
+        () => undefined,
+      );
+    }
+    return METERS.flatMap((kind) => {
+      const id = !e[kind] && this._dashMeters?.[kind];
+      return id && this.hass?.states[id] ? [{ kind, id }] : [];
+    });
+  }
+
   /** Fill the balance from Home Assistant's energy dashboard: its statistics lead to power sensors of the same devices. */
   async importEnergyPrefs(this: Fp3dEditor): Promise<void> {
     if (!this.hass) return;
@@ -1011,8 +1031,8 @@ export class EnergyPart {
     const cheap = this.entityOptions((id) => /^(binary_sensor|schedule|input_boolean|switch)\./.test(id));
     const pick = (key: "grid" | "solar" | "battery" | "battery_soc" | "consumption" | "tariff") => (v: string | null) => this.setEnergy({ [key]: v === "none" ? null : v });
     // gas and water meters: counters of that device class, or in m³, litres, ft³ or gallons
-    const meter = (kind: "gas" | "water") =>
-      this.entityOptions((id) => numberish(id) && (attr(id, "device_class") === kind || /^(m³|m3|L|l|ft³|gal|CCF)$/.test(attr(id, "unit_of_measurement") ?? "")), kind);
+    const meter = (kind: MeterKind) => this.entityOptions((id) => numberish(id) && countsAs(this.hass, id, kind), kind);
+    const tips = this.meterTips();
     const links = this.hass ? furnitureEntities(this.hass, this._doc.floors) : new Map<string, { power: string | null }>();
     const devices = deviceSensors(this._doc, (f) => this.devicePower(f, links));
     // the usual trap: a sign the wrong way round – exporting without any sun, or a battery charging at night
@@ -1042,6 +1062,7 @@ export class EnergyPart {
         ${this.entitySelect(this.t("energy_gas_meter"), e.gas ?? null, undefined, meter("gas"), (v) => this.setEnergy({ gas: v === "none" ? null : v }))}
         ${this.entitySelect(this.t("energy_water_meter"), e.water ?? null, undefined, meter("water"), (v) => this.setEnergy({ water: v === "none" ? null : v }))}
       </div>
+      ${tips.map((x) => html`<p class="fp3d-sub">${this.t("energy_meter_found", { name: entityName(this.hass, x.id) })} <button class="fp3d-btn" ?disabled=${!admin} @click=${() => this.setEnergy({ [x.kind]: x.id })}>${this.t("energy_meter_take")}</button></p>`)}
       <p class="fp3d-sub">${this.t("energy_meters_hint")}</p>
       <div class="fp3d-actions">
         <button class="fp3d-btn" ?disabled=${!admin || !this.hass} @click=${() => this.importEnergyPrefs()}>${this.t("energy_import_prefs")}</button>

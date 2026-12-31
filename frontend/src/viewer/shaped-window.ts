@@ -35,7 +35,7 @@ export interface WindowPen {
 /** A jamb lower than this carries no hinges: the sash turns about the other side, or tips in where neither is higher. */
 const HINGE_JAMB = 0.25;
 /** How far the sash of a window without an upright side tips into the room about its sill when it is open (radians). */
-const HOPPER_ANGLE = 0.5;
+export const HOPPER_ANGLE = 0.5;
 
 /** The parts of a flat polygon below and above the cut height, each with its fold. */
 function parts(poly: Vec2[], cut: number, bucket: number): [Vec2[], number][] {

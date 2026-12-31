@@ -149,6 +149,9 @@ export const SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   trail: ["path", "track", "movements", "breadcrumbs", "route", "journey"],
   weather: ["forecast", "clouds", "fog", "sunshine", "outdoor", "sky"],
   dashboard_cards: ["widgets", "tiles", "panels", "editor", "layout", "appearance"],
+  flat: ["apartment", "building", "storey", "block", "tower", "level", "above", "below", "condo"],
+  "flat.floor": ["apartment", "storey", "level", "height"],
+  "flat.floors": ["apartment", "storeys", "building", "height", "tall"],
   surroundings: ["streets", "neighbours", "satellite", "outline", "osm", "geography", "town", "garden", "buildings", "openstreetmap"],
   // screen and controls
   stats: ["counter", "diagnostics", "debug", "render", "monitor", "meter"],

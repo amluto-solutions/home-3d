@@ -63,6 +63,12 @@ export function prefsRates(prefs: RatePrefs | null | undefined, info: EnergyInfo
   return out;
 }
 
+/** The cost source of a gas or water meter in the energy dashboard (public #9): its cost statistic, or the sensor Home Assistant made from its price. */
+export function meterCost(prefs: RatePrefs | null | undefined, info: EnergyInfo | null | undefined, kind: "gas" | "water", meter: string | null | undefined): string | null {
+  const s = meter ? prefs?.energy_sources?.find((x) => x?.type === kind && x.stat_energy_from === meter) : undefined;
+  return s ? s.stat_cost || info?.cost_sensors?.[meter!] || null : null;
+}
+
 /** A cost sensor that starts again every day ("cost today", "daily cost"), by its id or name. */
 const DAILY = /today|daily|(^|[._\s-])day($|[._\s-])/i;
 

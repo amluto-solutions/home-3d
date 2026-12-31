@@ -36,7 +36,7 @@ const keep = <T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pi
 const ROOM = ["id", "points", "floor_material", "floor_color", "wall_heights", "wall_slopes", "ceiling_height", "wall_thickness", "wall_colors", "wall_color", "wall_splits", "facades", "wall_tiles"] as const;
 const OPENING = [
   "id", "room_id", "edge", "offset", "wall", "width", "type", "sill", "height", "hinge", "leaves", "swing", "style", "shape", "shape_low", "sidelight_hinge",
-  "sidelight_width", "sidelight_width2", "blind_side", "shut", "open_angle", "well", "well_rim", "sill_board", "frame_color", "leaf_color", "leaf_color_out", "panes", "panel_height", "top_panes", "top_height", "leaf_finish", "dressing", "dressing_closed", "dressing_color",
+  "sidelight_width", "sidelight_width2", "blind_side", "shut", "open_angle", "well", "well_rim", "sill_board", "frame_color", "leaf_color", "leaf_color_out", "panes", "panel_height", "top_panes", "top_height", "tilt_only", "leaf_finish", "dressing", "dressing_closed", "dressing_color",
 ] as const;
 const ITEM = [
   "id", "type", "x", "z", "rotation", "w", "d", "h", "variant", "colors", "materials", "stair_open", "stair_turn", "stair_landing", "stair_top", "awning_pitch", "awning_valance",
@@ -50,7 +50,7 @@ const SECTION = [
   "end_u0", "end_u1", "rotation", "pivot", "material", "color",
 ] as const;
 const WALL = ["id", "a", "b", "thickness", "height", "color"] as const;
-const SETTINGS = ["wall_exterior", "wall_interior", "grid", "facade_color", "frame_color", "door_color", "terrain", "sky", "sun_shadow", "sun_patches"] as const;
+const SETTINGS = ["home_flat", "wall_exterior", "wall_interior", "grid", "facade_color", "frame_color", "door_color", "terrain", "sky", "sun_shadow", "sun_patches"] as const;
 
 /** Where a household keeps its keys and valuables, and what guards the house: nobody outside needs to see that. */
 const SECURITY = /key_safe|home_safe|siren|alarm_keypad|alarm_panel|alarmhub|careline|motion_|presence_sensor|(door|window|contact)_sensor/;

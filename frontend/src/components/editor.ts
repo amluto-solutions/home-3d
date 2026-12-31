@@ -66,7 +66,7 @@ import { OutdoorPart } from "./editor/outdoor.ts";
 import { FloorsPart } from "./editor/floors.ts";
 import { RoofPart } from "./editor/roof.ts";
 import { SolarPart } from "./editor/solar.ts";
-import { EnergyPart } from "./editor/energy.ts";
+import { type DashMeters, EnergyPart } from "./editor/energy.ts";
 import { SelectionPart } from "./editor/selection.ts";
 import { OpeningsPart } from "./editor/openings.ts";
 import { FurniturePart } from "./editor/furniture.ts";
@@ -169,7 +169,7 @@ export class Fp3dEditor extends LitElement {
     _solarId: { state: true },
     _solarPick: { state: true },
     _roofWinId: { state: true },
-    _energyNote: { state: true },
+    _energyNote: { state: true }, _dashMeters: { state: true },
     _cableId: { state: true },
     _boardSel: { state: true },
     _expanded: { state: true },
@@ -387,8 +387,8 @@ export class Fp3dEditor extends LitElement {
   declare _solarPick: boolean;
   /** Selected roof window (roof tool). */
   declare _roofWinId: string | null;
-  /** What the import from the energy dashboard did (shown under its button). */
-  declare _energyNote: string | null;
+  /** What the import from the energy dashboard did (shown under its button), and its gas and water meters (undefined: not asked yet). */
+  declare _energyNote: string | null; declare _dashMeters: DashMeters;
   /** The cable picked in the energy tool (its key), shown with its points in the plan. */
   declare _cableId: string | null;
   /** The open row of "Boards and circuits" (#871). */

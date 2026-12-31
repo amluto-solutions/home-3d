@@ -22,6 +22,7 @@ const PICS: Record<string, () => SVGTemplateResult> = {
   passage: () => svg`${floor}<path class="w" d="M22 37V6H42V37" />`,
   window: () => svg`${pane(18, 8, 28, 22)}<rect class="w" x="18" y="8" width="28" height="22" />`,
   window_double: () => svg`${pane(12, 8, 40, 22)}<rect class="w" x="12" y="8" width="40" height="22" /><path class="w" d="M32 8V30" />`,
+  window_tilt: () => svg`${pane(18, 8, 28, 22)}<rect class="w" x="18" y="8" width="28" height="22" /><path class="l" d="M18 30L32 8L46 30" />`,
   window_bars: () => svg`${pane(18, 8, 28, 22)}<rect class="w" x="18" y="8" width="28" height="22" /><path class="l" d="M32 8V30M18 19H46" />`,
   window_slope: () => svg`<path class="s" d="M18 30V20L46 8V30Z" /><path class="w" d="M18 30V20L46 8V30Z" />`,
   window_triangle: () => svg`<path class="s" d="M14 30L48 8V30Z" /><path class="w" d="M14 30L48 8V30Z" />`,

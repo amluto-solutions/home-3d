@@ -14,19 +14,20 @@ import { tone } from "../flow-colors.ts";
 import { comesIn, leader, namedUsers, passedOver, placeWell, placing, SURE, type Placed, type BoardRow, type FlowGap, type FlowPoint, type KeyRow, type LabelWish, type Rect } from "../flow-view.ts";
 import { formatPower } from "../format-power.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
-import type { Source } from "../energy.ts";
 import { frameCss, frameHead, SheetFrame } from "../sheet-frame.ts";
 import { tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
 import type { CableLine } from "../viewer/flow-style.ts";
 
-const ICON: Record<Source | "house", unknown> = {
+const ICON: Record<KeyRow["source"], unknown> = {
+  gas: svg`<path d="M12 2.8c.6 3.4 5.6 5.6 5.6 11a5.6 5.6 0 0 1-11.2 0c0-2.4 1.2-3.9 2.4-5 .2 1.6.9 2.4 1.7 2.7C10.2 8.6 10.7 5.2 12 2.8Z"/>`,
+  water: svg`<path d="M12 3c3.4 4.2 5.8 7.2 5.8 10.7a5.8 5.8 0 0 1-11.6 0C6.2 10.2 8.6 7.2 12 3Z"/>`,
   house: svg`<path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/>`,
   solar: svg`<circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>`,
   battery: svg`<rect x="6" y="5" width="12" height="16.5" rx="2.4"/><path d="M10 2.6h4"/><path d="M12.8 8.6 9.6 13.6h4.6l-3 4.6"/>`,
   grid: svg`<path d="M8.4 21.5 11 3h2l2.6 18.5M4.5 8.5h15M6.5 13.5h11M9.6 13.5l5.6 8M14.4 13.5l-5.6 8M10.3 8.5l4 5M13.7 8.5l-4 5"/>`,
 };
-const icon = (s: Source | "house", size: number) => html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[s]}</svg>`;
+const icon = (s: KeyRow["source"], size: number) => html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[s]}</svg>`;
 
 const BOARD = html`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2.4" /><path d="M8 8.5v4M12 8.5v4M16 8.5v4M8 17h8" /></svg>`;
 const ARROW = html`<svg class="way" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h17M13.5 5l7 7-7 7" /></svg>`;
@@ -99,10 +100,10 @@ export class Fp3dFlowKey extends LitElement {
     if (this.gap)
       return html`<div class="plate" role="status"><span class="gap"><b>${t("flows")}</b><span>${t(this.gap === "meter" ? "flow_no_meter" : "flow_no_sensor")}</span>
         ${this.edit ? html`<button type="button" class="do" @click=${() => this.tell("flow-setup", this.gap === "meter" ? "board" : undefined)}>${t(this.gap === "meter" ? "flow_add_meter" : "flow_add_sensor")}</button>` : nothing}</span>${off}</div>`;
-    const watts = (r: KeyRow) => (r.watts !== null ? formatPower(hass, r.watts) : r.soc !== null && !r.why ? `${Math.round(r.soc)} %` : r.why && !this.phone ? r.why : NONE);
+    const watts = (r: KeyRow) => (r.text !== undefined ? r.text : r.watts !== null ? formatPower(hass, r.watts) : r.soc !== null && !r.why ? `${Math.round(r.soc)} %` : r.why && !this.phone ? r.why : NONE);
     const charge = (r: KeyRow) => (r.soc !== null && (r.watts !== null || (r.why && !this.phone)) ? `${Math.round(r.soc)} %` : "");
     return html`<div class="plate">
-      <button type="button" class="body" aria-haspopup="dialog" aria-label=${`${t("flows")}. ${this.rows.map((r) => [r.label, r.watts === null && (r.why || r.soc === null) ? "" : watts(r), r.soc === null ? "" : r.why || charge(r) ? `${Math.round(r.soc)} %` : "", r.why].filter(Boolean).join(" ")).join(", ")}. ${t("power_users")}`} @click=${() => this.tell("flow-power")}>
+      <button type="button" class="body" aria-haspopup="dialog" aria-label=${`${t("flows")}. ${this.rows.map((r) => [r.label, r.text === undefined && r.watts === null && (r.why || r.soc === null) ? "" : watts(r), r.soc === null ? "" : r.why || charge(r) ? `${Math.round(r.soc)} %` : "", r.why].filter(Boolean).join(" ")).join(", ")}. ${t("power_users")}`} @click=${() => this.tell("flow-power")}>
         <span class="rows">${this.rows.map(
           (r) => html`<span class="row ${r.source === "house" ? "house" : ""} ${r.on ? (r.takes ? "takes" : "") : "rest"}" title=${r.why ? `${r.label}: ${r.why}` : nothing} style=${`--tone:${r.source === "house" ? "var(--fp3d-text)" : tone(r.source)}`}>
             <i>${icon(r.source, 16)}</i><span class="l">${(this.phone && r.short) || r.label}</span><b>${watts(r)}${charge(r) ? html`<small>${charge(r)}</small>` : nothing}${r.note && !this.phone ? html`<small>${r.why}</small>` : nothing}</b>
@@ -733,7 +734,7 @@ export class Fp3dFlowLayer extends LitElement {
     const list = this.listed;
     // what the sheet says needs no label
     const told = new Set(list ? [...list.from, ...list.to].flatMap(({ key }) => (key?.startsWith("board:") ? [`feed:${key.slice(6)}`, `feed:${list.key.slice(6)}`] : [key])) : []);
-    const order = [this._open, top, ...of("feed"), ...of("source"), ...of("board"), ...this.first, ...of("inverter"), ...of("exit"), ...this.named].filter((k, i, a): k is string => !!k && !told.has(k) && a.indexOf(k) === i);
+    const order = [this._open, top, ...of("feed"), ...of("source"), ...of("board"), ...of("meter"), ...this.first, ...of("inverter"), ...of("exit"), ...this.named].filter((k, i, a): k is string => !!k && !told.has(k) && a.indexOf(k) === i);
     const sure = new Set(this.named.slice(0, this.floorId ? SURE.floor : SURE.house));
     const must = (key: string) => key === this._open || sure.has(key) || this.first.has(key) || !["user", "exit", "inverter"].includes(this.points[this.index.get(key)!]!.kind);
     const stood = this.home ?? this.beside;
@@ -871,7 +872,7 @@ export class Fp3dFlowLayer extends LitElement {
       const kwh = p.kind === "user" ? this.kwh?.get(p.id) : undefined;
       return kwh === undefined ? "" : `${t("wire_today")} ${formatNumber(hass, kwh, kwh < 10 ? 2 : 1)} kWh`;
     };
-    return html`<svg class="lines" aria-hidden="true">${shown.map((p) => svg`<path data-line=${p.key} class=${p.kind} style=${p.kind === "source" ? `--tone:${tone(p.source)}` : ""} marker-start="url(#dot-${p.kind === "source" ? p.source : "user"})" />`)}
+    return html`<svg class="lines" aria-hidden="true">${shown.map((p) => svg`<path data-line=${p.key} class=${p.kind} style=${p.kind === "source" ? `--tone:${tone(p.source)}` : ""} marker-start=${p.kind === "meter" ? "none" : `url(#dot-${p.kind === "source" ? p.source : "user"})`} />`)}
         ${this.points.map((p, i) => (p.kind === "dot" ? svg`<circle class="dot" data-dot=${i} r="3.4" fill=${tone(p.source)} display="none" />` : nothing))}
         <path class="arrows" d="" />
         <defs>${(["user", "solar", "battery", "grid"] as const).map((k) => svg`<marker id=${`dot-${k}`} markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" markerUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="3.4" fill=${k === "user" ? "#fff" : tone(k)} stroke="#070d1a" stroke-width="1.6" /></marker>`)}</defs>
@@ -881,6 +882,7 @@ export class Fp3dFlowLayer extends LitElement {
         const open = p.key === this._open;
         const watts = through(hass, p);
         if (p.kind === "source") return html`<button type="button" class="tag source ${p.takes ? "takes" : ""}" data-tag=${p.key} style=${`--tone:${tone(p.source)}`} aria-haspopup="dialog" aria-label=${`${p.name}: ${watts}`} @click=${(e: Event) => this.ask(e, p)}>${icon(p.source, 15)}<b>${watts}</b></button>`;
+        if (p.kind === "meter") return html`<button type="button" class="tag source" data-tag=${p.key} style=${`--tone:${tone(p.meter)}`} aria-haspopup="dialog" aria-label=${`${p.name}: ${p.text}`} @click=${(e: Event) => this.ask(e, p)}>${icon(p.meter, 15)}<b>${p.text}</b></button>`;
         if (p.kind === "exit") return html`<span class="tag exit" data-tag=${p.key}><span class="n">${p.name}</span><b>${watts}</b></span>`;
         if (p.kind === "feed") {
           // on a phone the boards beside it have their names: an arrow the way it goes is enough
@@ -932,6 +934,10 @@ export class Fp3dFlowLayer extends LitElement {
       stroke-width: 1.2;
       fill: none;
       filter: drop-shadow(0 0 1px var(--fp3d-chrome-solid));
+    }
+    /* a meter hangs on no cable */
+    .lines > .meter {
+      stroke-dasharray: 2 4;
     }
     .lines > .arrows {
       fill: #fff;

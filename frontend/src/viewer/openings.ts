@@ -5,14 +5,14 @@
 
 import { HOUSE_NATURAL, HOUSE_NEON } from "../look-surface.ts";
 import { Color, Float32BufferAttribute, type BufferGeometry } from "three";
-import { sidelightLayout, isFrontDoor, openingStyle, panesOf, topPanesOf } from "../model.ts";
+import { sidelightLayout, isFrontDoor, openingStyle, panesOf, tiltsOnly, topPanesOf } from "../model.ts";
 import { dressingOf, GARAGE_WOOD, transomOf } from "../geometry/opening-extras.ts";
 import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { ALWAYS, GeoBuffer, shade } from "./geo.ts";
 import { doorColor, frameColor, hexColor, palette, SIGN_MARK, WALL_TINT, wallTinting } from "./palette.ts";
 import { windowDressing } from "./window-dressing.ts";
-import { keepOwn, ownPaint, shapedBlind, shapedGlassWall, shapedWindow, type WindowPen } from "./shaped-window.ts";
+import { HOPPER_ANGLE, keepOwn, ownPaint, shapedBlind, shapedGlassWall, shapedWindow, type WindowPen } from "./shaped-window.ts";
 import { LOCK_COLOURS, type LockLook } from "../live-fx.ts";
 
 export interface OpeningState {
@@ -720,7 +720,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
           bars: openingStyle(info.opening, info.exterior) === "bars" ? panesOf(info.opening, 2) : null,
           edge: st.unlocked ? [shade(UNLOCKED, 0.85), shade(UNLOCKED, 1)] : null,
           openAngle: OPEN_ANGLE,
-          tiltAngle: TILT_ANGLE,
+          tiltAngle: tiltsOnly(info.opening) ? HOPPER_ANGLE : TILT_ANGLE,
         },
         mid,
         0.06,
@@ -768,7 +768,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
         const sashW = sx1 - sx0;
         // a terrace door may open outwards (swing "out"); tilting stays inwards
         const theta = sash.open * OPEN_ANGLE * (info.opening.swing === "out" ? -1 : 1);
-        const phi = sash.tilt * TILT_ANGLE;
+        const phi = sash.tilt * (tiltsOnly(info.opening) ? HOPPER_ANGLE : TILT_ANGLE);
         // sash coordinates: u from the hinge across the sash, n, y
         const sashTf: Tf = (u, n, y) => {
           const dy = y - sy0;

@@ -15,7 +15,7 @@ const TEXT = /[?？][”"]?$|\b(?:unlocks?|disarms?|cannot be undone|are you sur
 
 /** Texts that look like one and are none: names of things, and notes about the drawing of a plan. */
 const HARMLESS = new Set(
-  `add_floor cable_unlock help_key_lock unfix unfix_all wall_view_fixed fixed_drag_hint_touch place_armed_house card_for chip_warn circuit_delete circuit_deleted corner_keep_openings delete_point energy_gas_meter faults_no_room find_none_rooms help_key_delete hh_door_alarm holo_gas kit_bathroom_leak
+  `add_floor cable_unlock help_key_lock unfix unfix_all wall_view_fixed fixed_drag_hint_touch place_armed_house card_for chip_warn circuit_delete circuit_deleted corner_keep_openings delete_point energy_gas_meter faults_no_room find_none_rooms flow_gas_today help_key_delete hh_door_alarm holo_gas kit_bathroom_leak
    kit_rules_warn loc_fly no_building_admin note_deleted note_deleted_items note_deleted_with note_item_locked note_plan_locked note_plan_unlocked now_title out_ghost_ask overlap_warning place_armed plan_check_size_odd plan_check_size_odd_room
    plan_import_e_neon_failed plan_import_photos plan_import_warnings plan_locked plan_unlock pool_choose room_live_leak surround_err_offline`.split(/\s+/),
 );

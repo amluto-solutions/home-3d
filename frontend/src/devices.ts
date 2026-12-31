@@ -3,7 +3,7 @@
 
 import { stateCount } from "./hass-watch.ts";
 import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placement, RoofWindow, Room, Vec2 } from "./model.ts";
-import { centroid, inZone, outdoorZones, pointInPolygon } from "./model.ts";
+import { centroid, inZone, outdoorZones, pointInPolygon, tiltsOnly } from "./model.ts";
 import { isCameraItem, isPlainTowelRail, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
 import { isLinkedCar } from "./item-kind.ts";
 import { callServiceSafe } from "./failure.ts";
@@ -1041,6 +1041,11 @@ export interface OpeningEntities {
   /** A sensor with the blind's position while it moves (0–100 % or 0–1, open = high). */
   position?: string | null;
   positionInverted?: boolean;
+  /** A window's motor (a cover, public #7): it moves the sash itself, not the blind; and whether it tilts it. */
+  motor?: string | null;
+  motorTilts?: boolean;
+  /** A window hinged at the bottom only: whatever says it is open tilts it. */
+  tiltOnly?: boolean;
   /** The cover reports its slats' tilt the other way round (0 = open). */
   slatInvert?: boolean;
   /** A sensor with the sash's tilt angle (degrees), with the angle that counts as fully tilted, an offset and the sign. */
@@ -1094,6 +1099,11 @@ export function legacyContactPairs(hass: HomeAssistant, floors: readonly Floor[]
   return out;
 }
 
+/** The covers that are window motors (public #7): they open a window, so they are no blind and no "all down" moves them. */
+export function windowMotors(floors: readonly Floor[], roofWindows: readonly RoofWindow[] = []): Set<string> {
+  return new Set([...floors.flatMap((f) => f.openings), ...roofWindows].flatMap((o) => (o.window && o.window !== "none" ? [o.window] : [])));
+}
+
 /**
  * Entities of every door and window: set by hand, or (when null, covers only) matched automatically with the
  * covers of the room's area. Contact sensors are never matched automatically (#203).
@@ -1122,15 +1132,18 @@ export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): 
       tiltInvert: !!o.tilt_invert,
       shut: !!o.shut,
       ...(o.contact_invert ? { contactInvert: true } : {}),
+      ...(o.type === "window" && o.window && o.window !== "none" ? { motor: o.window, motorTilts: o.window_moves === "tilt" } : {}),
+      ...(tiltsOnly(o) ? { tiltOnly: true } : {}),
     };
   };
+  const motors = windowMotors(floors);
   for (const floor of floors) {
     for (const room of floor.rooms) {
       const own = floor.openings.filter((o) => o.room_id === room.id).sort((a, b) => a.edge - b.edge || a.offset - b.offset);
       if (!own.length) continue;
       const ids = areaEntities(hass, room.area_id);
       const cls = (id: string) => hass.states[id]?.attributes.device_class as string | undefined;
-      const covers = ids.filter((id) => kindOf(id) === "cover" && COVER_CLASSES.has(cls(id)));
+      const covers = ids.filter((id) => kindOf(id) === "cover" && COVER_CLASSES.has(cls(id)) && !motors.has(id));
       const windows = own.filter((o) => o.type === "window");
       const garages = own.filter((o) => o.type === "garage");
       // one blind for the whole room (e.g. a group) serves every window; a sensor belongs to one window
@@ -1201,6 +1214,13 @@ export function openingState(
   return look ? { ...s, lock: look } : s;
 }
 
+/** How far a motor holds a window open, 0 to 1: its position, else fully or not at all; null while it does not answer. */
+export function motorOpen(st: HassEntity | undefined): number | null {
+  if (!st || isUnavailable(st)) return null;
+  const pos = st.attributes.current_position;
+  return typeof pos === "number" ? Math.min(1, Math.max(0, pos / 100)) : st.state === "open" || st.state === "opening" ? 1 : 0;
+}
+
 function openingLeaves(
   hass: HomeAssistant,
   e: OpeningEntities,
@@ -1265,7 +1285,13 @@ function openingLeaves(
     if (cover === null) cover = p === null || p === "closed" ? 1 : 0;
     return { open: 0, open2: 0, tilt: 0, tilt2: 0, cover, sensed };
   }
-  return { open, open2, tilt: tiltFrac, tilt2: tilted2 ? 1 : 0, cover, ...slats, sensed: known(e.contact) || known(e.tilt) || Number.isFinite(angleRaw), ...lockOpen };
+  const sash = { open, open2, tilt: tiltFrac, tilt2: tilted2 ? 1 : 0 };
+  // the window's motor (public #7): the sash stands as far as it reports; opened by hand, its sensor still says so
+  const motor = motorOpen(e.motor ? hass.states[e.motor] : undefined);
+  if (motor) Object.assign(sash, e.motorTilts ? { open: 0, tilt: motor } : { open: motor, tilt: 0 });
+  // hinged at the bottom only: open is tilted
+  if (e.tiltOnly) Object.assign(sash, { tilt: Math.max(sash.tilt, sash.open), tilt2: Math.max(sash.tilt2, sash.open2), open: 0, open2: 0 });
+  return { ...sash, cover, ...slats, sensed: motor !== null || known(e.contact) || known(e.tilt) || Number.isFinite(angleRaw), ...lockOpen };
 }
 
 /**
@@ -1438,6 +1464,7 @@ export function confirmEntities(hass: HomeAssistant, floors: readonly Floor[], r
     for (const o of floor.openings) {
       const cover = o.confirm ? openings?.get(o.id)?.cover : null;
       if (cover && cover !== "none") out.add(cover);
+      if (o.confirm && o.window && o.window !== "none") out.add(o.window);
     }
     for (const f of floor.furniture) {
       const e = f.confirm ? links.get(f.id)?.entity : null;
@@ -1719,7 +1746,7 @@ export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room,
     ...floor.furniture.filter((f) => inRoom(f.x, f.z)).flatMap((f) => [furniture.get(f.id)?.entity, furniture.get(f.id)?.power]),
     ...floor.openings.filter((o) => o.room_id === room.id).flatMap((o) => {
       const e = openings.get(o.id);
-      return e ? [e.cover, e.contact, e.tilt, e.contact2, e.tilt2, e.lock] : [];
+      return e ? [e.motor, e.cover, e.contact, e.tilt, e.contact2, e.tilt2, e.lock] : [];
     }),
     // the roof windows over the room (#482)
     ...roofWindows.flatMap((w) => [w.window, w.cover, w.contact, w.tilt]),

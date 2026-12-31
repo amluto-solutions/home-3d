@@ -6,7 +6,7 @@
 
 import { defineElement } from "../define.ts";
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult, type PropertyValues } from "lit";
-import { areaEntities, coverControls, fromCelsius, furnitureEntities, groupByDevice, isActive, isUnavailable, kindOf, roomClimateSensors, roomClimateValue, roomPanelEntities, slatsInverted, slatTilt, TOGGLE_KINDS, tempUnit, type DeviceKind } from "../devices.ts";
+import { areaEntities, coverControls, fromCelsius, furnitureEntities, groupByDevice, isActive, isUnavailable, kindOf, roomClimateSensors, roomClimateValue, roomPanelEntities, slatsInverted, slatTilt, TOGGLE_KINDS, tempUnit, type DeviceKind, windowMotors } from "../devices.ts";
 import { askConfirm } from "../ask.ts";
 import { callServiceSafe } from "../failure.ts";
 import { confirmGroup } from "../confirm-group.ts";
@@ -1049,11 +1049,13 @@ export class Fp3dRoomPanel extends LitElement {
     const text = !open ? this.t("state_closed") : open === list.length ? this.t("state_open") : this.t("panel_open_of", { n: open, all: list.length });
     const name = this.t("nav_covers");
     const shown = this._folds.has("covers");
+    // a window motor is no blind: it moves on its own row only
+    const motors = windowMotors(this.building?.floors ?? [], this.building?.settings.roof?.windows);
     const all = (service: "open_cover" | "close_cover") =>
       void this.callAll(
         "cover",
         service,
-        list.filter((c) => !isUnavailable(c) && (service === "open_cover" ? coverControls(c).open : coverControls(c).close)).map((c) => c.entity_id),
+        list.filter((c) => !motors.has(c.entity_id) && !isUnavailable(c) && (service === "open_cover" ? coverControls(c).open : coverControls(c).close)).map((c) => c.entity_id),
       );
     return this.tile({
       icon: line(iconPath("cover")),

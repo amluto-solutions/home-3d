@@ -39,6 +39,8 @@ Tap the power figure at the bottom, and the cables in the house light up: yellow
 
 ![The power flow in the evening: the battery in the garage and the grid feed the house, and the hob, the washing machine and the fridge show their watts](docs/images/readme-flow.jpg)
 
+Gas and water have their place too: what you used today, and what it cost.
+
 It also works with a second consumer unit, for example in the garage. You need one consumer unit in your plan and at least one power sensor. [How it works](docs/guide.md#the-power-flow)
 
 ## In your pocket and on the wall
@@ -143,7 +145,7 @@ Take a whole pack or only the one lamp you want. You need no account. Anybody ca
 | [![3D printers with their cards: progress, time left, the job picture, temperatures and the camera](docs/images/readme-printer-card.jpg)](docs/printers.md) | [![The card of a printer shown large, with the slots of its two AMS units and the details of the orange reel](docs/images/readme-ams.jpg)](docs/printers.md) |
 
 - **Import a plan** from NeonPlan 3D, Sweet Home 3D, RoomPlan scans, CAD (DXF), 3D models, Floorplanner and Valetudo maps, or [trace a picture](docs/guide.md#trace-a-floor-plan-picture) of your floor plan.
-- **Real shapes:** sloped and triangular windows, stairs, roofs, the garden and solar fields. [Your own 3D models](docs/guide.md#your-own-3d-models) too (glTF).
+- **Real shapes:** sloped and triangular windows, stairs, roofs, the garden and solar fields. [Tilt and turn windows](docs/guide.md#windows-and-blinds) move as yours do, with a motor too. You live in [a flat](docs/guide.md#a-flat)? The rest of the building shows around it. [Your own 3D models](docs/guide.md#your-own-3d-models) too (glTF).
 - **TV remote** for Android TV, Samsung, LG, Sony, Philips, Vizio, Roku, Apple TV and Fire TV ([how](docs/guide.md#the-tv-and-its-remote)).
 - **Search** finds a room, a device or a command, says how it is and lets you switch it.
 - **Cameras** on one page, the front door first.

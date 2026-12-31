@@ -352,6 +352,11 @@ OPENING_SCHEMA = vol.Schema(
             None, vol.All(vol.Coerce(float), vol.Range(min=-360, max=360))
         ),
         vol.Optional("tilt_invert", default=False): bool,
+        # windows: their motor (a cover, public #7) and what it does to the sash, "tilt" or turning it (None, any other
+        # word: an open string on purpose, like blind_side); a window hinged at the bottom only never turns
+        vol.Optional("window"): _ENTITY_REF,
+        vol.Optional("window_moves"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+        vol.Optional("tilt_only"): vol.Any(None, bool),
         # a door without a sensor is drawn closed instead of half open
         vol.Optional("shut", default=False): bool,
         vol.Optional("open_angle", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=180))),
@@ -1951,6 +1956,17 @@ SETTINGS_SCHEMA = vol.Schema(
         # the whole map moved up or down from the ground floor's ground (m, #482). A key of its own beside the map: the
         # map's object lets in no other keys, so a new key in it would need a plan version
         vol.Optional("surroundings_y"): vol.All(vol.Coerce(float), vol.Range(min=-30, max=30)),
+        # the home is a flat (public #7): the floor it is on (0 = ground floor) and how many the building has
+        vol.Optional("home_flat"): vol.Any(
+            None,
+            vol.Schema(
+                {
+                    vol.Required("floor"): vol.All(vol.Coerce(int), vol.Range(min=0, max=60)),
+                    vol.Required("floors"): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+                },
+                extra=vol.ALLOW_EXTRA,
+            ),
+        ),
     },
     extra=vol.ALLOW_EXTRA,
 )

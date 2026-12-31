@@ -193,6 +193,9 @@
           "tilt_max": 23.25,
           "tilt_offset": -180,
           "tilt_invert": true,
+          "window": "text",
+          "window_moves": "tilt",
+          "tilt_only": true,
           "shut": true,
           "open_angle": 45,
           "contact_invert": true,
@@ -1401,6 +1404,10 @@
     },
     "open_floor": "g",
     "editor_floor": "g",
+    "home_flat": {
+      "floor": 3,
+      "floors": 6
+    },
     "surroundings_y": -1.25,
     "surroundings": {
       "on": true,
