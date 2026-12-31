@@ -5,6 +5,7 @@
   "name": "Kitchen garden & orchard",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 1,
-  "description": "Raised beds and planters, fruit, vegetables and herbs, greenhouses and a whole orchard with its picking gear."
+  "release": 2,
+  "description": "Raised beds and planters, fruit, vegetables and herbs, greenhouses and a whole orchard with its picking gear.",
+  "release_note": "Release 2: the kale patch is lighter to draw."
 }

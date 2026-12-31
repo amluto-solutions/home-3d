@@ -6220,6 +6220,7 @@
  "dressing_venetian": "百叶帘",
  "dressing_curtains": "窗帘",
  "dressing_half": "一半",
+ "fits_window": "适合窗户大小",
  "dressing_colour_hint": "您的颜色会在所有样式中显示。留空则使用原来的颜色。",
  "note_new_size": "新尺寸：{size}",
  "note_plan_unlocked": "房间和墙体已解锁",

@@ -4,6 +4,7 @@ import { html, nothing } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { defaultHeight, entityName, kindOf } from "../../devices.ts";
 import { formatImperial, unitLabel } from "../../units.ts";
+import { coverKit } from "./lazy.ts";
 import { clampIntoRoom, keepInRoom, NEIGHBOUR_SNAP, snapToNeighbours, snapToWall } from "../../geometry/snap.ts";
 import { clampField, fieldFace, roofFaces, wallFaces, windowAsField, onFace, onField, rayOnFace, type RoofFace } from "../../solar.ts";
 import type { SurfaceRay } from "../../viewer/viewer3d.ts";
@@ -236,6 +237,11 @@ export class Pane3dPart {
       for (const floor of doc.floors) {
         const f = floor.furniture.find((m) => m.id === id);
         if (!f) continue;
+        const own = free ? null : coverKit()?.hungSpot(floor, f, x, z, doc.settings);
+        if (own) {
+          Object.assign(f, own);
+          continue;
+        }
         // the item stays in its room (no dragging through walls)
         const [kx, kz] = keepInRoom(floor, f.x, f.z, x, z);
         const [nx, nz] = clampIntoRoom(floor, f, kx, kz, wall);

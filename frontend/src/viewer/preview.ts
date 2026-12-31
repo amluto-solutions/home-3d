@@ -3,8 +3,8 @@
 
 import { Box3, Color, DirectionalLight, HemisphereLight, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshPhongMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer, type Material } from "three";
 import type { Furniture } from "../model.ts";
-import { DRAFT_TYPE, isPackType, packItem, usePacksQuietly, withPackItem, type FurniturePack, type PackItem } from "../packs.ts";
-import { furnitureLook, pushFurniture, pushPackLamp, setLightLook } from "./furniture.ts";
+import { DRAFT_TYPE, isPackType, packItem, packMotion, usePacksQuietly, withPackItem, type FurniturePack, type PackItem } from "../packs.ts";
+import { furnitureLook, pushAwning, pushFurniture, pushPackLamp, pushPackMotion, setLightLook } from "./furniture.ts";
 import { GeoBuffer, LineBuffer } from "./geo.ts";
 import { keepRender } from "./keep-render.ts";
 import { inPaletteOf } from "./palette.ts";
@@ -131,6 +131,10 @@ export function buildModel(item: PreviewItem, rotation = 0, look: "neon" | "day"
   } else {
     const f: Furniture = { id: "preview", type: item.type, x: 0, z: 0, rotation, w: item.w, d: item.d, h: item.h, variant: item.variant ?? null, entity: null, power: null, ...(item.mirror ? { mirror: true } : {}) };
     pushFurniture(buf, lines, new GeoBuffer(), f, 0, true);
+    // what a cover moves is not in the item itself: a picture shows it partly open
+    const motion = packed && packMotion(item.type);
+    if (motion) pushPackMotion(buf, packed, motion, f, 0, 0.3);
+    if (item.type === "awning") pushAwning(buf, f, 0, 1);
   }
   return { buf, lines };
 }

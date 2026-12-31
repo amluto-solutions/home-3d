@@ -1,0 +1,38 @@
+{
+  "id": "shutter_strap_winder",
+  "name": {"en": "Strap winder on the wall"},
+  "size": [0.06, 0.064, 1.46],
+  "group": "tech",
+  "room": ["living", "bedroom", "dining", "office", "kitchen"],
+  "tags": ["belt", "gurtwickler", "roller shutter", "motor"],
+  "electric": true,
+  "slots": [{"id": "status", "kind": "status", "name": {"en": "Winder status"}}],
+  "role_names": {"white": "case", "fabric": "fabric"},
+  "mount": "wall",
+  "wall_y": 0.8,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.0938, "w": 1, "d": 0.8125, "y": 0.0, "h": 0.1507, "color": "#eceae4", "round": 0.14, "finish": "white"},
+    {"shape": "rbox", "x": 0.0, "z": 0.3438, "w": 0.8667, "d": 0.125, "y": 0.0041, "h": 0.1425, "color": "#dfddd6", "round": 0.3, "finish": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4141, "w": 0.5333, "d": 0.0469, "y": 0.1027, "h": 0.0205, "color": "#22282c"},
+    {"shape": "box", "x": 0.0, "z": 0.4453, "w": 0.3333, "d": 0.0156, "y": 0.1082, "h": 0.0082, "color": "#a9c9b4"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4297, "w": 0.5, "d": 0.0938, "y": 0.074, "h": 0.0219, "color": "#f6f5f1", "round": 0.3, "finish": "white"},
+    {"shape": "poly", "x": 0.0, "z": 0.4844, "w": 0.2333, "d": 0.0312, "y": 0.0822, "h": 0.0068, "color": "#4a4d52", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.0, 0.5]]},
+    {"shape": "rbox", "x": 0.0, "z": 0.4297, "w": 0.5, "d": 0.0938, "y": 0.0452, "h": 0.0219, "color": "#f6f5f1", "round": 0.3, "finish": "white"},
+    {"shape": "poly", "x": 0.0, "z": 0.4844, "w": 0.2333, "d": 0.0312, "y": 0.0521, "h": 0.0068, "color": "#4a4d52", "axis": "z", "pts": [[-0.5, 0.5], [0.5, 0.5], [0.0, -0.5]]},
+    {"shape": "box", "x": 0.0, "z": 0.4141, "w": 0.1, "d": 0.0469, "y": 0.0205, "h": 0.0041, "color": "#3fd06a", "bind": {"slot": "status", "kind": "blink"}},
+    {"shape": "box", "x": 0.0, "z": -0.1172, "w": 0.5, "d": 0.3125, "y": 0.1493, "h": 0.0055, "color": "#2a2c30"},
+    {"shape": "box", "x": 0.0, "z": -0.125, "w": 0.3667, "d": 0.0391, "y": 0.1473, "h": 0.8014, "color": "#a9a294", "finish": "fabric"},
+    {"shape": "box", "x": -0.1417, "z": -0.125, "w": 0.0417, "d": 0.0547, "y": 0.1507, "h": 0.7945, "color": "#7b7468"},
+    {"shape": "box", "x": 0.1417, "z": -0.125, "w": 0.0417, "d": 0.0547, "y": 0.1507, "h": 0.7945, "color": "#7b7468"},
+    {"shape": "rbox", "x": 0.0, "z": -0.4375, "w": 0.7667, "d": 0.125, "y": 0.9315, "h": 0.0685, "color": "#eceae4", "round": 0.4, "finish": "white"},
+    {"shape": "box", "x": -0.2667, "z": -0.1875, "w": 0.0667, "d": 0.5625, "y": 0.9486, "h": 0.0308, "color": "#eceae4", "finish": "white"},
+    {"shape": "box", "x": 0.2667, "z": -0.1875, "w": 0.0667, "d": 0.5625, "y": 0.9486, "h": 0.0308, "color": "#eceae4", "finish": "white"},
+    {"shape": "cyl", "x": 0.0, "z": -0.0313, "w": 0.5, "d": 0.3125, "y": 0.9466, "h": 0.0137, "color": "#4a4d52", "axis": "x"},
+    {"shape": "box", "x": 0.0, "z": -0.25, "w": 0.3667, "d": 0.4062, "y": 0.9658, "h": 0.0017, "color": "#a9a294", "finish": "fabric"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3672, "w": 0.1333, "d": 0.0469, "y": 0.937, "h": 0.0055, "color": "#b4b9be", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": -0.3672, "w": 0.1333, "d": 0.0469, "y": 0.9877, "h": 0.0055, "color": "#b4b9be", "axis": "z"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": -0.0156, "w": 1.0, "d": 0.9688, "fill": true}
+  ]
+}

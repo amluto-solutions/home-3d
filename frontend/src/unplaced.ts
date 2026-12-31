@@ -83,7 +83,7 @@ function ownDomain(type: string): string | null {
   if (isRobotVacuum(type)) return "vacuum";
   if (isRobotMower(type)) return "lawn_mower";
   const motion = packMotion(type);
-  if (type === "awning" || motion === "curtain" || motion === "blind") return "cover";
+  if (type === "awning" || (motion && motion !== "screen")) return "cover";
   return null;
 }
 

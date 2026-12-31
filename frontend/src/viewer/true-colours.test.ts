@@ -240,3 +240,18 @@ test("Realistic shows wood and fabric in real colours, the other looks do not, a
   });
   inLook("day", () => assert.equal(drawPlain("sideboard").filter(marked).length, 0));
 });
+
+test("the picture of a curtain, a roller shutter or an awning shows its fabric, partly open", () => {
+  const part = (over: object) => ({ shape: "box", x: 0, y: 0, z: 0, w: 1, d: 0.4, h: 0.1, color: "#888888", ...over });
+  const item = (id: string, parts: object[]) => ({ id, name: { en: id }, size: [1.2, 0.1, 1.4], group: "decor", parts }) as never;
+  const verts = (type: string) => buildModel({ type, w: 1.2, d: 0.1, h: 1.4 }).buf.p.length;
+  const rail = part({ y: 0.95, h: 0.05 });
+  setPacks([{ id: "t", name: "t", items: [item("a_roll_motor", [rail]), item("b_roll_motor", [rail, part({ y: 0, h: 0.95, d: 0.2, color: "fabric" })]), item("plain", [rail])] } as never]);
+  try {
+    assert.ok(verts(packType("t", "plain")) > 0);
+    assert.ok(verts("awning") > 0, "the built-in awning is drawn");
+    assert.ok(verts(packType("t", "b_roll_motor")) > verts(packType("t", "a_roll_motor")), "the shutter's slats are drawn");
+  } finally {
+    setPacks([]);
+  }
+});

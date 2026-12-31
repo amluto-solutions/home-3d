@@ -18,6 +18,9 @@ export interface Pose {
   rotation: number;
   /** Height above the floor (m). */
   y?: number;
+  /** Its width and height: what is put at a window takes that one's. */
+  w?: number;
+  h?: number;
 }
 
 /** More things than this changed place at once (another floor plan, a whole room): the floor is built anew instead. */
@@ -38,14 +41,27 @@ export function shift(from: Pose, to: Pose): { x: number; z: number; turn: numbe
 /** The furniture and devices of a floor by id with their poses. */
 export function posesOf(floor: Pick<Floor, "furniture" | "placements">): Map<string, Pose> {
   const out = new Map<string, Pose>();
-  for (const f of floor.furniture) out.set(f.id, { x: f.x, z: f.z, rotation: f.rotation, y: mountBase(floor as Floor, f) });
+  for (const f of floor.furniture) out.set(f.id, { x: f.x, z: f.z, rotation: f.rotation, y: mountBase(floor as Floor, f), w: f.w, h: f.h });
   for (const p of floor.placements) out.set(p.entity_id, { x: p.x, z: p.z, rotation: p.rotation ?? 0, y: p.y ?? 0 });
   return out;
 }
 
 /** How much higher `b` is. */
 const up = (a: Pose, b: Pose) => (b.y ?? 0) - (a.y ?? 0);
-const same = (a: Pose, b: Pose) => Math.abs(a.x - b.x) < 5e-4 && Math.abs(a.z - b.z) < 5e-4 && Math.abs(a.rotation - b.rotation) < 0.01 && Math.abs(up(a, b)) < 5e-4;
+const same = (a: Pose, b: Pose) => Math.abs(a.x - b.x) < 5e-4 && Math.abs(a.z - b.z) < 5e-4 && Math.abs(a.rotation - b.rotation) < 0.01 && Math.abs(up(a, b)) < 5e-4 && a.w === b.w && a.h === b.h;
+
+/** A piece drawn at `from` with the width and height of `to`: stretched along its own sides, not the house's. */
+function stretch(m: Object3D, from: Pose, to: Pose): void {
+  const [k, v] = [(to.w ?? 1) / (from.w ?? 1), (to.h ?? 1) / (from.h ?? 1)];
+  m.matrixAutoUpdate = k === 1 && v === 1;
+  if (m.matrixAutoUpdate) return;
+  const [a, b] = [-to.rotation * RAD, -from.rotation * RAD];
+  const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
+  const [xx, xz, zx, zz] = [k * ca * cb + sa * sb, -k * ca * sb + sa * cb, -k * sa * cb + ca * sb, k * sa * sb + ca * cb];
+  const y = from.y ?? 0;
+  m.matrix.set(xx, 0, xz, to.x - xx * from.x - xz * from.z, 0, v, 0, (to.y ?? 0) - v * y, zx, 0, zz, to.z - zx * from.x - zz * from.z, 0, 0, 0, 1);
+  m.matrixWorldNeedsUpdate = true;
+}
 
 /** Copies the vertices of `ranges` out of a geometry; every attribute goes along. */
 function cut(geo: BufferGeometry, ranges: readonly [number, number][], to: BufferGeometry): BufferGeometry {
@@ -152,6 +168,7 @@ export class Lifts {
     if (!l) {
       box.rotation.y = 0;
       box.position.y = 0;
+      box.matrixAutoUpdate = true;
       return false;
     }
     const s = shift(l.built, l.pose);
@@ -159,6 +176,7 @@ export class Lifts {
     box.position.y = up(l.built, l.pose);
     box.position.z = s.z;
     box.rotation.y = s.turn;
+    stretch(box, l.built, l.pose);
     return true;
   }
 
@@ -185,7 +203,7 @@ export class Lifts {
       this.take(l, id, fv.lampMesh, lampRanges(fv, id), from);
     }
     l.hidden = !to;
-    if (to) l.pose = { x: to.x, z: to.z, rotation: to.rotation, y: to.y };
+    if (to) l.pose = { x: to.x, z: to.z, rotation: to.rotation, y: to.y, w: to.w, h: to.h };
     this.place(id, l);
   }
 
@@ -215,6 +233,7 @@ export class Lifts {
       const s = shift(p.from, l.pose);
       p.own.position.set(s.x, up(p.from, l.pose), s.z);
       p.own.rotation.y = s.turn;
+      stretch(p.own, p.from, l.pose);
       p.own.visible = !l.hidden && p.src.visible;
     }
     for (const o of this.wholes(l.fv, id)) {
@@ -227,6 +246,7 @@ export class Lifts {
       o.position.x = s.x + at.x * c + at.z * n;
       o.position.z = s.z - at.x * n + at.z * c;
       o.rotation.y = at.turn + s.turn;
+      if (l.built.w) o.scale.set(l.pose.w! / l.built.w, l.pose.h! / l.built.h!, 1);
       if (l.hidden) o.visible = false;
     }
     // its pin, and the lamp it lights
@@ -263,6 +283,7 @@ export class Lifts {
       o.position.y = at.y;
       o.position.z = at.z;
       o.rotation.y = at.turn;
+      o.scale.set(1, 1, 1);
       if (l.hidden) o.visible = true;
     }
     for (const d of this.h.viewer.devices) if (d.id === id || d.furnitureId === id) Object.assign(d, { x: l.built.x, z: l.built.z });

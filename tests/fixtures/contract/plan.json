@@ -218,6 +218,8 @@
           "w": 25,
           "d": 25,
           "h": 25,
+          "opening": "text",
+          "opening_fit": true,
           "variant": "text",
           "name": "text",
           "aliases": [

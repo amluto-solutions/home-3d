@@ -44,7 +44,9 @@ export class Live {
     // what stands on a thing goes with it (floorChanged moved it), a camera's look with its camera
     const from = this.base.floors.find((f) => f.id === floor.id);
     const all = items && [...items, ...(from && items.length ? ridersOf(from, items) : [])];
-    const ids = all ? [...all, ...floor.furniture.filter((m) => m.look_of && all.includes(m.look_of)).map((m) => m.id)] : [];
+    // what hangs at a window goes with that, whatever is in hand
+    const hung = from ? floor.furniture.filter((m) => m.opening && !all?.includes(m.id) && !from.furniture.includes(m)).map((m) => m.id) : [];
+    const ids = all ? [...all, ...hung, ...floor.furniture.filter((m) => m.look_of && all.includes(m.look_of)).map((m) => m.id)] : [];
     this.step = { base: this.base, next, floor, ids, own: items ?? [] };
     if (!ed.planHidden()) ed.setDoc(next, null);
     if (items) this.h.lifts.follow(floor, ids);

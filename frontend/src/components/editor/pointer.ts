@@ -1085,6 +1085,7 @@ export class PointerPart {
           lines,
           tolerance: snapTolerance(this._view.scale),
           wallInterior: this._doc.settings.wall_interior,
+          wallExterior: this._doc.settings.wall_exterior,
         });
         this.showGuides(guides);
         this.changeFloor((floor) => patchItem(floor.furniture.find((q) => q.id === drag.id), pose), drag.base, [drag.id]);

@@ -1,0 +1,10 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "id": "amluto.european-home",
+  "name": "European home",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Tiled stoves, kitchens, bathrooms, rooms, courtyards and seasons from all over Europe."
+}

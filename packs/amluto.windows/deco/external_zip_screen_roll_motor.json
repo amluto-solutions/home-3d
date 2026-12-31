@@ -1,0 +1,33 @@
+{
+  "id": "external_zip_screen_roll_motor",
+  "name": {"en": "External screen with zip guides"},
+  "size": [1.92, 0.14, 2.232],
+  "group": "deco",
+  "room": ["terrace", "garden", "balcony"],
+  "tags": ["windproof", "sunscreen", "shade", "textile"],
+  "electric": true,
+  "colors": {"fabric": "#565d63"},
+  "slots": [{"id": "motor", "kind": "status", "name": {"en": "Motor status"}}],
+  "role_names": {"white": "frame", "fabric": "fabric"},
+  "mount": "wall",
+  "wall_y": 0.0,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.0125, "w": 0.9917, "d": 0.9714, "y": 0.9453, "h": 0.0538, "color": "#e4e2dc", "fix": "h", "finish": "white"},
+    {"shape": "box", "x": -0.4979, "z": -0.0054, "w": 0.0042, "d": 0.9857, "y": 0.9444, "h": 0.0556, "color": "#c9c6be", "finish": "white"},
+    {"shape": "box", "x": 0.4979, "z": -0.0054, "w": 0.0042, "d": 0.9857, "y": 0.9444, "h": 0.0556, "color": "#c9c6be", "finish": "white"},
+    {"shape": "box", "x": -0.4844, "z": -0.2696, "w": 0.0312, "d": 0.4571, "y": 0.0, "h": 0.9462, "color": "#e4e2dc", "fix": "w", "finish": "white"},
+    {"shape": "box", "x": -0.4703, "z": -0.0268, "w": 0.0042, "d": 0.0286, "y": 0.009, "h": 0.9319, "color": "#2c3033", "fix": "w"},
+    {"shape": "box", "x": -0.4656, "z": -0.1875, "w": 0.0063, "d": 0.05, "y": 0.0224, "h": 0.9207, "color": "fabric"},
+    {"shape": "box", "x": 0.4844, "z": -0.2696, "w": 0.0312, "d": 0.4571, "y": 0.0, "h": 0.9462, "color": "#e4e2dc", "fix": "w", "finish": "white"},
+    {"shape": "box", "x": 0.4703, "z": -0.0268, "w": 0.0042, "d": 0.0286, "y": 0.009, "h": 0.9319, "color": "#2c3033", "fix": "w"},
+    {"shape": "box", "x": 0.4656, "z": -0.1875, "w": 0.0063, "d": 0.05, "y": 0.0224, "h": 0.9207, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": -0.1911, "w": 0.9281, "d": 0.0286, "y": 0.0224, "h": 0.9207, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": -0.1768, "w": 0.9281, "d": 0.0321, "y": 0.4704, "h": 0.0054, "color": "fabric"},
+    {"shape": "rbox", "x": 0.0, "z": -0.1911, "w": 0.9354, "d": 0.2, "y": 0.0027, "h": 0.0224, "color": "fabric", "round": 0.25},
+    {"shape": "box", "x": 0.4167, "z": 0.4839, "w": 0.0063, "d": 0.0286, "y": 0.9677, "h": 0.0054, "color": "#3fd06a", "bind": {"slot": "motor", "kind": "blink"}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9964, "fill": false},
+    {"shape": "line", "x1": -0.5, "z1": 0.0, "x2": 0.5, "z2": 0.0}
+  ]
+}

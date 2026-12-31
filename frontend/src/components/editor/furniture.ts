@@ -8,6 +8,7 @@ import { hasScreen, kindOf } from "../../devices.ts";
 import { furnitureSymbol } from "../furniture2d.ts";
 import { snapToWall, wallSnap } from "../../geometry/snap.ts";
 import { settleNew } from "./settle.ts";
+import { coverKit } from "./lazy.ts";
 import { carryRiders, hangsOnWall, ridersOf, takeAway } from "../../geometry/stands-on.ts";
 import { besideOnWall, hangInView } from "../../geometry/wall-spot.ts";
 import { snapPoint, snapTolerance, type Guide } from "../../geometry/snap-guides.ts";
@@ -271,8 +272,10 @@ export class FurniturePart {
       // to the nearest free place, as a copy; where there is none it stands in the middle and the warning says so
       const item = this.floor && this.newFurniture(this.floor, type, mirror, target);
       const wall = item && hangsOnWall(item) ? this.wallInView(item, at) : null;
+      const fit = item && coverKit()?.coverSpot(this.floor!, this._doc.settings, item, at[0], at[1], Infinity);
       const by = item && !wall && besideOf(this, [item]);
-      if (wall) Object.assign(target, { at: [wall.x, wall.z], rotation: wall.rotation, roomId: wall.roomId, wall });
+      if (fit) Object.assign(target, { at: [fit.x, fit.z], roomId: this.roomAt([fit.x, fit.z]), fit });
+      else if (wall) Object.assign(target, { at: [wall.x, wall.z], rotation: wall.rotation, roomId: wall.roomId, wall });
       else if (by) target.at = [round(at[0] + by[0]), round(at[1] + by[1])];
       this.placeFurniture(type, mirror, target);
       const house = this.planHidden() ? this.house3d : null;
@@ -368,6 +371,11 @@ export class FurniturePart {
     const roomId = this.roomAt(world);
     if (free || !type || !floor) return { at: [grid(world[0]), grid(world[1])], rotation: 0, roomId, wall: null, guides: [] };
     const [w, d, h] = furnitureSize(type);
+    const own = coverKit()?.hungSpot(floor, { id: "", type, x: 0, z: 0, rotation: 0, w, d, h, variant: null }, world[0], world[1], this._doc.settings);
+    if (own) {
+      const { x, z, rotation, ...fit } = own;
+      return { at: [x, z], rotation, roomId, wall: null, fit: { ...fit, rotation }, guides: [] };
+    }
     // the lines are gathered again only when the plan changed
     if (this.placeLines?.floor !== floor) this.placeLines = { floor, lines: this.alignLinesFor(floor, null) };
     const s = snapPoint(world, [w / 2, d / 2], this.placeLines.lines, snapTolerance(scale));
@@ -420,7 +428,7 @@ export class FurniturePart {
     }
     const item: Furniture = { id: uid("furniture"), type, x: round(x), z: round(z), rotation, w, d, h, variant: null, ...(mirror ? { mirror: true } : {}), ...(target?.y === undefined ? {} : { mount_y: target.y }) };
     settleNew(floor, item);
-    return item;
+    return Object.assign(item, target?.fit);
   }
 
   /**
@@ -579,7 +587,8 @@ export class FurniturePart {
     const p = this._placing;
     const target = this._placeAt;
     if (!p || !target) return nothing;
-    const [w, d] = furnitureSize(p.type);
+    const [w0, d] = furnitureSize(p.type);
+    const w = target.fit?.w ?? w0;
     const k = this._view.scale;
     const [cx, cy] = this.toScreen(target.at);
     const room = target.roomId ? this.floor?.rooms.find((r) => r.id === target.roomId) : null;

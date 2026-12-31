@@ -209,6 +209,17 @@ test("a motorised curtain opens to both ends and a roll-down screen rolls up wit
   assert.ok(Math.abs(half[0].y + half[0].h - 0.92) < 1e-9 && Math.abs(half[0].h - 0.425) < 1e-9);
 });
 
+test("curtains and roll-down blinds of any pack follow a cover by the end of their id", () => {
+  assert.equal(packMotion("pack:amluto.windows:velvet_curtain_motor"), "curtain");
+  assert.equal(packMotion("pack:amluto.windows:roman_plain_roll_motor"), "roll");
+  assert.equal(packMotion("pack:amluto.windows:roman_plain"), null);
+  const part = (color: string, y: number, h: number) => ({ shape: "box", x: 0, z: 0, w: 1, d: 1, y, h, color });
+  const shutter = { id: "shutter_roll_motor", names: {}, size: [1.2, 0.2, 1.4], parts: [part("white", 0.88, 0.12), part("fabric", 0, 0.88)] } as unknown as Parameters<typeof packMotionParts>[0];
+  const half = packMotionParts(shutter, "roll", 0.5);
+  assert.equal(half.length, 1, "only the slats move, the box stays");
+  assert.ok(Math.abs(half[0].y - 0.44) < 1e-9 && Math.abs(half[0].h - 0.44) < 1e-9, "half open: the lower half is free");
+});
+
 test("a roof window's blind follows its cover and slides up the slope towards its top edge (#24)", () => {
   assert.equal(packMotion("pack:amluto.household:roof_window_mk04_blind"), "blind");
   assert.equal(packMotion("pack:amluto.household:roof_window_mk04"), null);

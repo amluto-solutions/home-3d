@@ -6947,7 +6947,7 @@ export class FloorplanViewer {
     const floors = this.activeFloors();
     // a TV's screen and its picture, a smart fridge's doors are meshes of their own: they belong to the item too
     const extra = (f: FloorView) => [f.screenMesh, f.ringMesh, f.fridgeMesh, ...[...f.screenPics.values()].map((p) => p.mesh)];
-    const meshes = [...floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...rackGearShown(f), ...extra(f)].filter((m) => m.visible)), ...(this.models.layer?.pickables() ?? [])];
+    const meshes = [...floors.flatMap((f) => [f.lampMesh, f.wallMesh, ...rackGearShown(f), ...extra(f)].filter((m) => m.visible)), ...(this.models.layer?.pickables() ?? []), ...this.live.pickables(floors)];
     return itemHit(
       ray.intersectObjects(meshes, false),
       // (an item drawn from an own model, #633, says its floor itself)

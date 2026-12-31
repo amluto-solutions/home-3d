@@ -597,6 +597,27 @@ def test_ceiling_fan_keeps_its_fan() -> None:
     assert "fan" not in FURNITURE_SCHEMA(fan)
 
 
+def test_an_item_keeps_the_window_it_is_fitted_to() -> None:
+    """What hangs at a window names its opening, and whether it keeps its own place and size there."""
+    blind = {
+        "id": "b1",
+        "type": "sofa",
+        "x": 2,
+        "z": 0.05,
+        "rotation": 0,
+        "w": 1.3,
+        "d": 0.1,
+        "h": 1.3,
+        "variant": None,
+    }
+    out = FURNITURE_SCHEMA({**blind, "opening": "opening_1", "opening_fit": False})
+    assert (out["opening"], out["opening_fit"]) == ("opening_1", False)
+    assert not {"opening", "opening_fit"} & FURNITURE_SCHEMA(blind).keys(), "an old plan gets nothing new"
+    for wrong in ({"opening": 3}, {"opening": "x" * 65}, {"opening_fit": "no"}):
+        with pytest.raises(vol.Invalid):
+            FURNITURE_SCHEMA({**blind, **wrong})
+
+
 def test_stairs_keep_their_options_and_check_them() -> None:
     """Open treads, a turn, bottom landing steps, a flat top and a start height are known fields (#16)."""
     stairs = {"id": "s1", "type": "stairs", "x": 2, "z": 2, "rotation": 0, "w": 1, "d": 3.2, "h": 2.75, "variant": None}

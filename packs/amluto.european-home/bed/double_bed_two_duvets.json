@@ -1,0 +1,35 @@
+{
+  "id": "double_bed_two_duvets",
+  "name": {"en": "Double bed with two duvets"},
+  "size": [1.7, 2.02, 0.98],
+  "group": "bed",
+  "room": ["bedroom"],
+  "tags": ["scandinavian bed", "separate covers", "160 cm", "oak frame"],
+  "parts": [
+    {"shape": "box", "x": -0.4824, "z": -0.4851, "w": 0.0353, "d": 0.0297, "y": 0.0, "h": 1, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": -0.4824, "z": 0.4851, "w": 0.0353, "d": 0.0297, "y": 0.0, "h": 0.3061, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": -0.4912, "z": 0.0, "w": 0.0176, "d": 0.9406, "y": 0.2041, "h": 0.1429, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "rbox", "x": -0.2365, "z": 0.0, "w": 0.4706, "d": 0.9406, "y": 0.2449, "h": 0.2041, "color": "#f4f3ee", "round": 0.2},
+    {"shape": "box", "x": 0.4824, "z": -0.4851, "w": 0.0353, "d": 0.0297, "y": 0.0, "h": 1, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": 0.4824, "z": 0.4851, "w": 0.0353, "d": 0.0297, "y": 0.0, "h": 0.3061, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": 0.4912, "z": 0.0, "w": 0.0176, "d": 0.9406, "y": 0.2041, "h": 0.1429, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "rbox", "x": 0.2365, "z": 0.0, "w": 0.4706, "d": 0.9406, "y": 0.2449, "h": 0.2041, "color": "#f4f3ee", "round": 0.2},
+    {"shape": "box", "x": 0.0, "z": 0.4876, "w": 0.9294, "d": 0.0149, "y": 0.2041, "h": 0.102, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.4851, "w": 0.9294, "d": 0.0124, "y": 0.5102, "h": 0.1122, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.4851, "w": 0.9294, "d": 0.0124, "y": 0.6735, "h": 0.1122, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.4851, "w": 0.9294, "d": 0.0124, "y": 0.8367, "h": 0.1122, "color": "#b98d5c", "finish": "wood"},
+    {"shape": "rbox", "x": -0.2412, "z": 0.1188, "w": 0.4529, "d": 0.6733, "y": 0.4337, "h": 0.1531, "color": "#e8e6df", "round": 0.48, "finish": "fabric"},
+    {"shape": "rbox", "x": -0.2412, "z": 0.0248, "w": 0.4353, "d": 0.3069, "y": 0.5408, "h": 0.1224, "color": "#e8e6df", "round": 0.48, "finish": "fabric"},
+    {"shape": "rbox", "x": -0.2412, "z": -0.3465, "w": 0.3882, "d": 0.2277, "y": 0.4388, "h": 0.1531, "color": "#f4f3ee", "round": 0.48},
+    {"shape": "rbox", "x": 0.2412, "z": 0.1188, "w": 0.4529, "d": 0.6733, "y": 0.4337, "h": 0.1531, "color": "#8ba3b5", "round": 0.48, "finish": "cushion"},
+    {"shape": "rbox", "x": 0.2412, "z": 0.0248, "w": 0.4353, "d": 0.3069, "y": 0.5408, "h": 0.1224, "color": "#8ba3b5", "round": 0.48, "finish": "cushion"},
+    {"shape": "rbox", "x": 0.2412, "z": -0.3465, "w": 0.3882, "d": 0.2277, "y": 0.4388, "h": 0.1531, "color": "#f4f3ee", "round": 0.48}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 0.9882, "d": 0.9901, "fill": false},
+    {"shape": "rect", "x": -0.2412, "z": 0.1188, "w": 0.4471, "d": 0.6733, "fill": true},
+    {"shape": "rect", "x": 0.2412, "z": 0.1188, "w": 0.4471, "d": 0.6733, "fill": true},
+    {"shape": "rect", "x": -0.2412, "z": -0.3465, "w": 0.3882, "d": 0.2277, "fill": false},
+    {"shape": "rect", "x": 0.2412, "z": -0.3465, "w": 0.3882, "d": 0.2277, "fill": false}
+  ]
+}

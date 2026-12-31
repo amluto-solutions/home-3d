@@ -300,6 +300,8 @@ export interface PlaceTarget {
   wall: { roomId: string; edge: number } | null;
   /** Its height, where it stands on something that gives none itself (a deep sill). */
   y?: number;
+  /** What it takes from the window it is put at. */
+  fit?: Partial<import("../../model.ts").Furniture>;
 }
 
 /**

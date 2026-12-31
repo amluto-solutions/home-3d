@@ -1,0 +1,36 @@
+{
+  "id": "pergola_screen_vertical_roll_motor",
+  "name": {"en": "Vertical pergola screen"},
+  "size": [3.06, 0.16, 2.44],
+  "group": "deco",
+  "room": ["terrace", "garden", "balcony"],
+  "tags": ["windbreak", "zip", "privacy", "patio blind"],
+  "electric": true,
+  "colors": {"fabric": "#b9b2a4"},
+  "slots": [{"id": "motor", "kind": "status", "name": {"en": "Motor status"}}],
+  "role_names": {"fabric": "fabric", "body": "frame"},
+  "parts": [
+    {"shape": "box", "x": -0.4739, "z": 0.0, "w": 0.0523, "d": 1, "y": 0.0, "h": 0.0049, "color": "#2e3236", "fix": "wd", "finish": "body"},
+    {"shape": "box", "x": -0.4739, "z": 0.0, "w": 0.0327, "d": 0.625, "y": 0.0049, "h": 0.9377, "color": "#3a3f44", "fix": "w", "finish": "body"},
+    {"shape": "box", "x": -0.4536, "z": 0.0, "w": 0.0085, "d": 0.25, "y": 0.0082, "h": 0.8893, "color": "#2e3236", "fix": "w", "finish": "body"},
+    {"shape": "cyl", "x": -0.4948, "z": -0.375, "w": 0.0046, "d": 0.0875, "y": 0.0049, "h": 0.0025, "color": "#b4b9be"},
+    {"shape": "cyl", "x": -0.4948, "z": 0.375, "w": 0.0046, "d": 0.0875, "y": 0.0049, "h": 0.0025, "color": "#b4b9be"},
+    {"shape": "box", "x": 0.4739, "z": 0.0, "w": 0.0523, "d": 1, "y": 0.0, "h": 0.0049, "color": "#2e3236", "fix": "wd", "finish": "body"},
+    {"shape": "box", "x": 0.4739, "z": 0.0, "w": 0.0327, "d": 0.625, "y": 0.0049, "h": 0.9377, "color": "#3a3f44", "fix": "w", "finish": "body"},
+    {"shape": "box", "x": 0.4536, "z": 0.0, "w": 0.0085, "d": 0.25, "y": 0.0082, "h": 0.8893, "color": "#2e3236", "fix": "w", "finish": "body"},
+    {"shape": "cyl", "x": 0.4948, "z": -0.375, "w": 0.0046, "d": 0.0875, "y": 0.0049, "h": 0.0025, "color": "#b4b9be"},
+    {"shape": "cyl", "x": 0.4948, "z": 0.375, "w": 0.0046, "d": 0.0875, "y": 0.0049, "h": 0.0025, "color": "#b4b9be"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9804, "d": 0.625, "y": 0.9426, "h": 0.0574, "color": "#3a3f44", "fix": "h", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.915, "d": 0.5625, "y": 0.8975, "h": 0.0451, "color": "#2e3236", "fix": "h", "finish": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9052, "d": 0.025, "y": 0.0943, "h": 0.8053, "color": "fabric"},
+    {"shape": "box", "x": -0.1525, "z": 0.0, "w": 0.0052, "d": 0.0406, "y": 0.0943, "h": 0.8053, "color": "fabric"},
+    {"shape": "box", "x": 0.1525, "z": 0.0, "w": 0.0052, "d": 0.0406, "y": 0.0943, "h": 0.8053, "color": "fabric"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9052, "d": 0.2125, "y": 0.0738, "h": 0.0225, "color": "fabric", "round": 0.3},
+    {"shape": "box", "x": 0.4183, "z": 0.2906, "w": 0.0039, "d": 0.025, "y": 0.918, "h": 0.0049, "color": "#3fd06a", "bind": {"slot": "motor", "kind": "blink"}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": -0.4739, "z": 0.0, "w": 0.0327, "d": 0.625, "fill": true},
+    {"shape": "rect", "x": 0.4739, "z": 0.0, "w": 0.0327, "d": 0.625, "fill": true},
+    {"shape": "line", "x1": -0.4575, "z1": 0.0, "x2": 0.4575, "z2": 0.0}
+  ]
+}

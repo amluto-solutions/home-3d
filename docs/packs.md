@@ -547,6 +547,40 @@ blind that follows a cover, like a motorised curtain: link it to the blind's cov
 high edge. Open, the blind runs up the slope to its top edge; closed, it covers the pane. The run time, a live
 position sensor and the other direction are set like a curtain's.
 
+### Curtains and blinds that follow a cover
+
+A `mount: "wall"` item that is `electric` moves with its cover (or a switch that drives it) when its id has one of these
+ends. An older version of the app shows the item standing still, so the pack stays usable there.
+
+| Id ends with | What moves |
+| --- | --- |
+| `_curtain_motor` | Its `fabric` parts are the folds: opening, they gather at both ends (or at one, as the item's side is set) |
+| `_roll_motor` (2.11.0) | Its `fabric` parts, other than cylinders, hang from their top edge and get shorter as it opens: a roller, Roman or pleated blind, a roller shutter, an insect screen. Give the box, the rails and the roller another role |
+
+Draw both closed. Shutters that swing, slide or tilt use `bind` with `open`, `slide` or `tilt` and a slot that takes
+the domain `cover`.
+
+### What fits a window
+
+A blind, a curtain, a shutter, a film, an insect screen or an awning that is put at a window or a glazed door takes that
+one's place and size and goes with it. The app knows such an item by the words of its id, not by a field, so an older
+version still loads the pack:
+
+| Words in the id | Where it hangs, and how large |
+| --- | --- |
+| `blind`, or the end `_roll_motor` | Inside, over the glass and the frame |
+| `curtain`, `curtains`, `drapes`, `voile` | Inside, wider than the window and from above it. Made for the floor (`wall_y` under 0.3 m, or no `wall_y`): down to the floor |
+| `cafe_curtain`, `net_curtain_half`, a shutter ending with `_cafe` | Inside, the lower half |
+| `valance` at the end | Inside, along the top with its own height |
+| `film` at the end | On the glass |
+| `shutter`, `shutters` | Outside. With `plantation`, `solid_panels`, `doors_patio`, `sliding_track`, `interior` or `inside`: inside |
+| `roller_shutter`, `external_` at the start, `grille` | Outside, with room for the box above |
+| `awning` | Outside, along the top with its own height and depth |
+| `insect_screen`, `pollen_screen` at the start; `insect_door`, `fly_curtain`, `door_curtain` | On the side it is put; the last three at any door |
+
+Accessories (a bare pole, a chain motor, a strap winder), roof windows, bay and arched windows are left out. Parts with
+`fix` keep their measures when the item takes another size.
+
 ### Architecture items and openings
 
 Doors, windows, garage doors and roof windows that cut a wall or a roof are **openings** and **roof windows** of the
@@ -1261,6 +1295,9 @@ are laid out alike (`<pack>/<group>/<item id>.json`, MIT, offline):
 | `amluto.garden-kitchen` | Kitchen garden & orchard | 135 models: raised beds and planters, fruit, vegetables and herbs, greenhouses, an orchard with its picking gear |
 | `amluto.garden-tools` | Garden tools & watering | 60 models: hoses, sprinklers, drip lines and water butts, hand and power tools, compost |
 | `amluto.garden-living` | Garden living | 67 models: homes for wildlife, play for children and pets, seats, shade and outdoor cooking |
+| `amluto.windows` | Curtains, blinds & shutters | 95 models: curtains, blinds, shutters, roller shutters, awnings and insect screens; many follow a cover; made by `tools/gen_home_packs.py`, as the two below |
+| `amluto.european-home` | European home | 129 models: stoves and heating, kitchen, bathroom, rooms, building parts, courtyard and seasons from all over Europe |
+| `amluto.electrical` | Electrical | 168 models: sockets, switches, smart plugs, extension leads, fuse boards, meters and cables; most link to a switch and a power sensor |
 | `amluto.household` | Household & building | household, architecture, pets; later living and access (stairlift, through-floor lift, grab rails, bathroom aids, riser recliner, profiling bed, wheelchairs, walkers, hoist, ramps; made by `tools/gen_access.py`) |
 | `amluto.makers` | Makers | 3D printers (FDM and resin), wash and cure stations, maker and workshop kit |
 | `amluto.workshop` | Garage & workshop | appliance (table saw, mitre saw, bandsaw, grinder, welder, compressor, vacuum, pressure washer, drinks fridge), storage (cabinet, lockers, shelving, tyre rack), household (bike stand and holder, two-post car lift, wheel stops, parking traffic light), energy (e-bike charging station), lamp (hexagon grid, work light, batten), outdoor (snow blower); made by `tools/gen_workshop.py` |

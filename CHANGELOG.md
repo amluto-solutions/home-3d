@@ -2,6 +2,21 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.11.0 (31 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Curtains and blinds that move:** curtains, roller blinds, roller shutters and screens from the new pack follow your cover in Home Assistant. Link one, and it is as far open in the 3D house as at your window.
+- **They fit the window:** put a blind, a curtain, a shutter or an awning at a window or a glazed door, and it takes the place and the size. It goes with the window when you move that or make it wider. Shutters, roller shutters and awnings go to the outside of the wall. It uses the cover that is linked to the window. Give it another size or pull it away, and it stays as you set it; the switch **Fits the window** in its panel turns this off and on.
+- **Outside walls:** lamps, sockets, cameras and everything else for a wall snap to the outside of the house when you drag them there, in the plan and in the 3D editor.
+- **392 new things** in three packs. The furniture search finds them and offers the pack.
+  - **Curtains, blinds & shutters:** curtains, blinds, shutters in the styles of many countries, roller shutters, awnings and insect screens.
+  - **European home:** tiled stoves, pellet boilers, raclette and paella, box beds, beach chairs, saunas and Christmas pieces from all over Europe.
+  - **Electrical:** sockets and switches from the UK, Europe, America, Asia and Australia, smart plugs, extension leads, cable reels, fuse boards, meters and cables.
+- **On, off and power use:** where it makes sense, you can link these things to a switch and a power sensor. You do not have to.
+- **Better pictures in the furniture list:** a motorised curtain, a roller shutter and the built-in awning show their fabric now. Before, you saw only the pole or the frame.
+- **In the 3D editor** you can take hold of an item at its moving parts too, for example at the leaf of a shutter.
+
 ## Home 3D 2.10.1 (31 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

@@ -1,0 +1,26 @@
+{
+  "id": "switch_pull_cord",
+  "name": {"en": "Pull cord switch"},
+  "size": [0.084, 0.084, 0.779],
+  "group": "tech",
+  "room": ["bath", "ensuite", "cloakroom"],
+  "tags": ["light switch", "shower switch", "ceiling switch", "string"],
+  "mount": "ceiling",
+  "electric": true,
+  "slots": [{"id": "on", "kind": "glow", "name": {"en": "Light"}, "domains": ["switch", "light", "input_boolean", "binary_sensor"]}],
+  "role_names": {"white": "main"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9564, "h": 0.0436, "color": "white", "profile": [[0, 0], [0.42, 0], [0.8, 0.22], [0.94, 0.5], [1, 0.9], [1, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.2619, "d": 0.2619, "y": 0.9422, "h": 0.018, "color": "#d9d9d2", "profile": [[0, 0], [0.35, 0], [0.7, 0.5], [1, 1], [0, 1]]},
+    {"shape": "poly", "x": 0.2857, "z": 0.0, "w": 0.0714, "d": 0.0714, "y": 0.9602, "h": 0.009, "color": "#ff4a35", "pts": [[0.5, 0.0], [0.433, -0.25], [0.25, -0.433], [0.0, -0.5], [-0.25, -0.433], [-0.433, -0.25], [-0.5, -0.0], [-0.433, 0.25], [-0.25, 0.433], [0.0, 0.5], [0.25, 0.433], [0.433, 0.25]], "bind": {"slot": "on", "kind": "glow"}},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.031, "d": 0.031, "y": 0.0578, "h": 0.8883, "color": "#e6e4da"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0548, "d": 0.0548, "y": 0.8023, "h": 0.0059, "color": "#e6e4da"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0548, "d": 0.0548, "y": 0.5327, "h": 0.0059, "color": "#e6e4da"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 0.0548, "d": 0.0548, "y": 0.2375, "h": 0.0059, "color": "#e6e4da"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.25, "d": 0.25, "y": 0, "h": 0.0616, "color": "white", "profile": [[0, 0], [0.6, 0], [0.95, 0.12], [1, 0.3], [0.62, 0.72], [0.3, 0.92], [0.22, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.2619, "d": 0.2619, "y": 0.009, "h": 0.0064, "color": "#9aa1a6", "profile": [[0, 0], [0.94, 0], [1, 0.5], [0.94, 1], [0, 1]]}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1, "fill": false}
+  ]
+}

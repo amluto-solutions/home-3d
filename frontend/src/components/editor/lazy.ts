@@ -97,6 +97,11 @@ let heldPart: HeldView | null = null;
 export const loadHeldView = once(() => import("./held-view.ts").then((m) => void (heldPart = m.makeHeldView({ svg, render, nothing, furnitureSymbol, deviceIcon: (id) => iconPath(kindOf(id)!) }))));
 export const heldView = () => heldPart;
 
+/** Blinds, curtains and shutters that fit their window, and things on the outside of a wall: a chunk of its own, loaded at once with the editor. */
+let coverPart: typeof import("../../geometry/cover-fit.ts") | null = null;
+export const loadCoverKit = once(() => import("../../geometry/cover-fit.ts").then((m) => void (coverPart = m)));
+export const coverKit = () => coverPart;
+
 /** The editor's hands in the 3D house (#907): a chunk of its own, loaded with the first 3D pane. */
 let housePart: typeof import("../editor3d/house.ts") | null = null;
 export const loadHouse = once(() => import("../editor3d/house.ts").then((m) => void (housePart = m)));
@@ -108,6 +113,7 @@ let preloaded = false;
 export function preloadParts(): void {
   if (preloaded) return;
   preloaded = true;
+  void loadCoverKit().catch(() => undefined);
   const all = () => {
     void loadParts().catch(() => (preloaded = false));
     void loadToolPanel().catch(() => undefined);

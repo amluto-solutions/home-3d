@@ -7,7 +7,7 @@
   "name": "Português",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 39,
+  "release": 40,
   "description": "Portuguese texts for Home 3D.",
-  "release_note": "The texts of the import from NeonPlan 3D: packs first, and what changed."
+  "release_note": "The switch of what hangs at a window: it takes the window's size."
 }

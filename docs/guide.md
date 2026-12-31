@@ -53,6 +53,7 @@ At the top of the editor, choose **Plan**, **3D** or **Both**. It opens with the
 - **The bar beside the item:** move, turn, copy, swap, colour, lock and delete. Drag the dot on the ring to turn it. With Shift or Ctrl, or with **Select several**, you choose more than one.
 - **Walls, doors and windows:** select a room and pull an arrow on its wall. Select a door or a window to slide it, or to make it wider or higher.
 - **The library:** open **Furniture**, then drag an item into the house or tap it. **Fits the room** hides what is too large. Packs, size and order are beside the search.
+- **Curtains, blinds and shutters:** drag one to a window or a glazed door. It takes the place and the size, and goes with the window when you move it. **Fits the window** in its panel turns this off.
 - **Colours:** press **Colours**, choose one and tap a room. **Tiles**, **Floor** and **One wall** are there too. Hold to paint every room of the storey.
 - **Warnings:** the amber counter lists blocked doors, items in each other, devices in no room and rooms that overlap. Press a line to fly there, **Repair** to put it right, or **Put aside**.
 

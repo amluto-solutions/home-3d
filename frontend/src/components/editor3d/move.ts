@@ -6,9 +6,10 @@ import { snapTolerance, type Guide } from "../../geometry/snap-guides.ts";
 import type { Floor, Vec2 } from "../../model.ts";
 import { itemSpot } from "../editor/item-snap.ts";
 import { patchItem, round } from "../editor/helpers.ts";
+import { hangsOnWall } from "../../geometry/stands-on.ts";
 import type { House } from "./house.ts";
 import { isSmallThing } from "../editor/settle.ts";
-import { cardSpot, hangWay, topSpot } from "./on-wall.ts";
+import { aimCover, cardSpot, hangWay, onWall, poseOf, topSpot } from "./on-wall.ts";
 import { chooseItem, meant } from "./select.ts";
 import type { Drag, HouseTool, Point } from "./types.ts";
 
@@ -66,7 +67,10 @@ function press(h: House, p: Point): Drag | "view" | null {
         const to = { x: onGrid(top.at[0], true), z: onGrid(top.at[1], true), ...(top.y === undefined ? {} : { mount_y: round(top.y) }) };
         return { change: (f) => patchItem(f.furniture.find((m) => m.id === id), to) };
       }
-      const { guides, ...pose } = itemSpot(floor, item, x, z, { grid, free: q.free, lines, tolerance, wallInterior: base.settings.wall_interior });
+      // a thing for a wall that stood free goes to the wall it is pulled over
+      const window = q.free ? null : (aimCover(h, floor, item, q) ?? (hangsOnWall(item) ? onWall(h, floor, item, q) : null));
+      if (window) return { change: (f) => patchItem(f.furniture.find((m) => m.id === id), poseOf(window)) };
+      const { guides, ...pose } = itemSpot(floor, item, x, z, { grid, free: q.free, lines, tolerance, wallInterior: base.settings.wall_interior, wallExterior: base.settings.wall_exterior });
       return { change: (f) => patchItem(f.furniture.find((m) => m.id === id), pose), guides };
     };
   }
@@ -75,7 +79,7 @@ function press(h: House, p: Point): Drag | "view" | null {
     move(q) {
       if (hang) {
         const on = hang(q, q.free);
-        if (on) h.live.set((f) => patchItem(f.furniture.find((m) => m.id === id), { x: on.x, z: on.z, rotation: on.rotation }), set);
+        if (on) h.live.set((f) => patchItem(f.furniture.find((m) => m.id === id), poseOf(on)), set);
         return;
       }
       const at = carry!(q);

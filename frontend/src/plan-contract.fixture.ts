@@ -235,6 +235,8 @@ export const PLAN_CONTRACT = {
           "w": 25.0,
           "d": 25.0,
           "h": 25.0,
+          "opening": "text",
+          "opening_fit": true,
           "variant": "text",
           "name": "text",
           "aliases": [

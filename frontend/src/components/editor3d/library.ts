@@ -30,6 +30,8 @@ interface Card {
   ready: boolean;
   item: Furniture | null;
   guest: Guest | null;
+  /** The width and height its model was made with. */
+  size?: [number, number];
   roomId: string | null;
   /** It was clicked, not pulled: it is under the mouse until the next click. The plan as it was at its last step. */
   clicked?: boolean;
@@ -60,11 +62,13 @@ function show(h: House, floor: Floor, f: Furniture): void {
     // (three.js is lent by the 3D bundle: the floor's own lines say how lines are made)
     card.guest = lines ? [mesh, new (lines.constructor as new (g: BufferGeometry, m: Material) => LineSegments)(edges, lines.material as Material)] : [mesh];
     for (const m of card.guest) m.frustumCulled = false;
+    card.size = [f.w, f.h];
   }
   for (const m of card.guest) {
     if (m.parent !== fv.group) fv.group.add(m);
     m.position.set(f.x, footOf(floor, f), f.z);
     m.rotation.y = -f.rotation * RAD;
+    m.scale.set(f.w / card.size![0], f.h / card.size![1], 1);
   }
   h.viewer.invalidate();
 }

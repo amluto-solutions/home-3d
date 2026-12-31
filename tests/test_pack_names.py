@@ -18,6 +18,9 @@ from custom_components.home_3d.packs_left import PACKS_LEFT
 from tests.all_packs import left_packs
 
 NEVER_SHIPPED = (
+    "amluto.electrical",
+    "amluto.european-home",
+    "amluto.windows",
     "amluto.easter",
     "amluto.garden-kitchen",
     "amluto.garden-living",
@@ -56,7 +59,7 @@ def test_the_list_names_every_item_of_the_packs_that_do_not_ship() -> None:
             said = build_bundled._words(" ".join([item["id"], *item["name"].values()]))
             for tag in set(item.get("tags") or []) - set(named.get("tags") or []):
                 assert build_bundled._words(tag) <= said, (item["id"], tag)
-    assert len(names) < 500_000
+    assert len(names) < 600_000
 
 
 def test_the_names_of_the_packs_that_left_are_those_of_the_list() -> None:

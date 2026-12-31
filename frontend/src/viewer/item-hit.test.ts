@@ -38,7 +38,7 @@ function press(from: number[], to: number[], look: { cut?: boolean; glass?: numb
   let rays = 0;
   const v = {
     wallMode: look.cut ? "cut" : "auto",
-    models: {},
+    live: { pickables: () => [] }, models: {},
     floorMap: new Map([["f", fv]]),
     activeFloors: () => [fv],
     furnitureNear: () => null,

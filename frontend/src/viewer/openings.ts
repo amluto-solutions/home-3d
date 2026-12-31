@@ -806,7 +806,9 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     }
     // a venetian blind shows its slats while they stand open (they turn with its tilt); shut it is one closed panel
     const slatsOpen = typeof st.slats === "number" && st.slats > SLATS_SHUT ? st.slats : null;
-    if (st.cover !== null && pen) {
+    if (st.cover !== null && info.blind) {
+      // a blind from a pack hangs here in its stead
+    } else if (st.cover !== null && pen) {
       const inside = blindInside(info.opening);
       const closed = Math.min(1, Math.max(0, st.cover));
       shapedBlind(info, pen, {
@@ -842,7 +844,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       }
     }
     // without a blind that works: what hangs there as decoration (#920)
-    const dressing = st.cover === null ? dressingOf(info.opening) : null;
+    const dressing = st.cover === null && !info.dressed ? dressingOf(info.opening) : null;
     if (dressing) windowDressing(frames, tf, (x0, x1, n0, n1, y0, y1, side, top) => splitBox(frames, tf, x0, x1, n0, n1, y0, y1, side, top, cut, bucket), info, dressing, hexColor(dressing.color)!, cut, bucket);
     frameTris.push({ id: info.opening.id, start: fStart, end: frames.count });
     glassTris.push({ id: info.opening.id, start: gStart, end: glass.count });

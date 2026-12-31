@@ -214,6 +214,10 @@ test("the viewer's live parts: as drawn without a value, swing open, then rest; 
     // nothing linked: nothing moves, nothing is drawn per frame
     assert.deepEqual(live.step(1000, floors, false, new Set()), { moving: false, turning: false });
     assert.equal(fv.group.children.length, 4);
+    // a press meets them on the floors that are shown, and knows whose they are
+    assert.deepEqual([...new Set(live.pickables([fv]).map((m) => m.userData.modelItem))].sort(), ["base_unit_live", "fan"]);
+    assert.equal(live.pickables([fv]).length, 4);
+    assert.equal(live.pickables([]).length, 0);
     const doorKey = `base_unit_live|${liveKey({ slot: "door", kind: "open", hinge: "left", amount: 100 })}`;
     const fanKey = `fan|${liveKey({ slot: FAN_SLOT, kind: "spin", axis: "y" })}`;
     live.setValues(new Map([[doorKey, 1], [fanKey, 0.5]]));

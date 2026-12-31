@@ -20,7 +20,7 @@ import type { House } from "./house.ts";
 import { placeKnob, type Knob } from "./lay-out.ts";
 import type { P3 } from "./marks.ts";
 import { move } from "./move.ts";
-import { hangTo } from "./on-wall.ts";
+import { hangTo, poseOf } from "./on-wall.ts";
 import { meant, tap as choose } from "./select.ts";
 import { FLAT } from "../../geometry/stands-on.ts";
 import type { Drag, HouseTool, Point } from "./types.ts";
@@ -164,11 +164,12 @@ function moveTo(h: House, c: Chosen, at: Vec2, p: Point): void {
   const { free } = p;
   const { ed } = h;
   const floor = ed.floor;
-  const { grid, wall_interior: wallInterior } = ed._doc.settings;
+  const { grid, wall_interior: wallInterior, wall_exterior: wallExterior } = ed._doc.settings;
   const item = c.kind === "furniture" && c.ids.length === 1 ? floor?.furniture.find((f) => f.id === c.ids[0]) : undefined;
   if (floor && item) {
-    const { x, z, rotation } = hangTo(h, floor, item, p, free) ?? itemSpot(floor, item, at[0], at[1], { grid, free, lines: ed.alignLinesFor(floor, item.id), tolerance: snapTolerance(1 / h.metresPerPixel(at)), wallInterior });
-    ed.change((_, f) => patchItem(f.furniture.find((m) => m.id === item.id), { x, z, rotation }));
+    const wall = hangTo(h, floor, item, p, free);
+    const { guides: _guides, ...pose } = wall ? { guides: 0, ...poseOf(wall) } : itemSpot(floor, item, at[0], at[1], { grid, free, lines: ed.alignLinesFor(floor, item.id), tolerance: snapTolerance(1 / h.metresPerPixel(at)), wallInterior, wallExterior });
+    ed.change((_, f) => patchItem(f.furniture.find((m) => m.id === item.id), pose));
     return;
   }
   const g = free ? 0.01 : grid;

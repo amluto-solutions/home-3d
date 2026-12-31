@@ -7,6 +7,8 @@ import { setCameraSensors } from "../../markers.ts";
 import { announce } from "../../announce.ts";
 import { carryRiders, ridersOf } from "../../geometry/stands-on.ts";
 import { settleMoved } from "./settle.ts";
+import { coverKit } from "./lazy.ts";
+import { openingEntities } from "../../devices.ts";
 import { syncCameraLooks } from "../../model.ts";
 import { touchOnly } from "../../editor-hint.ts";
 import type { I18nKey } from "../../i18n.ts";
@@ -23,6 +25,15 @@ import type { Fp3dEditor } from "../editor.ts";
 const labelMemo = new WeakMap<Fp3dEditor, { key: unknown[]; shown: ReadonlySet<string> }>();
 
 const areaSpots = new WeakMap<OutdoorArea, { rooms: Floor["rooms"]; at: Vec2 }>();
+
+const covers = new WeakMap<Building, ReturnType<typeof openingEntities>>();
+/** The cover an opening has, chosen or found in its room; worked out once for the plan a drag begins with. */
+function coverAt(ed: Fp3dEditor, base: Building, id: string): string | null {
+  if (!ed.hass) return null;
+  let all = covers.get(base);
+  if (!all) covers.set(base, (all = openingEntities(ed.hass, base.floors)));
+  return all.get(id)?.cover ?? null;
+}
 
 /** PlanViewPart: methods of `Fp3dEditor`, copied onto its prototype by editor.ts (see parts.ts). */
 export class PlanViewPart {
@@ -124,6 +135,7 @@ export class PlanViewPart {
       carryRiders(from, floor);
       settleMoved(from, floor);
     }
+    next.floors.forEach((f) => coverKit()?.followOpenings(base.floors.find((q) => q.id === f.id) ?? f, f, base.settings, next.settings, (id) => coverAt(this, base, id)));
     syncCameraLooks(next, base);
     this.setDoc(next, history ? base : null);
   }
@@ -150,6 +162,7 @@ export class PlanViewPart {
     mutate(floor);
     carryRiders(from, floor);
     settleMoved(from, floor);
+    coverKit()?.followOpenings(from, floor, base.settings, base.settings, (id) => coverAt(this, base, id));
     const floors = base.floors.slice();
     floors[i] = floor;
     // camera looks follow their camera on this floor; the shared floors are not touched

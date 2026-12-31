@@ -370,9 +370,9 @@ test("everyday words find the items of every built-in pack, the thing itself fir
   const want: [string, RegExp][] = [
     ["table soccer", /^Table football/], ["basketball goal", /^Basketball hoop/], ["heavy bag", /punch/i], ["elliptical", /^Cross trainer/], ["crash mat", /^Gymnastics mat/], ["jacuzzi", /^Hot tub/],
     ["telly", /TV/], ["couch", /sofa/], ["closet", /^Wardrobe/], ["sectional", /corner sofa/i], ["quilt", /^Bed throw/], ["stroller", /^Pushchair/], ["crib", /^Cot/], ["teddy bear", /^Soft toy/],
-    ["grass cutter", /mower/], ["breaker panel", /^Consumer unit/], ["furnace", /boiler/], ["sconce", /wall (lamp|light)/i], ["recessed light", /spotlight/], ["track lighting", /^LED ceiling track/], ["dimmer", /^Switch marker/],
+    ["grass cutter", /mower/], ["breaker panel", /breaker panel|^Consumer unit/], ["furnace", /boiler/], ["sconce", /wall (lamp|light)/i], ["recessed light", /spotlight/], ["track lighting", /^LED ceiling track/], ["dimmer", /dimmer/],
     ["outlet", /^Smart plug/], ["photocopier", /printer/], ["headphones", /^Headset/], ["faucet", /tap/], ["restroom", /^(Toilet|Raised toilet)/], ["wet room", /^Walk-in shower/], ["towel rack", /^Towel/],
-    ["jungle gym", /^Climbing frame/], ["sandbox", /^Sand/], ["park bench", /^Garden bench/], ["bird house", /^Nest box/], ["camper", /caravan/], ["elevator", /lift/], ["skylight", /^Roof window/], ["baseboard", /^Skirting/],
+    ["jungle gym", /^Climbing frame/], ["sandbox", /^Sand/], ["park bench", /^Garden bench/], ["bird house", /^Nest box/], ["camper", /camper van|caravan/], ["elevator", /lift/], ["skylight", /^Roof window/], ["baseboard", /^Skirting/],
     ["curb", /kerb/i], ["speed bump", /^Speed hump/], ["asphalt", /^Tarmac/], ["shop vac", /^Workshop vacuum/], ["tire rack", /^Tyre rack/], ["tombstone", /^Gravestone/], ["father christmas", /santa/i], ["drums", /drum kit/], ["gun safe", /^Home safe/], ["desk", /^Desk \d/], ["bed", /bed$/i], ["fan", /fan$/], ["study table", /^Desk \d/], ["pull ups", /^Pull-up bar/],
   ];
   for (const [query, name] of want) {

@@ -1,0 +1,37 @@
+{
+  "id": "roller_side_channels_roll_motor",
+  "name": {"en": "Roller blind with side channels"},
+  "size": [1.289, 0.112, 1.394],
+  "group": "deco",
+  "room": ["living", "bedroom", "dining", "office", "study", "conservatory"],
+  "tags": ["guided", "blackout", "bedroom", "u-channel"],
+  "electric": true,
+  "slots": [{"id": "status", "name": {"en": "Motor status"}, "kind": "status"}],
+  "colors": {"fabric": "#c4b49a"},
+  "mount": "wall",
+  "role_names": {"fabric": "fabric", "metal": "frame"},
+  "wall_y": 0.926,
+  "parts": [
+    {"shape": "box", "x": -0.4779, "z": -0.3728, "w": 0.0388, "d": 0.25, "y": 0.01, "h": 0.9182, "color": "#5b6168", "finish": "metal"},
+    {"shape": "box", "x": -0.4779, "z": 0.0915, "w": 0.0388, "d": 0.1071, "y": 0.01, "h": 0.9182, "color": "#5b6168", "finish": "metal"},
+    {"shape": "box", "x": -0.4926, "z": -0.1049, "w": 0.0093, "d": 0.3036, "y": 0.01, "h": 0.9182, "color": "#5b6168", "finish": "metal"},
+    {"shape": "rbox", "x": -0.4903, "z": -0.0246, "w": 0.0109, "d": 0.9464, "y": 0.9247, "h": 0.0753, "color": "#5b6168", "round": 0.2, "finish": "metal"},
+    {"shape": "cyl", "x": -0.4977, "z": 0.0647, "w": 0.0047, "d": 0.3571, "y": 0.9484, "h": 0.0287, "color": "#b9bdc2", "axis": "x"},
+    {"shape": "box", "x": 0.4779, "z": -0.3728, "w": 0.0388, "d": 0.25, "y": 0.01, "h": 0.9182, "color": "#5b6168", "finish": "metal"},
+    {"shape": "box", "x": 0.4779, "z": 0.0915, "w": 0.0388, "d": 0.1071, "y": 0.01, "h": 0.9182, "color": "#5b6168", "finish": "metal"},
+    {"shape": "box", "x": 0.4926, "z": -0.1049, "w": 0.0093, "d": 0.3036, "y": 0.01, "h": 0.9182, "color": "#5b6168", "finish": "metal"},
+    {"shape": "rbox", "x": 0.4903, "z": -0.0246, "w": 0.0109, "d": 0.9464, "y": 0.9247, "h": 0.0753, "color": "#5b6168", "round": 0.2, "finish": "metal"},
+    {"shape": "cyl", "x": 0.4977, "z": 0.0647, "w": 0.0047, "d": 0.3571, "y": 0.9484, "h": 0.0287, "color": "#b9bdc2", "axis": "x"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0647, "w": 0.9713, "d": 0.6607, "y": 0.9362, "h": 0.0531, "color": "#c4b49a", "axis": "x", "finish": "fabric"},
+    {"shape": "cyl", "x": 0.4763, "z": 0.0647, "w": 0.0155, "d": 0.7054, "y": 0.9344, "h": 0.0567, "color": "#5b6168", "axis": "x", "finish": "metal"},
+    {"shape": "cyl", "x": -0.4763, "z": 0.0647, "w": 0.0155, "d": 0.7054, "y": 0.9344, "h": 0.0567, "color": "#5b6168", "axis": "x", "finish": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.1049, "w": 0.9465, "d": 0.0446, "y": 0.0172, "h": 0.9541, "color": "fabric"},
+    {"shape": "rbox", "x": 0.0, "z": -0.1049, "w": 0.9139, "d": 0.1786, "y": 0.0115, "h": 0.0244, "color": "fabric", "round": 0.4},
+    {"shape": "box", "x": 0.0, "z": -0.1049, "w": 0.9185, "d": 0.2679, "y": 0.0, "h": 0.01, "color": "#5b6168", "finish": "metal"},
+    {"shape": "sphere", "x": 0.4903, "z": 0.4576, "w": 0.007, "d": 0.0804, "y": 0.9609, "h": 0.0065, "color": "#3fd06a", "bind": {"slot": "status", "kind": "blink"}}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1.0, "d": 0.9955, "fill": false},
+    {"shape": "line", "x1": -0.5, "z1": 0.1567, "x2": 0.5, "z2": 0.1567}
+  ]
+}

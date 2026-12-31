@@ -144,7 +144,7 @@ export function mainLinkAccepts(hass: HomeAssistant, type: string, id: string): 
   if (type === "awning") return id.startsWith("cover.");
   // a motorised curtain or a roof window's blind: its motor's cover (or a switch that drives it, #511, #24)
   const motion = packMotion(type);
-  if (motion === "curtain" || motion === "blind") return /^(cover|switch|input_boolean)\./.test(id);
+  if (motion && motion !== "screen") return /^(cover|switch|input_boolean)\./.test(id);
   if (isRobotVacuum(type)) return id.startsWith("vacuum.");
   if (isRobotMower(type)) return id.startsWith("lawn_mower.");
   return (

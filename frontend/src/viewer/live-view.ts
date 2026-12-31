@@ -67,6 +67,11 @@ export class LiveParts {
   /** The sweeping fan heads (#622), stepped first so their blades follow them in the same frame. */
   private heads: LivePart[] = [];
 
+  /** The parts of these floors a press can meet. */
+  pickables(floors: readonly unknown[]): Mesh[] {
+    return [...this.parts.values()].filter((p) => p.group.visible && floors.includes(p.floor)).map((p) => p.mesh);
+  }
+
   /** Any live part in the view. */
   get size(): number {
     return this.parts.size;
@@ -132,6 +137,8 @@ export class LiveParts {
             const mat = model.lit ? new MeshBasicMaterial({ vertexColors: true }) : null;
             const mesh = new Mesh(buf.geometry(), mat ?? fv.materials.wall);
             const edges = lines.p.length ? new LineSegments(lines.geometry(), fv.materials.lines) : null;
+            // a press takes the item by them too: the leaves of a shutter are most of it
+            mesh.userData = { modelItem: f.id, floorId: fv.floor.id };
             if (edges) mesh.add(edges);
             const inner = new Group();
             inner.add(mesh);

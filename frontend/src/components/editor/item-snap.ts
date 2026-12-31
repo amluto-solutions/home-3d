@@ -4,6 +4,8 @@
 // wall left alone. Pure.
 
 import type { Floor, Furniture } from "../../model.ts";
+import type { Fit } from "../../geometry/cover-fit.ts";
+import { coverKit } from "./lazy.ts";
 import { NEIGHBOUR_SNAP, snapToNeighbours, snapToWall } from "../../geometry/snap.ts";
 import { halfSize, snapPoint, type AlignLines, type Guide } from "../../geometry/snap-guides.ts";
 import { neighbourPieces } from "../../packs.ts";
@@ -18,9 +20,10 @@ export interface SnapRules {
   /** How near a guide takes it (m): snapTolerance of the pixels a metre has. */
   tolerance: number;
   wallInterior: number;
+  wallExterior: number;
 }
 
-export interface ItemSpot {
+export interface ItemSpot extends Partial<Fit> {
   x: number;
   z: number;
   rotation: number;
@@ -31,6 +34,10 @@ export interface ItemSpot {
 /** The place for item `f` of `floor` (as it was when the drag began) when it is pulled to (rx, rz). */
 export function itemSpot(floor: Floor, f: Furniture, rx: number, rz: number, rules: SnapRules): ItemSpot {
   const { free } = rules;
+  if (!free) {
+    const own = coverKit()?.hungSpot(floor, f, rx, rz, { wall_interior: rules.wallInterior, wall_exterior: rules.wallExterior });
+    if (own) return { ...own, guides: [] };
+  }
   const g = free ? 0.01 : rules.grid;
   const aligned = free ? null : snapPoint([rx, rz], halfSize(f), rules.lines, rules.tolerance);
   let x = aligned?.x ? round(aligned.p[0]) : round(Math.round(rx / g) * g);

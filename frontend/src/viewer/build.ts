@@ -125,6 +125,9 @@ export interface OpeningInfo {
   /** True when the sash hinge is at the start of the opening (as seen along the axis). */
   hingeAtStart: boolean;
   exterior: boolean;
+  /** Items hang here (cover-fit.ts): one that is its blind, one in the room in place of its decoration. */
+  blind?: boolean;
+  dressed?: boolean;
 }
 
 export interface FloorGeometry {
@@ -538,6 +541,11 @@ export function* floorGeometrySteps(
       hingeAtStart: (o.hinge === "left") === startIsLeft,
       exterior: wall.exterior || freeLeft !== undefined,
     };
+    for (const m of floor.furniture) {
+      if (m.opening !== o.id || /film|insect|pollen|fly_/.test(m.type)) continue;
+      if (o.cover ? o.cover === m.entity : m.entity?.startsWith("cover.")) info.blind = true;
+      if ((m.x - info.start[0]) * toRoom[0] + (m.z - info.start[1]) * toRoom[1] > 0) info.dressed = true;
+    }
     openings.push(info);
     let list = spans.get(wall);
     if (!list) spans.set(wall, (list = []));

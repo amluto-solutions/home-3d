@@ -1,0 +1,10 @@
+{
+  "format": "home3d-pack",
+  "version": 2,
+  "id": "amluto.electrical",
+  "name": "Electrical",
+  "publisher": "Amluto Solutions",
+  "licence": "MIT",
+  "release": 1,
+  "description": "Sockets, switches, smart plugs, extension leads, fuse boards, meters and cables, with on/off and power use."
+}

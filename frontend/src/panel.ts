@@ -1198,6 +1198,7 @@ export class Floorplan3dPanel extends LitElement {
       // … and near a wall it turns its back to it and sits flush, as in the editor
       const snap = snapToWall(floor, f, wall);
       if (snap) Object.assign(f, snap);
+      if (f.opening) f.opening = null;
     }, `move:${id}`);
   }
 

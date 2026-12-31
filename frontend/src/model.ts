@@ -382,6 +382,10 @@ export interface Furniture {
   d: number;
   h: number;
   variant: string | null;
+  /** What hangs at a window or a glazed door (a blind, a curtain, a shutter): the id of the opening it is fitted to (geometry/cover-fit.ts); missing = it hangs on its own. */
+  opening?: string | null;
+  /** False: it keeps the place and the size a person gave it, and does not follow its opening. */
+  opening_fit?: boolean | null;
   /** Straight stairs: open treads on two stringers (a floating stair, what is beneath shows through). */
   stair_open?: boolean | null;
   /** Straight stairs: a quarter turn with winders at the bottom, entered from the left or right side. */

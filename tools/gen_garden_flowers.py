@@ -108,6 +108,8 @@ class Plant(Item):
         self.meta = {"room": list(room), "tags": tags, **meta}
         self.r = random.Random(item_id)
         self.m: list[dict] = []
+        self.plates = 0  # 3: two of three leaves are flat plates
+        self.blades = 0
         self.reach: list[tuple[float, float, float]] = []
         self.fronts: list[tuple[float, float, float, float]] = []
         self.flowers: set[str] = set()
@@ -195,6 +197,11 @@ class Plant(Item):
         h = hi - lo
         mid = (r0 + r1) / 2
         x, z = cx + mid * math.cos(a), cz + mid * math.sin(a)
+        self.blades += 1
+        if self.plates and self.blades % self.plates:  # a narrow blade as a flat plate: a tenth of the triangles
+            edge = [(r0 + s * length - mid, b) for s, b, _ in side] + [(r0 + s * length - mid, e) for s, _, e in reversed(side)]
+            self.upright(x, z, 0, width * 0.6, edge, color, math.degrees(a))
+            return
         plan = plan or [(0, 1), (1, 1)]
         pts = [(sx * width / 2 * w, yy, (s - 0.5) * length) for s, w in plan for sx in (-1, 1) for yy in (lo, hi)]
         kw = {"side": [[round(s, 4), round((b - lo) / h, 4), round((e - lo) / h, 4)] for s, b, e in side], "round": 0.5,
@@ -1693,6 +1700,7 @@ def bergenia() -> Plant:
 
 def forest_grass() -> Plant:
     it = Plant("japanese_forest_grass_cascade", "Japanese forest grass cascade", ["hakonechloa", "ornamental grass", "golden", "shade", "mound"])
+    it.plates = 3
     tones = ("#d8d352", "#a9bf45", "#e8e07a", "#86aa3c")
     for i in range(56):
         ring = i % 4
@@ -1708,6 +1716,7 @@ def forest_grass() -> Plant:
 
 def feather_grass() -> Plant:
     it = Plant("mexican_feather_grass_tussock", "Mexican feather grass tussock", ["stipa tenuissima", "nassella", "ornamental grass", "ponytail grass", "gravel garden", "blonde"])
+    it.plates = 3
     greens = ("#8fae5a", "#a5bd6c", "#7b9c4c")
     blonde = ("#e3cf94", "#d6bd7a", "#efe0b0")
     for i in range(20):
@@ -1757,6 +1766,7 @@ def corkscrew_rush() -> Plant:
 
 def lilyturf() -> Plant:
     it = Plant("lilyturf_spikes", "Lilyturf with flower spikes", ["liriope muscari", "evergreen perennial", "purple flower", "ground cover", "edging", "autumn"])
+    it.plates = 3
     for i in range(38):
         a = i * 2.39996
         le = it.r.uniform(0.17, 0.26) if i % 2 else it.r.uniform(0.1, 0.16)

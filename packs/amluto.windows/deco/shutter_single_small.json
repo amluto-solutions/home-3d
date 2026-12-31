@@ -1,0 +1,37 @@
+{
+  "id": "shutter_single_small",
+  "name": {"en": "Single shutter for a small window"},
+  "size": [0.71, 0.056, 0.64],
+  "group": "deco",
+  "room": ["terrace", "garden", "balcony"],
+  "tags": ["cottage", "barn", "stable", "ledged"],
+  "slots": [{"id": "cover", "name": {"en": "Shutter"}, "domains": ["cover", "binary_sensor", "input_boolean"]}],
+  "role_names": {"body": "main"},
+  "mount": "wall",
+  "wall_y": 1.28,
+  "parts": [
+    {"shape": "box", "x": -0.3324, "z": -0.0848, "w": 0.2211, "d": 0.3036, "y": 0.0, "h": 1, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "finish": "body"},
+    {"shape": "poly", "x": -0.107, "z": -0.0848, "w": 0.2211, "d": 0.3036, "y": 0.0, "h": 1, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "axis": "z", "pts": [[0.5, -0.5], [0.5, -0.0938], [0.1815, 0.0313], [0.5, 0.1563], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.5]], "finish": "body"},
+    {"shape": "poly", "x": 0.1183, "z": -0.0848, "w": 0.2211, "d": 0.3036, "y": 0.0, "h": 1, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "axis": "z", "pts": [[-0.5, -0.5], [-0.5, -0.0938], [-0.1815, 0.0313], [-0.5, 0.1563], [-0.5, 0.5], [0.5, 0.5], [0.5, -0.5]], "finish": "body"},
+    {"shape": "box", "x": 0.3437, "z": -0.0848, "w": 0.2211, "d": 0.3036, "y": 0.0, "h": 1, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "finish": "body"},
+    {"shape": "box", "x": 0.0056, "z": 0.1116, "w": 0.8845, "d": 0.2143, "y": 0.1406, "h": 0.125, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "finish": "body"},
+    {"shape": "box", "x": 0.0056, "z": 0.1116, "w": 0.8845, "d": 0.2143, "y": 0.7344, "h": 0.125, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "finish": "body"},
+    {"shape": "box", "x": 0.0056, "z": -0.2812, "w": 0.8845, "d": 0.2143, "y": 0.1406, "h": 0.125, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "finish": "body"},
+    {"shape": "box", "x": 0.0056, "z": -0.2812, "w": 0.8845, "d": 0.2143, "y": 0.7344, "h": 0.125, "color": "#3f6b4c", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "finish": "body"},
+    {"shape": "poly", "x": -0.1746, "z": 0.2723, "w": 0.5296, "d": 0.1071, "y": 0.1719, "h": 0.0625, "color": "#25262a", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "axis": "z", "pts": [[-0.5, -0.5], [0.367, -0.275], [0.4202, -0.5], [0.5, 0.0], [0.4202, 0.5], [0.367, 0.275], [-0.5, 0.5]]},
+    {"shape": "poly", "x": -0.1746, "z": 0.2723, "w": 0.5296, "d": 0.1071, "y": 0.7656, "h": 0.0625, "color": "#25262a", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "axis": "z", "pts": [[-0.5, -0.5], [0.367, -0.275], [0.4202, -0.5], [0.5, 0.0], [0.4202, 0.5], [0.367, 0.275], [-0.5, 0.5]]},
+    {"shape": "cyl", "x": 0.393, "z": 0.1473, "w": 0.0634, "d": 0.4286, "y": 0.4648, "h": 0.0703, "color": "#25262a", "bind": {"slot": "cover", "kind": "open", "hinge": "left", "amount": 178}, "axis": "z"},
+    {"shape": "box", "x": -0.4789, "z": -0.4241, "w": 0.0423, "d": 0.1429, "y": 0.1328, "h": 0.1406, "color": "#25262a"},
+    {"shape": "box", "x": -0.4634, "z": -0.1384, "w": 0.0169, "d": 0.7143, "y": 0.175, "h": 0.0187, "color": "#25262a"},
+    {"shape": "cyl", "x": -0.4577, "z": 0.2188, "w": 0.0225, "d": 0.2857, "y": 0.1656, "h": 0.0781, "color": "#25262a"},
+    {"shape": "box", "x": -0.4789, "z": -0.4241, "w": 0.0423, "d": 0.1429, "y": 0.7266, "h": 0.1406, "color": "#25262a"},
+    {"shape": "box", "x": -0.4634, "z": -0.1384, "w": 0.0169, "d": 0.7143, "y": 0.7687, "h": 0.0187, "color": "#25262a"},
+    {"shape": "cyl", "x": -0.4577, "z": 0.2188, "w": 0.0225, "d": 0.2857, "y": 0.7594, "h": 0.0781, "color": "#25262a"},
+    {"shape": "box", "x": 0.4873, "z": -0.067, "w": 0.0254, "d": 0.8571, "y": 0.4875, "h": 0.025, "color": "#25262a"},
+    {"shape": "box", "x": 0.4423, "z": 0.433, "w": 0.1155, "d": 0.125, "y": 0.4906, "h": 0.0187, "color": "#25262a"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9911, "fill": false},
+    {"shape": "line", "x1": -0.5, "z1": 0.0, "x2": 0.5, "z2": 0.0}
+  ]
+}

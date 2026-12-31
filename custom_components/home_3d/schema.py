@@ -864,6 +864,9 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("group", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         # fixed against moving by accident
         vol.Optional("locked", default=None): vol.Any(None, bool),
+        # what hangs at a window: the opening it is fitted to; False = it keeps its own place and size
+        vol.Optional("opening"): vol.Any(None, vol.All(str, vol.Length(max=64))),
+        vol.Optional("opening_fit"): vol.Any(None, bool),
         # a module's own data for this item
         vol.Optional("mods"): _MODULE_DATA,
         # when it shows in 3D (None = always)

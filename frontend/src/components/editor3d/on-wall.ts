@@ -3,6 +3,8 @@
 
 import type { Floor, Furniture, Vec2 } from "../../model.ts";
 import { hangsOnWall } from "../../geometry/stands-on.ts";
+import type { Fit } from "../../geometry/cover-fit.ts";
+import { coverKit } from "../editor/lazy.ts";
 import { nearestSide, onFace, OUTDOOR, poseOn, sidesOf, wallOf, type Side, type WallPose } from "../../geometry/wall-spot.ts";
 import { furnitureSize, packInfo } from "../../packs.ts";
 import type { PlaceTarget } from "../editor/helpers.ts";
@@ -37,22 +39,39 @@ function faceAt(h: House, floor: Floor, sides: readonly Side[], q: At): { side: 
   return hit ? { side, s: w.offset, t: hit.t } : null;
 }
 
+/** What a covering takes from the window the pointer is on or beside; null: it is none, or it keeps its own size there. */
+export function aimCover(h: House, floor: Floor, f: Furniture, q: At): (Fit & WallPose) | null {
+  const kit = coverKit();
+  if (!kit?.coverOf(f.type)) return null;
+  // a window behind a wall that is drawn is not meant
+  return kit.aimCover(floor, h.ed._doc.settings, f, ...rayOf(h, q), (faceAt(h, floor, wallsOf(h, floor), q)?.t ?? Infinity) + 0.5);
+}
+
+/** What of a place on a wall an item keeps. */
+export const poseOf = ({ roomId: _r, edge: _e, s: _s, ...pose }: WallPose & Partial<Fit>) => pose;
+
+const isOutdoor = (f: Furniture) => OUTDOOR.test(f.type) || !!coverKit()?.coverOf(f.type)?.out;
+
 const roomAt = (h: House, at: Vec2 | null) => at && h.ed.roomAt(at);
 
 /** The place on a wall for a card of `type`; null: it is not for a wall, or none is near. */
 function wallSpot(h: House, floor: Floor, f: Furniture, q: At, step: (s: number) => number): WallPose | null {
   const sides = wallsOf(h, floor);
-  const outdoor = OUTDOOR.test(f.type);
-  const on = faceAt(h, floor, sides, q);
-  if (on) {
-    // the outer face shows in front, and the picture is meant for the room behind it
-    const side = on.side.out && !outdoor ? sides.find((s) => !s.out && s.roomId === on.side.roomId && s.edge === on.side.edge)! : on.side;
-    return poseOn(side, f, step(on.s));
-  }
+  const on = onWall(h, floor, f, q, step, sides);
+  if (on) return on;
   const at = h.floorPoint(q.x, q.y);
   const room = roomAt(h, at);
-  const near = at && nearestSide(sides.filter((s) => (room ? !s.out && s.roomId === room : !!s.out === outdoor)), at);
+  const near = at && nearestSide(sides.filter((s) => (room ? !s.out && s.roomId === room : s.out)), at);
   return near && (room || near.m < 1.5) ? poseOn(near.side, f, step(near.s)) : null;
+}
+
+/** The place on the wall right under the pointer; null: it is on none. */
+export function onWall(h: House, floor: Floor, f: Furniture, q: At, step = stepOf(h, false), sides = wallsOf(h, floor)): WallPose | null {
+  const on = faceAt(h, floor, sides, q);
+  if (!on) return null;
+  // the outer face shows in front, and the picture is meant for the room behind it
+  const side = on.side.out && !isOutdoor(f) ? sides.find((s) => !s.out && s.roomId === on.side.roomId && s.edge === on.side.edge)! : on.side;
+  return poseOn(side, f, step(on.s));
 }
 
 /** On a shelf, a table or a deep sill under the pointer: the place there, and its height where the thing finds none itself. */
@@ -98,6 +117,8 @@ export function cardSpot(h: House, type: string, q: At, free: boolean): (PlaceTa
   if (!floor) return null;
   const [w, d, high] = furnitureSize(type);
   const f: Furniture = { id: "", type, x: 0, z: 0, rotation: 0, w, d, h: high, variant: null };
+  const window = free ? null : aimCover(h, floor, f, q);
+  if (window) return { at: [window.x, window.z], rotation: window.rotation, roomId: ed.roomAt([window.x, window.z]), wall: null, fit: window, guides: [] };
   const wall = hangsOnWall(f) ? wallSpot(h, floor, f, q, stepOf(h, free)) : null;
   if (wall) return { at: [wall.x, wall.z], rotation: wall.rotation, roomId: wall.roomId, wall: { roomId: wall.roomId, edge: wall.edge }, guides: [] };
   const top = topSpot(h, floor, f, q);
@@ -125,7 +146,7 @@ const stepOf = (h: House, free: boolean) => (s: number) => {
 };
 
 /** The place of an item that hangs, for a tap that says where to; null: it does not hang, or no wall is there. */
-export const hangTo = (h: House, floor: Floor, f: Furniture, q: At, free: boolean): WallPose | null => (hangsOnWall(f) ? wallSpot(h, floor, f, q, stepOf(h, free)) : null);
+export const hangTo = (h: House, floor: Floor, f: Furniture, q: At, free: boolean): WallPose | null => (!free && aimCover(h, floor, f, q)) || (hangsOnWall(f) ? wallSpot(h, floor, f, q, stepOf(h, free)) : null);
 
 /** How an item that hangs on a wall follows the pointer: along its wall, and to another one the pointer comes to. */
 export function hangWay(h: House, floor: Floor, f: Furniture, p: At): ((q: At, free: boolean) => WallPose | null) | null {
@@ -137,19 +158,24 @@ export function hangWay(h: House, floor: Floor, f: Furniture, p: At): ((q: At, f
   const grab = onFace(side, ...rayOf(h, p));
   // a thin thing in a cut wall's stead may be pressed from behind: its place under the pointer counts all the same
   let slip = grab ? s - grab.s : 0;
-  const outside = !!side.out;
+  const outdoor = isOutdoor(f);
   return (q, free) => {
+    const window = free ? null : aimCover(h, floor, f, q);
+    if (window) return window;
     const hit = onFace(side, ...rayOf(h, q));
     const here = hit && hit.y > 0 && hit.y < floor.height && hit.s > -0.3 && hit.s < side.len + 0.3 ? hit : null;
     const other = faceAt(h, floor, sides, q);
-    if (other && other.side !== side && !!other.side.out === outside && (!here || other.t < here.t - 0.05)) [side, s, slip] = [other.side, other.s, 0];
+    // through its wall to the other face of the house only where nothing of its own wall is under the pointer
+    const over = other && !!other.side.out !== !!side.out;
+    if (other && other.side !== side && (!here || (!over && other.t < here.t - 0.05)) && !(over && outdoor && side.out)) [side, s, slip] = [other.side, other.s, 0];
     else if (here) s = here.s + slip;
     else {
       const at = h.floorPoint(q.x, q.y);
       const room = roomAt(h, at);
-      if (at && room && !outside && room !== side.roomId) {
-        const near = nearestSide(sides.filter((w) => !w.out && w.roomId === room), at);
-        if (near) [side, s, slip] = [near.side, near.s, 0];
+      // over a room to its nearest wall, over the garden to the house's outer face
+      const near = at && (room ? !(outdoor && side.out) && (side.out || room !== side.roomId) : true) && nearestSide(sides.filter((w) => (room ? !w.out && w.roomId === room : w.out)), at);
+      if (near && (room || near.m < 1)) {
+        [side, s, slip] = [near.side, near.s, 0];
       } else if (at) s = (at[0] - side.a[0]) * side.u[0] + (at[1] - side.a[1]) * side.u[1] + slip;
     }
     return poseOn(side, f, s === from.s && side === from.side ? s : stepOf(h, free)(s));

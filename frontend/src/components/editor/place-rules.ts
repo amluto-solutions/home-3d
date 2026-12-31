@@ -164,6 +164,8 @@ function together(p: Furniture, q: Furniture): boolean {
 }
 
 function solidOf(floor: Floor, f: Furniture): Solid | null {
+  // what is fitted to a window belongs over it, one before the other
+  if (f.opening) return null;
   // the look of a camera, a thing on a surface, at the ceiling, or flat on the floor
   const info = packInfo(f.type);
   if (f.look_of || f.h < PLACE.flat || (f.h <= PLACE.deck && DECK.test(nameOf(f.type)))) return null;

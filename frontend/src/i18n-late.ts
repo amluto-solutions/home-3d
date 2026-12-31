@@ -2173,6 +2173,7 @@ export const lateEnglish = {
   dressing_venetian: "Venetian blind",
   dressing_curtains: "Curtains",
   dressing_half: "Half",
+  fits_window: "Fits the window",
   dressing_colour_hint: "Your colour shows in every style. Empty: its own.",
   leaf_colour_back_hint: "For a door with two colours. Empty: both sides have the door colour.",
   tool_multi: "Select several",

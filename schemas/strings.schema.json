@@ -4081,6 +4081,7 @@
     "dressing_venetian": {"title": "Venetian blind", "description": "Editor, window settings"},
     "dressing_curtains": {"title": "Curtains", "description": "Editor, window settings"},
     "dressing_half": {"title": "Half", "description": "Editor, window settings"},
+    "fits_window": {"title": "Fits the window", "description": "Editor, settings of a blind, a curtain or a shutter. A switch, on when it takes the place and the size of its window"},
     "dressing_colour_hint": {"title": "Your colour shows in every style. Empty: its own.", "description": "Editor, window settings"},
     "leaf_colour_back_hint": {"title": "For a door with two colours. Empty: both sides have the door colour.", "description": "Editor, colour of the other side of an inside door"},
     "tool_multi": {"title": "Select several", "description": "Editor, toolbar"},

@@ -21,6 +21,7 @@ import { volumeMeter } from "./helpers.ts";
 import { loadShowRules, loadTvLinks, rulesChunk, tvChunk } from "./lazy.ts";
 import { renderLiveSlots } from "./live-slots.ts";
 import { renderPrinterLinks } from "./printer-links.ts";
+import { coverKit } from "./lazy.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** Pack families and tags of a circuit monitor or a CT clamp (the double-count warning only means something with one). */
@@ -75,11 +76,19 @@ export class ItemFoldsPart {
             this.requestUpdate();
           }}>${this.t("block_select")}</button></p>`
         : nothing}
-      ${first ? this.renderItemFold(f, p, first) : nothing} ${this.renderItemMain(f, p)} ${renderPrinterLinks(this, f)} ${isTvItemType(f.type) ? this.renderTvLinks(f) : nothing} ${renderLiveSlots(this, f)} ${this.renderModuleFurnitureFields(f)}
+      ${first ? this.renderItemFold(f, p, first) : nothing} ${coverKit()?.coverOf(f.type) ? this.renderFit(f) : nothing} ${this.renderItemMain(f, p)} ${renderPrinterLinks(this, f)} ${isTvItemType(f.type) ? this.renderTvLinks(f) : nothing} ${renderLiveSlots(this, f)} ${this.renderModuleFurnitureFields(f)}
       ${this.rackOf(f) ? this.renderRackFrameForm(f) : nothing} ${this.renderRackElevation(f)} ${this.renderRackCardForm(f)}
       ${this.rackOf(f) ? html`<div class="fp3d-actions"><button class="fp3d-btn" @click=${() => this.openRackSheet()}>▤ ${this.t("rack_edit")}</button></div>` : nothing}
       ${itemFolds(f, p).filter((fold) => fold !== first).map((fold) => this.renderItemFold(f, p, fold))}
     </section>`;
+  }
+
+  /** A blind, a curtain, a shutter: whether it takes the place and the size of the window it hangs at. */
+  renderFit(this: Fp3dEditor, f: Furniture) {
+    const fit = this.floor && coverKit()?.fitSwitch(this.floor, this._doc.settings, f);
+    if (!fit) return nothing;
+    const set = () => this.change((_, floor) => fit.set(floor.furniture.find((q) => q.id === f.id)!));
+    return html`<label class="fp3d-check"><input type="checkbox" .checked=${fit.on} ?disabled=${!this.isEditor || !fit.can} @change=${set} /> ${this.t("fits_window")}</label>`;
   }
 
   /** The kind's main section, open under Position: the car, the parking spot, the lamp's or device's links, the bin … */

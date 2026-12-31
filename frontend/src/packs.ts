@@ -499,13 +499,15 @@ export function isPackType(type: string): boolean {
 /**
  * Pack items with parts that move with a cover (#511): a motorised curtain opens to both sides, a roll-down projection
  * screen comes down from its roller, a roof window's blind runs down the slope from its top edge (#24:
- * `roof_window_…_blind`). The packs stay as they are; Home 3D knows these items by their id.
+ * `roof_window_…_blind`), and any `…_curtain_motor` or `…_roll_motor` (a roller blind, a roller shutter, a pleated or
+ * Roman blind, an insect screen) follows its cover too. The packs stay as they are; Home 3D knows these items by their id.
  */
-export type PackMotion = "curtain" | "screen" | "blind";
+export type PackMotion = "curtain" | "screen" | "blind" | "roll";
 
 export function packMotion(type: string): PackMotion | null {
   if (!isPackType(type)) return null;
-  if (type.endsWith(":curtain_motor")) return "curtain";
+  if (/[:_]curtain_motor$/.test(type)) return "curtain";
+  if (type.endsWith("_roll_motor")) return "roll";
   if (type.endsWith(":screen_roll")) return "screen";
   if (/:roof_window[\w.-]*_blind$/.test(type)) return "blind";
   return null;
@@ -513,11 +515,11 @@ export function packMotion(type: string): PackMotion | null {
 
 /**
  * The parts that move: the curtain's fabric; the screen's cloth and bottom bar (everything but its roller); the roof
- * window blind's fabric (not its roller box).
+ * window blind's and the roll-down blind's fabric (not its roller box).
  */
 export function packMovingPart(kind: PackMotion, p: PackPart): boolean {
   if (kind === "curtain") return p.color === "fabric";
-  if (kind === "blind") return p.color === "fabric" && p.shape !== "cyl";
+  if (kind === "blind" || kind === "roll") return p.color === "fabric" && p.shape !== "cyl";
   return p.shape !== "cyl";
 }
 
