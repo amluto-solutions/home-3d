@@ -1,0 +1,15 @@
+{
+  "id": "trampa_door_mat_40399045",
+  "name": {"en": "Coir mat 60x40x1.6 cm"},
+  "size": [0.6, 0.4, 0.016],
+  "group": "deco",
+  "ikea": "TRAMPA",
+  "family": "trampa_door_mat",
+  "variant": {"en": "60x40x1.6 cm"},
+  "room": ["living", "bedroom", "hall"],
+  "tags": ["mat", "entrance", "natural"],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.844, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.962, "d": 0.946, "y": 0.844, "h": 0.156, "color": "wood"}
+  ]
+}

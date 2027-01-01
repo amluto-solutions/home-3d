@@ -1,0 +1,25 @@
+{
+  "id": "justina_chair_pad_30175003",
+  "name": {"en": "Chair pad 42x40x4 cm"},
+  "size": [0.42, 0.4, 0.04],
+  "group": "cushion",
+  "ikea": "JUSTINA",
+  "family": "justina_chair_pad",
+  "variant": {"en": "42x40x4 cm"},
+  "room": ["dining", "kitchen"],
+  "tags": ["seat", "cushion", "tufted", "grey"],
+  "mount": "surface",
+  "colors": {"fabric": "#5f5e67", "cushion": "#48474f"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.952, "color": "fabric", "round": 0.5},
+    {"shape": "cyl", "x": -0.27, "z": -0.27, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": -0.27, "z": 0.0, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": -0.27, "z": 0.27, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": 0.0, "z": -0.27, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": 0.0, "z": 0.27, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": 0.27, "z": -0.27, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": 0.27, "z": 0.0, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"},
+    {"shape": "cyl", "x": 0.27, "z": 0.27, "w": 0.044, "d": 0.044, "y": 0.946, "h": 0.054, "color": "cushion"}
+  ]
+}

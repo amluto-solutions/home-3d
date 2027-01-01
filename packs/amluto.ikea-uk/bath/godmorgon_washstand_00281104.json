@@ -1,0 +1,32 @@
+{
+  "id": "godmorgon_washstand_00281104",
+  "name": {"en": "Floating drawer unit 80x47x58 cm"},
+  "size": [0.8, 0.47, 0.58],
+  "group": "bath",
+  "ikea": "GODMORGON",
+  "family": "godmorgon_washstand",
+  "variant": {"en": "80x47x58 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["archive", "vanity", "drawers", "bathroom cabinet", "white", "dark grey", "grey-green"],
+  "mount": "wall",
+  "wall_y": 0.22000000000000008,
+  "surface": true,
+  "slots": [{"id": "drawer_1", "kind": "drawer", "name": {"en": "Drawer 1"}}, {"id": "drawer_2", "kind": "drawer", "name": {"en": "Drawer 2"}}],
+  "colors": {"white": "#f1f1ef", "front": "#f4f4f2", "accent": "#e2e2df"},
+  "parts": [
+    {"shape": "box", "x": -0.4888, "z": -0.034, "w": 0.0225, "d": 0.9319, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.4888, "z": -0.034, "w": 0.0225, "d": 0.9319, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4872, "w": 0.955, "d": 0.0255, "y": 0.0, "h": 0.8793, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0213, "w": 0.955, "d": 0.9064, "y": 0.0, "h": 0.0276, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0149, "w": 0.2842, "d": 0.8936, "y": 0.5474, "h": 0.0138, "color": "metal"},
+    {"shape": "poly", "x": 0.0, "z": -0.0149, "w": 0.9025, "d": 0.8936, "y": 0.5612, "h": 0.2414, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.4834, 0.5], [0.4834, -0.4286], [-0.4834, -0.4286], [-0.4834, 0.5], [-0.5, 0.5]], "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.4489, "w": 0.8725, "d": 0.0213, "y": 0.5784, "h": 0.2241, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4511, "w": 1, "d": 0.0383, "y": 0.5026, "h": 0.4948, "color": "front", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.483, "w": 0.1187, "d": 0.0298, "y": 0.9802, "h": 0.0172, "color": "accent", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.0149, "w": 0.2842, "d": 0.8936, "y": 0.0474, "h": 0.0138, "color": "metal"},
+    {"shape": "poly", "x": 0.0, "z": -0.0149, "w": 0.9025, "d": 0.8936, "y": 0.0612, "h": 0.2414, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.4834, 0.5], [0.4834, -0.4286], [-0.4834, -0.4286], [-0.4834, 0.5], [-0.5, 0.5]], "bind": {"slot": "drawer_2", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.4489, "w": 0.8725, "d": 0.0213, "y": 0.0784, "h": 0.2241, "color": "white", "bind": {"slot": "drawer_2", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4511, "w": 1, "d": 0.0383, "y": 0.0026, "h": 0.4948, "color": "front", "bind": {"slot": "drawer_2", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.483, "w": 0.1187, "d": 0.0298, "y": 0.4802, "h": 0.0172, "color": "accent", "bind": {"slot": "drawer_2", "kind": "slide"}}
+  ]
+}

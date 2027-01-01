@@ -1,0 +1,15 @@
+{
+  "id": "lohals_woven_doormat_00556160",
+  "name": {"en": "Woven doormat 90x60x1.3 cm"},
+  "size": [0.9, 0.6, 0.013],
+  "group": "deco",
+  "ikea": "LOHALS",
+  "family": "lohals_woven_doormat",
+  "variant": {"en": "90x60x1.3 cm"},
+  "room": ["living", "bedroom", "hall"],
+  "tags": ["mat", "rug", "entrance", "indoor", "natural"],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.72, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.965, "d": 0.967, "y": 0.72, "h": 0.28, "color": "wood"}
+  ]
+}

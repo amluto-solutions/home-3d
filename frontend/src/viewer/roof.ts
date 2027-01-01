@@ -7,11 +7,11 @@ import { Color } from "three";
 import type { Building, Floor, RoofSection, SolarField, Vec2 } from "../model.ts";
 import { pointInPolygon, polygonArea } from "../model.ts";
 import { generateWalls, slopeTop } from "../geometry/walls.ts";
-import { coversIn, crossAsWing, cutHole, cutUnder, floorOutline, freeOverhang, overhangTrim, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, storeyCovers, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, wingJunction, wingSection, type LocalCover, type RoofCover, type Q, type SectionOverhang } from "../roof-sections.ts";
+import { coversIn, crossAsWing, cutHole, cutUnder, floorOutline, freeOverhang, overhangTrim, lineOutside, meetLine, sectionCovers, sectionFloor, sectionsCut, storeyCovers, dormerHoles, dormerParent, effectiveDormer, turnedDormer, offsetPolygon, sectionGeometry, sectionHeightAt, sectionPolygon, sectionFrame, sectionOverhang, sectionProfile, sectionUV, roofUnderOf, wingJunction, wingSection, type LocalCover, type RoofCover, type Q, type SectionOverhang } from "../roof-sections.ts";
 import { ALWAYS, DEG, GeoBuffer, LOWER_OFFSET, LineBuffer, pushPrism, shade, sideLight, triangulate } from "./geo.ts";
 import { facadeColor, hexColor, palette, wallTinting, WALL_TINT } from "./palette.ts";
 import { ROOF_COLOURS, ROOF_FOLD, SURFACE_CODE, roofColourOf, roofMaterialOf } from "../surface-materials.ts";
-import { fieldModules, roofFaces, roofWindowRoom, windowCorners, type RoofFace } from "../solar.ts";
+import { fieldModules, roofFaces, roofWindowRoom, windowCorners, windowPlane, type RoofFace } from "../solar.ts";
 
 /** Colours of the roof: neon, or natural materials while a homely style is on (palette.ts, #436): grey tiles, light gables. */
 const RF = palette({ ROOF: 0x1a2338, ROOF_TOP: 0x222d48, GABLE: 0x141d31 }, { ROOF: 0x55595f, ROOF_TOP: 0x63686f, GABLE: 0xebe7e0 });
@@ -79,6 +79,8 @@ export interface RoofWindowState {
   open: number;
   tilt: number;
   cover: number;
+  /** Where it lies seen from above, on the floor whose room is under it: only the 2D plan gets and draws this. */
+  plan?: { floorId: string; points: Vec2[] } | null;
 }
 
 /** Roof geometry that sits on a floor: y = 0 is `base` above the floor's own level. */
@@ -103,6 +105,8 @@ export interface RoofGeometry {
    * floor) they stay like the windows; in the house view they lift and fade with the roof (#1167).
    */
   cheeks?: GeoBuffer;
+  /** The low walls under the eaves beside a smaller attic: they turn into glass with the outer wall below them, in the house view. */
+  eaves?: GeoBuffer;
   /**
    * The direction (plan x, z) each fold bucket of the cheeks faces: their triangles carry LOWER_OFFSET + bucket, so they
    * turn into glass where they face the camera, like the floors' outer walls (#645). Shared by all parts.
@@ -166,7 +170,8 @@ function pushRoofWindows(b: Building, parts: RoofGeometry[], states: ReadonlyMap
       : float
         ? (part.win ??= { solid: new GeoBuffer(), lines: new LineBuffer(), glass: new GeoBuffer() })
         : (part.winRoof ??= { solid: new GeoBuffer(), lines: new LineBuffer(), glass: new GeoBuffer() });
-    const up = (p: number[], k: number) => [p[0] + face.n[0] * k, p[1] + face.n[1] * k, p[2] + face.n[2] * k];
+    const { n, es } = windowPlane(face, w);
+    const up = (p: number[], k: number) => [p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k];
     const mix = (p: number[], q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
     // the fixed frame in the roof; it glows warm while the window is open or tilted
     const frame = st.open > 0.02 || st.tilt > 0.02 ? WINDOW_WARM : WINDOW_FRAME;
@@ -183,10 +188,7 @@ function pushRoofWindows(b: Building, parts: RoofGeometry[], states: ReadonlyMap
     // as a motor reports; tilted 12°)
     const angle = (st.open > 0.02 ? 30 * Math.min(1, st.open) : st.tilt > 0.5 ? 12 : 0) * DEG;
     const h = Math.hypot(d[0] - c[0], d[1] - c[1], d[2] - c[2]);
-    const swing = (top: number[]) => {
-      const es = face.es;
-      return [top[0] - es[0] * h * Math.cos(angle) + face.n[0] * h * Math.sin(angle), top[1] - es[1] * h * Math.cos(angle) + face.n[1] * h * Math.sin(angle), top[2] - es[2] * h * Math.cos(angle) + face.n[2] * h * Math.sin(angle)];
-    };
+    const swing = (top: number[]) => [0, 1, 2].map((i) => top[i] - es[i] * h * Math.cos(angle) + n[i] * h * Math.sin(angle));
     const top0 = up(e, 0.065);
     const top1 = up(d, 0.065);
     const bot0 = swing(top0);
@@ -242,7 +244,8 @@ export function pushModules(solid: GeoBuffer, lines: LineBuffer, face: RoofFace,
     solid.tri(a, d, c, look.glass);
     solid.tri(a, e, d, look.glass);
     // the frame a hair above the glass, and the cell grid
-    const up = (p: number[], k = 0.004) => [p[0] + face.n[0] * k, p[1] + face.n[1] * k, p[2] + face.n[2] * k];
+    const { n } = m.on ?? face;
+    const up = (p: number[], k = 0.004) => [p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k];
     const mix = (p: number[], q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
     const ring = [a, c, d, e].map((p) => up(p));
     for (let i = 0; i < 4; i++) lines.seg(ring[i], ring[(i + 1) % 4], look.edge);
@@ -339,6 +342,7 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
   const parts = new Map<string, RoofGeometry>();
   const faceMap = new Map(roofFaces(b).map((f) => [f.key, f]));
   const inWall = floorWallsAlong(b);
+  const atticWalls = atticWallsAlong(b);
   // the fold value of a dormer's wall facing (x, z) in the plan (#645, from NeonPlan 3D 4.2.0, MIT, Mastershort); walls
   // beyond the last bucket never turn into glass
   const cheekDirs: Vec2[] = [];
@@ -396,8 +400,9 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     let part = parts.get(key);
     if (!part) parts.set(key, (part = { floor, base: 0, solid: new GeoBuffer(), lines: new LineBuffer(), glass: new GeoBuffer(), sections: [], lift: !sec.open }));
     part.sections!.push(sec.id);
-    // an attic: the floor's walls rise above the section's base, so they end under the slopes
-    // themselves (knee walls, gables) and the roof draws none of its own; a dormer keeps its cheeks
+    // an attic: the floor's walls rise above the section's base and end under the slopes themselves (knee walls, gables);
+    // the roof draws only what they leave open – a gable above a low ceiling, the ends beside smaller rooms (public
+    // issue 12); a dormer keeps its cheeks
     // a dormer or a cross gable (a smaller section on a bigger one) keeps its cheeks and front gable
     const parent = plan.parent;
     // … unless a floor above starts inside it with a room under it (a top floor reaching into a cross gable over
@@ -455,7 +460,8 @@ function buildSections(b: Building, sections: readonly RoofSection[], overhang: 
     if (sec.dormer || parent) part.cheekDirs = cheekDirs;
     // … and where a floor wall stands in their plane (the room's wall right under the dormer's front), they leave that
     // wall's height to it: its windows and doors show through (#1185)
-    pushSection(part.solid, part.lines, drawn, plan.ov, floor.elevation, part.glass, attic, holes, frontEnd, cut, keep, sec.dormer || parent ? inWall : null, slope, roofTop(b.settings.roof, sec), sec.dormer || parent ? cheekFold : null);
+    pushSection(part.solid, part.lines, drawn, plan.ov, floor.elevation, part.glass, attic && (!!sec.dormer || !!parent || drawn.shape === "flat" || drawn.shape === "parapet"), holes, frontEnd, cut, keep, sec.dormer || parent ? inWall : attic ? atticWalls : null, slope, roofTop(b.settings.roof, sec), sec.dormer || parent ? cheekFold : null, attic && !sec.dormer && !parent ? { buf: (part.eaves ??= new GeoBuffer()), fold: cheekFold } : null);
+    if (part.eaves?.count) part.cheekDirs = cheekDirs;
   }
   // the closed roofs first: the first part is the one the main roof's solar fields belong to
   return [...parts.values()].sort((p, q) => Number(p.lift === false) - Number(q.lift === false));
@@ -483,7 +489,8 @@ export function pushSection(
   overhang: SectionOverhang | number,
   yOff: number,
   glass: GeoBuffer = solid,
-  attic = false,
+  /** No walls of its own at all: the floor's walls reach up under it everywhere. */
+  bare = false,
   holes: { u0: number; u1: number; v0: number; v1: number }[] = [],
   /** A dormer: its gable only at this end (0 = u0, 1 = u1); null for an ordinary section. */
   frontEnd: 0 | 1 | null = null,
@@ -498,6 +505,8 @@ export function pushSection(
   own: RoofTop | null = null,
   /** A dormer: the fold value of a wall facing a plan direction (its front and cheeks turn into glass, #645). */
   wallFold: ((out: Vec2) => number) | null = null,
+  /** Over an attic: where the low walls under its eaves go, and their fold value. */
+  eaves: { buf: GeoBuffer; fold: (out: Vec2) => number } | null = null,
 ): void {
   const fr = sectionFrame(s);
   const pr = sectionProfile(s);
@@ -644,7 +653,7 @@ export function pushSection(
   for (const [[ua, va, ya], [ub, vb, yb]] of meets) lines.seg(P(ua, va, ya + 0.004), P(ub, vb, yb + 0.004), RIDGE);
   // walls up under the roof, from the section's base: the gable ends (not under a hip) …
   const base = s.base;
-  if (attic) return;
+  if (bare) return;
   // the pieces of such a wall along a line (u, v) from its foot, [t0, t1, foot]: none at a joint with a section in
   // the same plane (#1184) – a gable or knee wall there would stand in the middle of the room below – and only above
   // a floor wall standing in its plane, so that wall's windows and doors show (#1185)
@@ -661,7 +670,7 @@ export function pushSection(
       gone.push(...without(outside, 1e-6));
     }
     const keep: [number, number][] = gone.length ? without(gone, 0.005 / Math.max(1e-9, Math.hypot(q[0] - p[0], q[1] - p[1]))) : [[0, 1]];
-    const under = inWall && keep.length ? inWall(fr.at(p[0], p[1]), fr.at(q[0], q[1]), foot) : [];
+    const under = inWall && keep.length ? inWall(fr.at(p[0], p[1]), fr.at(q[0], q[1]), foot, top, fr.at(p[0] + out[0], p[1] + out[1])) : [];
     return under.length ? keep.flatMap(([t0, t1]) => raised(t0, t1, under, foot)) : keep.map(([t0, t1]): [number, number, number] => [t0, t1, foot]);
   };
   for (const end of [0, 1] as const) {
@@ -687,7 +696,10 @@ export function pushSection(
         const ua = wu0 + (wu1 - wu0) * t0;
         const ub = wu0 + (wu1 - wu0) * t1;
         if (!slope) {
-          wall([P(ua, v, foot), P(ub, v, foot), P(ub, v, y), P(ua, v, y)], side);
+          const pts = [P(ua, v, foot), P(ub, v, foot), P(ub, v, y), P(ua, v, y)];
+          const [o, q] = [fr.at(0, 0), fr.at(0, v === 0 ? -1 : 1)];
+          if (eaves) fan(pts, side.col, eaves.buf, eaves.fold([q[0] - o[0], q[1] - o[1]]));
+          else wall(pts, side);
           continue;
         }
         // a dormer's cheek stands on the slope: what lay under it stood as a slab in the room below (#570)
@@ -960,7 +972,7 @@ function clipProfileV(poly: readonly [number, number][], v0: number, v1: number)
  * Floor walls standing in the plane of a wall along a plan line a → c: the parts [t0, t1, top] (t of 0 … 1) where a
  * floor wall that starts at or below `foot` rises above it, with its top there (absolute).
  */
-type WallsAlong = (a: Vec2, c: Vec2, foot: number) => [number, number, number][];
+type WallsAlong = (a: Vec2, c: Vec2, foot: number, /** Where the roof's own wall ends at most. */ upTo: number, /** A point a metre out from the line's start. */ out: Vec2) => [number, number, number][];
 
 /** How far off a wall's plane a floor wall's face may lie and still count as standing in it (either side). */
 const IN_WALL = 0.02;
@@ -971,8 +983,23 @@ const IN_WALL = 0.02;
  * front only adds what lies above (#1185). The walls are worked out once, when a dormer asks first.
  */
 function floorWallsAlong(b: Building): WallsAlong {
-  let all: { poly: Vec2[]; dir: Vec2; bottom: number; top: (p: Vec2) => number }[] | null = null;
-  const walls = () =>
+  const walls = floorWalls(b);
+  return (a, c, foot) =>
+    // a wall of a floor starting above the foot is no wall under it
+    standing(walls(), a, c, IN_WALL).flatMap(([t0, t1, bottom, top]): [number, number, number][] => (bottom <= foot + 0.05 && top > foot + 0.01 ? [[t0, t1, top]] : []));
+}
+
+interface FloorWall {
+  poly: Vec2[];
+  dir: Vec2;
+  bottom: number;
+  top: (p: Vec2) => number;
+}
+
+/** All walls of all floors with their heights above the ground, worked out when they are asked for first. */
+function floorWalls(b: Building): () => FloorWall[] {
+  let all: FloorWall[] | null = null;
+  return () =>
     (all ??= b.floors.flatMap((f) =>
       generateWalls(f.rooms, { exterior: b.settings.wall_exterior, interior: b.settings.wall_interior }, f.walls ?? []).walls.map((w) => ({
         poly: w.footprint,
@@ -981,25 +1008,79 @@ function floorWallsAlong(b: Building): WallsAlong {
         top: (p: Vec2) => f.elevation + (w.slope ? slopeTop(w.slope, p[0], p[1]) : Math.min(f.height, w.height ?? f.height)),
       })),
     ));
-  return (a, c, foot) => {
+}
+
+/** The floor walls in the plane of a line, at most `reach` off it: their parts of the line [t0, t1] with their bottom and top. */
+function standing(walls: readonly FloorWall[], a: Vec2, c: Vec2, reach: number): [number, number, number, number][] {
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  if (len < 1e-6) return [];
+  // the line moved a little to either side: a wall whose face lies in the plane holds one of them
+  const n: Vec2 = [-(c[1] - a[1]) / len, (c[0] - a[0]) / len];
+  const at = (t: number): Vec2 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+  const steps = [-IN_WALL, IN_WALL];
+  for (let k = 0.15; k < reach + 1e-6; k += 0.15) steps.push(-k, k);
+  const out: [number, number, number, number][] = [];
+  for (const w of walls) {
+    // one across the line only meets it with its end
+    const wl = Math.hypot(w.dir[0], w.dir[1]);
+    if (wl < 1e-6 || Math.abs(w.dir[0] * n[0] + w.dir[1] * n[1]) > 0.1 * wl) continue;
+    for (const k of steps)
+      for (const [t0, t1] of segmentInPolygon([a[0] + n[0] * k, a[1] + n[1] * k], [c[0] + n[0] * k, c[1] + n[1] * k], w.poly)) out.push([t0, t1, w.bottom, Math.min(w.top(at(t0)), w.top(at(t1)))]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- what an attic's own walls leave open (public issue 12)
+
+/** A roof drawn by hand may end this far beside the walls under it: they still are its gable. */
+const NEAR_WALL = 0.3;
+/** Between the walls of two storeys lies a floor slab: no hole. */
+const SLAB_GAP = 0.6;
+/** How finely the roof of a room beyond the line is followed (m). */
+const BEYOND_STEP = 0.25;
+
+/**
+ * The same for the roof over an attic: how high its gables and low walls are built already along a line. The floors' walls
+ * count, one storey on the other, also when the roof was drawn a little beside them. Where the rooms go on beyond the line
+ * (under the roof of a wing), no wall belongs in the middle of them, only above that roof.
+ */
+function atticWallsAlong(b: Building): WallsAlong {
+  const walls = floorWalls(b);
+  let roof: ReturnType<typeof roofUnderOf> | null = null;
+  return (a, c, foot, upTo, out) => {
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    if (len < 1e-6) return [];
-    // the line moved a little to either side: a wall whose face lies in the plane holds one of them
-    const n: Vec2 = [-(c[1] - a[1]) / len, (c[0] - a[0]) / len];
-    const at = (t: number): Vec2 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
-    const out: [number, number, number][] = [];
-    for (const w of walls()) {
-      // a wall of a floor starting above the foot is no wall under it; one across the line only meets it with its end
-      if (w.bottom > foot + 0.05) continue;
-      const wl = Math.hypot(w.dir[0], w.dir[1]);
-      if (wl < 1e-6 || Math.abs(w.dir[0] * n[0] + w.dir[1] * n[1]) > 0.1 * wl) continue;
-      for (const k of [-IN_WALL, IN_WALL])
-        for (const [t0, t1] of segmentInPolygon([a[0] + n[0] * k, a[1] + n[1] * k], [c[0] + n[0] * k, c[1] + n[1] * k], w.poly)) {
-          const top = Math.min(w.top(at(t0)), w.top(at(t1)));
-          if (top > foot + 0.01) out.push([t0, t1, top]);
-        }
+    const found = standing(walls(), a, c, NEAR_WALL);
+    const d: Vec2 = [(out[0] - a[0]) * 0.5, (out[1] - a[1]) * 0.5];
+    const beyond = b.floors
+      .filter((f) => f.elevation < upTo - 0.3 && f.elevation + f.height > foot + 0.3)
+      .flatMap((f) => f.rooms.filter((r) => r.points.length >= 3).flatMap((r) => segmentInPolygon([a[0] + d[0], a[1] + d[1]], [c[0] + d[0], c[1] + d[1]], r.points)));
+    const cuts = [0, 1, ...found.flatMap(([t0, t1]) => [t0, t1]), ...beyond.flat()];
+    for (const [t0, t1] of beyond) for (let t = t0 + BEYOND_STEP / len; t < t1; t += BEYOND_STEP / len) cuts.push(t);
+    cuts.sort((x, y) => x - y);
+    const res: [number, number, number][] = [];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const [t0, t1] = [cuts[i], cuts[i + 1]];
+      if (t1 - t0 < 1e-9) continue;
+      const m = (t0 + t1) / 2;
+      let level = foot;
+      // one storey on the other, from the lowest up
+      const here = found.filter(([s0, s1]) => m > s0 && m < s1).sort((p, q) => p[2] - q[2]);
+      for (const [, , bottom, top] of here) if (bottom <= level + SLAB_GAP) level = Math.max(level, top);
+      if (beyond.some(([s0, s1]) => m > s0 && m < s1)) {
+        roof ??= roofUnderOf(b);
+        const at = (t: number) => roof!(a[0] + (c[0] - a[0]) * t + d[0], a[1] + (c[1] - a[1]) * t + d[1]) ?? Infinity;
+        level = Math.max(level, Math.min(at(t0), at(t1)));
+      }
+      // only a sliver in the roof's own thickness is left
+      if (level > upTo - 0.02) level = Infinity;
+      if (level > foot) res.push([t0, t1, level]);
+      else {
+        // no wall of the attic here: the roof's own goes down to the storey below, past the slab between them
+        const below = Math.max(...here.map(([, , , top]) => top), -Infinity);
+        if (below >= foot - SLAB_GAP) res.push([t0, t1, below]);
+      }
     }
-    return out;
+    return res;
   };
 }
 
@@ -1057,7 +1138,7 @@ export function outsideRects(a: Q, c: Q, rects: readonly { u0: number; u1: numbe
   return keep.map(([s0, s1]): [Q, Q] => [at(s0), at(s1)]);
 }
 
-/** t0 … t1 split where the floor walls under it begin and end, each piece with its foot: the highest wall top there, at least `foot`. */
+/** t0 … t1 split where the floor walls under it begin and end, each piece with its foot: the highest wall top there, else `foot`. */
 function raised(t0: number, t1: number, under: readonly [number, number, number][], foot: number): [number, number, number][] {
   const cuts = [t0, t1, ...under.flatMap(([a, c]) => [a, c]).filter((t) => t > t0 && t < t1)].sort((x, y) => x - y);
   const out: [number, number, number][] = [];
@@ -1066,8 +1147,8 @@ function raised(t0: number, t1: number, under: readonly [number, number, number]
     const c = cuts[i + 1];
     if (c - a < 1e-9) continue;
     const m = (a + c) / 2;
-    let level = foot;
-    for (const [u0, u1, top] of under) if (m > u0 && m < u1) level = Math.max(level, top);
+    const here = under.filter(([u0, u1]) => m > u0 && m < u1);
+    const level = here.length ? Math.max(...here.map((u) => u[2])) : foot;
     const last = out[out.length - 1];
     if (last && Math.abs(last[2] - level) < 1e-9) last[1] = c;
     else out.push([a, c, level]);

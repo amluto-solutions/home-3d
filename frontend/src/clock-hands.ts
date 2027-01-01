@@ -1,4 +1,4 @@
-// Clocks in the house that tell the time (2.14.0): which parts of an item are hands or digits. The packs say nothing of
+// Clocks in the house that tell the time (2.14.1): which parts of an item are hands or digits. The packs say nothing of
 // it, for an older Home 3D refuses an item with a field it does not know; and a clock that is placed already keeps its
 // recipe. So the hands are found by their shape, in our clocks, in other people's and in an item somebody made for
 // their own home. Pure data, no DOM and no Home Assistant.

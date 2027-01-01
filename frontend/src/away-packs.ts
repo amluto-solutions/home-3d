@@ -3,7 +3,7 @@
 // the installed items (library-index.ts) and shown by pack: one item can be added, or the pack (#777). The list also has
 // the items that were left out of a pack that is here in part. Pure logic, no DOM.
 
-import { buildIndex, cardsOf, isShortQuery, queryScorer, searchLibrary, KINDS, type Kind, type LibraryEntry, type LibraryFilter } from "./library-index.ts";
+import { buildIndex, cardsOf, groupOf, isShortQuery, queryScorer, searchLibrary, sortEntries, KINDS, type Kind, type LibraryEntry, type LibraryFilter, type LibraryGroup } from "./library-index.ts";
 import type { PackItemInfo } from "./packs.ts";
 
 /** A pack of the names list: its items without sizes and recipes. */
@@ -13,6 +13,8 @@ export interface NamedPack {
   items: Omit<PackItemInfo, "size">[];
   /** The pack is installed; these are the items that were left out of it (#777). */
   partial?: boolean;
+  /** Nothing can be added here (the demo on the website): its items are links to the packs site. */
+  see?: boolean;
 }
 
 /** One thing a search finds: its name, and the ids of its items (the sizes of one thing are one name). */
@@ -39,7 +41,7 @@ export interface AwayHits {
   count: number;
 }
 
-const NONE: AwayHits = { packs: [], count: 0 };
+export const NO_AWAY: AwayHits = { packs: [], count: 0 };
 
 /** The search entries of the named packs; they are never placed, so they have no size. */
 export function awayIndex(packs: readonly NamedPack[], language: string, kindName: (kind: Kind) => string): LibraryEntry[] {
@@ -76,10 +78,25 @@ export function searchAway(
   left: ReadonlySet<string> = new Set(),
   here: ReadonlySet<string> = new Set(),
 ): AwayHits {
-  if (!entries.length || !filter.query.trim() || isShortQuery(filter.query) || filter.electric || filter.light || filter.outdoor || filter.live || filter.pack) return NONE;
-  const away = installed.size ? entries.filter((e) => !installed.has(e.pack!) || (left.has(e.pack!) && !here.has(e.type))) : entries;
+  if (!entries.length || !filter.query.trim() || isShortQuery(filter.query) || filter.electric || filter.light || filter.outdoor || filter.live || filter.pack) return NO_AWAY;
+  const away = notHere(entries, installed, left, here);
+  return byPacks(worthwhile(searchLibrary(away, { ...filter, room: null }).hits, found, filter.query), away, installed);
+}
+
+/** What the packs that are not installed have for one group of the library, by name: what its last card opens. */
+export function groupAway(entries: readonly LibraryEntry[], group: LibraryGroup, language: string, installed: ReadonlySet<string>, left: ReadonlySet<string> = new Set(), here: ReadonlySet<string> = new Set()): AwayHits {
+  const away = notHere(entries, installed, left, here);
+  return byPacks(sortEntries(away.filter((e) => groupOf(e.kind) === group), "name", language), away, installed);
+}
+
+function notHere(entries: readonly LibraryEntry[], installed: ReadonlySet<string>, left: ReadonlySet<string>, here: ReadonlySet<string>): readonly LibraryEntry[] {
+  return installed.size ? entries.filter((e) => !installed.has(e.pack!) || (left.has(e.pack!) && !here.has(e.type))) : entries;
+}
+
+/** The hits by pack, the pack with the most first; `away`: all that can be added. */
+function byPacks(found: readonly LibraryEntry[], away: readonly LibraryEntry[], installed: ReadonlySet<string>): AwayHits {
   const byPack = new Map<string, LibraryEntry[]>();
-  for (const e of worthwhile(searchLibrary(away, { ...filter, room: null }).hits, found, filter.query)) {
+  for (const e of found) {
     const list = byPack.get(e.pack!);
     if (list) list.push(e);
     else byPack.set(e.pack!, [e]);

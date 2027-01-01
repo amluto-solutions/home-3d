@@ -1,0 +1,16 @@
+{
+  "id": "mockleryd_slim_worktop_60582180",
+  "name": {"en": "Slim worktop 123x63.5x2.2 cm"},
+  "size": [1.23, 0.635, 0.022],
+  "group": "kitchen",
+  "ikea": "MÖCKLERYD",
+  "family": "mockleryd_slim_worktop",
+  "variant": {"en": "123x63.5x2.2 cm"},
+  "room": ["kitchen", "dining"],
+  "tags": ["countertop", "counter", "kitchen", "white", "laminate"],
+  "mount": "surface",
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white"}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "brimnes_two_door_cupboard_00300664",
+  "name": {"en": "Two door cupboard 78x41x95 cm"},
+  "size": [0.78, 0.41, 0.95],
+  "group": "storage",
+  "ikea": "BRIMNES",
+  "family": "brimnes_two_door_cupboard",
+  "variant": {"en": "78x41x95 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "glass", "display cabinet", "black", "white"],
+  "colors": {"white": "#2b2928", "front": "#2b2928", "metal": "#1b1a1a"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.0293, "w": 1, "d": 0.9415, "y": 0.9811, "h": 0.0189, "color": "white"},
+    {"shape": "box", "x": -0.4885, "z": -0.0537, "w": 0.0231, "d": 0.8927, "y": 0.0, "h": 0.9811, "color": "white"},
+    {"shape": "box", "x": 0.4885, "z": -0.0537, "w": 0.0231, "d": 0.8927, "y": 0.0, "h": 0.9811, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4902, "w": 0.9538, "d": 0.0195, "y": 0.0737, "h": 0.9074, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0463, "w": 0.9538, "d": 0.8732, "y": 0.0737, "h": 0.0189, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0463, "w": 0.9538, "d": 0.8732, "y": 0.8, "h": 0.0189, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0463, "w": 0.9538, "d": 0.8732, "y": 0.52, "h": 0.0189, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0463, "w": 0.9538, "d": 0.8732, "y": 0.315, "h": 0.0189, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.3585, "w": 0.9538, "d": 0.039, "y": 0.0126, "h": 0.0611, "color": "white"},
+    {"shape": "poly", "x": -0.25, "z": 0.4195, "w": 0.4962, "d": 0.0439, "y": 0.0779, "h": 0.8989, "color": "front", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.4999], [-0.3398, -0.4273], [-0.3398, 0.4274], [0.3398, 0.4274], [0.3398, -0.4274], [-0.3398, -0.4274]], "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "box", "x": -0.25, "z": 0.4122, "w": 0.3333, "d": 0.0244, "y": 0.1432, "h": 0.7684, "color": "glass", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "box", "x": -0.25, "z": 0.4195, "w": 0.3372, "d": 0.0439, "y": 0.4974, "h": 0.0653, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "rbox", "x": -0.0436, "z": 0.4683, "w": 0.0256, "d": 0.0537, "y": 0.4208, "h": 0.1684, "color": "metal", "round": 0.2, "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "poly", "x": 0.25, "z": 0.4195, "w": 0.4962, "d": 0.0439, "y": 0.0779, "h": 0.8989, "color": "front", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.4999], [-0.3398, -0.4273], [-0.3398, 0.4274], [0.3398, 0.4274], [0.3398, -0.4274], [-0.3398, -0.4274]], "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.25, "z": 0.4122, "w": 0.3333, "d": 0.0244, "y": 0.1432, "h": 0.7684, "color": "glass", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.25, "z": 0.4195, "w": 0.3372, "d": 0.0439, "y": 0.4974, "h": 0.0653, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "rbox", "x": 0.0436, "z": 0.4683, "w": 0.0256, "d": 0.0537, "y": 0.4208, "h": 0.1684, "color": "metal", "round": 0.2, "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

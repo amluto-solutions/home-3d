@@ -1,0 +1,23 @@
+{
+  "id": "ekoln_pedal_bin_10623475",
+  "name": {"en": "Pedal bin 17x17x26 cm"},
+  "size": [0.17, 0.17, 0.26],
+  "group": "bath",
+  "ikea": "EKOLN",
+  "family": "ekoln_pedal_bin",
+  "variant": {"en": "17x17x26 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["bathroom bin", "bin", "bathroom", "beige", "dark yellow"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "colors": {"body": "#c9bbb0", "metal": "#86888b", "accent": "#d3d6d9", "dark": "#222223", "pot": "#39393b"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": -0.0412, "w": 0.9176, "d": 0.9176, "y": 0.0, "h": 0.0462, "color": "dark", "profile": [[0, 0], [1, 0], [1, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": -0.0412, "w": 0.9, "d": 0.9, "y": 0.0385, "h": 0.7692, "color": "body", "profile": [[0, 0], [1, 0], [1, 1], [0.95, 1], [0.95, 0.03], [0, 0.03]]},
+    {"shape": "lathe", "x": 0.0, "z": -0.0412, "w": 0.8824, "d": 0.8824, "y": 0.0769, "h": 0.7615, "color": "dark", "profile": [[0, 0], [0.92, 0], [0.92, 0.9545454545454546], [1, 0.9545454545454546], [1, 1], [0.88, 1], [0.88, 0.03], [0, 0.03]]},
+    {"shape": "lathe", "x": 0.0, "z": -0.0412, "w": 0.9176, "d": 0.9176, "y": 0.8385, "h": 0.1538, "color": "accent", "profile": [[0, 0], [1, 0], [1, 0.62], [0.97, 0.85], [0.9, 1], [0, 1]], "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 75}},
+    {"shape": "lathe", "x": 0.0, "z": -0.0412, "w": 0.8075, "d": 0.8075, "y": 0.9885, "h": 0.0115, "color": "metal", "profile": [[0, 0], [1, 0], [0.9, 1], [0, 1]], "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 75}},
+    {"shape": "box", "x": 0.0, "z": 0.3824, "w": 0.3294, "d": 0.1176, "y": 0.0, "h": 0.2154, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.4647, "w": 0.2941, "d": 0.0706, "y": 0.0, "h": 0.0308, "color": "dark"},
+    {"shape": "rbox", "x": 0.0, "z": 0.4647, "w": 0.2471, "d": 0.0706, "y": 0.1154, "h": 0.0462, "color": "pot", "round": 0.3}
+  ]
+}

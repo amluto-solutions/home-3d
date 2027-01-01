@@ -1,0 +1,15 @@
+{
+  "id": "ikea365_ceramic_bowl_20278351",
+  "name": {"en": "Ceramic bowl 16x16x7 cm"},
+  "size": [0.16, 0.16, 0.07],
+  "group": "kitchen",
+  "ikea": "IKEA 365+",
+  "family": "ikea365_ceramic_bowl",
+  "variant": {"en": "16x16x7 cm"},
+  "room": ["kitchen", "dining"],
+  "tags": ["bowl", "serving", "rounded sides white"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white", "profile": [[0, 0], [0.43, 0], [0.47, 0.09], [0.72, 0.3], [0.9, 0.61], [1, 1], [0.956, 1], [0.85, 0.62], [0.68, 0.35], [0.4, 0.13], [0, 0.13]]}
+  ]
+}

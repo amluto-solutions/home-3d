@@ -250,7 +250,7 @@ export interface Opening {
    */
   open_angle?: number | null;
   /**
-   * Door, garage door or glass down to the floor: how far it stands open while no sensor says so, in percent (2.14.0).
+   * Door, garage door or glass down to the floor: how far it stands open while no sensor says so, in percent (2.14.1).
    * null (default) = as its kind does: a door half open (or closed with `shut`), glass and a garage door closed.
    */
   open_rest?: number | null;

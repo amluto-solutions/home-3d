@@ -1,0 +1,20 @@
+{
+  "id": "daksjus_plant_stand_10567021",
+  "name": {"en": "Plant stand 23x23x21 cm"},
+  "size": [0.23, 0.23, 0.21],
+  "group": "plant",
+  "ikea": "DAKSJUS",
+  "family": "daksjus_plant_stand",
+  "variant": {"en": "23x23x21 cm"},
+  "room": ["living", "conservatory"],
+  "tags": ["stand", "planter", "plant", "flower pot", "bamboo"],
+  "surface": true,
+  "colors": {"wood": "#cfa273", "accent": "#c39463"},
+  "parts": [
+    {"shape": "cyl", "x": -0.4522, "z": -0.4522, "w": 0.0957, "d": 0.0957, "y": 0.0, "h": 1, "color": "wood"},
+    {"shape": "cyl", "x": -0.4522, "z": 0.4522, "w": 0.0957, "d": 0.0957, "y": 0.0, "h": 1, "color": "wood"},
+    {"shape": "cyl", "x": 0.4522, "z": -0.4522, "w": 0.0957, "d": 0.0957, "y": 0.0, "h": 1, "color": "wood"},
+    {"shape": "cyl", "x": 0.4522, "z": 0.4522, "w": 0.0957, "d": 0.0957, "y": 0.0, "h": 1, "color": "wood"},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.9556, "d": 0.9556, "y": 0.3, "h": 0.12, "color": "accent", "axis": "y", "pts": [[0.5, 0.4099], [0.4099, 0.5], [0.0, 0.0901], [-0.4099, 0.5], [-0.5, 0.4099], [-0.0901, 0.0], [-0.5, -0.4099], [-0.4099, -0.5], [0.0, -0.0901], [0.4099, -0.5], [0.5, -0.4099], [0.0901, 0.0]]}
+  ]
+}

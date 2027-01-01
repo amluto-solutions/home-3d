@@ -2,7 +2,8 @@
 
 import { html, nothing, svg } from "lit";
 import { sectionFloor, dormerParent, effectiveDormer, proposeDormer, sectionGeometry, floorOutline, polygonBox, ridgeHeight, roofSectionsFromRooms, onSection, singleRoofSection, sectionFrame, sectionTurn, turnSectionAbout, wallTopUnder, mansardUpperPitch, MANSARD_UPPER_MIN, MANSARD_UPPER_MAX } from "../../roof-sections.ts";
-import { bestFace, clampField, keepOnRoof, pointOnFace, proposeWindow, roofFaces, windowAsField, windowCorners, windowOnFace, type RoofFace } from "../../solar.ts";
+import { bestFace, keepOnRoof, pointOnFace, proposeWindow, roofFaces, windowCorners, windowOnFace, type RoofFace } from "../../solar.ts";
+import { keepWindow, placeRoofWindow } from "../../roof-window-place.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { uid, type Building, type RoofSection, type RoofShape, type RoofEnd, ROOF_ENDS, type RoofWindow, ROOF_SHAPES, type RoofType, type Vec2 } from "../../model.ts";
 import { turnBy, round, numberish, binaryish } from "./helpers.ts";
@@ -231,7 +232,10 @@ export class RoofPart {
     const faces = roofFaces(this._doc).filter((f) => !f.flat);
     const face = bestFace(faces, this._doc.settings.north ?? 0) ?? roofFaces(this._doc)[0];
     if (!face) return;
-    const w = proposeWindow(face, uid("rwin"));
+    const free = proposeWindow(face, uid("rwin"));
+    // over an attic it lies whole on the slope and also shows when the roof is not drawn
+    const c = windowCorners(face, free);
+    const w = (c && !face.flat && placeRoofWindow(this._doc, [(c[0][0] + c[2][0]) / 2, (c[0][2] + c[2][2]) / 2], {}, free.id)?.window) || free;
     this.change((doc) => (doc.settings.roof.windows = [...(doc.settings.roof.windows ?? []), w]));
     this._roofWinId = w.id;
     this._roofId = null;
@@ -245,7 +249,7 @@ export class RoofPart {
       if (!w) return;
       Object.assign(w, patch);
       const face = roofFaces(doc).find((x) => x.key === w.face);
-      if (face) Object.assign(w, clampField(face, windowAsField(w)));
+      if (face) Object.assign(w, keepWindow(face, w));
     });
   }
 

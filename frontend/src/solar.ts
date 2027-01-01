@@ -7,7 +7,7 @@
 import type { Building, Floor, RoofSection, RoofWindow, SolarField, Vec2 } from "./model.ts";
 import { levelFloor, outdoorGround, pointInPolygon } from "./model.ts";
 import { generateWalls } from "./geometry/walls.ts";
-import { endRuns, sectionEnds, sectionFrame, sectionOverhang, sectionPolygon, sectionProfile, sectionTurn, turnPoint, type SectionTurn } from "./roof-sections.ts";
+import { endRuns, sectionEnds, sectionFrame, sectionGeometry, sectionOverhang, sectionPolygon, sectionProfile, sectionTurn, turnPoint, type SectionTurn } from "./roof-sections.ts";
 
 const DEG = Math.PI / 180;
 type V3 = [number, number, number];
@@ -47,6 +47,36 @@ export interface RoofFace {
   unbounded?: boolean;
   /** A house wall: upright, on this floor (its modules hang flat on the facade); its room and the room edge it lies on, for its name. */
   wall?: { floorId: string; room?: string | null; edge?: number | null; free?: boolean };
+  /**
+   * A mansard's side: the steep lower plane and the flatter upper one it is made of. The face itself is the straight line
+   * from the eave to the ridge, and a field's v counts along that line (so a plan from before keeps its numbers); what
+   * lies on the face is laid on the planes (fieldModules, surfacePoint).
+   */
+  bend?: [RoofFace, RoofFace];
+  /** A plane of such a side: where its s = 0 lies along the real slope from the eave (m). */
+  from?: number;
+}
+
+/** The planes a face is made of: a mansard's side has two, every other face is one. */
+export function facePlanes(face: RoofFace): RoofFace[] {
+  return face.bend ?? [face];
+}
+
+/** How much longer a mansard's real slope is than the straight line its s counts along (1 on every other face). */
+function stretch(face: RoofFace): number {
+  return face.bend ? (face.bend[0].ls + face.bend[1].ls) / face.ls : 1;
+}
+
+/** A point of a face (u along the eave, s up the slope) as it lies on the roof, and the plane it lies on. */
+export function surfacePoint(face: RoofFace, u: number, s: number): { p: V3; on: RoofFace } {
+  let on = face;
+  let t = s;
+  if (face.bend) {
+    t = s * stretch(face);
+    on = face.bend[t > face.bend[0].ls ? 1 : 0];
+    t -= on.from ?? 0;
+  }
+  return { p: [0, 1, 2].map((i) => on.o[i] + on.eu[i] * u + on.es[i] * t) as V3, on };
 }
 
 /** Outer faces of the house walls, per floor: modules can hang on a facade or a balcony. */
@@ -202,7 +232,7 @@ function sectionFaces(s: RoofSection, ov: { u0: number; u1: number; a: number; b
     return [s.points && s.points.length >= 3 ? { ...turned, outline: sectionPolygon(s, s.shape === "parapet" ? 0 : Math.max(0, Math.min(ov.a, ov.b, ov.u0, ov.u1))) } : turned];
   }
   if (s.shape === "pent") return [slopeFace(`${s.id}:a`, s.id, "a", P(U0, -oa, pr.y(-oa)), P(U1, -oa, pr.y(-oa)), P(U0, fr.w + ob, pr.y(fr.w + ob)), s.pitch_a, () => [0, lu])];
-  // a pyramid is a hip whose ridge has no length; half-hip and mansard place their modules like a gable; a
+  // a pyramid is a hip whose ridge has no length; a half-hip places its modules like a gable; a
   // gable, hip or half-hip section may end differently at each end (#466)
   const ends = sectionEnds(s);
   const runs = ends ? endRuns(s, ends) : null;
@@ -214,14 +244,17 @@ function sectionFaces(s: RoofSection, ov: { u0: number; u1: number; a: number; b
   const in0 = hip0 ? fr.u0 + d0 - U0 : 0;
   const in1 = hip1 ? U1 - (fr.u1 - d1) : 0;
   const out: RoofFace[] = [];
+  // a mansard: each side breaks where its steep lower slope ends (v and height)
+  const breaks = s.shape === "mansard" ? sectionGeometry(s, { u0: 0, u1: 0, a: 0, b: 0 }).gable : null;
+  const bent = (face: RoofFace, k: 1 | 3, u: number): RoofFace => (breaks ? bendFace(face, P(u, breaks[k][0], breaks[k][1])) : face);
   if (pr.vr > 0.3) {
     const len = Math.hypot(pr.vr + oa, pr.rh - pr.y(-oa));
-    out.push(slopeFace(`${s.id}:a`, s.id, "a", P(U0, -oa, pr.y(-oa)), P(U1, -oa, pr.y(-oa)), P(U0, pr.vr, pr.rh), s.pitch_a, (t) => [in0 * (t / len), lu - in1 * (t / len)]));
+    out.push(bent(slopeFace(`${s.id}:a`, s.id, "a", P(U0, -oa, pr.y(-oa)), P(U1, -oa, pr.y(-oa)), P(U0, pr.vr, pr.rh), s.pitch_a, (t) => [in0 * (t / len), lu - in1 * (t / len)]), 1, U0));
   }
   if (fr.w - pr.vr > 0.3) {
     const len = Math.hypot(fr.w + ob - pr.vr, pr.rh - pr.y(fr.w + ob));
     // side b: the eave at v = w + overhang, running the other way so the face looks outwards
-    out.push(slopeFace(`${s.id}:b`, s.id, "b", P(U1, fr.w + ob, pr.y(fr.w + ob)), P(U0, fr.w + ob, pr.y(fr.w + ob)), P(U1, pr.vr, pr.rh), s.pitch_b, (t) => [in1 * (t / len), lu - in0 * (t / len)]));
+    out.push(bent(slopeFace(`${s.id}:b`, s.id, "b", P(U1, fr.w + ob, pr.y(fr.w + ob)), P(U0, fr.w + ob, pr.y(fr.w + ob)), P(U1, pr.vr, pr.rh), s.pitch_b, (t) => [in1 * (t / len), lu - in0 * (t / len)]), 3, U1));
   }
   // the hip ends: triangles from the end eave up to where the ridge starts (D134, D158)
   if (hip0 || hip1) {
@@ -272,6 +305,69 @@ function slopeFace(key: string, section: string | null, side: "a" | "b", o: V3, 
   return { key, section, side, flat: false, o, eu, es, n, lu: len(sub(eaveEnd, o)), ls: len(sub(ridge, o)), pitch, span, facing: [down[0], down[2]] };
 }
 
+/** A mansard's side with its two planes: `at` is the point of its break over the eave's start. Almost straight: one plane. */
+function bendFace(face: RoofFace, at: V3): RoofFace {
+  const along = (p: V3): V3 => [p[0] + face.eu[0] * face.lu, p[1] + face.eu[1] * face.lu, p[2] + face.eu[2] * face.lu];
+  const ridge: V3 = [0, 1, 2].map((i) => face.o[i] + face.es[i] * face.ls) as V3;
+  if (len(sub(at, face.o)) < 0.1 || len(sub(ridge, at)) < 0.1) return face;
+  const side = face.side as "a" | "b";
+  const low = slopeFace(`${face.key}/low`, face.section, side, face.o, along(face.o), at, 0, () => [0, face.lu]);
+  const up = slopeFace(`${face.key}/up`, face.section, side, at, along(at), ridge, 0, () => [0, face.lu]);
+  for (const f of [low, up]) f.pitch = Math.asin(Math.min(1, Math.max(-1, f.es[1]))) / DEG;
+  return { ...face, bend: [{ ...low, from: 0 }, { ...up, from: low.ls }] };
+}
+
+/** How far a row stays from the break of a mansard's side (m). */
+const BREAK_GAP = 0.02;
+
+/**
+ * Where each row of a field lies on a mansard's side: the field's middle keeps its share of the way from the eave to the
+ * ridge; where a row would cross the break the rows move apart there, as little as possible, so each lies flat on one of
+ * the two slopes. Where the slopes are too short for that, the row over the break lies across it, a little raised: no
+ * module goes missing.
+ */
+function layRows(face: RoofFace, v: number, rows: number, pitch: number, mh: number): Map<number, { on: RoofFace; s: number }> {
+  const [low, up] = face.bend!;
+  const out = new Map<number, { on: RoofFace; s: number }>();
+  const own: number[] = [];
+  for (let r = 0; r < rows; r++) if (v + r * pitch > -1e-6 && v + r * pitch + mh < face.ls + 1e-6) own.push(r);
+  const n = own.length;
+  if (!n) return out;
+  const depth = (n - 1) * pitch + mh;
+  const start = (v + own[0] * pitch + depth / 2) * stretch(face) - depth / 2;
+  const end = low.ls + up.ls;
+  let best: { m: number; down: number; lift: number; cost: number } | null = null;
+  for (let m = 0; m <= n; m++) {
+    // the first m rows below the break, the others above it
+    const down = m ? Math.max(0, start + (m - 1) * pitch + mh - (low.ls - BREAK_GAP)) : 0;
+    const lift = m < n ? Math.max(0, low.ls + BREAK_GAP - (start + m * pitch)) : 0;
+    if ((m && start - down < -1e-6) || (m < n && start + lift + depth > end + 1e-6)) continue;
+    const cost = Math.max(down, lift);
+    if (!best || cost < best.cost - 1e-9) best = { m, down, lift, cost };
+  }
+  own.forEach((r, i) => {
+    const s = start + i * pitch;
+    if (best) return void out.set(r, i < best.m ? { on: low, s: s - best.down } : { on: up, s: s + best.lift - low.ls });
+    if (s + mh <= low.ls) return void out.set(r, { on: low, s });
+    if (s >= low.ls) return void out.set(r, { on: up, s: s - low.ls });
+    out.set(r, { on: across(face, s, mh), s: 0 });
+  });
+  return out;
+}
+
+/** A plane over the break of a mansard's side for a row that starts at s (along the real slope): on the edge, or end to end where the slope folds in. */
+function across(face: RoofFace, s: number, mh: number): RoofFace {
+  const [low, up] = face.bend!;
+  const point = (f: RoofFace, t: number): V3 => [0, 1, 2].map((i) => f.o[i] + f.es[i] * t) as V3;
+  const inward = up.es[0] * low.n[0] + up.es[1] * low.n[1] + up.es[2] * low.n[2] > 0;
+  const from = point(low, s);
+  const es = inward ? unit(sub(point(up, s + mh - low.ls), from)) : unit([low.es[0] + up.es[0], low.es[1] + up.es[1], low.es[2] + up.es[2]]);
+  const o = inward ? from : ([0, 1, 2].map((i) => up.o[i] - es[i] * (low.ls - s)) as V3);
+  let n = unit(cross(face.eu, es));
+  if (n[1] < 0) n = [-n[0], -n[1], -n[2]];
+  return { ...low, key: `${face.key}/over`, o, es, n, ls: mh, from: s };
+}
+
 /** A face turned about a section's turn point (directions turned alike); unchanged without a turn. */
 function turnFace(f: RoofFace, t: SectionTurn | null): RoofFace {
   if (!t) return f;
@@ -314,6 +410,8 @@ export interface SolarModule {
   /** Its cell in the field ("row:column"), and whether it is left out (only listed when asked for). */
   cell: string;
   skipped: boolean;
+  /** The plane it lies on, where that is not its face (a mansard's side has two). */
+  on?: RoofFace;
 }
 
 /** Size of a module along the eave and up the slope. */
@@ -373,11 +471,12 @@ export function fieldModules(face: RoofFace, f: SolarField, withSkipped = false)
   const most = Math.max(1, ...counts);
   const skip = new Set(f.skip ?? []);
   const wide = !!face.wall && mw > face.lu + 1e-6;
-  const at = (u: number, s: number, up: number): V3 => [
-    face.o[0] + face.eu[0] * u + face.es[0] * s + face.n[0] * up,
-    face.o[1] + face.eu[1] * u + face.es[1] * s + face.n[1] * up,
-    face.o[2] + face.eu[2] * u + face.es[2] * s + face.n[2] * up,
+  const at = (u: number, s: number, up: number, on = face): V3 => [
+    on.o[0] + on.eu[0] * u + on.es[0] * s + on.n[0] * up,
+    on.o[1] + on.eu[1] * u + on.es[1] * s + on.n[1] * up,
+    on.o[2] + on.eu[2] * u + on.es[2] * s + on.n[2] * up,
   ];
+  const laid = face.bend ? layRows(face, f.v, counts.length, pitch, mh) : null;
   const inside = (u: number, s: number) => {
     if (face.unbounded) return true;
     if (s < -1e-6 || s > face.ls + 1e-6) return false;
@@ -409,6 +508,12 @@ export function fieldModules(face: RoofFace, f: SolarField, withSkipped = false)
         out.push({ corners, posts, cell, skipped });
         continue;
       }
+      const row = laid?.get(r);
+      if (row) {
+        const { on, s } = row;
+        out.push({ corners: [at(u0, s, LIFT, on), at(u1, s, LIFT, on), at(u1, s + mh, LIFT, on), at(u0, s + mh, LIFT, on)], posts: [], cell, skipped, on });
+        continue;
+      }
       if (!face.flat) {
         out.push({ corners: [at(u0, s0, LIFT), at(u1, s0, LIFT), at(u1, s1, LIFT), at(u0, s1, LIFT)], posts: [], cell, skipped });
         continue;
@@ -426,6 +531,13 @@ export function fieldModules(face: RoofFace, f: SolarField, withSkipped = false)
 
 /** Where a plan point lies on a face (u along the eave, s up the slope), or null when it is not on it. */
 export function pointOnFace(face: RoofFace, p: Vec2): { u: number; s: number } | null {
+  if (face.bend) {
+    for (const f of face.bend) {
+      const hit = pointOnFace(f, p);
+      if (hit) return { u: hit.u, s: (hit.s + f.from!) / stretch(face) };
+    }
+    return null;
+  }
   // solve p = o + eu * u + es * s in the plan (eu and es are not parallel in the plan)
   const a = [face.eu[0], face.eu[2]];
   const b = [face.es[0], face.es[2]];
@@ -455,7 +567,7 @@ export function faceAt(faces: readonly RoofFace[], p: Vec2): { face: RoofFace; u
     }
     const hit = pointOnFace(face, p);
     if (!hit) continue;
-    const y = face.o[1] + face.es[1] * hit.s;
+    const y = surfacePoint(face, hit.u, hit.s).p[1];
     if (!best || y > best.y) best = { face, ...hit, y };
   }
   return best ? { face: best.face, u: best.u, s: best.s } : null;
@@ -570,8 +682,14 @@ export function windowCorners(face: RoofFace, w: RoofWindow): [V3, V3, V3, V3] |
   const m = fieldModules(face, windowAsField(w))[0];
   if (!m) return null;
   // the modules ride 7 cm above the roof on rails; a roof window sits nearly flush
-  const down = (p: V3): V3 => [p[0] - face.n[0] * 0.05, p[1] - face.n[1] * 0.05, p[2] - face.n[2] * 0.05];
+  const { n } = m.on ?? face;
+  const down = (p: V3): V3 => [p[0] - n[0] * 0.05, p[1] - n[1] * 0.05, p[2] - n[2] * 0.05];
   return [down(m.corners[0]), down(m.corners[1]), down(m.corners[2]), down(m.corners[3])];
+}
+
+/** The plane a roof window lies in: its face, or the slope of a mansard's side it is on. */
+export function windowPlane(face: RoofFace, w: RoofWindow): RoofFace {
+  return (face.bend && fieldModules(face, windowAsField(w))[0]?.on) || face;
 }
 
 /**
@@ -635,7 +753,8 @@ export function turnGroundField(b: Building, f: SolarField, rotation: number): {
 /** Middle of a field in the plan. */
 export function fieldCenter(face: RoofFace, f: SolarField): Vec2 {
   const [w, d] = fieldSize(face, f);
-  return [face.o[0] + face.eu[0] * (f.u + w / 2) + face.es[0] * (f.v + d / 2), face.o[2] + face.eu[2] * (f.u + w / 2) + face.es[2] * (f.v + d / 2)];
+  const { p } = surfacePoint(face, f.u + w / 2, f.v + d / 2);
+  return [p[0], p[2]];
 }
 
 /**
@@ -663,6 +782,13 @@ export function keepOnRoof(b: Building, before: readonly RoofFace[]): void {
 
 /** Where a ray (origin o, direction d, building coordinates) meets a face: distance t and the face coordinates. */
 export function rayOnFace(face: RoofFace, o: V3, d: V3): { t: number; u: number; s: number } | null {
+  if (face.bend) {
+    const hits = face.bend.flatMap((f) => {
+      const hit = rayOnFace(f, o, d);
+      return hit && hit.s >= 0 && hit.s <= f.ls ? [{ ...hit, s: (hit.s + f.from!) / stretch(face) }] : [];
+    });
+    return hits.sort((p, q) => p.t - q.t)[0] ?? null;
+  }
   const denom = d[0] * face.n[0] + d[1] * face.n[1] + d[2] * face.n[2];
   if (Math.abs(denom) < 1e-6) return null;
   const t = ((face.o[0] - o[0]) * face.n[0] + (face.o[1] - o[1]) * face.n[1] + (face.o[2] - o[2]) * face.n[2]) / denom;
@@ -684,9 +810,10 @@ export function onFace(face: RoofFace, u: number, s: number): boolean {
 /** Whether a point on a face (u, s) lies on one of the field's modules (by their outline on the face). */
 export function onField(face: RoofFace, f: SolarField, u: number, s: number): boolean {
   for (const m of fieldModules(face, f)) {
+    const on = m.on ?? face;
     const us = m.corners.map((p) => {
-      const q = [p[0] - face.o[0], p[1] - face.o[1], p[2] - face.o[2]];
-      return [q[0] * face.eu[0] + q[1] * face.eu[1] + q[2] * face.eu[2], q[0] * face.es[0] + q[1] * face.es[1] + q[2] * face.es[2]];
+      const q = [p[0] - on.o[0], p[1] - on.o[1], p[2] - on.o[2]];
+      return [q[0] * on.eu[0] + q[1] * on.eu[1] + q[2] * on.eu[2], (q[0] * on.es[0] + q[1] * on.es[1] + q[2] * on.es[2] + (on.from ?? 0)) / stretch(face)];
     });
     const [u0, u1] = [Math.min(...us.map((x) => x[0])), Math.max(...us.map((x) => x[0]))];
     const [s0, s1] = [Math.min(...us.map((x) => x[1])), Math.max(...us.map((x) => x[1]))];

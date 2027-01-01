@@ -1,0 +1,20 @@
+{
+  "id": "florsjon_waste_bin_60604865",
+  "name": {"en": "Bathroom bin 20x16x24 cm"},
+  "size": [0.2, 0.16, 0.24],
+  "group": "bath",
+  "ikea": "FLORSJÖN",
+  "family": "florsjon_waste_bin",
+  "variant": {"en": "20x16x24 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["bathroom bin", "bin", "bathroom", "beige"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.053, "color": "body"},
+    {"shape": "box", "x": -0.4735, "z": 0.0, "w": 0.053, "d": 1, "y": 0.053, "h": 0.83, "color": "body"},
+    {"shape": "box", "x": 0.0, "z": -0.4735, "w": 0.894, "d": 0.053, "y": 0.053, "h": 0.83, "color": "body"},
+    {"shape": "box", "x": 0.4735, "z": 0.0, "w": 0.053, "d": 1, "y": 0.053, "h": 0.83, "color": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.4735, "w": 0.894, "d": 0.053, "y": 0.053, "h": 0.83, "color": "body"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.883, "h": 0.117, "color": "body", "round": 0.22, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 84}}
+  ]
+}

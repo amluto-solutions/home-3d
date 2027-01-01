@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { emptyBuilding, newFloor, type Building, type Furniture, type Opening, type Room } from "../model.ts";
 import { PACKS_URL } from "../pack-source.ts";
 import type { DeviceMarker, FlowPiece } from "../viewer/viewer3d.ts";
-import { anchorSpots, rackDraw, fitInside, fitView, floorPictures, flowLines, planBounds, planItems, planMarkers, planOpenings, shownFloor, zoomView } from "./scene.ts";
+import { anchorSpots, rackDraw, fitInside, fitView, floorPictures, flowLines, planBounds, planItems, planMarkers, planOpenings, planRoofWindows, shownFloor, zoomView } from "./scene.ts";
 
 const rect = (id: string, x0: number, z0: number, x1: number, z1: number): Room => ({ id, name: id, area_id: null, points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] }) as Room;
 const item = (id: string, type: string, extra: Partial<Furniture> = {}): Furniture => ({ id, type, x: 1, z: 1, rotation: 0, w: 1, d: 0.5, h: 1, variant: null, ...extra }) as Furniture;
@@ -216,4 +216,15 @@ test("a phone's plan fits the rooms, not the garden (#810)", () => {
   assert.deepEqual(planBounds(floor, true), { x0: 0, z0: 0, x1: 4, z1: 3 });
   assert.equal(planBounds(floor)!.x1, 30);
   assert.deepEqual(planBounds({ ...floor, rooms: [] }, true)!.x0, 30);
+});
+
+test("windows in the roof slope show on the floor under them, and say when they are open (public issue 12)", () => {
+  const points: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const states = new Map([
+    ["shut", { open: 0, tilt: 0, cover: 0.9, plan: { floorId: "t", points } }],
+    ["tilted", { open: 0, tilt: 1, cover: 0, plan: { floorId: "t", points } }],
+    ["other floor", { open: 1, tilt: 0, cover: 0, plan: { floorId: "g", points } }],
+    ["over no room", { open: 1, tilt: 0, cover: 0 }],
+  ]);
+  assert.deepEqual(planRoofWindows(states, "t"), [{ points, open: false, covered: true }, { points, open: true, covered: false }]);
 });

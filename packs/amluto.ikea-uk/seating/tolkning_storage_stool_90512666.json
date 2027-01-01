@@ -1,0 +1,26 @@
+{
+  "id": "tolkning_storage_stool_90512666",
+  "name": {"en": "Rattan storage stool 50x50x41 cm"},
+  "size": [0.5, 0.5, 0.41],
+  "group": "seating",
+  "ikea": "TOLKNING",
+  "family": "tolkning_storage_stool",
+  "variant": {"en": "50x50x41 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["storage", "pouffe", "rattan", "woven", "handmade rattan"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "colors": {"wood": "#b98a58"},
+  "parts": [
+    {"shape": "cyl", "x": -0.3, "z": -0.3, "w": 0.032, "d": 0.032, "y": 0.0, "h": 0.0488, "color": "wood"},
+    {"shape": "cyl", "x": -0.3, "z": 0.3, "w": 0.032, "d": 0.032, "y": 0.0, "h": 0.0488, "color": "wood"},
+    {"shape": "cyl", "x": 0.3, "z": -0.3, "w": 0.032, "d": 0.032, "y": 0.0, "h": 0.0488, "color": "wood"},
+    {"shape": "cyl", "x": 0.3, "z": 0.3, "w": 0.032, "d": 0.032, "y": 0.0, "h": 0.0488, "color": "wood"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.98, "y": 0.0293, "h": 0.8122, "color": "wood", "profile": [[0, 0], [1, 0], [0.985, 0.23], [1, 0.25], [0.985, 0.47], [1, 0.49], [0.985, 0.72], [1, 0.74], [1, 1], [0.92, 1], [0.92, 0.05], [0, 0.05]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.8415, "h": 0.1585, "color": "wood", "profile": [[0, 0], [0.98, 0], [1, 0.15], [1, 0.45], [0.97, 0.6], [0.88, 0.78], [0.6, 0.94], [0.3, 1], [0, 1]], "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 74}},
+    {"shape": "box", "x": 0.0, "z": -0.468, "w": 0.32, "d": 0.056, "y": 0.7683, "h": 0.0732, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.468, "w": 0.32, "d": 0.064, "y": 0.8415, "h": 0.061, "color": "wood", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 74}}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

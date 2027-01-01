@@ -53,14 +53,22 @@ function triangles(buf: GeoBuffer, at: [number, number, number] = [0, 0, 0]): Tr
   return out;
 }
 
+/** The same triangle in the other drawing. Several can lie in one place (a foot's top and the underside of the post on
+ * it, the wires of a basket): then it is the one with its colours, else the first. */
 function findIn(grid: Map<string, Tri[]>, t: Tri): Tri | undefined {
   const k = t.c.map((x) => Math.floor(x / 0.01));
+  let first: Tri | undefined;
   for (let x = k[0] - 1; x <= k[0] + 1; x++)
     for (let y = k[1] - 1; y <= k[1] + 1; y++)
       for (let z = k[2] - 1; z <= k[2] + 1; z++)
-        for (const q of grid.get(`${x},${y},${z}`) ?? []) if (Math.hypot(q.c[0] - t.c[0], q.c[1] - t.c[1], q.c[2] - t.c[2]) < 0.001 && Math.abs(q.area - t.area) < 1e-4 + 0.001 * t.area) return q;
-  return undefined;
+        for (const q of grid.get(`${x},${y},${z}`) ?? []) {
+          if (q.down !== t.down || Math.hypot(q.c[0] - t.c[0], q.c[1] - t.c[1], q.c[2] - t.c[2]) >= 0.001 || Math.abs(q.area - t.area) >= 1e-4 + 0.001 * t.area) continue;
+          if (sameColours(q, t)) return q;
+          first ??= q;
+        }
+  return first;
 }
+const sameColours = (q: Tri, t: Tri): boolean => q.col.every((c, i) => Math.abs(c - t.col[i]) < 2e-3);
 
 const items: { pack: string; group: string; item: PackItem }[] = [];
 for (const [pack, groups] of Object.entries(WHERE)) {
@@ -104,12 +112,20 @@ test("closed, a live cabinet is drawn as the whole item: same triangles, same pl
       const k = t.c.map((x) => Math.floor(x / 0.01)).join(",");
       (grid.get(k) ?? grid.set(k, []).get(k)!).push(t);
     }
-    for (const t of triangles(whole)) {
-      // the underside of a part is not seen: a live part may leave it out
-      if (t.down) continue;
+    const one = triangles(whole);
+    let recut = false;
+    for (const t of one) {
+      // the underside of a part is not seen: a live part may leave it out; nor is a sliver of under 10 mm²
+      if (t.down || t.area < 1e-5) continue;
       const q = findIn(grid, t);
-      assert.ok(q, `${pack}/${item.id}: a triangle at ${t.c.map((x) => x.toFixed(3))} is not in the viewer's drawing`);
-      for (let i = 0; i < 9; i++) assert.ok(Math.abs(q.col[i] - t.col[i]) < 2e-3, `${pack}/${item.id}: the colour at ${t.c.map((x) => x.toFixed(3))} differs (${q.col[i]} against ${t.col[i]})`);
+      if (!q) recut = true;
+      else assert.ok(sameColours(q, t), `${pack}/${item.id}: the colour at ${t.c.map((x) => x.toFixed(3))} differs (${q.col} against ${t.col})`);
+    }
+    // the wires of a basket can be cut into other triangles round another middle: then as many, and as large together
+    if (recut) {
+      const area = (l: Tri[]) => l.reduce((sum, t) => sum + t.area, 0);
+      assert.equal(all.length, one.length, `${pack}/${item.id}: a part is missing or doubled`);
+      assert.ok(Math.abs(area(all) - area(one)) < 1e-6, `${pack}/${item.id}: ${area(all)} m² drawn instead of ${area(one)}`);
     }
     checked++;
   }

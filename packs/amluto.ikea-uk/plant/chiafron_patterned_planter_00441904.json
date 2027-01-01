@@ -1,0 +1,17 @@
+{
+  "id": "chiafron_patterned_planter_00441904",
+  "name": {"en": "Patterned planter 11x11x10 cm"},
+  "size": [0.11, 0.11, 0.1],
+  "group": "plant",
+  "ikea": "CHIAFRÖN",
+  "family": "chiafron_patterned_planter",
+  "variant": {"en": "11x11x10 cm"},
+  "room": ["living", "conservatory"],
+  "tags": ["flower pot", "planter", "white"],
+  "mount": "surface",
+  "colors": {"pot": "#ebe6dc"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.4, "color": "pot", "profile": [[0, 0], [0.84, 0], [0.8725, 0.1212], [0.853, 0.2425], [0.8855, 0.3638], [0.866, 0.485], [0.8985, 0.6062], [0.879, 0.7275], [0.9115, 0.8488], [0.892, 0.97], [0.892, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.4, "h": 0.6, "color": "pot", "profile": [[0, 0], [0.892, 0], [0.931, 0.1617], [0.918, 0.3233], [0.957, 0.485], [0.944, 0.6467], [0.983, 0.8083], [0.97, 0.97], [1, 1], [0.91, 1], [0.832, 0.02], [0, 0.02]]}
+  ]
+}

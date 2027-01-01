@@ -6,7 +6,8 @@
 //   release()          when it closes by any other way too (twice does no harm)
 //
 // The first argument is the element that is "inside" (a function when it is drawn again or not there yet). A press on the
-// house may turn it: only the tap is taken away. Anything else that is below gets nothing at all of the press, so no slider
+// house may turn it: only the tap is taken away (a mouse's click on another room of the house goes there at once: the house
+// answers BESIDE_EVENT). Anything else that is below gets nothing at all of the press, so no slider
 // jumps and no button is pressed. A question of ours, the message with Undo and Home Assistant's own dialogs lie above: a
 // press there neither closes nor is taken away. Home Assistant's side bar closes it and works, and so does what only
 // leads somewhere: a button of our bar or a floor with data-goes. The list lives on
@@ -20,7 +21,7 @@ interface Entry {
 interface Shared {
   open: Entry[];
   /** The press that closed something, until its click is over. */
-  press: { id: number; x: number; y: number; house: boolean; moved: boolean; within: boolean } | null;
+  press: { id: number; x: number; y: number; house: boolean; moved: boolean; within: boolean; go?: () => void } | null;
   /** What the press on a floor or a menu closes once its click is there: the page must not move under the finger (#918). */
   goes?: Entry | null;
   /** Where the last press that closed something was: a press far from it is another one (#918). */
@@ -28,6 +29,14 @@ interface Shared {
   /** Clicks are taken away until then (ms, performance.now): a finger that was quick taps on nothing. */
   until: number;
   listening: boolean;
+}
+
+/** On the house's picture, when a mouse presses it beside something open: who knows what a click there is good for sets `go`. */
+export const BESIDE_EVENT = "home3d-beside";
+export interface Beside {
+  x: number;
+  y: number;
+  go?: () => void;
 }
 
 /** From here a finger turns the house: what it does is no tap. */
@@ -42,6 +51,8 @@ const CLICK_MS = 60;
 const ABOVE = "fp3d-ask-dialog,.fp3d-undo,[aria-modal=true],dialog,ha-dialog,ha-more-info-dialog";
 /** What only leads somewhere (a room, a menu) closes what is open and works at once; it never switches a device. */
 const GOES = "[data-goes]";
+/** The flat plan, which is no canvas. */
+const PLAN = ".fp3d-p2d";
 /** Our own pages in Home Assistant: beside them its side bar goes on working. */
 const OURS = /^HOME-3D/;
 const TYPES = ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "click", "contextmenu"] as const;
@@ -100,7 +111,11 @@ export function onPress(e: Event): void {
     }
     const p = e as PointerEvent;
     const house = (path[0] as Element | undefined)?.tagName === "CANVAS";
-    s.press = { id: p.pointerId, x: p.clientX, y: p.clientY, house, moved: false, within };
+    const picture = house || path.some((n) => matches(n, PLAN));
+    const beside: Beside = { x: p.clientX, y: p.clientY };
+    // asked before it closes: the picture may move then
+    if (picture && top && !within && !quick && p.pointerType === "mouse" && !p.button) path[0]?.dispatchEvent(new CustomEvent(BESIDE_EVENT, { detail: beside, bubbles: true, composed: true }));
+    s.press = { id: p.pointerId, x: p.clientX, y: p.clientY, house, moved: false, within, go: beside.go };
     // inside, the pause is not made longer: who taps fast through the pages gets on
     if (!within) s.until = now() + QUIET_MS;
     s.last = { x: p.clientX, y: p.clientY };
@@ -139,11 +154,13 @@ export function onPress(e: Event): void {
     if (p.pointerId !== press.id) return;
     s.until = Math.max(s.until, now() + (press.within ? CLICK_MS : QUIET_MS));
     setTimeout(() => s.press === press && (s.press = null), 0);
+    const go = type === "pointerup" && !press.moved ? press.go : undefined;
     if (press.house && !press.moved && type === "pointerup") {
       // the house lets go of the finger without a tap
       stop(e);
       path[0]?.dispatchEvent(new PointerEvent("pointercancel", { pointerId: p.pointerId, pointerType: p.pointerType, clientX: p.clientX, clientY: p.clientY, bubbles: true, composed: true }));
     } else if (!press.house) stop(e);
+    go?.();
     return;
   }
   // mouse and touch events of the same press: a slider moves by them, a field takes the focus

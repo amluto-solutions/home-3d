@@ -1,0 +1,27 @@
+{
+  "id": "godmorgon_washstand_40482756",
+  "name": {"en": "Floating drawer unit 80x27x29 cm"},
+  "size": [0.8, 0.27, 0.29],
+  "group": "bath",
+  "ikea": "GODMORGON",
+  "family": "godmorgon_washstand",
+  "variant": {"en": "80x27x29 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["archive", "vanity", "drawers", "bathroom cabinet", "white", "dark grey", "grey-green"],
+  "mount": "wall",
+  "wall_y": 0.51,
+  "surface": true,
+  "slots": [{"id": "drawer_1", "kind": "drawer", "name": {"en": "Drawer 1"}}],
+  "colors": {"white": "#f1f1ef", "front": "#f4f4f2", "accent": "#e2e2df"},
+  "parts": [
+    {"shape": "box", "x": -0.4888, "z": -0.0593, "w": 0.0225, "d": 0.8815, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.4888, "z": -0.0593, "w": 0.0225, "d": 0.8815, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4778, "w": 0.955, "d": 0.0444, "y": 0.0, "h": 0.7586, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.037, "w": 0.955, "d": 0.837, "y": 0.0, "h": 0.0552, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0259, "w": 0.2842, "d": 0.8148, "y": 0.0948, "h": 0.0276, "color": "metal"},
+    {"shape": "poly", "x": 0.0, "z": -0.0259, "w": 0.9025, "d": 0.8148, "y": 0.1224, "h": 0.4828, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.4834, 0.5], [0.4834, -0.4286], [-0.4834, -0.4286], [-0.4834, 0.5], [-0.5, 0.5]], "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.4111, "w": 0.8725, "d": 0.037, "y": 0.1569, "h": 0.4483, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4148, "w": 1, "d": 0.0667, "y": 0.0052, "h": 0.9897, "color": "front", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4704, "w": 0.1187, "d": 0.0519, "y": 0.9603, "h": 0.0345, "color": "accent", "bind": {"slot": "drawer_1", "kind": "slide"}}
+  ]
+}

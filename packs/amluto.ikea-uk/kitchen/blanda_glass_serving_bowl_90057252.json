@@ -1,0 +1,15 @@
+{
+  "id": "blanda_glass_serving_bowl_90057252",
+  "name": {"en": "Glass serving bowl 20x20x9 cm"},
+  "size": [0.2, 0.2, 0.09],
+  "group": "kitchen",
+  "ikea": "BLANDA",
+  "family": "blanda_glass_serving_bowl",
+  "variant": {"en": "20x20x9 cm"},
+  "room": ["kitchen", "dining"],
+  "tags": ["bowl", "serving", "clear glass"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "glass", "profile": [[0, 0], [0.43, 0], [0.47, 0.09], [0.72, 0.3], [0.9, 0.61], [1, 1], [0.956, 1], [0.85, 0.62], [0.68, 0.35], [0.4, 0.13], [0, 0.13]]}
+  ]
+}

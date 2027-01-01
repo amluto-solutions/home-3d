@@ -1,0 +1,22 @@
+{
+  "id": "kallax_cube_range_desk_30582445",
+  "name": {"en": "Cube range desk 111x39x77 cm"},
+  "size": [1.11, 0.39, 0.77],
+  "group": "office",
+  "ikea": "KALLAX",
+  "family": "kallax_cube_range_desk",
+  "variant": {"en": "111x39x77 cm"},
+  "room": ["office", "study", "bedroom"],
+  "tags": ["desk", "workstation", "white", "black-brown", "white stained", "oak effect"],
+  "surface": true,
+  "colors": {"white": "#f2f2f0"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9506, "h": 0.0494, "color": "white"},
+    {"shape": "box", "x": -0.4829, "z": 0.0, "w": 0.0342, "d": 1, "y": 0.0, "h": 0.9506, "color": "white"},
+    {"shape": "box", "x": 0.1271, "z": 0.0, "w": 0.0342, "d": 1, "y": 0.0, "h": 0.9506, "color": "white"},
+    {"shape": "box", "x": 0.4829, "z": 0.0, "w": 0.0342, "d": 1, "y": 0.0, "h": 0.9506, "color": "white"},
+    {"shape": "box", "x": 0.305, "z": 0.0, "w": 0.3215, "d": 1, "y": 0.0, "h": 0.0494, "color": "white"},
+    {"shape": "box", "x": 0.305, "z": 0.0, "w": 0.3215, "d": 0.9846, "y": 0.4883, "h": 0.0234, "color": "white"},
+    {"shape": "box", "x": -0.1779, "z": -0.4231, "w": 0.5758, "d": 0.0513, "y": 0.8208, "h": 0.1104, "color": "white"}
+  ]
+}

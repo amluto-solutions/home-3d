@@ -71,20 +71,6 @@ Each screen can have its own style, and the style can follow the time of day. A 
 
 Pull a wall, slide a window, drag a sofa from the library into the room. Green shows that it fits. Tile the bathroom, paint the walls, the window frames and the stairs. The flat plan is one tap away. [How the editor works](docs/guide.md#edit-in-the-3d-house)
 
-## New in 2.0
-
-The largest release so far. The house is calmer, and everything on it is closer to your finger.
-
-- **Tiles you arrange yourself**, on every screen.
-- **One sheet for every device**, with **Undo** after each tap.
-- **What is on TV**, with its title and poster from Plex, Jellyfin or Emby.
-- **The weather as a page**, and **Share** in any style.
-- **An editor that suits a finger**, and a layout for opened foldables.
-- **Undo for settings too**, and up to 100 restore points.
-- **A smaller start:** styles, languages and furniture packs are added with one tap.
-
-**[See 2.0 in pictures](docs/releases/2.0.0.md)** · [What moved, if you update](docs/releases/2.0.0.md#if-you-update) · [All releases since then](https://github.com/amluto-solutions/home-3d/releases) · [Every change](CHANGELOG.md)
-
 ## Install
 
 [![Open your Home Assistant instance and open the Home 3D repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=amluto-solutions&repository=home-3d&category=integration)
@@ -124,11 +110,11 @@ Your pictures go to the AI service you choose, under its terms. Home 3D never re
 
 Home 3D comes with nine furniture packs: 1,924 items for every room, the garden and the driveway, with smart-home devices and network gear. They work without internet.
 
-13 more packs are free and one tap away: IKEA UK models, UniFi, garden plants, a games room, a gym, a workshop, 3D printers, Christmas and others. The [packs site](https://packs.home3d.amluto.com) shows all 4,052 items with a picture and their size.
+**Is something missing? It is probably in a pack.** 24 more furniture packs are free and one tap away: IKEA UK models, UniFi, garden plants, greenhouses, pools, curtains and blinds, plugs and sockets, a games room, a gym, a workshop, 3D printers, Christmas and others. Search for it in the editor under **Furniture**: the search also looks in packs you do not have yet. The [packs site](https://packs.home3d.amluto.com) shows all of the more than 5,300 items with a picture and their size.
 
 | | Comes with Home 3D | Free to add |
 |---|:---:|:---:|
-| 🛋️ **Furniture and devices** | 9 packs | 13 packs |
+| 🛋️ **Furniture and devices** | 9 packs | 24 packs |
 | 🎨 **Styles** | 4 | 14 in five packs |
 | 🌍 **Languages** | English, German, French, Spanish, Dutch | 14 |
 

@@ -1,0 +1,23 @@
+{
+  "id": "fjallbo_steel_wall_shelf_80421247",
+  "name": {"en": "Wood and steel wall shelf 101x20x21 cm"},
+  "size": [1.01, 0.2, 0.21],
+  "group": "storage",
+  "ikea": "FJÄLLBO",
+  "family": "fjallbo_steel_wall_shelf",
+  "variant": {"en": "101x20x21 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "black"],
+  "mount": "wall",
+  "wall_y": 1.25,
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": -0.47, "z": -0.46, "w": 0.025, "d": 0.055, "y": 0.0, "h": 0.87, "color": "dark", "fix": "wd"},
+    {"shape": "box", "x": -0.47, "z": 0.46, "w": 0.025, "d": 0.055, "y": 0.0, "h": 0.87, "color": "dark", "fix": "wd"},
+    {"shape": "box", "x": 0.47, "z": -0.46, "w": 0.025, "d": 0.055, "y": 0.0, "h": 0.87, "color": "dark", "fix": "wd"},
+    {"shape": "box", "x": 0.47, "z": 0.46, "w": 0.025, "d": 0.055, "y": 0.0, "h": 0.87, "color": "dark", "fix": "wd"},
+    {"shape": "box", "x": -0.47, "z": 0.0, "w": 0.025, "d": 0.96, "y": 0.825, "h": 0.045, "color": "dark"},
+    {"shape": "box", "x": 0.47, "z": 0.0, "w": 0.025, "d": 0.96, "y": 0.825, "h": 0.045, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.87, "h": 0.13, "color": "wood"}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "nordviken_bar_chair_60424690",
+  "name": {"en": "Counter chair 40x45x88 cm"},
+  "size": [0.4, 0.45, 0.88],
+  "group": "seating",
+  "ikea": "NORDVIKEN",
+  "family": "nordviken_bar_chair",
+  "variant": {"en": "40x45x88 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["seat", "chair", "bar stool", "counter", "wood", "counter height", "white", "black"],
+  "colors": {"white": "#eeede9", "dark": "#2b2b2d"},
+  "parts": [
+    {"shape": "box", "x": -0.445, "z": 0.4289, "w": 0.1, "d": 0.0889, "y": 0.0, "h": 0.6932, "color": "white"},
+    {"shape": "loft", "x": -0.45, "z": -0.4556, "w": 0.1, "d": 0.0889, "y": 0.0, "h": 0.7159, "color": "white", "tx": -0.45, "tz": -0.3111, "tw": 0.1, "td": 0.0889},
+    {"shape": "loft", "x": -0.45, "z": -0.3111, "w": 0.1, "d": 0.0889, "y": 0.7159, "h": 0.2841, "color": "white", "tx": -0.45, "tz": -0.4556, "tw": 0.1, "td": 0.0889},
+    {"shape": "box", "x": -0.445, "z": 0.0722, "w": 0.05, "d": 0.7222, "y": 0.6364, "h": 0.0568, "color": "white"},
+    {"shape": "box", "x": 0.445, "z": 0.4289, "w": 0.1, "d": 0.0889, "y": 0.0, "h": 0.6932, "color": "white"},
+    {"shape": "loft", "x": 0.45, "z": -0.4556, "w": 0.1, "d": 0.0889, "y": 0.0, "h": 0.7159, "color": "white", "tx": 0.45, "tz": -0.3111, "tw": 0.1, "td": 0.0889},
+    {"shape": "loft", "x": 0.45, "z": -0.3111, "w": 0.1, "d": 0.0889, "y": 0.7159, "h": 0.2841, "color": "white", "tx": 0.45, "tz": -0.4556, "tw": 0.1, "td": 0.0889},
+    {"shape": "box", "x": 0.445, "z": 0.0722, "w": 0.05, "d": 0.7222, "y": 0.6364, "h": 0.0568, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4422, "w": 0.8, "d": 0.0444, "y": 0.6364, "h": 0.0568, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.3111, "w": 0.8, "d": 0.0444, "y": 0.6364, "h": 0.0568, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.1167, "w": 1, "d": 0.7667, "y": 0.6932, "h": 0.0227, "color": "white"},
+    {"shape": "loft", "x": 0.0, "z": -0.392, "w": 0.8, "d": 0.04, "y": 0.875, "h": 0.0966, "color": "white", "tx": 0.0, "tz": -0.4411, "tw": 0.8, "td": 0.04},
+    {"shape": "box", "x": -0.45, "z": 0.0, "w": 0.045, "d": 0.8578, "y": 0.1932, "h": 0.0398, "color": "white"},
+    {"shape": "box", "x": 0.45, "z": 0.0, "w": 0.045, "d": 0.8578, "y": 0.1932, "h": 0.0398, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4244, "w": 0.8, "d": 0.0489, "y": 0.2102, "h": 0.0398, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4289, "w": 0.79, "d": 0.0578, "y": 0.25, "h": 0.008, "color": "dark"}
+  ]
+}

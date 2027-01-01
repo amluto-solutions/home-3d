@@ -1,0 +1,24 @@
+{
+  "id": "ammaryd_coffee_table_00609125",
+  "name": {"en": "Coffee table 98x59x45 cm"},
+  "size": [0.98, 0.59, 0.45],
+  "group": "table",
+  "ikea": "ÄMMARYD",
+  "family": "ammaryd_coffee_table",
+  "variant": {"en": "98x59x45 cm"},
+  "room": ["living", "dining"],
+  "tags": ["table", "white", "grey"],
+  "surface": true,
+  "colors": {"white": "#f1f0ec", "wood": "#caa264"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9556, "h": 0.0444, "color": "wood"},
+    {"shape": "loft", "x": -0.4337, "z": -0.3983, "w": 0.0408, "d": 0.0678, "y": 0.0, "h": 0.9556, "color": "white", "tx": -0.4112, "tz": -0.3712, "tw": 0.0857, "td": 0.122},
+    {"shape": "loft", "x": -0.4337, "z": 0.3983, "w": 0.0408, "d": 0.0678, "y": 0.0, "h": 0.9556, "color": "white", "tx": -0.4112, "tz": 0.3712, "tw": 0.0857, "td": 0.122},
+    {"shape": "loft", "x": 0.4337, "z": -0.3983, "w": 0.0408, "d": 0.0678, "y": 0.0, "h": 0.9556, "color": "white", "tx": 0.4112, "tz": -0.3712, "tw": 0.0857, "td": 0.122},
+    {"shape": "loft", "x": 0.4337, "z": 0.3983, "w": 0.0408, "d": 0.0678, "y": 0.0, "h": 0.9556, "color": "white", "tx": 0.4112, "tz": 0.3712, "tw": 0.0857, "td": 0.122},
+    {"shape": "box", "x": 0.0, "z": -0.4085, "w": 0.7449, "d": 0.0305, "y": 0.7889, "h": 0.1667, "color": "white"},
+    {"shape": "box", "x": -0.4398, "z": 0.0, "w": 0.0184, "d": 0.6271, "y": 0.7889, "h": 0.1667, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4085, "w": 0.7449, "d": 0.0305, "y": 0.7889, "h": 0.1667, "color": "white"},
+    {"shape": "box", "x": 0.4398, "z": 0.0, "w": 0.0184, "d": 0.6271, "y": 0.7889, "h": 0.1667, "color": "white"}
+  ]
+}

@@ -84,7 +84,14 @@ export function roomCaps(ground: RoomGround, front: number, geo: Pick<FloorGeome
       // up to the wall's own top there: straight, sloping, or under the roof
       const top = (v: number) => {
         const [x, , z] = at(u, v, 0) as [number, number, number];
-        return Math.min(wall.slope ? slopeTop(wall.slope, x, z) : (wall.height ?? height), geo.roofUnder?.(x, z) ?? Infinity) + OVER;
+        // (the outer face can stand just past the roof's edge: the roof beside it counts, or a spike stood up at the corner)
+        let roof = geo.roofUnder?.(x, z) ?? null;
+        for (let back = 0.05; roof === null && geo.roofUnder && back < out - inn; back += 0.05) {
+          const [bx, , bz] = at(u, v - back, 0) as [number, number, number];
+          const [cx, , cz] = at(u + way * back, v, 0) as [number, number, number];
+          roof = geo.roofUnder(cx, cz) ?? geo.roofUnder(bx, bz);
+        }
+        return Math.min(wall.slope ? slopeTop(wall.slope, x, z) : (wall.height ?? height), roof ?? Infinity) + OVER;
       };
       const [v0, v1, u1] = [inn - OVER, out, u + way * THICK];
       const [t0, t1] = [top(v0), top(v1)];

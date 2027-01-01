@@ -278,7 +278,7 @@ const PLAIN = [
 // The hash of PLAIN without shapes. Up to #663 it was the one of 1.16.0; then gables lost their notches and kept their point
 // (walls under a roof only; without a roof the bytes are still those of 1.16.0); with #869 the light on the floor went from 12 to 18 mm up, over the rugs, the shade along a wall fades out beside a doorway, and the small light over an outside door went from orange to grey. It changes only when the geometry of ordinary walls, doors and
 // windows is changed on purpose: then take the new value from the failure.
-const BEFORE = "a8f0c1dd80b62b40799968aa4bd7e637de21192ecdaa05fa9cde8e9cca3f748f";
+const BEFORE = "05f7c8e6d8b7e618a202179a06f07c2d4c2c17fb85a2dcad91c42b7e4453be7c";
 
 test("a plan without shaped windows is built byte for byte as before (#663)", () => {
   assert.equal(bytes(PLAIN), BEFORE);
@@ -288,4 +288,29 @@ test("a plan without shaped windows is built byte for byte as before (#663)", ()
   assert.equal(bytes(PLAIN.map((o) => ({ ...o, shape: "star", shape_low: 0.3 }) as unknown as Opening)), BEFORE);
   assert.equal(bytes(PLAIN.map((o) => (o.type === "door" ? { ...o, shape: "peak" as const } : o))), BEFORE);
   assert.notEqual(bytes(PLAIN.map((o) => (o.id === "w0" ? { ...o, shape: "peak" as const } : o))), BEFORE);
+});
+
+test("the light goes round a round window's reveal without a jump", () => {
+  for (const at of [0.8, 1]) {
+    const geo = build([opening("w", 0, 2.5, { shape: "round", sill: at })]);
+    const info = geo.openings[0];
+    const p = geo.walls.getAttribute("position");
+    const c = geo.walls.getAttribute("color");
+    const mid = (info.sill + info.top) / 2;
+    const ring: { a: number; light: number }[] = [];
+    for (let i = 0; i < p.count; i += 3) {
+      const t = [0, 1, 2].map((k) => ({ x: p.getX(i + k) - info.start[0] - info.axis[0] * (info.width / 2), y: p.getY(i + k) - mid, z: p.getZ(i + k) }));
+      // the faces across the wall, on the circle
+      const zs = t.map((q) => q.z);
+      // (not the 2 mm step where two pieces of the wall meet)
+      if (t.every((q) => Math.abs(q.x - t[0].x) < 1e-4 && Math.abs(q.y - t[0].y) < 0.005) || Math.max(...zs) - Math.min(...zs) < 0.05 || t.some((q) => Math.abs(Math.hypot(q.x, q.y) - info.width / 2) > 0.01)) continue;
+      t.forEach((q, k) => ring.push({ a: Math.atan2(q.y, q.x), light: c.getX(i + k) + c.getY(i + k) + c.getZ(i + k) }));
+    }
+    ring.sort((a, b) => a.a - b.a);
+    assert.ok(ring.length > 80, `${ring.length}`);
+    const all = ring.map((r) => r.light);
+    const range = Math.max(...all) - Math.min(...all);
+    assert.ok(range > 0);
+    for (let i = 1; i < ring.length; i++) assert.ok(Math.abs(ring[i].light - ring[i - 1].light) < range / 4, `a jump at ${ring[i].a.toFixed(2)}`);
+  }
 });

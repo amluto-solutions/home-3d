@@ -4,7 +4,7 @@
 // outline is asked for, bulbs that would hang under (or lie in) another roof are left out, and the snow keeps off roof
 // windows and solar modules.
 import { BufferAttribute, BufferGeometry, CanvasTexture } from "three";
-import { fieldModules, pointOnFace, windowAsField, type RoofFace } from "../solar.ts";
+import { facePlanes, fieldModules, pointOnFace, windowAsField, type RoofFace } from "../solar.ts";
 import { pointInPolygon, polygonArea, type SolarField, type RoofWindow, type Vec2 } from "../model.ts";
 
 type V3 = [number, number, number];
@@ -54,6 +54,9 @@ function underOtherRoof(faces: readonly RoofFace[], own: RoofFace, p: number[], 
  * a bay stands in the eave's line (#688).
  */
 export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourful: boolean, outline = false, all: readonly RoofFace[] = faces, holes: ReadonlyMap<string, readonly FaceHole[]> = new Map()): { positions: Float32Array; colors: Float32Array } | null {
+  // a mansard's side has two planes: only the lower one has an eave, only the upper one a ridge
+  const planes = faces.flatMap(facePlanes);
+  const every = all.flatMap(facePlanes);
   const p: number[] = [];
   const c: number[] = [];
   const seen = new Set<string>();
@@ -64,7 +67,7 @@ export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourfu
     if (seen.has(key)) return;
     // eaves keep out of every other face; the outline (on top of the ridge, along the gables) only of other sections
     if (eave && !f.flat && holes.get(f.key)?.some((h) => h.open && h.s0 < 0.05 && h.s1 > 0 && alongEave(f, q) > h.u0 && alongEave(f, q) < h.u1)) return;
-    if (underOtherRoof(all, f, q, eave ? () => true : (g) => g.section !== f.section)) return;
+    if (underOtherRoof(every, f, q, eave ? () => true : (g) => g.section !== f.section)) return;
     seen.add(key);
     p.push(q[0], q[1] - dy, q[2]);
     c.push(...(colourful ? COLOURS[k++ % COLOURS.length] : WARM));
@@ -81,17 +84,17 @@ export function roofLightPoints(faces: readonly RoofFace[], dy: number, colourfu
     }
   };
   const at = (f: RoofFace, u: number, s: number) => [f.o[0] + f.eu[0] * u + f.es[0] * s, f.o[1] + f.eu[1] * u + f.es[1] * s, f.o[2] + f.eu[2] * u + f.es[2] * s];
-  for (const f of faces) {
+  for (const f of planes) {
     if (f.unbounded || f.wall) continue;
     const [u0, u1] = f.span(0);
     if (!f.flat) {
-      if (u1 > u0) along(f, at(f, u0, 0), at(f, u1, 0), [-f.es[0], 0, -f.es[2]]);
+      if (u1 > u0 && !f.from) along(f, at(f, u0, 0), at(f, u1, 0), [-f.es[0], 0, -f.es[2]]);
       if (outline && f.ls > 0) {
         const [t0, t1] = f.span(f.ls);
         // the gable edges (or hips) up to the ridge, and the ridge on top
         along(f, at(f, u0, 0), at(f, t0, f.ls), [-f.eu[0], 0, -f.eu[2]], -HANG, false);
         along(f, at(f, u1, 0), at(f, t1, f.ls), [f.eu[0], 0, f.eu[2]], -HANG, false);
-        if (t1 - t0 > 0.05) along(f, at(f, t0, f.ls), at(f, t1, f.ls), [0, 0, 0], HANG, false);
+        if (t1 - t0 > 0.05 && f.from !== 0) along(f, at(f, t0, f.ls), at(f, t1, f.ls), [0, 0, 0], HANG, false);
       }
       continue;
     }
@@ -150,14 +153,14 @@ export function snowHoles(faces: readonly RoofFace[], solar: readonly SolarField
   };
   for (const field of solar) {
     const f = byKey.get(field.face);
-    if (f) for (const m of fieldModules(f, field)) add(f, m.corners);
+    if (f) for (const m of fieldModules(f, field)) add(m.on ?? f, m.corners);
   }
   for (const w of windows) {
     const f = byKey.get(w.face);
-    if (f) for (const m of fieldModules(f, windowAsField(w))) add(f, m.corners);
+    if (f) for (const m of fieldModules(f, windowAsField(w))) add(m.on ?? f, m.corners);
   }
   for (const { section, corners } of openings)
-    for (const f of faces) {
+    for (const f of faces.flatMap(facePlanes)) {
       if (f.section !== section || f.wall) continue;
       // straight down onto the face: its eave and slope directions are square to each other in the plan too
       const along = (d: readonly number[]) => {
@@ -210,7 +213,7 @@ export function roofSnowPositions(faces: readonly RoofFace[], dy: number, holes:
   const p: number[] = [];
   const LIFT = 0.035;
   const STRIPS = 6;
-  for (const f of faces) {
+  for (const f of faces.flatMap(facePlanes)) {
     if (f.unbounded || f.wall || f.ls <= 0) continue;
     const at = (u: number, s: number) => [
       f.o[0] + f.eu[0] * u + f.es[0] * s + f.n[0] * LIFT,

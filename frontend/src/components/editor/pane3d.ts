@@ -7,6 +7,7 @@ import { formatImperial, unitLabel } from "../../units.ts";
 import { coverKit } from "./lazy.ts";
 import { clampIntoRoom, keepInRoom, NEIGHBOUR_SNAP, snapToNeighbours, snapToWall } from "../../geometry/snap.ts";
 import { clampField, fieldFace, roofFaces, wallFaces, windowAsField, onFace, onField, rayOnFace, type RoofFace } from "../../solar.ts";
+import { keepWindow } from "../../roof-window-place.ts";
 import type { SurfaceRay } from "../../viewer/viewer3d.ts";
 import type { I18nKey } from "../../i18n.ts";
 import { ENERGY_DEVICES, canLift, type Building, type LampMount, type SolarField } from "../../model.ts";
@@ -404,7 +405,7 @@ export class Pane3dPart {
       (d) => {
         if (g.win) {
           const w = d.settings.roof.windows?.find((x) => x.id === g.id);
-          if (w) Object.assign(w, { face: face.key, ...kept });
+          if (w) Object.assign(w, { face: face.key, ...keepWindow(face, { ...w, u: snapTo(best.u - g.du), v: snapTo(best.s - g.ds) }) });
           return;
         }
         const f = d.settings.roof.solar?.find((x) => x.id === g.id);

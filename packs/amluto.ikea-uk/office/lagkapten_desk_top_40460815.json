@@ -1,0 +1,16 @@
+{
+  "id": "lagkapten_desk_top_40460815",
+  "name": {"en": "Desk top 140x60x3.4 cm"},
+  "size": [1.4, 0.6, 0.034],
+  "group": "office",
+  "ikea": "LAGKAPTEN",
+  "family": "lagkapten_desk_top",
+  "variant": {"en": "140x60x3.4 cm"},
+  "room": ["office", "study", "bedroom"],
+  "tags": ["desktop", "table top", "white"],
+  "mount": "surface",
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white"}
+  ]
+}

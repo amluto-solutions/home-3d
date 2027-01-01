@@ -1,0 +1,22 @@
+{
+  "id": "torald_compact_desk_90493955",
+  "name": {"en": "Compact desk 65x40x75 cm"},
+  "size": [0.65, 0.4, 0.75],
+  "group": "office",
+  "ikea": "TORALD",
+  "family": "torald_compact_desk",
+  "variant": {"en": "65x40x75 cm"},
+  "room": ["office", "study", "bedroom"],
+  "tags": ["desk", "workstation", "white"],
+  "surface": true,
+  "colors": {"white": "#f1f1ef"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9707, "h": 0.0293, "color": "white"},
+    {"shape": "box", "x": -0.4862, "z": 0.0, "w": 0.0277, "d": 1, "y": 0.0, "h": 0.9707, "color": "white"},
+    {"shape": "loft", "x": -0.4723, "z": -0.35, "w": 0.0246, "d": 0.04, "y": 0.606, "h": 0.2027, "color": "white", "tx": -0.2692, "tz": -0.35, "tw": 0.0246, "td": 0.04},
+    {"shape": "box", "x": 0.4862, "z": 0.0, "w": 0.0277, "d": 1, "y": 0.0, "h": 0.9707, "color": "white"},
+    {"shape": "loft", "x": 0.4723, "z": -0.35, "w": 0.0246, "d": 0.04, "y": 0.606, "h": 0.2027, "color": "white", "tx": 0.2692, "tz": -0.35, "tw": 0.0246, "td": 0.04},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9446, "d": 0.985, "y": 0.806, "h": 0.024, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.465, "w": 0.9446, "d": 0.03, "y": 0.83, "h": 0.1407, "color": "white"}
+  ]
+}

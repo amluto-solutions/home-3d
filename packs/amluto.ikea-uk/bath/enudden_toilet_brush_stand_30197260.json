@@ -1,0 +1,16 @@
+{
+  "id": "enudden_toilet_brush_stand_30197260",
+  "name": {"en": "Toilet brush stand 10x10x48 cm"},
+  "size": [0.1, 0.1, 0.48],
+  "group": "bath",
+  "ikea": "ENUDDEN",
+  "family": "enudden_toilet_brush_stand",
+  "variant": {"en": "10x10x48 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["toilet", "brush", "white"],
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.96, "d": 0.96, "y": 0.0, "h": 0.42, "color": "white"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.42, "h": 0.025, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.16, "d": 0.16, "y": 0.445, "h": 0.555, "color": "white"}
+  ]
+}

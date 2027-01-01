@@ -9,6 +9,7 @@
 // A lazy chunk of its own (editor/lazy.ts): the converters load only when someone opens the dialog.
 
 import { backPane } from "../back-pane.ts";
+import { roofFaces, roofWindowRoom } from "../solar.ts";
 import { html, LitElement, nothing, svg } from "lit";
 import { defineElement } from "../define.ts";
 import { modalFocus } from "../dialog-focus.ts";
@@ -24,7 +25,7 @@ import { ensureRecipes } from "../pack-recipes.ts";
 import { furnitureSize } from "../packs.ts";
 import type { HomeAssistant } from "../types.ts";
 import { MAX_PASTE, planFromAnswer } from "../import/answer.ts";
-import { buildPlan, type BuildOptions, type BuildResult, type Warning } from "../import/builder.ts";
+import { buildPlan, fitHeight, type BuildOptions, type BuildResult, type Warning } from "../import/builder.ts";
 import { isObject, unitOf } from "../import/draft.ts";
 import { finder, findEntry } from "../import/find-item.ts";
 import { betterAway, markSwaps, takeBetter, takeSwaps, type Better, type BetterItem, type SwapItem } from "../import/better-away.ts";
@@ -53,7 +54,7 @@ export const IMPORT_ACCEPT = ".sh3d,.dxf,.json,.fml,.glb,.gltf,.obj,.stl";
 /** Error codes of the converters that have a text of their own; any other shows as plan_import_e_other. */
 const ERRORS = new Set(["unknown_format", "not_json", "sh3d_old", "sh3d_broken", "nothing_found", "dxf_broken", "gltf_external", "zip_broken", "zip_method", "not_plan", "plan_too_new", "too_large", "empty", "paste_empty", "paste_large", "paste_none", "paste_cut", "paste_broken", "paste_prompt", "neon_failed"]);
 /** Warning codes of the converters with a text of their own; others are not shown. */
-const WARNINGS = new Set(["no_rooms", "no_rooms_found", "room_tiny", "openings_dropped", "furniture_unknown", "furniture_mapped", "furniture_decor", "rooms_skipped", "robot_map", "values_odd", "values_odd_house", "neon_items", "neon_top_hung", "neon_wall_slope", "neon_gates", "neon_frames", "neon_styles", "neon_map"]);
+const WARNINGS = new Set(["no_rooms", "no_rooms_found", "room_tiny", "openings_dropped", "furniture_unknown", "furniture_mapped", "furniture_decor", "rooms_skipped", "robot_map", "values_odd", "values_odd_house", "neon_items", "neon_top_hung", "neon_wall_slope", "neon_gates", "neon_frames", "neon_styles", "neon_map", "attic_guessed", "attic_no_roof", "roof_windows_moved", "roof_windows_dropped"]);
 /** Notes the list of findings makes already, with their places. */
 const FOUND_ALREADY = new Set(["no_rooms", "openings_dropped", "rooms_skipped"]);
 
@@ -123,6 +124,7 @@ h3d-plan-import .fp3d-pi-room { fill: color-mix(in srgb, var(--fp3d-accent, #22d
 h3d-plan-import .fp3d-pi-wall { stroke: var(--fp3d-text, #e2e8f0); stroke-linecap: square; opacity: 0.8; }
 h3d-plan-import .fp3d-pi-furn { fill: color-mix(in srgb, var(--fp3d-warm, #f59e0b) 18%, transparent); stroke: var(--fp3d-warm, #f59e0b); vector-effect: non-scaling-stroke; stroke-width: 1; }
 h3d-plan-import .fp3d-pi-door { stroke: #4ade80; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+h3d-plan-import .fp3d-pi-roofwin { fill: rgba(96, 165, 250, 0.15); stroke: #60a5fa; stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 h3d-plan-import .fp3d-pi-win { stroke: #60a5fa; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 h3d-plan-import .fp3d-pi-out { fill: color-mix(in srgb, #4ade80 12%, transparent); stroke: color-mix(in srgb, #4ade80 60%, transparent); vector-effect: non-scaling-stroke; stroke-width: 1; }
 h3d-plan-import .fp3d-pi-plan text { fill: var(--fp3d-text, #e2e8f0); text-anchor: middle; dominant-baseline: middle; }
@@ -524,11 +526,29 @@ export class PlanImport extends LitElement {
     this._error = errorKey(err);
   }
 
+  /** Whether the plan goes into a home that keeps its own roof. */
+  private keepsRoof(): boolean {
+    return this._mode === "here" || (this._mode === "floor" && !!this.building?.floors.some(floorUsed));
+  }
+
+  /** What stays behind then: the attic's place in the roof, and the roof windows. */
+  private atticLeft(b: Building): string {
+    const n = b.settings.roof.windows?.length ?? 0;
+    const floor = this.built?.attic && b.floors[this.built.attic.floor]?.name;
+    return this.t(!floor ? "plan_import_roof_windows_left" : n ? "plan_import_attic_left_windows" : "plan_import_attic_left", { floor: floor ?? "", n });
+  }
+
   /** What the chosen way in makes of the home's plan; null without a result. */
   applied(): ImportApply | null {
     if (!this._result) return null;
     const linked = withLinks(this._result.building, this._links, this._ticked);
     const res = { building: this.built ? paintItems(linked, this.built.colours) : linked };
+    // an attic without its roof is an ordinary storey
+    const attic = this.keepsRoof() ? this.built?.attic : null;
+    if (attic) {
+      res.building = structuredClone(res.building);
+      fitHeight(res.building.floors[attic.floor], attic.height);
+    }
     const agent = this.review ? { agent: this.review.revision } : {};
     const stats = importStats(res.building);
     const neon = this._read?.neon?.plans[this.readOpt.plan ?? 0];
@@ -688,7 +708,9 @@ export class PlanImport extends LitElement {
     const suggested = read?.raw ? suggestScale(extent) : 1;
     const ai = read?.draft !== undefined;
     const marks = this.marks(this._floor);
-    const notes = res.warnings.filter((w) => !ai || !FOUND_ALREADY.has(w.code)).map((w) => warningText(t, w)).filter((x): x is string => !!x);
+    const offRoof = this._findings.filter((f) => f.code === "roof_window_off_roof").length;
+    const left = this.keepsRoof() && this.built && (this.built.attic || b.settings.roof.windows?.length) ? [this.atticLeft(b)] : [];
+    const notes = res.warnings.filter((w) => !ai || !(FOUND_ALREADY.has(w.code) || (w.code === "roof_windows_dropped" && (w.n ?? 0) <= offRoof))).map((w) => warningText(t, w)).filter((x): x is string => !!x).concat(left);
     const floor = b.floors[this._floor];
     const here = this.building?.floors.find((f) => f.id === this.floorId);
     return html`${this.review ? renderLive(this, this.review) : nothing}
@@ -858,6 +880,18 @@ export class PlanImport extends LitElement {
     </details>`;
   }
 
+  /** The windows in the roof slope over a floor's rooms; none when the home keeps its own roof. */
+  private roofWindowsOver(f: Floor) {
+    const b = this._result?.building;
+    const windows = b?.settings.roof.windows ?? [];
+    if (!b || !windows.length || this.keepsRoof()) return [];
+    const faces = new Map(roofFaces(b).map((x) => [x.key, x]));
+    return windows.flatMap((w) => {
+      const over = roofWindowRoom(b, faces.get(w.face), w);
+      return over?.floor.id === f.id ? [over.corners] : [];
+    });
+  }
+
   /** One floor drawn small: rooms with their names and areas, free walls, doors and windows on their edges, furniture. */
   preview(f: Floor, marks: { n: number; at: Vec2; level: string }[] = []) {
     const pts: Vec2[] = [...marks.map((m) => m.at), ...f.outdoor.flatMap((a) => a.points), ...f.rooms.flatMap((r) => r.points), ...(f.walls ?? []).flatMap((w) => [w.a, w.b]), ...f.furniture.map((m) => [m.x, m.z] as Vec2)];
@@ -879,6 +913,7 @@ export class PlanImport extends LitElement {
         const [a, b] = ends;
         return svg`<line class=${o.type === "window" ? "fp3d-pi-win" : "fp3d-pi-door"} x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]}></line>`;
       })}
+      ${this.roofWindowsOver(f).map((c) => svg`<polygon class="fp3d-pi-roofwin" points=${c.map((p) => `${p[0]},${p[2]}`).join(" ")}></polygon>`)}
       ${f.rooms.map((r) => {
         const c = labelSpot(r, clear, r.name.length * fs * 0.55, fs * 2.2);
         return svg`<text x=${c[0]} y=${c[1] - fs * 0.45} font-size=${fs}>${r.name}</text><text x=${c[0]} y=${c[1] + fs * 0.75} font-size=${fs * 0.8} opacity="0.7">${this.area(polygonArea(r.points))}</text>`;

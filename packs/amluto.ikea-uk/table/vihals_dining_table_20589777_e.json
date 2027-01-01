@@ -1,0 +1,26 @@
+{
+  "id": "vihals_dining_table_20589777_e",
+  "name": {"en": "Extendable dining table 180x74x75 cm · extended"},
+  "size": [1.8, 0.74, 0.75],
+  "group": "table",
+  "ikea": "VIHALS",
+  "family": "vihals_dining_table",
+  "variant": {"en": "180x74x75 cm · extended"},
+  "room": ["living", "dining"],
+  "tags": ["dining", "kitchen", "white"],
+  "colors": {"white": "#f3f3f1", "cushion": "#cfcfcb"},
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.976, "h": 0.024, "color": "white"},
+    {"shape": "box", "x": -0.4883, "z": -0.4716, "w": 0.0211, "d": 0.0514, "y": 0.0, "h": 0.976, "color": "white"},
+    {"shape": "box", "x": -0.4883, "z": 0.4716, "w": 0.0211, "d": 0.0514, "y": 0.0, "h": 0.976, "color": "white"},
+    {"shape": "box", "x": 0.4883, "z": -0.4716, "w": 0.0211, "d": 0.0514, "y": 0.0, "h": 0.976, "color": "white"},
+    {"shape": "box", "x": 0.4883, "z": 0.4716, "w": 0.0211, "d": 0.0514, "y": 0.0, "h": 0.976, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4757, "w": 0.9556, "d": 0.027, "y": 0.896, "h": 0.08, "color": "white"},
+    {"shape": "box", "x": -0.49, "z": 0.0, "w": 0.0111, "d": 0.8919, "y": 0.896, "h": 0.08, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4757, "w": 0.9556, "d": 0.027, "y": 0.896, "h": 0.08, "color": "white"},
+    {"shape": "box", "x": 0.49, "z": 0.0, "w": 0.0111, "d": 0.8919, "y": 0.896, "h": 0.08, "color": "white"},
+    {"shape": "box", "x": -0.1667, "z": 0.0, "w": 0.0014, "d": 0.9986, "y": 0.9992, "h": 0.001, "color": "cushion"},
+    {"shape": "box", "x": 0.1667, "z": 0.0, "w": 0.0014, "d": 0.9986, "y": 0.9992, "h": 0.001, "color": "cushion"}
+  ]
+}

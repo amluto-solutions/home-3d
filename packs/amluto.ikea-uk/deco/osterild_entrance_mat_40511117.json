@@ -1,0 +1,16 @@
+{
+  "id": "osterild_entrance_mat_40511117",
+  "name": {"en": "Entrance mat 60x40x0.7 cm"},
+  "size": [0.6, 0.4, 0.01],
+  "group": "deco",
+  "ikea": "ÖSTERILD",
+  "family": "osterild_entrance_mat",
+  "variant": {"en": "60x40x0.7 cm"},
+  "room": ["living", "bedroom", "hall"],
+  "tags": ["mat", "rug", "entrance", "indoor", "dark grey"],
+  "colors": {"fabric": "#54565a"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.504, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.965, "d": 0.967, "y": 0.504, "h": 0.196, "color": "fabric"}
+  ]
+}

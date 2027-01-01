@@ -1,0 +1,19 @@
+{
+  "id": "glostad_padded_footstool_80595935",
+  "name": {"en": "Padded footstool 68x58x41 cm"},
+  "size": [0.68, 0.58, 0.41],
+  "group": "seating",
+  "ikea": "GLOSTAD",
+  "family": "glostad_padded_footstool",
+  "variant": {"en": "68x58x41 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["pouffe", "ottoman", "knisa dark grey", "footrest"],
+  "colors": {"fabric": "#4d4d4f", "dark": "#1f1f20"},
+  "parts": [
+    {"shape": "cyl", "x": -0.4265, "z": -0.4138, "w": 0.0382, "d": 0.0448, "y": 0.0, "h": 0.4878, "color": "dark"},
+    {"shape": "cyl", "x": -0.4265, "z": 0.4138, "w": 0.0382, "d": 0.0448, "y": 0.0, "h": 0.4878, "color": "dark"},
+    {"shape": "cyl", "x": 0.4265, "z": -0.4138, "w": 0.0382, "d": 0.0448, "y": 0.0, "h": 0.4878, "color": "dark"},
+    {"shape": "cyl", "x": 0.4265, "z": 0.4138, "w": 0.0382, "d": 0.0448, "y": 0.0, "h": 0.4878, "color": "dark"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.439, "h": 0.561, "color": "fabric", "round": 0.13}
+  ]
+}

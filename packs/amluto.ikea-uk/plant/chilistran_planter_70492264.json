@@ -1,0 +1,21 @@
+{
+  "id": "chilistran_planter_70492264",
+  "name": {"en": "Hanging planter 17x17x97 cm"},
+  "size": [0.17, 0.17, 0.97],
+  "group": "plant",
+  "ikea": "CHILISTRÅN",
+  "family": "chilistran_planter",
+  "variant": {"en": "17x17x97 cm"},
+  "room": ["living", "conservatory"],
+  "tags": ["planter", "plant", "flower pot", "indoor", "outdoor white"],
+  "mount": "ceiling",
+  "colors": {"pot": "#f8f7f0", "metal": "#f8f7f0"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.175, "color": "pot", "profile": [[0, 0], [0.91, 0], [1, 1], [0.924, 1], [0.844, 0.09], [0, 0.09]]},
+    {"shape": "box", "x": -0.465, "z": 0.0, "w": 0.065, "d": 0.065, "y": 0.104, "h": 0.313, "color": "metal"},
+    {"shape": "loft", "x": -0.465, "z": 0.0, "w": 0.065, "d": 0.065, "y": 0.417, "h": 0.098, "color": "metal", "tx": 0.0, "tz": 0.0, "tw": 0.065, "td": 0.065},
+    {"shape": "box", "x": 0.465, "z": 0.0, "w": 0.065, "d": 0.065, "y": 0.104, "h": 0.313, "color": "metal"},
+    {"shape": "loft", "x": 0.465, "z": 0.0, "w": 0.065, "d": 0.065, "y": 0.417, "h": 0.098, "color": "metal", "tx": 0.0, "tz": 0.0, "tw": 0.065, "td": 0.065},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.065, "d": 0.065, "y": 0.514, "h": 0.486, "color": "metal"}
+  ]
+}

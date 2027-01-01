@@ -1,0 +1,23 @@
+{
+  "id": "besta_open_shelf_unit_s09590409",
+  "name": {"en": "Open shelf unit 60x40x193 cm"},
+  "size": [0.6, 0.4, 1.93],
+  "group": "storage",
+  "ikea": "BESTÅ",
+  "family": "besta_open_shelf_unit",
+  "variant": {"en": "60x40x193 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "white", "white stained oak effect", "black-brown", "dark grey"],
+  "parts": [
+    {"shape": "box", "x": -0.485, "z": -0.04, "w": 0.03, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.485, "z": -0.04, "w": 0.03, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.0, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.1651, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.3302, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.4953, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.6604, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.8256, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.9907, "h": 0.0093, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.94, "d": 0.014, "y": 0.0093, "h": 0.9813, "color": "white"}
+  ]
+}

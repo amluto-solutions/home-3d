@@ -1,0 +1,16 @@
+{
+  "id": "pomp_lantern_vase_80326537",
+  "name": {"en": "Lantern vase 14x14x18 cm"},
+  "size": [0.14, 0.14, 0.18],
+  "group": "vase",
+  "ikea": "POMP",
+  "family": "pomp_lantern_vase",
+  "variant": {"en": "14x14x18 cm"},
+  "room": ["living", "dining"],
+  "tags": ["vase", "clear glass", "flowers", "lantern", "candle"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.1, "color": "glass", "profile": [[0, 0], [0.6, 0], [0.63, 0.35], [0.52, 1], [0, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.1, "h": 0.9, "color": "glass", "profile": [[0, 0], [0.5, 0], [0.72, 0.06], [0.8, 0.17], [0.85, 0.7], [1, 1], [0.96, 1], [0.81, 0.7], [0.76, 0.18], [0.68, 0.09], [0, 0.07]]}
+  ]
+}

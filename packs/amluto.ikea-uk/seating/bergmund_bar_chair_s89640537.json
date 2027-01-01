@@ -1,0 +1,24 @@
+{
+  "id": "bergmund_bar_chair_s89640537",
+  "name": {"en": "Padded counter chair 45x48x97 cm"},
+  "size": [0.45, 0.48, 0.97],
+  "group": "seating",
+  "ikea": "BERGMUND",
+  "family": "bergmund_bar_chair",
+  "variant": {"en": "45x48x97 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["seat", "chair", "bar stool", "counter", "upholstered", "counter height black", "tibbleby light beige", "gunnared medium grey", "counter height oak effect", "counter height white"],
+  "colors": {"fabric": "#bab1a0", "dark": "#2a2a2a", "metal": "#a9abad"},
+  "parts": [
+    {"shape": "box", "x": -0.4333, "z": 0.4271, "w": 0.0889, "d": 0.0833, "y": 0.0, "h": 0.5464, "color": "dark"},
+    {"shape": "loft", "x": -0.4333, "z": -0.4583, "w": 0.0889, "d": 0.0833, "y": 0.0, "h": 0.5464, "color": "dark", "tx": -0.4333, "tz": -0.3958, "tw": 0.0889, "td": 0.0833},
+    {"shape": "box", "x": -0.4333, "z": 0.0, "w": 0.0444, "d": 0.8125, "y": 0.2062, "h": 0.0361, "color": "dark"},
+    {"shape": "box", "x": 0.4333, "z": 0.4271, "w": 0.0889, "d": 0.0833, "y": 0.0, "h": 0.5464, "color": "dark"},
+    {"shape": "loft", "x": 0.4333, "z": -0.4583, "w": 0.0889, "d": 0.0833, "y": 0.0, "h": 0.5464, "color": "dark", "tx": 0.4333, "tz": -0.3958, "tw": 0.0889, "td": 0.0833},
+    {"shape": "box", "x": 0.4333, "z": 0.0, "w": 0.0444, "d": 0.8125, "y": 0.2062, "h": 0.0361, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.4271, "w": 0.7778, "d": 0.0417, "y": 0.1856, "h": 0.0309, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.4312, "w": 0.7778, "d": 0.0458, "y": 0.2165, "h": 0.0062, "color": "metal"},
+    {"shape": "rbox", "x": 0.0, "z": 0.0375, "w": 1, "d": 0.925, "y": 0.5309, "h": 0.1186, "color": "fabric", "round": 0.25},
+    {"shape": "shell", "x": 0.0, "z": -0.3542, "w": 0.9111, "d": 0.2917, "y": 0.5876, "h": 0.4124, "color": "fabric", "round": 0.2, "side": [[0, 0.4, 0.94], [0.12, 0.25, 0.99], [0.5, 0.04, 1], [0.75, 0, 0.75], [1, 0, 0.3]]}
+  ]
+}

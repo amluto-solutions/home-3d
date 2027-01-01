@@ -1,0 +1,18 @@
+{
+  "id": "trubbrufse_ceiling_90601337",
+  "name": {"en": "Ceiling light 45x45x15 cm"},
+  "size": [0.45, 0.45, 0.15],
+  "group": "lamp",
+  "ikea": "TRUBBRUFSE",
+  "family": "trubbrufse_ceiling",
+  "variant": {"en": "45x45x15 cm"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["lamp", "light", "sedge"],
+  "electric": true,
+  "mount": "ceiling",
+  "light": "ceiling",
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.116, "h": 0.884, "color": "wood"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.886, "d": 0.886, "y": 0.0, "h": 0.129, "color": "white", "glow": true}
+  ]
+}

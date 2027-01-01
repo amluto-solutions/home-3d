@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .clean import FORMAT, MAX_LISTS
+from .clean import ACTIONS, DOOR_LOOKS, FORMAT, MAX_LISTS, PANELS
 from .words import FLOOR_MATERIALS, OUTDOOR_TYPES, ROOF_SHAPES
 
 EXAMPLE: dict[str, Any] = {
@@ -91,7 +91,10 @@ at the photos once more and compare.
 - Spaces that are easy to miss: a cupboard under the stairs, a bay window (its floor is part of the room's outline), the
   low storage behind the walls of an attic room, a loft over a garage. Each is a room of its own when one can
   open it.
-- A sloping ceiling needs nothing: the roof cuts the top floor by itself.
+- An attic inside a pitched roof is a floor of its own with "knee_wall": the height of its low side walls, from its
+  floor to where the slope starts (0 if the slope starts at the floor). Draw its rooms out to those low walls, not only
+  where one can stand. Leave out its "height". A floor with full-height walls has no "knee_wall".
+- Windows in the roof slope: count them on the photos from outside and inside. Each is a window with "kind": "roof".
 - A chimney on an outside wall is an extra wall or nothing at all. The item "chimney breast" belongs inside a room;
   never stretch it over several floors.
 
@@ -115,7 +118,8 @@ Top level
   {"|".join(ROOF_SHAPES)}, from: [x, z], to: [x, z], ridge: "x"|"z", eave: height, pitch: degrees}}].
 - unsure: up to {MAX_LISTS["unsure"]} notes {{text*, floor: name, at: [x, z]}} about what you could not see or guessed.
 
-A floor: name, elevation (height of its floor surface above the ground floor), height (floor to ceiling), and lists:
+A floor: name, elevation (height of its floor surface above the ground floor), height (floor to ceiling), knee_wall
+(only for an attic inside a pitched roof: the height of its low side walls, 0 to 3 m; then leave out height), and lists:
 - rooms*: {{name, points*: the corners in order around the room, floor_material: {"|".join(FLOOR_MATERIALS)},
   floor_color, wall_color, area: a Home Assistant area}}. List each corner once; do not repeat the first one.
   Rooms never overlap. A wide passage between two rooms is a door as wide as the passage.
@@ -125,8 +129,16 @@ A floor: name, elevation (height of its floor surface above the ground floor), h
   sill, the height of its lower edge, it is a hole in the wall such as a serving hatch).
   hinge: [x, z], the end of the door where its hinges are (on the plan: where the swing arc starts). opens_into: the
   name of the room the leaf swings into. A door between two rooms is listed once.
+  Also, where you see it: action: {"|".join(ACTIONS["door"])} for a door, one of the window's for a patio,
+  {"|".join(ACTIONS["garage"])} for a garage door; style: {"|".join(DOOR_LOOKS)} for the kind door;
+  shape: "arch" for a door, patio or opening, with shape_low: the height of its straight sides.
 - windows: {{at*: the middle ON the wall line, width, height, sill: height of its lower edge, sill_board:
   "auto"|"none"|"inside"|"outside", leaves: 1|2, hinge: [x, z], the end with the hinges, contact, cover}}
+  action: {"|".join(ACTIONS["window"])} (awning is hinged at the top). leaf_count: {PANELS[0]} to {PANELS[1]} panels for
+  slide and fold; hinge is then the end they go to, and leaves 2 parts them in the middle. shape: "arch" or "round"; an
+  opening with a shape takes no action.
+  A window in the slope of the roof has kind: "roof". Its at is the middle seen from above, inside the room; width runs
+  along the eave, height up the slope (default 0.78 x 1.18 m). It has no sill, hinge or leaves.
 - furniture: {{find: words such as "grey corner sofa", or item: an exact type from search_items; name; at*: its middle;
   width, depth, height (default: the item's own size); rotation: degrees clockwise; elevation: height above the floor;
   color; entity}}. At rotation 0 the front faces down the page (+z); 90 faces left (-x), 180 up (-z), 270 right (+x).

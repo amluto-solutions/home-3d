@@ -1,0 +1,30 @@
+{
+  "id": "kallax_shelves_on_a_stand_s29442677",
+  "name": {"en": "Cube shelves on a stand 147x39x94 cm"},
+  "size": [1.47, 0.39, 0.94],
+  "group": "storage",
+  "ikea": "KALLAX",
+  "family": "kallax_shelves_on_a_stand",
+  "variant": {"en": "147x39x94 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "cube", "room divider", "black-brown", "black", "grey wood effect", "white stained oak effect", "white", "high-gloss"],
+  "colors": {"white": "#353230", "dark": "#1e1e1e"},
+  "parts": [
+    {"shape": "box", "x": -0.4816, "z": -0.4308, "w": 0.0327, "d": 0.1231, "y": 0.0, "h": 0.183, "color": "dark"},
+    {"shape": "box", "x": -0.4816, "z": 0.4308, "w": 0.0327, "d": 0.1231, "y": 0.0, "h": 0.183, "color": "dark"},
+    {"shape": "box", "x": 0.4816, "z": -0.4308, "w": 0.0327, "d": 0.1231, "y": 0.0, "h": 0.183, "color": "dark"},
+    {"shape": "box", "x": 0.4816, "z": 0.4308, "w": 0.0327, "d": 0.1231, "y": 0.0, "h": 0.183, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.4487, "w": 0.932, "d": 0.0769, "y": 0.1351, "h": 0.0479, "color": "dark"},
+    {"shape": "box", "x": -0.4864, "z": 0.0, "w": 0.0204, "d": 0.7436, "y": 0.1351, "h": 0.0479, "color": "dark"},
+    {"shape": "box", "x": -0.4871, "z": 0.0, "w": 0.0259, "d": 1, "y": 0.2234, "h": 0.7362, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4487, "w": 0.932, "d": 0.0769, "y": 0.1351, "h": 0.0479, "color": "dark"},
+    {"shape": "box", "x": 0.4864, "z": 0.0, "w": 0.0204, "d": 0.7436, "y": 0.1351, "h": 0.0479, "color": "dark"},
+    {"shape": "box", "x": 0.4871, "z": 0.0, "w": 0.0259, "d": 1, "y": 0.2234, "h": 0.7362, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.183, "h": 0.0404, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9596, "h": 0.0404, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9483, "d": 0.9846, "y": 0.583, "h": 0.017, "color": "white"},
+    {"shape": "box", "x": -0.2371, "z": 0.0, "w": 0.0109, "d": 0.9795, "y": 0.2234, "h": 0.7362, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.0109, "d": 0.9795, "y": 0.2234, "h": 0.7362, "color": "white"},
+    {"shape": "box", "x": 0.2371, "z": 0.0, "w": 0.0109, "d": 0.9795, "y": 0.2234, "h": 0.7362, "color": "white"}
+  ]
+}

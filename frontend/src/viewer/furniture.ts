@@ -8,6 +8,7 @@ import type { Furniture, Vec2 } from "../model.ts";
 import { builtinBase, gangsOf, STAIR_TYPES, stairPlan, stairsULayout, STAIR_WINDERS, POOL_VALVE_Y } from "../model.ts";
 import { frameWindow, heatFront, isDockedRobot, isPackType, isPictureFrame, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
 import { fitParts } from "../pack-scale.ts";
+import { partFaces } from "../shared-faces.ts";
 import { adventCandles } from "../advent.ts";
 import { digitParts } from "../clock-hands.ts";
 import { isLivePart, liveKey, partBind, pathTrack, type PartBind, type PathTrack } from "../live-parts.ts";
@@ -2582,7 +2583,7 @@ function packModel(
   const onlyGlow = !!only;
   // an Advent candle's flame burns only from its Sunday on (#598)
   const advent = item.parts.some((p) => p.advent) ? adventCandles() : 4;
-  for (const q of fitParts(item, w, d, h)) {
+  for (const q of partFaces(fitParts(item, w, d, h), w, d, h, item.mount === "ceiling" || item.mount === "wall")) {
     if (skip?.(q)) continue;
     // a link of an own model (#633) stands for a node of the model: it is never drawn as a shape
     if (q.node) continue;
@@ -2856,7 +2857,7 @@ export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, 
   const W = Math.max(MIN_SIZE, f.w);
   const D = Math.max(MIN_SIZE, f.d);
   const H = Math.max(0.005, f.h);
-  const parts = fitParts(item, W, D, H).filter((p) => {
+  const parts = partFaces(fitParts(item, W, D, H), W, D, H, item.mount === "ceiling" || item.mount === "wall").filter((p) => {
     const b = partBind(p);
     return !!b && liveKey(b) === key;
   }).flatMap((p) => (!paint ? [p] : p.digit ? digitParts(p, Number(paint), W, H) : [{ ...p, color: paint, top: undefined }]));

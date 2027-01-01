@@ -256,6 +256,7 @@ export class SidePanelPart {
                   </div>`
                 : nothing}
               ${this.len(this.t("height"), floor.height, (v) => this.updateFloor({ height: Math.max(1, v) }), 0.05, 1)}
+              ${this.renderAttic(floor)}
               ${Object.keys(this.hass?.floors ?? {}).length
                 ? html`<label class="fp3d-field fp3d-wide"
                     >${this.t("ha_floor")}

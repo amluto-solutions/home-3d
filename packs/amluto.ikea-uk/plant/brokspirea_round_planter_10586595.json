@@ -1,0 +1,16 @@
+{
+  "id": "brokspirea_round_planter_10586595",
+  "name": {"en": "Round planter 15x15x13 cm"},
+  "size": [0.15, 0.15, 0.13],
+  "group": "plant",
+  "ikea": "BROKSPIREA",
+  "family": "brokspirea_round_planter",
+  "variant": {"en": "15x15x13 cm"},
+  "room": ["living", "conservatory"],
+  "tags": ["plant", "pot", "planter", "light green"],
+  "mount": "surface",
+  "colors": {"body": "#b2bfaa"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "body", "profile": [[0, 0], [0.735, 0], [0.78, 0.07], [1, 0.91], [1, 1], [0.916, 1], [0.68, 0.09], [0, 0.09]]}
+  ]
+}

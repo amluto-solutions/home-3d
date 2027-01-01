@@ -22,7 +22,7 @@ import "./item-list-view.ts";
 import type { ConnectVia } from "../pool-runs.ts";
 import { labOn } from "../features.ts";
 import type { FlowSegment } from "../energy-routes.ts";
-import type { SurfaceGrab } from "../viewer/viewer3d.ts";
+import type { SurfaceGrab, WallMode } from "../viewer/viewer3d.ts";
 import type { FreeWall } from "../model.ts";
 import { generateWalls } from "../geometry/walls.ts";
 import { languageReady, loadLanguage, translate, type I18nKey } from "../i18n.ts";
@@ -42,7 +42,6 @@ import { touchOnly, touchWording, type Tool } from "../editor-hint.ts";
 import type { RackElevation } from "../rack-elevation.ts";
 import type { LibraryEntry } from "../library-index.ts";
 import { detectCameraModel, setCameraLook } from "../camera-models.ts";
-import type { WallMode } from "../viewer/viewer3d.ts";
 import { isPackType, packItem, setPacks, setPlanRecipes, type FurniturePack, type PackItem } from "../packs.ts";
 import { UndoHistory } from "../undo-history.ts";
 import { EntityOptionCache } from "../entity-options.ts";
@@ -99,6 +98,7 @@ import type { AgentState } from "../agent-api.ts";
 import { PhonePart, type SheetHeight } from "./editor/phone.ts";
 import { PetsPart } from "./editor/pets.ts";
 import { MAP_START_KEY, MapTemplatePart } from "./editor/map-template.ts";
+import { AtticPart } from "./editor/attic.ts";
 import { vacuumTag } from "./editor/vacuums.ts";
 import { sameFloorName } from "../floor-link.ts";
 import { BackLayers } from "../back-stack.ts";
@@ -1358,7 +1358,7 @@ export class Fp3dEditor extends LitElement {
               ${floor ? this.renderOutdoorHandles(floor) : nothing}
               ${this.room && this._tool === "select" ? this.renderSplitMarks(this.room) : nothing}
               ${floor ? this.renderHeadroom(floor) : nothing}
-              ${this._tool === "roof" ? svg`${this.renderRoofSections()}${this.renderRoofWindows()}` : this._tool === "energy" ? svg`${this.renderRoofSections()}${this.renderSolarFields()}${this.renderCables()}${this.renderEnergyMarkers()}` : this._tool === "pool" && floor && this.pipeRules ? this.renderPoolPlan(floor) : nothing} ${this.renderDraft()} ${this._find?.plan()} ${this.renderGuides()}
+              ${this._tool === "roof" ? svg`${this.renderRoofSections()}${this.renderRoofWindows()}` : this._tool === "energy" ? svg`${this.renderRoofSections()}${this.renderSolarFields()}${this.renderCables()}${this.renderEnergyMarkers()}` : svg`${this.renderAtticWindows(floor)}${this._tool === "pool" && floor && this.pipeRules ? this.renderPoolPlan(floor) : nothing}`} ${this.renderDraft()} ${this._find?.plan()} ${this.renderGuides()}
               ${floor ? this.renderKerb(floor) : nothing}
               ${floor ? this.renderMapTemplate(floor) : nothing}
             </svg>
@@ -1490,8 +1490,8 @@ export class Fp3dEditor extends LitElement {
 }
 
 /** The area modules' methods (#202): one class per editor area under editor/, all on this element. */
-export interface Fp3dEditor extends Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, TopicMethods, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart {}
-mixParts(Fp3dEditor, [Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart]);
+export interface Fp3dEditor extends Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, TopicMethods, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart, AtticPart {}
+mixParts(Fp3dEditor, [Pane3dPart, MirrorPart, PlanViewPart, LiveViewPart, PointerPart, TouchPart, KeysPart, RoomsPart, WallsPart, OutdoorPart, FloorsPart, RoofPart, SolarPart, EnergyPart, SelectionPart, OpeningsPart, FurniturePart, ItemFormPart, ItemSectionsPart, PanelHeadPart, ItemFoldsPart, DevicePanelPart, CamerasPart, RadarPart, ToolbarPart, SidePanelPart, RacksPart, WallViewPart, WallKitPart, PipesPart, PoolPart, FieldsPart, SettingsPart, PlanImportPart, PhonePart, PetsPart, AreaSelectPart, ToolPanelPart, OutdoorFindPart, MapTemplatePart, AtticPart]);
 
 defineElement("h3d-editor", Fp3dEditor);
 

@@ -1,0 +1,31 @@
+{
+  "id": "havsta_panelled_cupboard_00529242",
+  "name": {"en": "Panelled cupboard 81x47x89 cm"},
+  "size": [0.81, 0.47, 0.89],
+  "group": "storage",
+  "ikea": "HAVSTA",
+  "family": "havsta_panelled_cupboard",
+  "variant": {"en": "81x47x89 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["cabinet", "cupboard", "storage", "panelled", "white", "grey-beige"],
+  "surface": true,
+  "colors": {"white": "#eceae6", "front": "#f0eeea", "metal": "#4a4640"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.017, "w": 1, "d": 0.966, "y": 0.0, "h": 0.1348, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0319, "w": 0.9951, "d": 0.9362, "y": 0.9775, "h": 0.0225, "color": "white"},
+    {"shape": "box", "x": -0.4667, "z": -0.034, "w": 0.0395, "d": 0.9277, "y": 0.1348, "h": 0.8427, "color": "white"},
+    {"shape": "box", "x": 0.4667, "z": -0.034, "w": 0.0395, "d": 0.9277, "y": 0.1348, "h": 0.8427, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4872, "w": 0.8988, "d": 0.0213, "y": 0.1348, "h": 0.8427, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0426, "w": 0.8963, "d": 0.8085, "y": 0.5, "h": 0.018, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4106, "w": 0.8938, "d": 0.0468, "y": 0.1348, "h": 0.0157, "color": "white"},
+    {"shape": "poly", "x": -0.2235, "z": 0.417, "w": 0.4432, "d": 0.0383, "y": 0.1539, "h": 0.8191, "color": "front", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.4999], [-0.3273, -0.4148], [-0.3273, 0.415], [0.3273, 0.415], [0.3273, -0.415], [-0.3273, -0.415]], "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "box", "x": -0.2235, "z": 0.4106, "w": 0.2901, "d": 0.0213, "y": 0.2236, "h": 0.6798, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "cyl", "x": -0.0395, "z": 0.4489, "w": 0.016, "d": 0.0255, "y": 0.5227, "h": 0.0146, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "cyl", "x": -0.0395, "z": 0.4723, "w": 0.0321, "d": 0.0213, "y": 0.5154, "h": 0.0292, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "poly", "x": 0.2235, "z": 0.417, "w": 0.4432, "d": 0.0383, "y": 0.1539, "h": 0.8191, "color": "front", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.4999], [-0.3273, -0.4148], [-0.3273, 0.415], [0.3273, 0.415], [0.3273, -0.415], [-0.3273, -0.415]], "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.2235, "z": 0.4106, "w": 0.2901, "d": 0.0213, "y": 0.2236, "h": 0.6798, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": 0.0395, "z": 0.4489, "w": 0.016, "d": 0.0255, "y": 0.5227, "h": 0.0146, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": 0.0395, "z": 0.4723, "w": 0.0321, "d": 0.0213, "y": 0.5154, "h": 0.0292, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

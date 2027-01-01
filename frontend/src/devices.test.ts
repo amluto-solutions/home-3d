@@ -242,7 +242,7 @@ test("garage doors use garage covers and contacts; door leaves follow their cont
   assert.equal(stateOf(hass, { cover: null, contact: null, tilt: null }, "door").open, 0.5);
 });
 
-test("an opening without a sensor stands as far open as its own setting says; only drawn so (2.14.0)", () => {
+test("an opening without a sensor stands as far open as its own setting says; only drawn so (2.14.1)", () => {
   const hass = hassWith();
   const add = (id: string, state: string, attributes: Record<string, unknown>) => {
     hass.states[id] = { entity_id: id, state, attributes } as HomeAssistant["states"][string];

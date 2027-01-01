@@ -1,0 +1,24 @@
+{
+  "id": "fejan_cafe_table_40469019",
+  "name": {"en": "Folding cafe table 50x44x71 cm"},
+  "size": [0.5, 0.44, 0.71],
+  "group": "outdoor",
+  "ikea": "FEJAN",
+  "family": "fejan_cafe_table",
+  "variant": {"en": "50x44x71 cm"},
+  "room": ["garden", "terrace", "balcony"],
+  "tags": ["outdoor", "white"],
+  "surface": true,
+  "colors": {"white": "#f0f0ed", "dark": "#2a2a2a"},
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9577, "h": 0.0423, "color": "white", "axis": "y", "pts": [[0.472, -0.5], [0.5, -0.4682], [0.5, 0.4682], [0.472, 0.5], [-0.472, 0.5], [-0.5, 0.4682], [-0.5, -0.4682], [-0.472, -0.5]]},
+    {"shape": "cyl", "x": -0.468, "z": -0.4636, "w": 0.042, "d": 0.0477, "y": 0.0113, "h": 0.9465, "color": "white"},
+    {"shape": "cyl", "x": -0.468, "z": -0.4636, "w": 0.044, "d": 0.05, "y": 0.0, "h": 0.0141, "color": "dark"},
+    {"shape": "cyl", "x": -0.468, "z": 0.4636, "w": 0.042, "d": 0.0477, "y": 0.0113, "h": 0.9465, "color": "white"},
+    {"shape": "cyl", "x": -0.468, "z": 0.4636, "w": 0.044, "d": 0.05, "y": 0.0, "h": 0.0141, "color": "dark"},
+    {"shape": "cyl", "x": 0.468, "z": -0.4636, "w": 0.042, "d": 0.0477, "y": 0.0113, "h": 0.9465, "color": "white"},
+    {"shape": "cyl", "x": 0.468, "z": -0.4636, "w": 0.044, "d": 0.05, "y": 0.0, "h": 0.0141, "color": "dark"},
+    {"shape": "cyl", "x": 0.468, "z": 0.4636, "w": 0.042, "d": 0.0477, "y": 0.0113, "h": 0.9465, "color": "white"},
+    {"shape": "cyl", "x": 0.468, "z": 0.4636, "w": 0.044, "d": 0.05, "y": 0.0, "h": 0.0141, "color": "dark"}
+  ]
+}

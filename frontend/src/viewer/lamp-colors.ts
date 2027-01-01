@@ -19,14 +19,28 @@ export function shadeFactors(colors: ArrayLike<number>): Float32Array {
   return out;
 }
 
-/** Write a shade colour into a lamp's triangle range, scaled by each vertex's factor; bodies stay. `mark`: the colour is shown as it is (palette.ts WALL_TINT). */
-export function recolorLamps(colors: Float32Array, factors: Float32Array, range: { start: number; end: number }, color: [number, number, number], mark = 0): void {
+/**
+ * Marks the triangles of a shade that face down (the underside of a ceiling lamp): their factor turns negative. No sun and
+ * no sky reaches them, so in Realistic a lit disc under the ceiling stood there as a dark brown bowl; lit, they light
+ * themselves (recolorLamps).
+ */
+export function markUndersides(factors: Float32Array, positions: ArrayLike<number>): Float32Array {
+  for (let v = 0; v + 2 < factors.length; v += 3) {
+    if (!(factors[v] > 0 && factors[v + 1] > 0 && factors[v + 2] > 0)) continue;
+    const [ux, uy, uz, vx, vy, vz] = [3, 6].flatMap((k) => [0, 1, 2].map((i) => positions[v * 3 + k + i] - positions[v * 3 + i]));
+    const ny = uz * vx - ux * vz;
+    if (ny < -0.1 * Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx)) for (let k = 0; k < 3; k++) factors[v + k] *= -1;
+  }
+  return factors;
+}
+
+/** Write a shade colour into a lamp's triangle range, scaled by each vertex's factor; bodies stay. `mark`: the colour is shown as it is (palette.ts WALL_TINT); `lit`: the shade lights itself, by night too, and its undersides shine in the light's full colour. Off, an underside has its plain colour. */
+export function recolorLamps(colors: Float32Array, factors: Float32Array, range: { start: number; end: number }, color: [number, number, number], mark = 0, lit = false): void {
   for (let v = range.start * 3; v < range.end * 3; v++) {
-    const f = factors[v];
-    if (f <= 0) continue;
-    colors[v * 3] = Math.min(1, color[0] * f) + mark;
-    colors[v * 3 + 1] = Math.min(1, color[1] * f) + mark;
-    colors[v * 3 + 2] = Math.min(1, color[2] * f) + mark;
+    if (!factors[v]) continue;
+    const f = factors[v] < 0 ? 1 : factors[v]; // (an underside has no sky over it: its own shade on top of that made it black)
+    const m = lit ? LIT_MARK * WALL_TINT : mark;
+    for (let i = 0; i < 3; i++) colors[v * 3 + i] = Math.min(1, color[i] * f) + m;
   }
 }
 

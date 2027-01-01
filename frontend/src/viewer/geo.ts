@@ -620,6 +620,9 @@ export interface FlatPart {
   color: number | null;
 }
 
+/** How light a curved opening's side is where it stands upright: between its sill (1) and its head (0.55). */
+const UPRIGHT = 0.775;
+
 /** A colour with the wall colours' mark (palette.ts WALL_TINT). */
 const marked = (c: Color): Color => c.setRGB(c.r + WALL_TINT, c.g + WALL_TINT, c.b + WALL_TINT);
 
@@ -652,6 +655,9 @@ export function pushPrism(
     /** The top or the bottom in parts with a colour each (null: the plain one): the sill and the head of an opening. */
     topParts?: FlatPart[] | null;
     bottomParts?: FlatPart[] | null;
+    /** How level a curved top or bottom lies at a point (1 level, 0 upright): its light runs on smoothly round the curve. */
+    topLevel?: ((p: Vec2) => number) | null;
+    bottomLevel?: ((p: Vec2) => number) | null;
   } = {},
 ): void {
   // a top that follows a height function (a wall ending under a roof slope): planar for a wall piece
@@ -668,16 +674,25 @@ export function pushPrism(
   const tris = opts.topFace === false && !opts.bottom ? [] : triangulate(poly, holes);
   const flat = (parts: FlatPart[], y: (p: Vec2) => number, up: boolean, light: number, plain: Color) => {
     for (const part of parts) {
-      const col = part.color === null ? plain : marked(shade(part.color, light));
+      const level = up ? opts.topLevel : opts.bottomLevel;
+      const flatCol = part.color === null ? plain : marked(shade(part.color, light));
+      const col = (p: Vec2): Color => {
+        if (!level) return flatCol;
+        const v = level(p);
+        // an upright face lies halfway between what looks up and what looks down
+        return part.color === null ? shade(side, UPRIGHT).lerp(plain, v) : marked(shade(part.color, UPRIGHT + (light - UPRIGHT) * v));
+      };
       for (const [i, j, l] of triangulate(part.poly, [])) {
         const [a, b, c] = up ? [part.poly[i], part.poly[l], part.poly[j]] : [part.poly[i], part.poly[j], part.poly[l]];
-        buf.tri([a[0], y(a), a[1]], [b[0], y(b), b[1]], [c[0], y(c), c[1]], col, col, col, undefined, up ? (opts.topFold ?? fold) : fold);
+        buf.tri([a[0], y(a), a[1]], [b[0], y(b), b[1]], [c[0], y(c), c[1]], col(a), col(b), col(c), undefined, up ? (opts.topFold ?? fold) : fold);
       }
     }
   };
-  if (opts.topFace !== false && opts.topParts) {
+  const topParts = opts.topParts ?? (opts.topLevel ? [{ poly, color: null }] : null);
+  const bottomParts = opts.bottomParts ?? (opts.bottomLevel ? [{ poly, color: null }] : null);
+  if (opts.topFace !== false && topParts) {
     buf.paint(top, side);
-    flat(opts.topParts, topY, true, 1, new Color(top));
+    flat(topParts, topY, true, 1, new Color(top));
   } else if (opts.topFace !== false) {
     buf.paint(top, side);
     const topC = new Color(top);
@@ -692,7 +707,7 @@ export function pushPrism(
   buf.paint(side);
   if (opts.bottom) {
     const botC = shade(side, 0.55);
-    if (opts.bottomParts) flat(opts.bottomParts, botY, false, 0.55, botC);
+    if (bottomParts) flat(bottomParts, botY, false, 0.55, botC);
     else for (const [i, j, l] of tris) {
       const a = all[i];
       const b = all[j];

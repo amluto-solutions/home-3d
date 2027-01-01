@@ -1,0 +1,17 @@
+{
+  "id": "ekbacken_laminate_worktop_90442980",
+  "name": {"en": "Laminate worktop 186x63.5x2.8 cm"},
+  "size": [1.86, 0.635, 0.028],
+  "group": "kitchen",
+  "ikea": "EKBACKEN",
+  "family": "ekbacken_laminate_worktop",
+  "variant": {"en": "186x63.5x2.8 cm"},
+  "room": ["kitchen", "dining"],
+  "tags": ["countertop", "counter", "kitchen", "brown walnut effect", "laminate", "white lively marble effect", "light oak effect", "white marble effect", "black", "grey-beige stone effect"],
+  "mount": "surface",
+  "surface": true,
+  "colors": {"wood": "#5a4233"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "wood"}
+  ]
+}

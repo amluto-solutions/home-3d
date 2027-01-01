@@ -9,6 +9,7 @@ import { round } from "./helpers.ts";
 import { chosenPoint } from "./points.ts";
 import { swapItem } from "./swap.ts";
 import { polygonBox } from "../../roof-sections.ts";
+import { endRoofTap } from "./attic.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** The key that opens the help: '?' (Shift+/ on most layouts), never with Ctrl, Cmd or Alt. */
@@ -26,6 +27,7 @@ export class KeysPart {
 
   /** One step back per Escape (#70): the box with the cursor, a menu, a pipe or outline, the item, the tool, the room. */
   escape(this: Fp3dEditor): void {
+    if (endRoofTap(this)) return;
     if (this._kerbPick) {
       this._kerbPick = false;
       return;
@@ -35,6 +37,7 @@ export class KeysPart {
       this._itemPicker = false;
       return;
     }
+    if (!typing && !this._ctx && this.closeOpeningTypes()) return;
     const step = escapeStep({
       typing,
       menu: !!this._ctx,

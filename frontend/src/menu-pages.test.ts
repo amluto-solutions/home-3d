@@ -516,3 +516,32 @@ test("the power flow is no menu: its key, the clock and the list of floors stay 
     flow();
   }
 });
+
+test("a mouse's click on another room beside a device's sheet goes there at once; a finger, a drag and a click on nothing do not", async () => {
+  g.PointerEvent ??= class extends Event {};
+  const page = el("HOME-3D-PANEL");
+  const went: string[] = [];
+  let room: string | null = "kitchen";
+  const answer = (e: any) => {
+    const to = room;
+    if (e.type === "home3d-beside" && to) e.detail.go = () => went.push(to);
+    return true;
+  };
+  const canvas = Object.assign(el("CANVAS", page), { dispatchEvent: answer });
+  const plan = el("DIV", page, ".fp3d-p2d");
+  const drawing = Object.assign(el("svg", plan), { dispatchEvent: answer });
+  const click = async (path: unknown[], pointerType: string, move = 0) => {
+    await rest();
+    let closed = 0;
+    const off = tapOutside(el("DIV", page) as never, () => (closed++, off()));
+    for (const e of [ev("pointerdown", path, { pointerType, button: 0 }), ev("pointermove", path, { clientX: 10 + move }), ev("pointerup", path, { pointerType, clientX: 10 + move }), ev("click", path)]) onPress(e as never);
+    assert.equal(closed, 1, "the sheet closes");
+    return went.splice(0);
+  };
+  assert.deepEqual(await click([canvas, page], "mouse"), ["kitchen"]);
+  assert.deepEqual(await click([drawing, plan, page], "mouse"), ["kitchen"], "on the flat plan too");
+  assert.deepEqual(await click([canvas, page], "touch"), []);
+  assert.deepEqual(await click([canvas, page], "mouse", 40), [], "that turned the house");
+  room = null;
+  assert.deepEqual(await click([canvas, page], "mouse"), []);
+});

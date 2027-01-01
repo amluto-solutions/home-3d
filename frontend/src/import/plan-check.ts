@@ -3,8 +3,8 @@
 // the numbers; the window shows its own words by `code` with `vars`. The codes are the same as the server's (the AI agent
 // part): tests/fixtures/agent-plans/*.json holds plans with the codes both must find. Pure logic on the draft as written.
 
-import { centroid, FURNITURE_SIZE, pointInPolygon, polygonArea, type FurnitureType, type Vec2 } from "../model.ts";
-import { DOOR, DRAFT_LIMITS, entityId, floorElevation, floorName, FLOOR_HEIGHT, isObject, num, objects, outline, point, readUnsure, text, unitOf, WINDOW, type Json } from "./draft.ts";
+import { ROOF_SHAPES, centroid, FURNITURE_SIZE, pointInPolygon, polygonArea, type FurnitureType, type Vec2 } from "../model.ts";
+import { DOOR, DRAFT_LIMITS, entityId, floorElevation, floorName, floorUnder, FLOOR_HEIGHT, inRoof, isObject, kneeWall, num, objects, outline, point, readUnsure, roofLights, text, unitOf, WINDOW, type Json } from "./draft.ts";
 import { cleanPolygon } from "./geom.ts";
 
 /** Every threshold of the checks, in metres and square metres. */
@@ -68,6 +68,7 @@ export const CHECK_LEVELS = {
   rooms_overlap: "error",
   opening_off_wall: "error",
   opening_too_wide: "error",
+  roof_window_off_roof: "error",
   room_no_door: "warning",
   room_gap: "warning",
   size_odd: "warning",
@@ -82,6 +83,7 @@ export const CHECK_LEVELS = {
   room_no_window: "hint",
   no_entrance: "hint",
   no_roof: "hint",
+  attic_in_roof: "hint",
   unsure: "hint",
 } as const satisfies Record<string, Level>;
 export type CheckCode = keyof typeof CHECK_LEVELS;
@@ -124,6 +126,13 @@ export const NO_WINDOW_WORDS = [
   "storage", "store", "closet", "cupboard", "wardrobe", "dressing", "pantry", "larder", "utility", "laundry", "garage", "cellar", "basement", "loft", "attic", "plant room", "boiler", "technical", "shaft", "void",
 ] as const;
 const NO_WINDOW = new RegExp(`(?:^|[^\\p{L}])(?:${NO_WINDOW_WORDS.join("|")})`, "iu");
+
+/** What a storey in the roof is called, by the start of a word in the floor's or a room's name. */
+export const ATTIC_WORDS = [
+  "attic", "loft", "garret", "dachgescho", "dachboden", "dachstudio", "dachzimmer", "dachraum", "dachstuhl", "zolder", "vliering", "combles", "grenier", "mansard", "buhardilla", "desván", "desvan", "ático", "atico", "sottotetto", "solaio", "soffitta",
+  "sótão", "sotao", "vindsv", "ullakko", "poddasze", "strych", "podkroví", "půda", "tetőtér", "padlás", "podstreš", "tagetage", "kvist",
+] as const;
+const ATTIC = new RegExp(`(?:^|[^\\p{L}])(?:${ATTIC_WORDS.join("|")})`, "iu");
 
 /** Kinds that lie under, hang over or sit on the wall beside others, so they never "overlap". */
 const FREE_KINDS = /^(rug|lamp_.*|led_strip|kitchen_wall|tv_wall|neon_sign|wall_switch|wall_socket|wifi_ap|ac_unit|radiator|stairwell|loft_ladder|awning|parking)$/;
@@ -332,12 +341,22 @@ export function checkPlan(data: unknown, options: CheckOptions = {}): Finding[] 
   const levels = floors.map((f, i) => ({ name: floorName(f, i), i, y: floorElevation(f, i, unit), h: num(f.height, FLOOR_HEIGHT / unit) * unit }));
   // the floor people enter on: the one closest to the ground
   const ground = levels.reduce((a, b) => (Math.abs(b.y) < Math.abs(a.y) ? b : a)).i;
+  // windows in the slope of the roof, each with the floor under it: written on that floor, or at the roof
+  const outlines = floors.map((f) => objects(f.rooms, DRAFT_LIMITS.rooms).map((r) => run.shape(r.points)));
+  const lights: { at: Vec2; floor: number; o?: Json }[] = floors.flatMap((f, i) => objects(f.windows, DRAFT_LIMITS.openings).filter(inRoof).flatMap((o) => (run.place(o.at) ? [{ at: run.place(o.at)!, floor: i }] : [])));
+  for (const o of roofLights(d.roof)) {
+    const at = run.place(o.at);
+    const under = at && floorUnder(levels.map((l) => ({ i: l.i, elevation: l.y })), at, (l) => outlines[l.i]);
+    if (at && under) lights.push({ at, floor: under.i, o });
+  }
+  const used: Room[][] = [];
   floors.forEach((f, i) => {
     const say: Say = (code, message, more) => run.add(code, levels[i].name, i, message, more);
     const rooms = checkRooms(run, f, say, inner);
-    const holes = checkOpenings(run, f, say, rooms, inner);
+    used.push(rooms);
+    const holes = checkOpenings(run, f, say, rooms, inner, lights.filter((l) => l.floor === i).map((l) => l.at));
     checkItems(run, f, say, rooms, holes, options);
-    checkLinks(run, f, say, options);
+    checkLinks(run, f, say, options, lights.flatMap((l) => (l.o && l.floor === i ? [l.o] : [])));
     if (i === ground && rooms.length && !holes.some((o) => o.kind === "door" && inOuterWall(o, rooms, inner))) say("no_entrance", "no door lies on an outer wall. Add the front door.");
   });
 
@@ -349,6 +368,7 @@ export function checkPlan(data: unknown, options: CheckOptions = {}): Finding[] 
     if (high.y < top - CHECK.levelSlack) run.add("floor_levels", high.name, high.i, `this floor starts at ${run.L(high.y)}, but "${low.name}" below it reaches up to ${run.L(top)}. Correct "elevation" or "height".`, { vars: { other: low.name, m: high.y, m2: top } });
   }
   if (!isObject(d.roof)) run.add("no_roof", "", -1, `The plan has no "roof". Add it, or write { "type": "none" } for a flat in a larger building.`);
+  checkRoof(run, d, floors, levels, used, lights);
   for (const u of readUnsure(d.unsure)) {
     const named = levels.findIndex((l) => l.name.toLowerCase() === u.floor?.toLowerCase());
     const i = named < 0 && floors.length === 1 ? 0 : named;
@@ -358,6 +378,32 @@ export function checkPlan(data: unknown, options: CheckOptions = {}): Finding[] 
   const rankOf = new Map(rank.map((c, i) => [c, i]));
   // sort keeps the order within a code (floors as listed)
   return out.sort((a, b) => rankOf.get(a.code)! - rankOf.get(b.code)!).slice(0, CHECK.max);
+}
+
+/** Roof windows without a sloping roof over them, and a storey called attic that is no attic in the file. */
+function checkRoof(run: Run, d: Json, floors: readonly Json[], levels: readonly { name: string; i: number; y: number; h: number }[], rooms: readonly Room[][], lights: readonly { at: Vec2; floor: number }[]): void {
+  const roof = isObject(d.roof) ? d.roof : {};
+  const word = (v: unknown) => text(v, DRAFT_LIMITS.name).toLowerCase();
+  const height = (v: unknown) => num(v, NaN) * run.unit;
+  const high = levels.filter((l) => rooms[l.i].length).sort((a, b) => b.y - a.y || b.i - a.i);
+  const top = high[0];
+  const knee = top ? kneeWall(floors[top.i], run.unit).knee : null;
+  // what the sloping roof covers: its sections, or the top floor (over an attic also the floor below it)
+  const sections = objects(roof.sections, DRAFT_LIMITS.roofSections).flatMap((s) => {
+    const [a, b] = [run.place(s.from), run.place(s.to)];
+    return a && b && (ROOF_SHAPES as readonly string[]).includes(word(s.shape)) ? [{ box: boxOf([a, b]), sloped: word(s.shape) !== "flat" && word(s.shape) !== "parapet", eave: height(s.eave) }] : [];
+  });
+  const whole = !sections.length && (word(roof.type) === "gable" || word(roof.type) === "hip");
+  const under = whole ? high.slice(0, knee === null ? 1 : 2).flatMap((l) => rooms[l.i].flatMap((r) => r.points)) : [];
+  const covered = whole ? (under.length ? [boxOf(under)] : []) : sections.filter((s) => s.sloped).map((s) => s.box);
+  const m = CHECK.wallReach;
+  for (const { at, floor } of lights)
+    if (!covered.some((b) => at[0] >= b[0] - m && at[0] <= b[2] + m && at[1] >= b[1] - m && at[1] <= b[3] + m))
+      run.add("roof_window_off_roof", levels[floor].name, floor, `the roof window at ${run.P(at)} is not under a sloping roof. Give the attic "knee_wall" and the roof a "pitch", or correct "at".`, { at });
+  if (!top || knee !== null || !covered.length) return;
+  const low = (whole ? [height(roof.eave)] : sections.filter((s) => s.sloped).map((s) => s.eave)).some((e) => e < top.y + top.h - 0.05);
+  if (!low && (ATTIC.test(top.name) || rooms[top.i].some((r) => ATTIC.test(r.name))))
+    run.add("attic_in_roof", top.name, top.i, `this floor has full-height walls and the roof on top. If its ceiling slopes, add "knee_wall": the height of its low side walls.`);
 }
 
 /** Outlines, overlaps, gaps and sizes; the rooms that can be used. */
@@ -411,7 +457,7 @@ function roomGap(p: Room, q: Room, rooms: readonly Room[]): { gap: number; at: V
 }
 
 /** Doors and windows on their walls, and the rooms without one. */
-function checkOpenings({ unit, L, P, place }: Run, f: Json, say: Say, rooms: readonly Room[], inner: boolean): Hole[] {
+function checkOpenings({ unit, L, P, place }: Run, f: Json, say: Say, rooms: readonly Room[], inner: boolean, lights: readonly Vec2[]): Hole[] {
   const walls = objects(f.walls, DRAFT_LIMITS.walls).flatMap((w): Edge[] => {
     const [a, b] = [place(w.from), place(w.to)];
     return a && b && dist(a, b) > 1e-6 ? [{ a, b, len: dist(a, b) }] : [];
@@ -421,6 +467,8 @@ function checkOpenings({ unit, L, P, place }: Run, f: Json, say: Say, rooms: rea
   for (const kind of ["door", "window"] as const) {
     const size = kind === "door" ? DOOR : WINDOW;
     for (const o of objects(f[`${kind}s`], DRAFT_LIMITS.openings)) {
+      // one in the slope of the roof needs no wall (checkRoof)
+      if (kind === "window" && inRoof(o)) continue;
       const at = place(o.at);
       // one without a place is left out with a note as the plan is read (simple.ts)
       if (!at) continue;
@@ -430,7 +478,7 @@ function checkOpenings({ unit, L, P, place }: Run, f: Json, say: Say, rooms: rea
       const near = far.reduce((a, b) => Math.min(a, b), Infinity);
       // the nearest wall; where two rooms share it, the longer of their edges
       const edge = near <= CHECK.wallReach ? edges.filter((_, k) => far[k] <= near + CHECK.widthSlack).reduce((a, b) => (b.len > a.len ? b : a)) : null;
-      if (!edge) say("opening_off_wall", `the ${kind} at ${P(at)} is ${Number.isFinite(near) ? `${L(near)} from the nearest wall` : "on no wall"}. Put its middle on a room's edge.`, { at, vars: { kind } });
+      if (!edge) say("opening_off_wall", `the ${kind} at ${P(at)} is ${Number.isFinite(near) ? `${L(near)} from the nearest wall` : "on no wall"}. Put its middle on a room's edge.${kind === "window" ? ` A window in the roof slope has "kind": "roof".` : ""}`, { at, vars: { kind } });
       else if (width > edge.len + CHECK.widthSlack) say("opening_too_wide", `the ${kind} at ${P(at)} is ${L(width)} wide, but its wall is only ${L(edge.len)} long.`, { at, vars: { kind, m: width, m2: edge.len } });
       holes.push({ kind, at, width, bottom, top: bottom + num(o.height, size.height / unit) * unit, edge, open: kind === "door" && String(o.kind).toLowerCase() === "opening" });
     }
@@ -448,7 +496,7 @@ function checkOpenings({ unit, L, P, place }: Run, f: Json, say: Say, rooms: rea
   const has = (r: Room, kind: Hole["kind"]) => holes.some((o, i) => o.kind === kind && near(r, o) <= reach[i]);
   for (const r of rooms) {
     if (r.area >= CHECK.smallRoom && !has(r, "door")) say("room_no_door", `"${r.name}" has no door. Find it in the plan or the photos and add it on one of the room's walls.`, { room: r.name, at: r.mid });
-    if (!NO_WINDOW.test(r.name) && !has(r, "window")) say("room_no_window", `"${r.name}" has no window. Check the plan and the photos.`, { room: r.name, at: r.mid });
+    if (!NO_WINDOW.test(r.name) && !has(r, "window") && !lights.some((p) => pointInPolygon(p, r.points))) say("room_no_window", `"${r.name}" has no window. Check the plan and the photos.`, { room: r.name, at: r.mid });
   }
   return holes;
 }
@@ -589,7 +637,7 @@ function checkItems({ unit, L, P, place, shape }: Run, f: Json, say: Say, rooms:
 }
 
 /** Links to entities and areas Home Assistant does not have. */
-function checkLinks({ place }: Run, f: Json, say: Say, { knownEntity: known, knownArea }: CheckOptions): void {
+function checkLinks({ place }: Run, f: Json, say: Say, { knownEntity: known, knownArea }: CheckOptions, lights: readonly Json[]): void {
   if (knownArea)
     for (const r of objects(f.rooms, DRAFT_LIMITS.rooms)) {
       const name = text(r.area, DRAFT_LIMITS.name);
@@ -598,7 +646,7 @@ function checkLinks({ place }: Run, f: Json, say: Say, { knownEntity: known, kno
   if (!known) return;
   const links = [
     ...objects(f.doors, DRAFT_LIMITS.openings).flatMap((o) => [o.contact, o.lock, o.cover].map((v) => ({ v, at: o.at }))),
-    ...objects(f.windows, DRAFT_LIMITS.openings).flatMap((o) => [o.contact, o.cover].map((v) => ({ v, at: o.at }))),
+    ...[...objects(f.windows, DRAFT_LIMITS.openings), ...lights].flatMap((o) => [o.contact, o.cover].map((v) => ({ v, at: o.at }))),
     ...objects(f.furniture, DRAFT_LIMITS.furniture).map((m) => ({ v: m.entity, at: m.at })),
   ];
   for (const { v, at } of links) {

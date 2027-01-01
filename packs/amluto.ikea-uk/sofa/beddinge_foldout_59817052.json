@@ -1,0 +1,21 @@
+{
+  "id": "beddinge_foldout_59817052",
+  "name": {"en": "Folding sofa bed 200x104x91 cm"},
+  "size": [2.0, 1.04, 0.91],
+  "group": "sofa",
+  "ikea": "BEDDINGE",
+  "family": "beddinge_foldout",
+  "variant": {"en": "200x104x91 cm"},
+  "room": ["living", "cinema"],
+  "tags": ["sofa", "couch", "settee", "archive", "red", "grey"],
+  "colors": {"fabric": "#0a5a9c", "metal": "#8b949b"},
+  "parts": [
+    {"shape": "box", "x": -0.43, "z": -0.41, "w": 0.027, "d": 0.046, "y": 0.0, "h": 0.224, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": -0.43, "z": 0.41, "w": 0.027, "d": 0.046, "y": 0.0, "h": 0.224, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.43, "z": -0.41, "w": 0.027, "d": 0.046, "y": 0.0, "h": 0.224, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.43, "z": 0.41, "w": 0.027, "d": 0.046, "y": 0.0, "h": 0.224, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.941, "d": 0.89, "y": 0.224, "h": 0.061, "color": "metal"},
+    {"shape": "rbox", "x": 0.0, "z": 0.13, "w": 1, "d": 0.74, "y": 0.272, "h": 0.213, "color": "fabric", "round": 0.46},
+    {"shape": "loft", "x": 0.0, "z": -0.186, "w": 1, "d": 0.222, "y": 0.276, "h": 0.724, "color": "fabric", "tx": 0.0, "tz": -0.389, "tw": 1, "td": 0.222}
+  ]
+}

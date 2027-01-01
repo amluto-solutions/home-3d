@@ -1,0 +1,15 @@
+{
+  "id": "sindal_door_mat_80047635",
+  "name": {"en": "Fibre doormat 80x50x1.2 cm"},
+  "size": [0.8, 0.5, 0.012],
+  "group": "deco",
+  "ikea": "SINDAL",
+  "family": "sindal_door_mat",
+  "variant": {"en": "80x50x1.2 cm"},
+  "room": ["living", "bedroom", "hall"],
+  "tags": ["mat", "entrance", "natural"],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.844, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.962, "d": 0.946, "y": 0.844, "h": 0.156, "color": "wood"}
+  ]
+}

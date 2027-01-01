@@ -2,7 +2,7 @@
 // importer (simple.ts) and the checks (plan-check.ts) use. A draft is untrusted: every value may be missing, of the wrong
 // type or far too large, so nothing of it is read past these functions.
 
-import type { Vec2 } from "../model.ts";
+import { DOOR_STYLES, pointInPolygon, type OpeningType, type Vec2 } from "../model.ts";
 
 export const SIMPLE_FORMAT = "home3d-import";
 
@@ -96,5 +96,44 @@ export const WINDOW = { width: 1.2, height: 1.3, sill: 0.9 } as const;
 export const PATIO = { width: 1.8, height: 2.1, sill: 0, leaves: 2 } as const;
 /** The kinds a door may say it is: "patio" is glass to the floor, "opening" a passage without a leaf. */
 export const DOOR_KINDS = ["door", "garage", "patio", "opening"] as const;
+/** A hole in the wall with wall under it, such as a serving hatch: an "opening" with a sill. */
+export const HATCH_HEIGHT = 1;
+export const LOW_SILL = 0.1;
+/** What a door says it looks like: the plan format's styles without the passage, which is a kind here. */
+export const LOOKS = DOOR_STYLES.filter((s) => s !== "passage");
+/** What an opening is in the plan: it decides how it may move and which outline it may have. */
+export const openingType = (list: "door" | "window", kind: string | undefined): OpeningType => (list === "window" || kind === "patio" ? "window" : kind === "garage" ? "garage" : "door");
+/** A window in the slope of the roof (`"kind": "roof"`): the most common size on the maker's label. */
+export const ROOF_WINDOW = { width: 0.78, height: 1.18 } as const;
+/** What a window says it is when it lies in the roof; the first is the documented one. */
+const ROOF_KINDS = new Set(["roof", "skylight", "roof_window", "roof window", "rooflight", "roof_light", "velux"]);
+export const inRoof = (o: Json): boolean => ROOF_KINDS.has(text(o.kind, DRAFT_LIMITS.name).toLowerCase());
+
+/** Roof windows written at the roof instead of on a floor. */
+export const roofLights = (roof: unknown): Json[] => (isObject(roof) ? ["windows", "skylights", "roof_windows"].flatMap((k) => objects(roof[k], DRAFT_LIMITS.openings)) : []);
+
+/** The low side walls of an attic that only says it lies under the roof, and the highest ones taken (m). */
+export const KNEE_WALL = 1;
+export const KNEE_MAX = 3;
+/**
+ * The height of a floor's low side walls in metres ("knee_wall"): null for an ordinary storey. `guessed`: the floor only says
+ * that it lies under the roof. `odd`: a value that is no height.
+ */
+export function kneeWall(f: Json, unit: number): { knee: number | null; guessed?: boolean; odd?: boolean } {
+  const v = [f.knee_wall, f.knee_wall_height, f.kneewall].find((x) => x !== undefined && x !== null && x !== "");
+  if (v !== undefined) {
+    const knee = num(v, NaN) * unit;
+    if (knee >= 0 && knee <= KNEE_MAX + 1e-6) return { knee };
+    return { knee: null, odd: true };
+  }
+  return f.under_roof === true || f.under_roof === "true" ? { knee: KNEE_WALL, guessed: true } : { knee: null };
+}
+
+/** The floor under a point of the roof: the highest one with a room there, else the highest. `rooms`: a floor's outlines. */
+export function floorUnder<T extends { elevation: number }>(floors: readonly T[], at: Vec2, rooms: (f: T) => readonly Vec2[][]): T | undefined {
+  const high = [...floors].sort((a, b) => b.elevation - a.elevation);
+  return high.find((f) => rooms(f).some((p) => p.length >= 3 && pointInPolygon(at, p))) ?? high[0];
+}
+
 /** What `opens_into` may say for the side away from every room. */
 export const OUTSIDE_WORDS = /^(?:outside|out|exterior|garden|yard|terrace|patio|street|balcony)$/i;

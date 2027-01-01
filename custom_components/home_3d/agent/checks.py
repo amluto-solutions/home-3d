@@ -25,6 +25,7 @@ LEVELS = {
     "rooms_overlap": ERROR,
     "opening_off_wall": ERROR,
     "opening_too_wide": ERROR,
+    "roof_window_off_roof": ERROR,
     "room_no_door": WARNING,
     "room_gap": WARNING,
     "size_odd": WARNING,
@@ -39,6 +40,7 @@ LEVELS = {
     "room_no_window": HINT,
     "no_entrance": HINT,
     "no_roof": HINT,
+    "attic_in_roof": HINT,
     "unsure": HINT,
 }
 
@@ -75,6 +77,13 @@ _NO_WINDOW_NEEDED = re.compile(
     r"\b(?:bath\w*|shower\w*|wet ?room|wc|w\.c|toilet|loo|lavatory|en-?suite|cloak\w*|powder room|hall\w*|corridor|"
     r"landing|lobby|foyer|entr(?:y|ance)\w*|porch|vestibule|stair\w*|stor(?:e|age)\w*|cupboard|closet|wardrobe|"
     r"dressing\w*|pantry|larder|utility|laundry|garage|cellar|basement|loft|attic|boiler\w*|plant ?room|shaft|lift)\b",
+    re.IGNORECASE,
+)
+# what a storey in the roof is called, by the start of a word (as in the editor's plan-check.ts)
+_ATTIC = re.compile(
+    r"(?<![^\W\d_])(?:attic|loft|garret|dachgescho|dachboden|dachstudio|dachzimmer|dachraum|dachstuhl|zolder|vliering|"
+    r"combles|grenier|mansard|buhardilla|desván|desvan|ático|atico|sottotetto|solaio|soffitta|sótão|sotao|vindsv|"
+    r"ullakko|poddasze|strych|podkroví|půda|tetőtér|padlás|podstreš|tagetage|kvist)",
     re.IGNORECASE,
 )
 # kinds that stand outside as well, so one beside the house is no mistake
@@ -170,6 +179,7 @@ def check_plan(
         found += own
     found += _check_levels(floors)
     found += _check_entrance(floors, work)
+    found += _check_roof(plan, floors)
     if "roof" not in plan:
         found.append(
             Finding("no_roof", 'The draft has no "roof". Add one when the photos show it, or {"type": "none"}.')
@@ -344,11 +354,12 @@ def _what(opening: Opening) -> str:
         "patio": "patio door",
         "opening": "open passage",
         "window": "window",
+        "roof": "roof window",
     }[opening.kind]
 
 
 def _list_of(opening: Opening) -> str:
-    return f"{'windows' if opening.kind == 'window' else 'doors'}[{opening.index}]"
+    return f"{'windows' if opening.kind in ('window', 'roof') else 'doors'}[{opening.index}]"
 
 
 def _check_openings(floor: Floor, inner: bool, work: Work) -> list[Finding]:
@@ -371,7 +382,8 @@ def _check_openings(floor: Floor, inner: bool, work: Work) -> list[Finding]:
                 Finding(
                     "opening_off_wall",
                     f'The {_what(opening)} {_list_of(opening)} at {_place(opening.at)} lies on no wall. "at" is the '
-                    "middle of the opening on a room's edge: move it onto the edge it belongs to.",
+                    "middle of the opening on a room's edge: move it onto the edge it belongs to."
+                    + (' A window in the roof slope has "kind": "roof".' if opening.kind == "window" else ""),
                     floor.name,
                     at=opening.at,
                 )
@@ -396,6 +408,9 @@ def _check_openings(floor: Floor, inner: bool, work: Work) -> list[Finding]:
         reach = min(WALL_REACH, nearest + (WALL_REACH if inner else 0.05)) + _SLACK
         rooms = {id(room) for far, i in near if far <= reach and (room := sides[i].room) is not None}
         (with_door if opening.walks_through else with_window).update(rooms)
+    for room in floor.good_rooms:
+        if any(inside(window.at, room.points) for window in floor.roof_windows):
+            with_window.add(id(room))
     found += _check_same_place(floor, placed, work)
     found += _check_doorways(floor, placed, work)
     for room in floor.good_rooms:
@@ -697,7 +712,7 @@ def _check_links(floor: Floor, known: Callable[[str], bool], areas: AbstractSet[
     for room in floor.rooms:
         if (named := room.raw.get("area")) and named.lower() not in areas:
             add(f"rooms[{room.index}]: the area", named, room.name, None)
-    for opening in floor.openings:
+    for opening in (*floor.openings, *floor.roof_windows):
         for key in ("contact", "lock", "cover"):
             if (entity := opening.raw.get(key)) and not known(entity):
                 add(f"{_list_of(opening)}: the {key}", entity, None, opening.at)
@@ -724,6 +739,58 @@ def _check_levels(floors: list[Floor]) -> list[Finding]:
                     floor_index=above.index,
                 )
             )
+    return found
+
+
+def _check_roof(plan: dict[str, Any], floors: list[Floor]) -> list[Finding]:
+    """Roof windows without a sloping roof over them, and a storey called attic that is no attic in the draft."""
+    roof = plan.get("roof") or {}
+    unit = UNITS.get(plan.get("units", "m"), 1.0)
+    high = sorted((f for f in floors if f.good_rooms), key=lambda f: (f.elevation, f.index), reverse=True)
+    top = high[0] if high else None
+    knee = top.knee_wall if top else None
+    # what the sloping roof covers: its sections, or the top floor (over an attic also the floor below it)
+    covered: list[tuple[float, float, float, float]] = []
+    eaves = []
+    if sections := roof.get("sections"):
+        for section in sections:
+            if section["shape"] not in ("flat", "parapet"):
+                covered.append(box_of((p[0] * unit, p[1] * unit) for p in (section["from"], section["to"])))
+                eaves.append(section.get("eave"))
+    elif roof.get("type") in ("gable", "hip") and top:
+        below = high[: 1 if knee is None else 2]
+        covered.append(box_of(p for floor in below for room in floor.good_rooms for p in room.points))
+        eaves.append(roof.get("eave"))
+    reach = WALL_REACH + _SLACK
+    found = [
+        Finding(
+            "roof_window_off_roof",
+            f"The roof window {_list_of(window)} at {_place(window.at)} is not under a sloping roof. Give the attic "
+            '"knee_wall" and the roof a "pitch", or correct "at".',
+            floor.name,
+            at=window.at,
+            floor_index=floor.index,
+        )
+        for floor in floors
+        for window in floor.roof_windows
+        if not any(
+            b[0] - reach <= window.at[0] <= b[2] + reach and b[1] - reach <= window.at[1] <= b[3] + reach
+            for b in covered
+        )
+    ]
+    if top is None or knee is not None or not covered:
+        return found
+    low = any(eave is not None and eave * unit < top.elevation + top.height - 0.05 for eave in eaves)
+    if not low and (_ATTIC.search(top.name) or any(_ATTIC.search(room.name) for room in top.good_rooms)):
+        found.append(
+            Finding(
+                "attic_in_roof",
+                f"{quoted(top.name)} has full-height walls and the roof on top. If its ceiling slopes, add "
+                '"knee_wall": the height of its low side walls.',
+                top.name,
+                floor_index=top.index,
+            )
+        )
     return found
 
 

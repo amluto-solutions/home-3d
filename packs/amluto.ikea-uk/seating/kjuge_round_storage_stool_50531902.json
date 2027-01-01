@@ -1,0 +1,21 @@
+{
+  "id": "kjuge_round_storage_stool_50531902",
+  "name": {"en": "Hexagonal storage stool 38x38x33 cm"},
+  "size": [0.38, 0.38, 0.33],
+  "group": "seating",
+  "ikea": "KJUGE",
+  "family": "kjuge_round_storage_stool",
+  "variant": {"en": "38x38x33 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["storage", "pouffe", "footstool", "hexagon", "knisa dark grey", "vissle deep green", "öreryd grey-beige"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "colors": {"fabric": "#383839", "dark": "#161616"},
+  "parts": [
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.965, "d": 0.8357, "y": 0.0, "h": 0.0364, "color": "fabric", "pts": [[0.5, 0.0], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0.0], [-0.25, -0.5], [0.25, -0.5]]},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.965, "d": 0.8357, "y": 0.0364, "h": 0.8273, "color": "fabric", "axis": "y", "pts": [[0.5, -0.0], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0.0], [-0.25, -0.5], [0.25, -0.5], [0.5, -0.0006], [0.4663, -0.0006], [0.2332, -0.4663], [-0.2332, -0.4663], [-0.4663, 0.0], [-0.2332, 0.4663], [0.2332, 0.4663], [0.4663, -0.0]]},
+    {"shape": "box", "x": 0.0, "z": -0.4254, "w": 0.46, "d": 0.0152, "y": 0.7727, "h": 0.0909, "color": "fabric"},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 1, "d": 0.866, "y": 0.8636, "h": 0.0909, "color": "fabric", "axis": "y", "pts": [[0.5, -0.0], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0.0], [-0.25, -0.5], [0.25, -0.5]], "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 74}},
+    {"shape": "poly", "x": 0.0, "z": 0.0, "w": 0.95, "d": 0.8227, "y": 0.9515, "h": 0.0485, "color": "fabric", "axis": "y", "pts": [[0.5, -0.0], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0.0], [-0.25, -0.5], [0.25, -0.5]], "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 74}},
+    {"shape": "box", "x": -0.1711, "z": 0.4231, "w": 0.0316, "d": 0.0105, "y": 0.5152, "h": 0.1364, "color": "dark"}
+  ]
+}

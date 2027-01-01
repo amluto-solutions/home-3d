@@ -1,0 +1,16 @@
+{
+  "id": "jarstorp_kitchen_worktop_10589650",
+  "name": {"en": "Kitchen worktop 186x63.5x2.8 cm"},
+  "size": [1.86, 0.635, 0.028],
+  "group": "kitchen",
+  "ikea": "JÄRSTORP",
+  "family": "jarstorp_kitchen_worktop",
+  "variant": {"en": "186x63.5x2.8 cm"},
+  "room": ["kitchen", "dining"],
+  "tags": ["countertop", "counter", "kitchen", "white", "laminate", "grey", "beige"],
+  "mount": "surface",
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white"}
+  ]
+}

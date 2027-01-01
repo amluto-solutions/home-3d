@@ -1,0 +1,27 @@
+{
+  "id": "hyltarp_skirted_sofa_s19489613",
+  "name": {"en": "Skirted sofa 182x93x91 cm"},
+  "size": [1.82, 0.93, 0.91],
+  "group": "sofa",
+  "ikea": "HYLTARP",
+  "family": "hyltarp_skirted_sofa",
+  "variant": {"en": "182x93x91 cm"},
+  "room": ["living", "cinema"],
+  "tags": ["sofa", "couch", "settee", "gransel natural", "gransel grey-brown", "tallmyra blue", "gransel grey", "hemmesta light beige", "tallmyra dark green"],
+  "colors": {"fabric": "#dedacf", "cushion": "#d6d1c5"},
+  "parts": [
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0044, "h": 0.3297, "color": "fabric", "tx": 0.0, "tz": 0.0, "tw": 0.9835, "td": 0.9677},
+    {"shape": "box", "x": -0.456, "z": 0.0, "w": 0.0714, "d": 0.9677, "y": 0.3297, "h": 0.3681, "color": "fabric"},
+    {"shape": "loft", "x": -0.4242, "z": 0.4914, "w": 0.0033, "d": 0.0108, "y": 0.0066, "h": 0.2967, "color": "cushion", "tx": -0.4242, "tz": 0.4763, "tw": 0.0033, "td": 0.0108},
+    {"shape": "loft", "x": -0.4973, "z": 0.3839, "w": 0.0044, "d": 0.0065, "y": 0.0066, "h": 0.2967, "color": "cushion", "tx": -0.4896, "tz": 0.3839, "tw": 0.0044, "td": 0.0065},
+    {"shape": "box", "x": 0.456, "z": 0.0, "w": 0.0714, "d": 0.9677, "y": 0.3297, "h": 0.3681, "color": "fabric"},
+    {"shape": "loft", "x": 0.4242, "z": 0.4914, "w": 0.0033, "d": 0.0108, "y": 0.0066, "h": 0.2967, "color": "cushion", "tx": 0.4242, "tz": 0.4763, "tw": 0.0033, "td": 0.0108},
+    {"shape": "loft", "x": 0.4973, "z": 0.3839, "w": 0.0044, "d": 0.0065, "y": 0.0066, "h": 0.2967, "color": "cushion", "tx": 0.4896, "tz": 0.3839, "tw": 0.0044, "td": 0.0065},
+    {"shape": "box", "x": 0.0, "z": -0.3978, "w": 0.8407, "d": 0.172, "y": 0.3297, "h": 0.4176, "color": "fabric"},
+    {"shape": "rbox", "x": 0.0, "z": 0.086, "w": 0.8385, "d": 0.7849, "y": 0.3407, "h": 0.1978, "color": "fabric", "round": 0.35},
+    {"shape": "shell", "x": -0.2102, "z": -0.2527, "w": 0.4181, "d": 0.3441, "y": 0.5165, "h": 0.4835, "color": "fabric", "round": 0.17, "side": [[0, 0.18, 0.9], [0.2, 0.06, 1], [0.5, 0, 0.99], [0.8, 0, 0.82], [1, 0.08, 0.5]]},
+    {"shape": "rbox", "x": -0.3379, "z": 0.0215, "w": 0.2198, "d": 0.1183, "y": 0.533, "h": 0.3187, "color": "cushion", "round": 0.35, "rot": -32},
+    {"shape": "shell", "x": 0.2102, "z": -0.2527, "w": 0.4181, "d": 0.3441, "y": 0.5165, "h": 0.4835, "color": "fabric", "round": 0.17, "side": [[0, 0.18, 0.9], [0.2, 0.06, 1], [0.5, 0, 0.99], [0.8, 0, 0.82], [1, 0.08, 0.5]]},
+    {"shape": "rbox", "x": 0.3379, "z": 0.0215, "w": 0.2198, "d": 0.1183, "y": 0.533, "h": 0.3187, "color": "cushion", "round": 0.35, "rot": 32}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "akrehamn_foam_mattress_80481694",
+  "name": {"en": "Foam mattress 90x190x20 cm"},
+  "size": [0.9, 1.9, 0.2],
+  "group": "bed",
+  "ikea": "ÅKREHAMN",
+  "family": "akrehamn_foam_mattress",
+  "variant": {"en": "90x190x20 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "foam", "bed", "firm", "white", "standard double"],
+  "surface": true,
+  "colors": {"fabric": "#f1f0ec", "white": "#f4f3f0", "accent": "#e3e2de", "cushion": "#d3d2ce", "metal": "#a9abae"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.88, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9978, "d": 0.9989, "y": 0.82, "h": 0.18, "color": "white", "round": 0.45}
+  ]
+}

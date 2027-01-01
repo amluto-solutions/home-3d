@@ -1,0 +1,22 @@
+{
+  "id": "holmerud_open_side_table_40541421",
+  "name": {"en": "Open side table 80x31x52 cm"},
+  "size": [0.8, 0.31, 0.52],
+  "group": "table",
+  "ikea": "HOLMERUD",
+  "family": "holmerud_open_side_table",
+  "variant": {"en": "80x31x52 cm"},
+  "room": ["living", "dining"],
+  "tags": ["table", "oak effect", "dark brown"],
+  "surface": true,
+  "colors": {"wood": "#d3b389"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9654, "h": 0.0346, "color": "wood"},
+    {"shape": "box", "x": -0.4888, "z": 0.0, "w": 0.0225, "d": 1, "y": 0.0, "h": 0.9654, "color": "wood"},
+    {"shape": "box", "x": 0.0112, "z": 0.0, "w": 0.9775, "d": 1, "y": 0.3154, "h": 0.0346, "color": "wood"},
+    {"shape": "box", "x": 0.18, "z": 0.0, "w": 0.0225, "d": 1, "y": 0.35, "h": 0.6154, "color": "wood"},
+    {"shape": "box", "x": -0.1544, "z": 0.0, "w": 0.6462, "d": 0.9677, "y": 0.7154, "h": 0.0346, "color": "wood"},
+    {"shape": "box", "x": 0.4888, "z": 0.0, "w": 0.0225, "d": 1, "y": 0.0, "h": 0.3154, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0645, "w": 0.955, "d": 0.0581, "y": 0.2192, "h": 0.0962, "color": "wood"}
+  ]
+}

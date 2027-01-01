@@ -1317,7 +1317,7 @@ export function restsOpen(o: Opening): boolean {
 
 /**
  * The state as the 3D view draws it: while nothing says how the leaf stands, it stands as far open as its `rest` says
- * (2.14.0). Only drawn so: warnings, lists and answers go by openingState, which knows only what a sensor told.
+ * (2.14.1). Only drawn so: warnings, lists and answers go by openingState, which knows only what a sensor told.
  */
 export function drawnOpening(hass: HomeAssistant, e: OpeningEntities, type: Opening["type"] = "window"): ReturnType<typeof openingState> & { rest?: boolean } {
   const s = openingState(hass, e, type);

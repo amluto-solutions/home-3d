@@ -95,7 +95,7 @@ import { devicePowers } from "../home-power.ts";
 import { carSensor, realUsers } from "../house-use.ts";
 import { powerBalance } from "../power-balance.ts";
 import { batteryCharge, deviceSensors, energySummary, mainSolarSensor, pvWithStrings, stringsPower, fetchSolarRows, fetchTodayChange, type EnergyPrefs, fieldLevels, fieldPowers, findConsumers, isLoad, meterPosition, powerSensorFor, readPower, solarCurvePath, solarDayFromStats, type Consumer, type EnergySummary, type SolarDay, type StatRow } from "../energy.ts";
-import { fieldFace, fieldSize, roofFaces, roofWindowRoom } from "../solar.ts";
+import { fieldFace, fieldSize, roofFaces, roofWindowRoom, surfacePoint } from "../solar.ts";
 import { type CustomButton, type EnergySettings, type EntityRef, DEFAULT_HOLOGRAM, latchAlong, lockAlong, type PoolPipe, type RoofWindow, type ShowRule, type SolarField, uid } from "../model.ts";
 
 /** A service call from the 3D view; a refused one shows a short message instead of doing nothing (#171). */
@@ -333,6 +333,7 @@ import { detectionKind, scaleGlow, buildMarkers, cameraMotionSensors, cameraRedU
 import { RACK_STATUS_COLOURS, rackLedStates, slotEntities, slotStatus } from "../rack-links.ts";
 import { fetchRackSpark, RACK_HOTTEST, RACK_ONLINE, rackCardValues, rackSpark, type RackCardValue } from "../rack-card.ts";
 import { activeSections, roofUnderAt, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
+import type { RoofWindowState } from "../viewer/roof.ts";
 import { centroid, furnitureFootprint, labelScale, gangEntities, gangsOf, GANG_TYPES, TECH_TYPES, isLamp, setTerrain, poolFloorY, LAMP_MODEL, LIFT_SPOTS, outdoorGround, pointInPolygon, poolWaterY, roomHolding, spotDepth, surfaceHeight, zonesOf, type Building, type Floor, type Furniture, type Pet, type StartView, type Vec2 } from "../model.ts";
 
 import { pathLength, pipePath, pointAlong, type P3 } from "../geometry/runs.ts";
@@ -381,7 +382,7 @@ import { sunPath, type SunHeight, type SunPath } from "../sun-path.ts";
 import { cheapRate, ratesFromSensors } from "../cheap-rate.ts";
 import { askConfirm, askWith } from "../ask.ts";
 import { findView, layerHeat, showTarget, viewButtons, viewPlace, viewsOf, type SavedView, type ScreenShow, type ViewLayers } from "../saved-views.ts";
-import { OutsideTaps } from "../tap-outside.ts";
+import { BESIDE_EVENT, type Beside, OutsideTaps } from "../tap-outside.ts";
 import { BackLayers, navHosted } from "../back-stack.ts";
 import { fetchTodayKwh, type WireEnd } from "../wire-ends.ts";
 import { forecastCurvePath, forecastSplit, solarMoreRows, solarPrefsInfo, type SolarForecast, type SolarPrefsInfo } from "../solar-more.ts";
@@ -1131,6 +1132,8 @@ export class Fp3dView3d extends LitElement {
   private pets: { update(b: Building, pets: readonly Pet[]): void; dispose(): void } | null = null;
   private petsFor: Building | null = null;
   private petsLoading = false;
+  /** The way up a stair of the Stair Kit, once the plan has one (viewer/walk-kit-stairs.ts). */
+  private kitWay: typeof import("../viewer/walk-kit-stairs.ts").kitWay | null = null;
   /** Fun pack "Halloween": the ghost floating through the house now and then. */
   private ghost: { update(b: Building): void; dispose(): void } | null = null;
   private ghostLoading = false;
@@ -1837,6 +1840,7 @@ export class Fp3dView3d extends LitElement {
       const host = this.renderRoot.querySelector(".fp3d-stage") as HTMLElement;
       if (!this.cards) {
         hands.keepTapClick(host);
+        host.addEventListener(BESIDE_EVENT, (e) => this.onBeside((e as CustomEvent<Beside>).detail));
         hands.addHoloLook(this.renderRoot as ShadowRoot);
       }
       this.cards ??= new hands.ViewCards(this as unknown as CardsView);
@@ -2919,8 +2923,15 @@ export class Fp3dView3d extends LitElement {
     v.setProjections(this.projectedCameras(hass, b));
     v.setRobots(this.robotInfos(hass, b));
     // roof windows: sash and blind follow their contact and cover like windows do
-    const roofWindows = new Map<string, { open: number; tilt: number; cover: number }>();
-    for (const w of b.settings.roof?.windows ?? []) roofWindows.set(w.id, roofWindowState(hass, w));
+    const roofWindows = new Map<string, RoofWindowState>();
+    const lights = b.settings.roof?.windows ?? [];
+    const slopes = this.plan2d && lights.length ? new Map(roofFaces(b).map((f) => [f.key, f])) : null;
+    for (const w of lights) {
+      const s: RoofWindowState = roofWindowState(hass, w);
+      const under = slopes && roofWindowRoom(b, slopes.get(w.face), w);
+      if (under) s.plan = { floorId: under.floor.id, points: under.corners.map((p) => [p[0], p[2]] as Vec2) };
+      roofWindows.set(w.id, s);
+    }
     v.setRoofWindows(roofWindows);
     v.setParked(parkedVehicles(hass, b));
     v.setBinSpots(this.binSpots);
@@ -2968,9 +2979,9 @@ export class Fp3dView3d extends LitElement {
       const [fw, fd] = fieldSize(face, f);
       const u = f.u + fw / 2 + right;
       const sv = f.v + fd / 2 + up;
-      const c: [number, number, number] = [face.o[0] + face.eu[0] * u + face.es[0] * sv, face.o[1] + face.eu[1] * u + face.es[1] * sv, face.o[2] + face.eu[2] * u + face.es[2] * sv];
+      const { p: c, on } = surfacePoint(face, u, sv);
       const floorId = face.wall?.floorId ?? (face.unbounded ? (b.floors.find((f) => f.elevation === Math.min(...b.floors.map((x) => x.elevation)))?.id ?? b.floors[0].id) : [...b.floors].sort((p, q) => q.elevation - p.elevation)[0].id);
-      return { p: [c[0] + face.n[0] * 0.05, c[1] + face.n[1] * 0.05, c[2] + face.n[2] * 0.05] as [number, number, number], floorId, size, roof: true, views: plantViews };
+      return { p: [c[0] + on.n[0] * 0.05, c[1] + on.n[1] * 0.05, c[2] + on.n[2] * 0.05] as [number, number, number], floorId, size, roof: true, views: plantViews };
     };
     const anchors: { p: [number, number, number]; floorId: string; size: number; roof: boolean; views: "house" | "all" | "floor"; room?: string | null; near?: number; calm?: boolean }[] = [];
     const cards: HoloCard[] = [];
@@ -7299,7 +7310,9 @@ export class Fp3dView3d extends LitElement {
       this.petsFor = null;
       return;
     }
-    if (this.pets) {
+    // a stair of the Stair Kit tells its own way up: without it the pets never leave their floor
+    const kit = !this.kitWay && b.floors.some((f) => f.furniture.some((m) => packInfo(m.type)?.kit?.id === "stairs"));
+    if (this.pets && !kit) {
       if (this.petsFor !== b) {
         this.petsFor = b;
         this.pets.update(b, list);
@@ -7309,6 +7322,13 @@ export class Fp3dView3d extends LitElement {
     if (this.petsLoading) return;
     this.petsLoading = true;
     try {
+      if (kit) {
+        const failed = (err: unknown) => (console.error("Home 3D: the stairs failed to load", err), { kitWay: () => null });
+        this.kitWay = (await guardImport(import("../viewer/walk-kit-stairs.ts")).catch(failed)).kitWay;
+        // pets that are here already, and what changed meanwhile
+        this.petsFor = null;
+        if (this.pets) return;
+      }
       const [fun, mod, walk] = await Promise.all([loadFun(), load3d(), loadWalk()]);
       if (!this.viewer || this.plan2d || this.pets) return;
       this.petsFor = this.building;
@@ -7321,6 +7341,8 @@ export class Fp3dView3d extends LitElement {
         night: () => this.hass?.states["sun.sun"]?.state === "below_horizon",
         base: (floor, f) => mountBase(floor, f),
         surface: (floor, x, z) => surfaceHeight(floor, x, z),
+        stairWay: (f) => this.kitWay?.(f) ?? null,
+        cut: (floor) => (this.wallMode === "cut" ? Math.min(floor.cut_height, floor.height) : null),
         // roaming pets (#337): where the server puts them, for the home shown (time travel's read-only hass refuses it)
         hass: () => (this.replay ? undefined : this.hass),
         home: () => this.home,
@@ -7335,6 +7357,8 @@ export class Fp3dView3d extends LitElement {
       console.error("Home 3D: the pets failed to load", err);
     } finally {
       this.petsLoading = false;
+      // (they were here before the stair)
+      if (this.pets && !this.petsFor) void this.syncPets();
     }
   }
 
@@ -9060,6 +9084,28 @@ export class Fp3dView3d extends LitElement {
       },
       () => double && this.runOwnAction(double, owner),
     );
+  }
+
+  /**
+   * A mouse's click beside a device's controls: on another room it closes them and opens that room in one go. A device
+   * there is not switched. Beside the house, in the garden and on another floor it closes the controls alone (#836).
+   */
+  private onBeside(at: Beside): void {
+    const controls = this._menu?.entity ?? (this._zoom?.startsWith("tv|") ? this._zoom.slice(3) : null);
+    const open = controls ?? this._asked;
+    if (!open || this._walk || this.furnish) return;
+    const hit = this.viewer?.under(at.x, at.y);
+    const to = hit && ("entity" in hit ? this.whereIs(hit.entity) : hit);
+    const from = this.roomId ?? this.whereIs(open)?.roomId;
+    if (!to?.roomId || to.roomId === from || (this.floorId && to.floorId !== this.floorId)) return;
+    const { floorId, roomId } = to;
+    const floor = this.building?.floors.find((f) => f.id === floorId);
+    if (!floor?.rooms.some((r) => r.id === roomId)) return;
+    at.go = () => {
+      // something over them (a list to choose from) was closed instead: they stay, and so does the room
+      if (controls ? this._menu || this._zoom : this._asked) return;
+      this.fire("room-tap", { floorId, roomId, tap: true });
+    };
   }
 
   private whereInput: WhereInput | null = null;

@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import { Color, type BufferGeometry } from "three";
 import type { Floor, FreeWall, Room } from "../model.ts";
 import { newFloor } from "../model.ts";
-import { buildFloorGeometry, FLOOR_LOOK, floorMark, roomTopColor } from "./build.ts";
+import { buildFloorGeometry, FLOOR_LOOK, floorMark, roomTopColor, twins } from "./build.ts";
 import { FLOOR_MARK, hasWallColours, hexColor, markOf, paletteKey, setNaturalPalette, setWallTints, WALL_TINT } from "./palette.ts";
 import { FLOOR_MATERIALS } from "../model.ts";
 import { floorTriangles, type SurfaceFloor } from "./surface-fx.ts";
@@ -205,4 +205,62 @@ test("a passage between two rooms: each half of its inside goes with its own roo
   const v = tinted(build({ ...floorOf([room("a", 0, 4, { wall_color: "#c0392b" }), room("b", 4, 8, { wall_color: "#3b6ea5" })]), openings: [passage] })).filter((q) => q[1] > 1.49 && q[1] < 2.51 && q[0] > 3.93 && q[0] < 4.07);
   assert.ok(v.length > 0 && v.every((q) => red(q) || blue(q)), "no facade colour in the house");
   assert.ok(v.filter((q) => q[0] < 3.99).every(red) && v.filter((q) => q[0] > 4.01).every(blue));
+});
+
+test("the wall ends just below a door that starts above the floor, so the step in front of it does not flicker", () => {
+  const door = { id: "d", type: "door", room_id: "a", edge: 0, offset: 2, width: 0.8, height: 1.35, sill: 0.55, hinge: "left", swing: "in" } as unknown as Floor["openings"][number];
+  const tops = (o: Floor["openings"][number]) => {
+    const p = build({ ...floorOf([room("a", 0, 4)]), openings: [o] }).getAttribute("position");
+    const ys = new Set<number>();
+    for (let t = 0; t < p.count; t += 3) {
+      const v = [t, t + 1, t + 2];
+      if (v.every((i) => p.getX(i) > 1.55 && p.getX(i) < 2.45 && Math.abs(p.getY(i) - p.getY(t)) < 1e-6 && p.getY(i) > 0.4 && p.getY(i) < 0.7)) ys.add(Math.round(p.getY(t) * 1e4) / 1e4);
+    }
+    return [...ys];
+  };
+  assert.deepEqual(tops(door), [0.548]);
+  assert.deepEqual(tops({ ...door, type: "window" }), [0.55]);
+});
+
+/** The widths (m) of the inner face at z = 0 by colour, as its triangles cover it at height `y`. */
+function colouredAt(g: BufferGeometry, y: number): { red: number; blue: number; plain: number } {
+  const p = g.getAttribute("position");
+  const c = g.getAttribute("color");
+  const out = { red: 0, blue: 0, plain: 0 };
+  for (let i = 0; i < c.count; i += 3) {
+    const t = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]);
+    if (t.some((q) => Math.abs(q[2]) > 1e-6)) continue;
+    const xs: number[] = [];
+    t.forEach((a, k) => {
+      const b = t[(k + 1) % 3];
+      if (a[1] > y !== b[1] > y) xs.push(a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]));
+    });
+    if (xs.length < 2) continue;
+    const v = [0, 0, c.getX(i) - WALL_TINT, c.getY(i) - WALL_TINT, c.getZ(i) - WALL_TINT];
+    out[c.getX(i) < WALL_TINT - 0.5 ? "plain" : red(v) ? "red" : "blue"] += Math.abs(xs[1] - xs[0]);
+  }
+  return out;
+}
+
+test("two wall parts in one line each keep their own colour, and under a roof up to the corner", () => {
+  setWallTints(true);
+  const r = (wall_colors: (string | null)[]) => floorOf([{ ...room("a", 0, 4, { wall_colors }), points: [[0, 0], [1.5, 0], [4, 0], [4, 4], [0, 4]] }]);
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.02, `${a} != ${b}`);
+  for (const roof of [undefined, (x: number) => 1 + 0.5 * x]) {
+    const walls = (f: Floor) => buildFloorGeometry(f, 0.24, 0.12, [], [], roof).walls;
+    const two = colouredAt(walls(r(["#c0392b", "#3b6ea5"])), 0.5);
+    near(two.red, 1.5);
+    near(two.blue, 2.5);
+    near(two.plain, 0);
+    const one = colouredAt(walls(r([null, "#3b6ea5"])), 0.5);
+    near(one.plain, 1.5);
+    near(one.blue, 2.5);
+  }
+});
+
+test("equal cushions that stand into each other each get a face of their own", () => {
+  const at = (x: number, o = {}) => ({ id: `${x}`, type: "amluto.decor:cushion_45", x, z: 1, rotation: 0, w: 0.4, d: 0.15, h: 0.4, ...o }) as unknown as Floor["furniture"][number];
+  const row = [at(0), at(0.3), at(0.6), at(2), at(0.35, { rotation: 20 })];
+  const less = twins(row);
+  assert.deepEqual(row.map((f) => less.get(f) ?? 0), [0, 0.003, 0, 0, 0]);
 });

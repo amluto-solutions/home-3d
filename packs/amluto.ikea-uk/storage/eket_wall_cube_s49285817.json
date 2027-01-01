@@ -1,0 +1,21 @@
+{
+  "id": "eket_wall_cube_s49285817",
+  "name": {"en": "Wall cube 35x35x35 cm"},
+  "size": [0.35, 0.35, 0.35],
+  "group": "storage",
+  "ikea": "EKET",
+  "family": "eket_wall_cube",
+  "variant": {"en": "35x35x35 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "white"],
+  "mount": "wall",
+  "wall_y": 1.25,
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": -0.4743, "z": -0.04, "w": 0.0514, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.4743, "z": -0.04, "w": 0.0514, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.8971, "d": 0.92, "y": 0.0, "h": 0.0514, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.8971, "d": 0.92, "y": 0.9486, "h": 0.0514, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.8971, "d": 0.014, "y": 0.0514, "h": 0.8971, "color": "white"}
+  ]
+}

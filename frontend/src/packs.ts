@@ -517,6 +517,9 @@ export function packMotion(type: string): PackMotion | null {
   return null;
 }
 
+/** Such an item that keeps the light in or out while it is closed: a curtain, a blind, a shutter; no insect screen and no grille. */
+export const keepsLightOut = (type: string): boolean => /^(curtain|roll)$/.test(packMotion(type) ?? "") && !/insect|grille/.test(type);
+
 /**
  * The parts that move: the curtain's fabric; the screen's cloth and bottom bar (everything but its roller); the roof
  * window blind's and the roll-down blind's fabric (not its roller box).

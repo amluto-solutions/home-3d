@@ -1,0 +1,29 @@
+{
+  "id": "godmorgon_mirror_cabinet_60304353",
+  "name": {"en": "Mirror cupboard 100x14x96 cm"},
+  "size": [1.0, 0.14, 0.96],
+  "group": "bath",
+  "ikea": "GODMORGON",
+  "family": "godmorgon_mirror_cabinet",
+  "variant": {"en": "100x14x96 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["mirror", "medicine", "archive", "white"],
+  "mount": "wall",
+  "wall_y": 1.045,
+  "colors": {"front": "#aebfc9", "white": "#edebe7"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": -0.491, "z": -0.04, "w": 0.018, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.491, "z": -0.04, "w": 0.018, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.964, "d": 0.92, "y": 0.0, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.964, "d": 0.92, "y": 0.2453, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.964, "d": 0.92, "y": 0.4906, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.964, "d": 0.92, "y": 0.7359, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.964, "d": 0.92, "y": 0.9812, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.964, "d": 0.014, "y": 0.0187, "h": 0.9625, "color": "white"},
+    {"shape": "box", "x": -0.25, "z": 0.45, "w": 0.494, "d": 0.06, "y": 0.006, "h": 0.988, "color": "white", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "box", "x": -0.25, "z": 0.488, "w": 0.494, "d": 0.024, "y": 0.006, "h": 0.988, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "box", "x": 0.25, "z": 0.45, "w": 0.494, "d": 0.06, "y": 0.006, "h": 0.988, "color": "white", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.25, "z": 0.488, "w": 0.494, "d": 0.024, "y": 0.006, "h": 0.988, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

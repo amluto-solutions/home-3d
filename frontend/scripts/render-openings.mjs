@@ -68,7 +68,7 @@ ROWS.round = [
   ["arch2g", "door", 1.6, 0, 2.3, { shape: "arch", leaves: 2, style: "glass", hinge: "right" }],
   ["archg", "door", 0.95, 0, 2.3, { shape: "arch", style: "glass", hinge: "right" }],
 ];
-// doors without a sensor, each as far open as its own setting says (2.14.0)
+// doors without a sensor, each as far open as its own setting says (2.14.1)
 const free = { contact: "none", contact2: null };
 ROWS.rest = [
   ["r30", "door", 0.9, 0, 2.05, { ...free, open_rest: 30 }],

@@ -1,0 +1,30 @@
+{
+  "id": "hemnes_pine_bookcase_60413502",
+  "name": {"en": "Pine bookcase 90x37x197 cm"},
+  "size": [0.9, 0.37, 1.97],
+  "group": "storage",
+  "ikea": "HEMNES",
+  "family": "hemnes_pine_bookcase",
+  "variant": {"en": "90x37x197 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "pine", "white stain", "light brown", "grey-green", "light brown stained", "black-brown"],
+  "colors": {"white": "#ecebe4", "wood": "#d2a376"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9888, "h": 0.0112, "color": "wood"},
+    {"shape": "box", "x": -0.4622, "z": 0.4027, "w": 0.0489, "d": 0.1189, "y": 0.0, "h": 0.9888, "color": "white"},
+    {"shape": "box", "x": -0.4622, "z": -0.4297, "w": 0.0489, "d": 0.1189, "y": 0.0, "h": 0.9888, "color": "white"},
+    {"shape": "box", "x": -0.4667, "z": -0.0054, "w": 0.0178, "d": 0.7568, "y": 0.0457, "h": 0.9431, "color": "white"},
+    {"shape": "box", "x": 0.4622, "z": 0.4027, "w": 0.0489, "d": 0.1189, "y": 0.0, "h": 0.9888, "color": "white"},
+    {"shape": "box", "x": 0.4622, "z": -0.4297, "w": 0.0489, "d": 0.1189, "y": 0.0, "h": 0.9888, "color": "white"},
+    {"shape": "box", "x": 0.4667, "z": -0.0054, "w": 0.0178, "d": 0.7568, "y": 0.0457, "h": 0.9431, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4297, "w": 0.8756, "d": 0.0541, "y": 0.9665, "h": 0.0223, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4297, "w": 0.8756, "d": 0.0541, "y": 0.0431, "h": 0.0254, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.473, "w": 0.9178, "d": 0.027, "y": 0.0457, "h": 0.9424, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0108, "w": 0.8956, "d": 0.8378, "y": 0.117, "h": 0.0096, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0108, "w": 0.8956, "d": 0.8378, "y": 0.265, "h": 0.0096, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0108, "w": 0.8956, "d": 0.8378, "y": 0.41, "h": 0.0096, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0108, "w": 0.8956, "d": 0.8378, "y": 0.555, "h": 0.0096, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0108, "w": 0.8956, "d": 0.8378, "y": 0.7, "h": 0.0096, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0108, "w": 0.8956, "d": 0.8378, "y": 0.845, "h": 0.0096, "color": "wood"}
+  ]
+}

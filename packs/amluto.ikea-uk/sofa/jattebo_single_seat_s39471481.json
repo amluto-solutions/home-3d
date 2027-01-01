@@ -1,0 +1,26 @@
+{
+  "id": "jattebo_single_seat_s39471481",
+  "name": {"en": "Storage seat module 70x95x71 cm"},
+  "size": [0.7, 0.95, 0.71],
+  "group": "sofa",
+  "ikea": "JÄTTEBO",
+  "family": "jattebo_single_seat",
+  "variant": {"en": "70x95x71 cm"},
+  "room": ["living", "cinema"],
+  "tags": ["modular", "storage", "corduroy", "sofa", "couch", "settee", "samsala dark yellow-green"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "colors": {"fabric": "#55603a", "dark": "#1f1f20"},
+  "parts": [
+    {"shape": "box", "x": -0.4, "z": -0.4263, "w": 0.0714, "d": 0.0526, "y": 0.0, "h": 0.0423, "color": "dark"},
+    {"shape": "box", "x": -0.4, "z": 0.4263, "w": 0.0714, "d": 0.0526, "y": 0.0, "h": 0.0423, "color": "dark"},
+    {"shape": "box", "x": 0.4, "z": -0.4263, "w": 0.0714, "d": 0.0526, "y": 0.0, "h": 0.0423, "color": "dark"},
+    {"shape": "box", "x": 0.4, "z": 0.4263, "w": 0.0714, "d": 0.0526, "y": 0.0, "h": 0.0423, "color": "dark"},
+    {"shape": "rbox", "x": 0.0, "z": -0.3684, "w": 1, "d": 0.2632, "y": 0.0282, "h": 0.9718, "color": "fabric", "round": 0.2},
+    {"shape": "box", "x": 0.0, "z": 0.1316, "w": 0.9857, "d": 0.7242, "y": 0.0282, "h": 0.0282, "color": "fabric"},
+    {"shape": "box", "x": -0.4714, "z": 0.1316, "w": 0.0429, "d": 0.7242, "y": 0.0563, "h": 0.3239, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": -0.2147, "w": 0.9, "d": 0.0316, "y": 0.0563, "h": 0.3239, "color": "fabric"},
+    {"shape": "box", "x": 0.4714, "z": 0.1316, "w": 0.0429, "d": 0.7242, "y": 0.0563, "h": 0.3239, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": 0.4779, "w": 0.9, "d": 0.0316, "y": 0.0563, "h": 0.3239, "color": "fabric"},
+    {"shape": "rbox", "x": 0.0, "z": 0.1316, "w": 1, "d": 0.7347, "y": 0.3817, "h": 0.2676, "color": "fabric", "round": 0.14, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 49}}
+  ]
+}

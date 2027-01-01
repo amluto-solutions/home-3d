@@ -1,0 +1,26 @@
+{
+  "id": "godmorgon_wall_cupboard_40281098_r",
+  "name": {"en": "Wall cupboard 40x14x96 cm · right hinge"},
+  "size": [0.4, 0.14, 0.96],
+  "group": "bath",
+  "ikea": "GODMORGON",
+  "family": "godmorgon_wall_cupboard",
+  "variant": {"en": "40x14x96 cm · right hinge"},
+  "room": ["bath", "ensuite"],
+  "tags": ["archive", "white"],
+  "mount": "wall",
+  "wall_y": 1.045,
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": -0.4775, "z": -0.04, "w": 0.045, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.4775, "z": -0.04, "w": 0.045, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.91, "d": 0.92, "y": 0.0, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.91, "d": 0.92, "y": 0.2453, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.91, "d": 0.92, "y": 0.4906, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.91, "d": 0.92, "y": 0.7359, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.91, "d": 0.92, "y": 0.9812, "h": 0.0187, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.91, "d": 0.014, "y": 0.0187, "h": 0.9625, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.44, "w": 0.977, "d": 0.04, "y": 0.014, "h": 0.97, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 90}},
+    {"shape": "box", "x": -0.3908, "z": 0.48, "w": 0.05, "d": 0.04, "y": 0.4602, "h": 0.0825, "color": "metal", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 90}}
+  ]
+}

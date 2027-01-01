@@ -1026,7 +1026,7 @@ def counter_parts(it: CI, oz: float) -> None:
     for x in (-0.75, 0, 0.75):
         it.box(x, cz + 0.31, 0.03, 0.1, 0.2, 0.03, BRASS)
     it.lit("box", "warm", 0, cz + 0.27, 1.76, 0.012, 1.012, 0.012)
-    it.lit("box", "warm", 0, cz + 0.255, 1.74, 0.01, 0.005, 0.01)
+    it.lit("box", "warm", 0, cz + 0.268, 1.74, 0.01, 0.005, 0.01)
     for i, x in enumerate((-0.6, -0.48, 0.4, 0.52)):
         bottle(it, x, cz - 0.08, 0.445, 0.08, 0.26, BOTTLES[i + 1], "spirit" if i % 2 else "wine")
     for x in (-0.15, -0.05, 0.05):

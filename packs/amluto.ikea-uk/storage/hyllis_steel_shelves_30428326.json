@@ -1,0 +1,20 @@
+{
+  "id": "hyllis_steel_shelves_30428326",
+  "name": {"en": "Steel shelves 60x27x74 cm"},
+  "size": [0.6, 0.27, 0.74],
+  "group": "storage",
+  "ikea": "HYLLIS",
+  "family": "hyllis_steel_shelves",
+  "variant": {"en": "60x27x74 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "indoor", "outdoor"],
+  "parts": [
+    {"shape": "box", "x": -0.488, "z": -0.474, "w": 0.024, "d": 0.052, "y": 0.0, "h": 1, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": -0.488, "z": 0.474, "w": 0.024, "d": 0.052, "y": 0.0, "h": 1, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.488, "z": -0.474, "w": 0.024, "d": 0.052, "y": 0.0, "h": 1, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.488, "z": 0.474, "w": 0.024, "d": 0.052, "y": 0.0, "h": 1, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.055, "h": 0.02, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.5175, "h": 0.02, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.98, "h": 0.02, "color": "metal"}
+  ]
+}

@@ -732,3 +732,15 @@ test("the roof asked for many points in a row answers each as if asked alone", (
     assert.ok(covered > 100);
   }
 });
+
+test("a wall on the far edge of a hipped roof without an overhang ends under the hip, not at the ridge's height", () => {
+  const at = (shape: RoofSection["shape"], x: number) => {
+    const s = { id: "a", shape, x0: 0, z0: 0, x1: 10, z1: 6, axis: "x", flip: false, base: 0, eave_a: 6, eave_b: 6, pitch_a: 30, pitch_b: 30 } as RoofSection;
+    const low = { ...s, id: "b", shape: "pent", x0: 10, x1: 12, axis: "z", flip: true, eave_a: 4.8, eave_b: 4.8 } as RoofSection;
+    const b = emptyBuilding();
+    b.settings.roof = { ...b.settings.roof, type: "custom", overhang: 0, sections: [s, low] };
+    return roofUnderAt(b, x, 2.5, 5.25)!;
+  };
+  for (const shape of ["hip", "halfhip", "pyramid"] as const)
+    for (const x of [10, 10.01, 10.029]) assert.ok(Math.abs(at(shape, x) - at(shape, 9.999)) < 0.01, `${shape} ${x}: ${at(shape, x)}`);
+});

@@ -91,7 +91,11 @@ test("the packs site is only ever a link: one address, in one module, on an <a> 
   assert.match(browser, /<a href=\$\{packsSite\(this\._kind\)\} target="_blank" rel="noopener noreferrer">/);
   const uses = files(SRC, (n) => n.endsWith(".ts") && !/\.(test|fixture)\.ts$/.test(n)).filter((url) => /packsSite|PACKS_(SITE|HOME|ADD)/.test(readFileSync(url, "utf8")));
   // the dialogs for people who make packs link to it too (#787, #792); make-pack/pack-files.ts writes it into a README
-  assert.deepEqual(uses.map((u) => u.pathname.split("/src/")[1]).sort(), ["components/pack-browser.ts", "make-pack/language-dialog.ts", "make-pack/make-dialog.ts", "make-pack/pack-files.ts", "pack-kinds.ts"]);
+  assert.deepEqual(uses.map((u) => u.pathname.split("/src/")[1]).sort(), ["components/library.ts", "components/pack-browser.ts", "make-pack/language-dialog.ts", "make-pack/make-dialog.ts", "make-pack/pack-files.ts", "pack-kinds.ts"]);
+  // the furniture library: where nothing is found, and the finds of the website's demo
+  const links = readFileSync(new URL("components/library.ts", SRC), "utf8").match(/<a [^]*?>\$\{/g) ?? [];
+  assert.equal(links.length, 3);
+  for (const a of links) assert.match(a, /target="_blank" rel="noopener noreferrer"/);
   const dialog = (name: string): string => readFileSync(new URL(`make-pack/${name}.ts`, SRC), "utf8");
   assert.match(dialog("language-dialog"), /<a href=\$\{packsSite\("language"\)\} target="_blank" rel="noopener noreferrer">/);
   assert.match(dialog("make-dialog"), /<a href=\$\{PACKS_ADD\} target="_blank" rel="noopener noreferrer">/);

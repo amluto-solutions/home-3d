@@ -1,0 +1,17 @@
+{
+  "id": "abygda_foam_mattress_40481511",
+  "name": {"en": "Foam mattress 150x200x16 cm"},
+  "size": [1.5, 2.0, 0.16],
+  "group": "bed",
+  "ikea": "ÅBYGDA",
+  "family": "abygda_foam_mattress",
+  "variant": {"en": "150x200x16 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "foam", "bed", "firm", "white", "standard double"],
+  "surface": true,
+  "colors": {"fabric": "#f1f0ec", "white": "#f4f3f0", "accent": "#e3e2de", "cushion": "#d3d2ce", "metal": "#a9abae"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.88, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9987, "d": 0.999, "y": 0.82, "h": 0.18, "color": "white", "round": 0.45}
+  ]
+}

@@ -14,6 +14,7 @@ import { startChecklist, type StartStep } from "../../start-checklist.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import type { ToolPanel } from "../tool-panel.ts";
 import { drawHelp, loadToolPanel, need } from "./lazy.ts";
+import { endRoofTap } from "./attic.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** Select several: two items in a dashed frame, drawn like the toolbar's icons (ui-icons.ts). */
@@ -68,6 +69,7 @@ export class ToolbarPart {
   /** Switch to a tool (from the tool menu): a fresh drawing, the sidebar for it. */
   setTool(this: Fp3dEditor, tool: Tool): void {
     const floor = this.floor;
+    endRoofTap(this);
     if (tool !== this._tool) {
       this.clearToolSelection();
       if (tool === "roof" || tool === "energy") this._roomId = null;

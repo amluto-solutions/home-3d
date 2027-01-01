@@ -2,7 +2,7 @@
 
 All notable changes to Home 3D.
 
-## Home 3D 2.14.0 (1 January 2027)
+## Home 3D 2.14.1 (1 January 2027)
 
 The plan format is still 10. Your plan opens as it is.
 
@@ -11,14 +11,36 @@ The plan format is still 10. Your plan opens as it is.
 - **Round windows:** a circle, or an oval when width and height differ. Pick **Round window** under **Type**, or **Round** under **Shape** for a window with glazing bars.
 - **More arched doors:** an arched double door, and arched doors of glass with one leaf or two. Each leaf can have its own sensor.
 - **An opening without glass:** a hole in the wall with its own width, height and sill height, for a serving hatch for example. Pick **Opening (no glass)** under **Type**, with the windows. You see through it in the 3D house, and light goes through it, but nobody walks through it.
+- **Rooms inside the roof** ([#12](https://github.com/amluto-solutions/home-3d/issues/12)): in the settings of your highest floor, tick **This floor is inside the roof** and give the height of its low side walls. The roof then starts there, and the walls at both ends go up to the ridge.
+- **Roof windows with a tap:** on such a floor press **+ Roof window** and tap the plan. The window lies whole on the slope, and you see it in the editor's plan and in the 2D plan, where it turns red when it is open.
+- **Plans from a file or an AI** can say both: `knee_wall` for the height of the low side walls, and windows with `"kind": "roof"`. See [the plan format](docs/plan-format.md#an-attic-rooms-inside-the-roof). A plan you give to an AI agent and take back keeps its attic, its roof windows and the size of its roof.
+- **More doors and windows from a file or an AI:** sliding, folding, pocket, barn, stable, arched and round ones, serving hatches and garage doors that open to the side, by the names in [the plan format](docs/plan-format.md#how-doors-and-windows-move). A name that Home 3D does not know gives the plain kind, with a note. An AI agent gets the same names back.
+- **Gables without a hole:** an attic lower than its roof had an open triangle under the ridge. It is closed now, also in homes you drew before.
+- **Mansard roofs:** roof windows and solar panels lie on the two real slopes. Before, they lay on a flat plane between them. They keep their place as near as possible.
+- **Shadow of an attic:** it no longer reaches past the roof.
+- **Packs are easier to find:** each group of the furniture library says how many free packs have more for it, and a search says how many more items they have. A press shows them over your own items. When nothing is found, a link searches the packs site, and another asks for the item.
+- **Only packs I have:** tick it in the furniture library to see only what is installed. It stays on for this screen until you take it off.
 - **Clocks tell the time:** the wall, mantel, cuckoo, floor and alarm clocks of the packs show the time of your home, also the ones you have placed already. The clock radio shows it in digits. A clock you made yourself does it too: two thin hands of one colour, and a round dial or hub. In time travel they show the moment you look at.
 - **You choose how a door stands without a sensor:** **Closed**, **Half open**, **Open** or a percentage of your own, for doors, garage doors and glass doors that open. With a contact or a motor the door still follows that. Doors in your plan stay as they are. This replaces the tick box **Show closed without a sensor**.
 - **Cube shelf lying on its side:** 4 × 1 and 4 × 2, in the Bedroom pack.
+- **409 more items in the IKEA UK pack:** 966 in all. Update it in **Extensions**.
 - **Stable door:** when the sensor of its lower half does not answer, a door with an angle of its own no longer stands at half of it.
 - **Blind on an arched window:** it hangs straight over the arch, and along a sloping wall where that is lower. Its box had spikes at both sides.
 - **Power of a UPS or an inverter:** its rated power or power limit is no longer shown as what it uses now. Pick a power sensor yourself and it still counts.
 - **Humidity of a room:** a limit, such as the highest humidity before mould grows, is no longer mixed into the room's value.
 - **Two warnings less in the log** ([#10](https://github.com/amluto-solutions/home-3d/issues/10)): the list of Bluetooth receivers no longer uses calls that Home Assistant takes away in 2027.8 and 2027.9.
+- **No more flicker:** two parts of one item that ended in the same plane tore into each other while you turned the house. Each now has a face of its own: power stations, heat pump fans, books that lean in a row, a full laundry basket, paving slabs and block paving, the earth in a flower pot, the lit disc of a ceiling lamp, the face of a clock. The same for a front door and its step, a door above the floor, and equal cushions that lie into each other.
+- **Curtains keep the daylight out:** closed curtains, blinds and shutters from a pack now block the light of their window, as the built-in ones do, in every style. Insect screens and grilles let it in.
+- **Ceiling lamps shine from below:** in the **Realistic** style the underside of a lit lamp was dark brown, and its sides too by night. Both are bright now.
+- **Hob rings:** a hot ring glows around its dark middle from every distance, and so do the flames of the gas cookers. The eye-level grill glows too.
+- **No light line between two storeys:** when the walls of one floor end a little below the next floor, the outside wall is now closed there.
+- **Pets on every stair:** they also walk up and down the stairs of the Stair Kit, such as an L or a U. With the walls cut low, a pet no longer walks in the air above the stair.
+- **One click to the next room:** with a room open, a click on another room opens that room. Before, the first click only closed the panel.
+- **Roofs without an overhang:** hip, half-hip and pyramid roofs end at the wall all around.
+- **Wall colours:** they reach into the corner under a sloping roof, and two parts of one straight wall each keep their own colour.
+- **Round and arched windows:** the light on the inside of the opening runs smoothly around it.
+- **Names on tiles:** a short word of a name stands beside the button on a phone instead of under it.
+- **Escape in the list of window types** closes the list only, not the form under it.
 
 ## Home 3D 2.13.0 (1 January 2027)
 

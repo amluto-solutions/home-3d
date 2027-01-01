@@ -1,0 +1,21 @@
+{
+  "id": "vannareid_spring_mattress_10486732",
+  "name": {"en": "Pocket spring mattress 80x200x12 cm"},
+  "size": [0.8, 2.0, 0.12],
+  "group": "bed",
+  "ikea": "VANNAREID",
+  "family": "vannareid_spring_mattress",
+  "variant": {"en": "80x200x12 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "sprung", "bed", "firm", "beige"],
+  "surface": true,
+  "colors": {"fabric": "#cdc2ae", "white": "#cdc2ae", "cushion": "#3b3a39"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9925, "d": 1, "y": 0.0, "h": 0.88, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9975, "d": 0.999, "y": 0.82, "h": 0.18, "color": "white", "round": 0.45},
+    {"shape": "box", "x": -0.4975, "z": -0.24, "w": 0.005, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": -0.4975, "z": 0.24, "w": 0.005, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": 0.4975, "z": -0.24, "w": 0.005, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": 0.4975, "z": 0.24, "w": 0.005, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"}
+  ]
+}

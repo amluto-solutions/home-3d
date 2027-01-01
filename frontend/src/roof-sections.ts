@@ -171,20 +171,23 @@ export function roofUnderOf(b: RoofHolder, level?: number): (x: number, z: numbe
     if (s.open || (level !== undefined && !sectionAbove(s, level))) return [];
     const flat = s.shape === "flat" || s.shape === "parapet";
     const so = Math.max(0, s.overhang ?? o);
+    const fr = sectionFrame({ ...s, rotation: 0 });
     let geometry: ReturnType<typeof sectionGeometry> | null = null;
     let profile: SectionProfile | null = null;
     return [
       {
         s,
-        fr: sectionFrame({ ...s, rotation: 0 }),
+        fr,
         // a free-shaped flat roof covers its polygon only, nothing beside it
         shaped: !!s.points && s.points.length >= 3,
         flat,
         parent: undefined as RoofSection | null | undefined,
         // hipped ends and broken slopes: the planes decide, the profile across is the fallback
         height(u: number, v: number): number {
-          const planes = flat ? null : sectionHeightAt((geometry ??= sectionGeometry(s, { u0: so, u1: so, a: so, b: so })), u, v);
-          return planes ?? (profile ??= sectionProfile(s)).y(v);
+          const planes = (pu: number, pv: number) => (flat ? null : sectionHeightAt((geometry ??= sectionGeometry(s, { u0: so, u1: so, a: so, b: so })), pu, pv));
+          // a point right on the far edge counts as beside the plane that ends there (a roof without an overhang): the plane a
+          // hair further in, not the profile, which knows no hipped end (a wall stood up through the roof like a chimney)
+          return planes(u, v) ?? planes(Math.min(fr.u1 - m, Math.max(fr.u0 + m, u)), Math.min(fr.w - m, Math.max(m, v))) ?? (profile ??= sectionProfile(s)).y(v);
         },
       },
     ];

@@ -123,7 +123,7 @@ class _Sheet:
 def _extent(floor: Floor) -> Box:
     points: list[Point] = [p for room in floor.rooms for p in room.points]
     points += [p for wall in floor.walls for p in (wall.a, wall.b)]
-    points += [opening.at for opening in floor.openings]
+    points += [opening.at for opening in (*floor.openings, *floor.roof_windows)]
     points += [p for item in floor.items for p in item.corners]
     points += [p for area in floor.outdoor for p in area.points]
     if not points:
@@ -205,6 +205,15 @@ def _opening(sheet: _Sheet, floor: Floor, opening: Opening) -> Point:
     return x, y
 
 
+def _roof_window(sheet: _Sheet, window: Opening) -> None:
+    """A window in the slope of the roof: a dashed square as wide as it is (its slope, and so its length seen from
+    above, is the roof's)."""
+    (x, z), half = window.at, window.width / 2
+    corners = [(x - half, z - half), (x + half, z - half), (x + half, z + half), (x - half, z + half)]
+    for a, b in zip(corners, [*corners[1:], corners[0]], strict=True):
+        _dashed(sheet, a, b, WINDOW)
+
+
 def _dashed(sheet: _Sheet, start: Point, end: Point, colour: tuple[int, int, int]) -> None:
     (x0, y0), (x1, y1) = sheet.at(start), sheet.at(end)
     steps = max(1, round(math.hypot(x1 - x0, y1 - y0) / 10))
@@ -218,7 +227,10 @@ def _dashed(sheet: _Sheet, start: Point, end: Point, colour: tuple[int, int, int
 def _swing(sheet: _Sheet, floor: Floor, opening: Opening, start: Point, end: Point, along: Point) -> None:
     """The leaf and its swing as a quarter circle, where the draft says which room it opens into (and, for one leaf,
     where its hinges are)."""
-    if opening.kind not in ("door", "patio") or not opening.opens_into:
+    # leaves that slide or fold have no arc; those of a stable door swing
+    if opening.kind not in ("door", "patio") or not opening.opens_into or opening.raw.get("style") == "sliding":
+        return
+    if opening.raw.get("action") not in (None, "stable"):
         return
     named = opening.opens_into.casefold()
     rooms = [room for room in floor.good_rooms if room.name.casefold() == named]
@@ -327,7 +339,8 @@ def _legend(
         ("", INK, 16),
         (f"D = doors[n] ({sum(o.kind != 'window' for o in floor.openings)})", DOOR, 16),
         ("with its swing when opens_into is given", DOOR, 16),
-        (f"W = windows[n] ({sum(o.kind == 'window' for o in floor.openings)})", WINDOW, 16),
+        (f"W = windows[n] ({sum(o.kind == 'window' for o in floor.openings) + len(floor.roof_windows)})", WINDOW, 16),
+        *([("dashed: in the slope of the roof", WINDOW, 16)] if floor.roof_windows else []),
         (f"Number = furniture[n] ({len(floor.items)}),", ITEM_LINE, 16),
         ("with a thick line along its front;", ITEM_LINE, 16),
         ("beds with pillows at the head", ITEM_LINE, 16),
@@ -378,6 +391,8 @@ def draw_floor(floor: Floor, findings: list[Finding], unit: float, units: str, w
                 sheet.draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=INK)
     for wall in floor.walls:
         sheet.line((wall.a, wall.b), INK, max(4, min(10, round(wall.thickness * sheet.scale))))
+    for light in floor.roof_windows:
+        _roof_window(sheet, light)
     numbers = [(opening, _opening(sheet, floor, opening)) for opening in floor.openings]
     for area in floor.outdoor:
         if len(area.points) >= 3:
@@ -391,6 +406,8 @@ def draw_floor(floor: Floor, findings: list[Finding], unit: float, units: str, w
     for opening, place in numbers:
         window = opening.kind == "window"
         sheet.text(place, f"{'W' if window else 'D'}{opening.index}", 16, WINDOW if window else DOOR)
+    for light in floor.roof_windows:
+        sheet.text(sheet.at(light.at), f"W{light.index}", 16, WINDOW)
     for item in floor.items:
         x, y = sheet.at(item.at)
         if item.height <= FLAT:

@@ -1,0 +1,24 @@
+{
+  "id": "tisken_shower_basket_40381253",
+  "name": {"en": "Shower basket 28x17x17 cm"},
+  "size": [0.28, 0.17, 0.17],
+  "group": "bath",
+  "ikea": "TISKEN",
+  "family": "tisken_shower_basket",
+  "variant": {"en": "28x17x17 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["white", "caddy", "suction"],
+  "mount": "wall",
+  "wall_y": 1.08,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.97, "d": 0.86, "y": 0.0, "h": 0.035, "color": "white"},
+    {"shape": "box", "x": -0.4675, "z": 0.0, "w": 0.035, "d": 0.86, "y": 0.035, "h": 0.545, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4125, "w": 0.9, "d": 0.035, "y": 0.035, "h": 0.545, "color": "white"},
+    {"shape": "box", "x": 0.4675, "z": 0.0, "w": 0.035, "d": 0.86, "y": 0.035, "h": 0.545, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4125, "w": 0.9, "d": 0.035, "y": 0.035, "h": 0.545, "color": "white"},
+    {"shape": "cyl", "x": -0.31, "z": -0.44, "w": 0.25, "d": 0.12, "y": 0.59, "h": 0.41, "color": "white", "axis": "z"},
+    {"shape": "box", "x": -0.31, "z": -0.412, "w": 0.1, "d": 0.06, "y": 0.55, "h": 0.27, "color": "white"},
+    {"shape": "cyl", "x": 0.31, "z": -0.44, "w": 0.25, "d": 0.12, "y": 0.59, "h": 0.41, "color": "white", "axis": "z"},
+    {"shape": "box", "x": 0.31, "z": -0.412, "w": 0.1, "d": 0.06, "y": 0.55, "h": 0.27, "color": "white"}
+  ]
+}

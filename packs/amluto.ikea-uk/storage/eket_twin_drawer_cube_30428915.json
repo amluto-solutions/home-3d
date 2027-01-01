@@ -1,0 +1,29 @@
+{
+  "id": "eket_twin_drawer_cube_30428915",
+  "name": {"en": "Twin drawer cube 35x35x35 cm"},
+  "size": [0.35, 0.35, 0.35],
+  "group": "storage",
+  "ikea": "EKET",
+  "family": "eket_twin_drawer_cube",
+  "variant": {"en": "35x35x35 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["storage", "drawers", "cube", "push to open", "white"],
+  "surface": true,
+  "slots": [{"id": "drawer_2", "kind": "drawer", "name": {"en": "Drawer 2"}}, {"id": "drawer_1", "kind": "drawer", "name": {"en": "Drawer 1"}}],
+  "parts": [
+    {"shape": "box", "x": -0.4771, "z": 0.0, "w": 0.0457, "d": 1, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.4771, "z": 0.0, "w": 0.0457, "d": 1, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4886, "w": 0.9086, "d": 0.0229, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0114, "w": 0.9086, "d": 0.9771, "y": 0.0, "h": 0.0457, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0114, "w": 0.9086, "d": 0.9771, "y": 0.9543, "h": 0.0457, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0171, "w": 0.27, "d": 0.8571, "y": 0.0671, "h": 0.0229, "color": "metal"},
+    {"shape": "poly", "x": 0.0, "z": 0.0171, "w": 0.7971, "d": 0.8571, "y": 0.09, "h": 0.272, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.457, 0.5], [0.457, -0.395], [-0.457, -0.395], [-0.457, 0.5], [-0.5, 0.5]], "bind": {"slot": "drawer_2", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.3943, "w": 0.7286, "d": 0.0286, "y": 0.1186, "h": 0.2434, "color": "white", "bind": {"slot": "drawer_2", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4714, "w": 0.9, "d": 0.0514, "y": 0.05, "h": 0.4457, "color": "front", "bind": {"slot": "drawer_2", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.0171, "w": 0.27, "d": 0.8571, "y": 0.5214, "h": 0.0229, "color": "metal"},
+    {"shape": "poly", "x": 0.0, "z": 0.0171, "w": 0.7971, "d": 0.8571, "y": 0.5443, "h": 0.272, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.457, 0.5], [0.457, -0.395], [-0.457, -0.395], [-0.457, 0.5], [-0.5, 0.5]], "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.3943, "w": 0.7286, "d": 0.0286, "y": 0.5729, "h": 0.2434, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4714, "w": 0.9, "d": 0.0514, "y": 0.5043, "h": 0.4457, "color": "front", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4343, "w": 0.9086, "d": 0.0086, "y": 0.4829, "h": 0.0343, "color": "dark"}
+  ]
+}

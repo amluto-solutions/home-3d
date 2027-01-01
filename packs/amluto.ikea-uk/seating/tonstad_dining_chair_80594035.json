@@ -1,0 +1,28 @@
+{
+  "id": "tonstad_dining_chair_80594035",
+  "name": {"en": "Padded dining chair 42x48x88 cm"},
+  "size": [0.42, 0.48, 0.88],
+  "group": "seating",
+  "ikea": "TONSTAD",
+  "family": "tonstad_dining_chair",
+  "variant": {"en": "42x48x88 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["seat", "chair", "dining", "oak", "upholstered", "oak effect", "fridtuna light beige", "off-white", "brown oak effect", "viarp beige", "brown", "bomstad golden-brown"],
+  "colors": {"fabric": "#c7beb5", "wood": "#c9a164"},
+  "parts": [
+    {"shape": "box", "x": -0.45, "z": 0.4354, "w": 0.0905, "d": 0.0792, "y": 0.0, "h": 0.483, "color": "wood"},
+    {"shape": "loft", "x": -0.4548, "z": -0.4604, "w": 0.0905, "d": 0.0792, "y": 0.0, "h": 0.5057, "color": "wood", "tx": -0.4548, "tz": -0.325, "tw": 0.0905, "td": 0.0792},
+    {"shape": "loft", "x": -0.4548, "z": -0.325, "w": 0.0905, "d": 0.0792, "y": 0.5057, "h": 0.4943, "color": "wood", "tx": -0.4548, "tz": -0.4604, "tw": 0.0905, "td": 0.0792},
+    {"shape": "box", "x": -0.45, "z": 0.0667, "w": 0.0476, "d": 0.7458, "y": 0.4261, "h": 0.0568, "color": "wood"},
+    {"shape": "box", "x": 0.45, "z": 0.4354, "w": 0.0905, "d": 0.0792, "y": 0.0, "h": 0.483, "color": "wood"},
+    {"shape": "loft", "x": 0.4548, "z": -0.4604, "w": 0.0905, "d": 0.0792, "y": 0.0, "h": 0.5057, "color": "wood", "tx": 0.4548, "tz": -0.325, "tw": 0.0905, "td": 0.0792},
+    {"shape": "loft", "x": 0.4548, "z": -0.325, "w": 0.0905, "d": 0.0792, "y": 0.5057, "h": 0.4943, "color": "wood", "tx": 0.4548, "tz": -0.4604, "tw": 0.0905, "td": 0.0792},
+    {"shape": "box", "x": 0.45, "z": 0.0667, "w": 0.0476, "d": 0.7458, "y": 0.4261, "h": 0.0568, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.4479, "w": 0.819, "d": 0.0417, "y": 0.4261, "h": 0.0568, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.325, "w": 0.819, "d": 0.0417, "y": 0.4261, "h": 0.0568, "color": "wood"},
+    {"shape": "loft", "x": 0.0, "z": -0.3795, "w": 0.819, "d": 0.0375, "y": 0.7045, "h": 0.0455, "color": "wood", "tx": 0.0, "tz": -0.3919, "tw": 0.819, "td": 0.0375},
+    {"shape": "loft", "x": 0.0, "z": -0.4106, "w": 0.819, "d": 0.0375, "y": 0.8182, "h": 0.0455, "color": "wood", "tx": 0.0, "tz": -0.4231, "tw": 0.819, "td": 0.0375},
+    {"shape": "loft", "x": 0.0, "z": -0.4417, "w": 0.819, "d": 0.0375, "y": 0.9318, "h": 0.0511, "color": "wood", "tx": 0.0, "tz": -0.4557, "tw": 0.819, "td": 0.0375},
+    {"shape": "rbox", "x": 0.0, "z": 0.0688, "w": 0.981, "d": 0.8229, "y": 0.4773, "h": 0.0682, "color": "fabric", "round": 0.45}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "detolf_showcase_10119206_r",
+  "name": {"en": "Glass display tower 43x37x163 cm · right hinge"},
+  "size": [0.43, 0.37, 1.63],
+  "group": "storage",
+  "ikea": "DETOLF",
+  "family": "detolf_showcase",
+  "variant": {"en": "43x37x163 cm · right hinge"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["display case", "collector", "glass", "archive", "black-brown", "white"],
+  "slots": [{"id": "door", "kind": "contact"}],
+  "colors": {"dark": "#241e1c", "metal": "#a9acaf"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.022, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.978, "h": 0.022, "color": "dark"},
+    {"shape": "box", "x": -0.396, "z": -0.34, "w": 0.024, "d": 0.029, "y": 0.022, "h": 0.956, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": -0.396, "z": 0.34, "w": 0.024, "d": 0.029, "y": 0.022, "h": 0.956, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.396, "z": -0.34, "w": 0.024, "d": 0.029, "y": 0.022, "h": 0.956, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": 0.396, "z": 0.34, "w": 0.024, "d": 0.029, "y": 0.022, "h": 0.956, "color": "metal", "fix": "wd"},
+    {"shape": "box", "x": -0.463, "z": -0.025, "w": 0.015, "d": 0.87, "y": 0.022, "h": 0.956, "color": "glass"},
+    {"shape": "box", "x": 0.463, "z": -0.025, "w": 0.015, "d": 0.87, "y": 0.022, "h": 0.956, "color": "glass"},
+    {"shape": "box", "x": 0.0, "z": -0.455, "w": 0.92, "d": 0.019, "y": 0.022, "h": 0.956, "color": "glass"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.874, "d": 0.795, "y": 0.245, "h": 0.006, "color": "glass"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.874, "d": 0.795, "y": 0.49, "h": 0.006, "color": "glass"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.874, "d": 0.795, "y": 0.735, "h": 0.006, "color": "glass"},
+    {"shape": "box", "x": 0.0, "z": 0.429, "w": 0.928, "d": 0.024, "y": 0.022, "h": 0.956, "color": "glass", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": -0.397, "z": 0.47, "w": 0.071, "d": 0.06, "y": 0.47, "h": 0.05, "color": "metal", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

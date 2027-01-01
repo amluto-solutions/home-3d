@@ -1013,8 +1013,7 @@ the same checks as a folder import. A repository root that holds several packs i
 folders. Branch names that contain a `/` cannot be told from the folder and are not supported.
 
 A pack of our own repository of packs comes in one request: `dist/<pack id>.json` at the same commit holds every
-file of its folder (see [Publishing the packs](#publishing-the-packs)), so the IKEA UK pack is one file and not more
-than 500. It goes through the same checks as the folder. When there is no such file, or it is not a good pack with the
+file of its folder (see [Publishing the packs](#publishing-the-packs)), so the IKEA UK pack needs a single request. It goes through the same checks as the folder. When there is no such file, or it is not a good pack with the
 folder's id, the single files are read as before. In any other repository that file is never read: it could hold
 something else than the folder people look at.
 
@@ -1324,15 +1323,15 @@ can be narrowed to one pack; the search also finds an item by its pack's name ("
 `amluto.ikea-uk` holds models of IKEA UK bestsellers, laid out like the core pack
 (`amluto.ikea-uk/<group>/<item id>.json`). Each item has a readable English `name` ("Cube shelving unit 2x4")
 and the IKEA product name in `ikea` ("KALLAX"); searching either finds it. The models are our own, built from the
-shapes above with sizes read from IKEA UK product pages; no IKEA pictures or 3D files are used. The trademark note is
-in the repository's `NOTICE`.
+shapes above. Dimensions come from IKEA UK product pages. The archive in the [catalogue](ikea-uk-models.md)
+also identifies measurements from IKEA buying guides and matching international editions. No IKEA pictures
+or 3D files are used. See the trademark note in the repository's `NOTICE`.
 
 - Every size, layout and left/right version is its own item, grouped into one library card by `family`.
 - Colourways are not separate items: the parts are drawn in colour roles (the white carcass of a KALLAX in `white`,
   a walnut veneer in `wood`), and a placed item takes its colourway from the colour presets in the item panel
   (white gloss, black-brown, white stained oak, oak, walnut, birch, pine, acacia, anthracite, …). The colourways IKEA
-  sells are listed in the item's `tags`, so "kallax black-brown" finds it. This keeps the pack under the 500-item
-  limit for its 200 models.
+  sells are listed in the item's `tags`, so "kallax black-brown" finds it. The pack can hold up to 1,000 items.
 - Kitchen cabinets (METOD, ENHET) come without a worktop, as in the shop, and carry items on top: put a worktop
   (SÄLJAN, KARLBY) on a run of them and a hob or an inset sink on that. Wall cabinets hang with their top at 2.20 m;
   integrated appliances (RENGÖRA, TVÄTTAD) show the kitchen front they hide behind. KNOXHULT kitchens are whole.

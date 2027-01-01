@@ -1,0 +1,28 @@
+{
+  "id": "ledsjo_vanity_light_bar_80529790",
+  "name": {"en": "Vanity light bar 60x11x6 cm"},
+  "size": [0.6, 0.11, 0.06],
+  "group": "lamp",
+  "ikea": "LEDSJÖ",
+  "family": "ledsjo_vanity_light_bar",
+  "variant": {"en": "60x11x6 cm"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["mirror", "vanity", "stainless steel"],
+  "mount": "wall",
+  "electric": true,
+  "light": "wall",
+  "colors": {"metal": "#c6cace", "white": "#f6f4ee"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.3364, "w": 1, "d": 0.3273, "y": 0.0, "h": 1, "color": "metal"},
+    {"shape": "cyl", "x": -0.42, "z": -0.0909, "w": 0.05, "d": 0.2, "y": 0.25, "h": 0.5, "color": "metal", "axis": "z"},
+    {"shape": "sphere", "x": -0.42, "z": 0.2364, "w": 0.0967, "d": 0.5273, "y": 0.0167, "h": 0.9667, "color": "white", "glow": true},
+    {"shape": "cyl", "x": -0.21, "z": -0.0909, "w": 0.05, "d": 0.2, "y": 0.25, "h": 0.5, "color": "metal", "axis": "z"},
+    {"shape": "sphere", "x": -0.21, "z": 0.2364, "w": 0.0967, "d": 0.5273, "y": 0.0167, "h": 0.9667, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": -0.0909, "w": 0.05, "d": 0.2, "y": 0.25, "h": 0.5, "color": "metal", "axis": "z"},
+    {"shape": "sphere", "x": 0.0, "z": 0.2364, "w": 0.0967, "d": 0.5273, "y": 0.0167, "h": 0.9667, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.21, "z": -0.0909, "w": 0.05, "d": 0.2, "y": 0.25, "h": 0.5, "color": "metal", "axis": "z"},
+    {"shape": "sphere", "x": 0.21, "z": 0.2364, "w": 0.0967, "d": 0.5273, "y": 0.0167, "h": 0.9667, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.42, "z": -0.0909, "w": 0.05, "d": 0.2, "y": 0.25, "h": 0.5, "color": "metal", "axis": "z"},
+    {"shape": "sphere", "x": 0.42, "z": 0.2364, "w": 0.0967, "d": 0.5273, "y": 0.0167, "h": 0.9667, "color": "white", "glow": true}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "tokabo_mushroom_lamp_60358015",
+  "name": {"en": "Mushroom lamp 13x13x15 cm"},
+  "size": [0.13, 0.13, 0.15],
+  "group": "lamp",
+  "ikea": "TOKABO",
+  "family": "tokabo_mushroom_lamp",
+  "variant": {"en": "13x13x15 cm"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["lamp", "light", "glass opal white"],
+  "light": "table",
+  "electric": true,
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white", "profile": [[0, 0], [0.56, 0], [0.66, 0.07], [0.7, 0.18], [0.7, 0.42], [0.86, 0.45], [0.98, 0.56], [1, 0.68], [0.93, 0.84], [0.74, 0.95], [0.44, 1], [0, 1]], "glow": true}
+  ]
+}

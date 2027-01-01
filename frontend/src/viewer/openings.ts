@@ -7,7 +7,9 @@ import { HOUSE_NATURAL, HOUSE_NEON } from "../look-surface.ts";
 import { Color, Float32BufferAttribute, type BufferGeometry } from "three";
 import { openingAction, sidelightLayout, isFrontDoor, openingStyle, panesOf, tiltsOnly, topPanesOf } from "../model.ts";
 import { dressingOf, GARAGE_WOOD, transomOf } from "../geometry/opening-extras.ts";
-import type { Opening } from "../model.ts";
+import type { Furniture, Opening } from "../model.ts";
+import { liveGroups } from "../live-parts.ts";
+import { keepsLightOut, packItem } from "../packs.ts";
 import type { OpeningInfo } from "./build.ts";
 import { ALWAYS, GeoBuffer, shade } from "./geo.ts";
 import { doorColor, frameColor, hexColor, palette, SIGN_MARK, WALL_TINT, wallTinting } from "./palette.ts";
@@ -313,6 +315,38 @@ export function openingCover(o: Opening, st: Pick<OpeningState, "cover" | "slats
   return (st?.cover ?? null) === null ? (dressingOf(o)?.closed ?? 0) : lightCover(st);
 }
 
+/** How its leaves, slats or cloth move in a shutter, a blind or a curtain that is no motor item (packs.ts packMotion). */
+const LEAVES = /^(open|slide|tilt|travel)$/;
+/** Such a pack item for a window, which keeps the light out while it is closed. */
+function blindItem(type: string): ReturnType<typeof packItem> | null {
+  const item = packItem(type);
+  if (!item || item.mount !== "wall" || !/^(deco|kids)$/.test(item.group ?? "") || !/blind|shutter|curtain/.test(type) || /insect|grille|net_|bead|fly|lights|_bare|tie_back|held_open|propped/.test(type)) return null;
+  return item;
+}
+
+/** How far the leaves, the slats or the cloth of such an item are open (0 … 1); null: it is none, or has nothing that moves. `values`: live-values.ts. */
+export function blindOpen(f: Pick<Furniture, "id" | "type">, values: ReadonlyMap<string, number>): number | null {
+  const item = blindItem(f.type);
+  const moves = item ? [...liveGroups(item.parts)].filter(([, g]) => LEAVES.test(g.bind.kind)) : [];
+  if (!moves.length) return null;
+  // without an entity they stand as drawn: closed
+  const open = moves.map(([key]) => values.get(`${f.id}|${key}`) ?? NaN).map((v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0));
+  return open.reduce((a, v) => a + v, 0) / open.length;
+}
+
+/** One that never moves keeps the light out when it is drawn closed: a cloth or a board over (nearly) all of it. */
+const drawnClosed = (type: string): boolean => !keepsLightOut(type) && !!blindItem(type)?.parts.some((p) => !p.bind && p.shape === "box" && p.w > 0.85 && p.h > 0.8);
+
+/** The same with what is fitted to it as an item of its own: a curtain, a blind or a shutter. `openOf`: how far an item is open (0 … 1), null: nobody knows. */
+export function coverWith(o: Opening, st: Pick<OpeningState, "cover" | "slats"> | null | undefined, furniture: readonly Pick<Furniture, "id" | "type" | "opening">[], openOf: (id: string) => number | null): number {
+  let cover = openingCover(o, st);
+  for (const f of furniture) {
+    if (f.opening !== o.id || !(keepsLightOut(f.type) || blindItem(f.type))) continue;
+    cover = Math.max(cover, 1 - (openOf(f.id) ?? (drawnClosed(f.type) ? 0 : 1)));
+  }
+  return cover;
+}
+
 /**
  * The slats of a venetian blind from `y1` down to `y0`, each a strip turned about its long axis: level when open
  * (1), steep when shut (0). `n` is the plane the blind hangs in; `side` 1 hangs outside (the outer edge drops),
@@ -562,8 +596,9 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       const face = s > 0 ? info.faceRoom : -info.faceOut;
       const two = info.opening.leaves === 2;
       // fixed glass beside the leaf (one sidelight opposite the hinge, or one on each side)
-      let x0 = 0.02;
-      let x1 = W - 0.02;
+      // (a hair clear of the frame: the leaf's edge in the frame's own plane flickered)
+      let x0 = 0.022;
+      let x1 = W - 0.022;
       const lights = sidelightLayout(W, style, info.hingeAtStart, info.opening);
       if (lights) {
         // the sidelight's frame fills the whole depth of the door frame, with a real mullion beside the leaf, and
@@ -587,8 +622,8 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       // own, and orange is what an open door says (#869)
       if (info.exterior && (front || style === "glass")) splitBox(frames, tf, W / 2 - 0.08, W / 2 + 0.08, -info.faceOut - 0.1, -info.faceOut, T + 0.1, T + 0.17, new Color(OP.HANDLE), new Color(OP.HANDLE_TOP), cut, ALWAYS);
       if (front) {
-        // threshold across the wall
-        splitBox(frames, tf, 0.02, W - 0.02, -info.faceOut - 0.02, info.faceRoom, S, S + 0.02, new Color(OP.SILL), frameTop, cut, bucket);
+        // threshold across the wall, set back behind the face of a leaf that swings in
+        splitBox(frames, tf, 0.02, W - 0.02, -info.faceOut - 0.02, info.faceRoom - 0.003, S, S + 0.02, new Color(OP.SILL), frameTop, cut, bucket);
       }
       const leaves: [boolean, number][] = passage ? [] : [[info.hingeAtStart, st.open]];
       if (two && !passage) leaves.push([!info.hingeAtStart, st.open2 ?? 0]);

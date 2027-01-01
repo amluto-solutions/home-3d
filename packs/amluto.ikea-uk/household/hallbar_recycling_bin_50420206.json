@@ -1,0 +1,20 @@
+{
+  "id": "hallbar_recycling_bin_50420206",
+  "name": {"en": "Recycling bin 25.1x38.8x55 cm"},
+  "size": [0.251, 0.388, 0.55],
+  "group": "household",
+  "ikea": "HÅLLBAR",
+  "family": "hallbar_recycling_bin",
+  "variant": {"en": "25.1x38.8x55 cm"},
+  "room": ["utility", "bath", "laundry"],
+  "tags": ["recycling", "waste", "light grey"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.035, "color": "white"},
+    {"shape": "box", "x": -0.4825, "z": 0.0, "w": 0.035, "d": 1, "y": 0.035, "h": 0.875, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4825, "w": 0.93, "d": 0.035, "y": 0.035, "h": 0.875, "color": "white"},
+    {"shape": "box", "x": 0.4825, "z": 0.0, "w": 0.035, "d": 1, "y": 0.035, "h": 0.875, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.4825, "w": 0.93, "d": 0.035, "y": 0.035, "h": 0.875, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.91, "h": 0.09, "color": "white", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 80}}
+  ]
+}

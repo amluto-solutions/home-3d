@@ -1,0 +1,23 @@
+{
+  "id": "vestmarka_spring_mattress_10451313",
+  "name": {"en": "Spring mattress 150x200x18 cm"},
+  "size": [1.5, 2.0, 0.18],
+  "group": "bed",
+  "ikea": "VESTMARKA",
+  "family": "vestmarka_spring_mattress",
+  "variant": {"en": "150x200x18 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "sprung", "bed", "medium firm", "light blue", "standard double"],
+  "surface": true,
+  "colors": {"fabric": "#a4b8cc"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.996, "d": 0.997, "y": 0.0, "h": 0.88, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.998, "d": 0.998, "y": 0.84, "h": 0.16, "color": "white", "round": 0.48},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.11, "h": 0.036, "color": "white", "round": 0.5},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.78, "h": 0.036, "color": "white", "round": 0.5},
+    {"shape": "box", "x": -0.498, "z": -0.24, "w": 0.004, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": -0.498, "z": 0.24, "w": 0.004, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": 0.498, "z": -0.24, "w": 0.004, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": 0.498, "z": 0.24, "w": 0.004, "d": 0.095, "y": 0.35, "h": 0.16, "color": "cushion"}
+  ]
+}

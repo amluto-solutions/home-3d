@@ -1,0 +1,31 @@
+{
+  "id": "gnedby_cd_shelves_40277143",
+  "name": {"en": "CD tower 20x17x202 cm"},
+  "size": [0.2, 0.17, 2.02],
+  "group": "storage",
+  "ikea": "GNEDBY",
+  "family": "gnedby_cd_shelves",
+  "variant": {"en": "20x17x202 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["archive", "cd", "dvd", "media", "tower", "white"],
+  "colors": {"white": "#f1f0ec"},
+  "parts": [
+    {"shape": "box", "x": -0.47, "z": 0.0, "w": 0.06, "d": 1, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.47, "z": 0.0, "w": 0.06, "d": 1, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4765, "w": 0.88, "d": 0.0471, "y": 0.0421, "h": 0.9579, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.0421, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.1214, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.2007, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.2801, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.3594, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.4387, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.5181, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.5974, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.6767, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.7561, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.8354, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.9147, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0176, "w": 0.88, "d": 0.9529, "y": 0.9941, "h": 0.0059, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.3824, "w": 0.88, "d": 0.0706, "y": 0.0, "h": 0.0421, "color": "white"}
+  ]
+}

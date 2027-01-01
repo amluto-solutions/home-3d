@@ -1,0 +1,22 @@
+{
+  "id": "baggebo_slim_bookcase_20436713",
+  "name": {"en": "Slim bookcase 50x25x160 cm"},
+  "size": [0.5, 0.25, 1.6],
+  "group": "storage",
+  "ikea": "BAGGEBO",
+  "family": "baggebo_slim_bookcase",
+  "variant": {"en": "50x25x160 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "white"],
+  "colors": {"white": "#ecebe6"},
+  "parts": [
+    {"shape": "box", "x": -0.485, "z": 0.0, "w": 0.03, "d": 1, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.485, "z": 0.0, "w": 0.03, "d": 1, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.012, "w": 0.94, "d": 0.968, "y": 0.072, "h": 0.0094, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.012, "w": 0.94, "d": 0.968, "y": 0.283, "h": 0.0094, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.012, "w": 0.94, "d": 0.968, "y": 0.5, "h": 0.0094, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.012, "w": 0.94, "d": 0.968, "y": 0.715, "h": 0.0094, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.012, "w": 0.94, "d": 0.968, "y": 0.935, "h": 0.0094, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.484, "w": 0.94, "d": 0.024, "y": 0.072, "h": 0.87, "color": "white"}
+  ]
+}

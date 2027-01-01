@@ -30,3 +30,4 @@ demo/i18n/
 demo/lang/
 # The scene of the first screen (tools/demo-scene.mjs)
 demo/scene.json
+demo/pack_names.json

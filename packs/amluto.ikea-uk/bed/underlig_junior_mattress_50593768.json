@@ -1,0 +1,18 @@
+{
+  "id": "underlig_junior_mattress_50593768",
+  "name": {"en": "Junior mattress 70x160x10 cm"},
+  "size": [0.7, 1.6, 0.1],
+  "group": "bed",
+  "ikea": "UNDERLIG",
+  "family": "underlig_junior_mattress",
+  "variant": {"en": "70x160x10 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "foam", "cot", "white"],
+  "surface": true,
+  "colors": {"fabric": "#f1f0ec", "white": "#f4f3f0", "accent": "#e3e2de", "cushion": "#d3d2ce", "metal": "#e3cb62"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.07, "h": 0.81, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9971, "d": 0.9988, "y": 0.82, "h": 0.18, "color": "white", "round": 0.45},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9857, "d": 0.9938, "y": 0.0, "h": 0.12, "color": "metal", "round": 0.3}
+  ]
+}

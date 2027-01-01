@@ -1,0 +1,33 @@
+{
+  "id": "ivar_pine_cabinet_70033766",
+  "name": {"en": "Pine cabinet 80x50x83 cm"},
+  "size": [0.8, 0.5, 0.83],
+  "group": "storage",
+  "ikea": "IVAR",
+  "family": "ivar_pine_cabinet",
+  "variant": {"en": "80x50x83 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["cabinet", "cupboard", "storage", "pine"],
+  "surface": true,
+  "colors": {"white": "#dfbd8b", "front": "#e6c594", "dark": "#c59a63"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": -0.4888, "z": -0.021, "w": 0.0225, "d": 0.958, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.4888, "z": -0.021, "w": 0.0225, "d": 0.958, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.492, "w": 0.955, "d": 0.016, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.015, "w": 0.955, "d": 0.942, "y": 0.0, "h": 0.0217, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.015, "w": 0.955, "d": 0.942, "y": 0.33, "h": 0.0217, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.015, "w": 0.955, "d": 0.942, "y": 0.64, "h": 0.0217, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.015, "w": 0.955, "d": 0.942, "y": 0.9783, "h": 0.0217, "color": "white"},
+    {"shape": "box", "x": -0.2537, "z": 0.482, "w": 0.4925, "d": 0.036, "y": 0.0024, "h": 0.9952, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "cyl", "x": -0.3978, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.78, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "cyl", "x": -0.1909, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.6, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "cyl", "x": -0.2894, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.38, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "cyl", "x": -0.1023, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.22, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 95}},
+    {"shape": "box", "x": 0.2537, "z": 0.482, "w": 0.4925, "d": 0.036, "y": 0.0024, "h": 0.9952, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": 0.1023, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.8402, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": 0.3091, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.5398, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": 0.2106, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.4402, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": 0.3978, "z": 0.4988, "w": 0.0187, "d": 0.0024, "y": 0.1598, "h": 0.0181, "color": "dark", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

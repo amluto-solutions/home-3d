@@ -1,0 +1,16 @@
+{
+  "id": "nypon_tapered_planter_30395627",
+  "name": {"en": "Tapered planter 22x22x20 cm"},
+  "size": [0.22, 0.22, 0.2],
+  "group": "plant",
+  "ikea": "NYPON",
+  "family": "nypon_tapered_planter",
+  "variant": {"en": "22x22x20 cm"},
+  "room": ["living", "conservatory"],
+  "tags": ["plant", "pot", "planter", "indoor", "outdoor grey"],
+  "mount": "surface",
+  "colors": {"body": "#868b8b"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "body", "profile": [[0, 0], [0.86, 0], [0.89, 0.03], [0.93, 0.46], [0.965, 0.475], [1, 1], [0.94, 1], [0.84, 0.08], [0, 0.08]]}
+  ]
+}

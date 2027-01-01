@@ -5,6 +5,7 @@
 // a fault (a fault pulses). Without an entity a part stands as drawn. Nothing is drawn per frame unless something moves.
 // Ported from NeonPlan 3D 3.4.0 (MIT, Mastershort): the poses and the value steps; the class around them is our own.
 
+import { pulled } from "./depth.ts";
 import { Color, Group, LineSegments, Mesh, MeshBasicMaterial, SRGBColorSpace, type Material } from "three";
 import type { Floor } from "../model.ts";
 import { mountBase, packItem, packsVersion } from "../packs.ts";
@@ -138,7 +139,8 @@ export class LiveParts {
             const lines = new LineBuffer();
             const model = build(() => pushPackLive(buf, lines, item, f, key, base, paint));
             if (!model) continue;
-            const mat = model.lit ? new MeshBasicMaterial({ vertexColors: true }) : null;
+            // back by the same slope as the furniture it is part of: a dark middle on a glowing ring stays in front of it
+            const mat = model.lit ? new MeshBasicMaterial({ vertexColors: true, ...pulled(1, -2) }) : null;
             const mesh = new Mesh(buf.geometry(), mat ?? fv.materials.wall);
             const edges = lines.p.length ? new LineSegments(lines.geometry(), fv.materials.lines) : null;
             // a press takes the item by them too: the leaves of a shutter are most of it

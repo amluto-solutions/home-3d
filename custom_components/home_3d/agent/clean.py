@@ -19,6 +19,30 @@ from .words import FLOOR_MATERIALS, OUTDOOR_TYPES, ROOF_SHAPES
 FORMAT = "home3d-import"
 # a door: one that swings, a garage door, glass to the floor (a terrace door, bifolds) or an open passage without a leaf
 DOOR_KINDS = ("door", "garage", "patio", "opening")
+# how leaves move, which outline an opening may have and how a door looks, in the plan format's words (model.ts
+# OPENING_ACTIONS and DOOR_STYLES; the plans in tests/fixtures/agent-export/ hold every one of them)
+ACTIONS = {
+    "door": ("pocket", "barn", "fold", "stable"),
+    "window": ("slide", "fold", "sash", "awning", "louvre", "fixed"),
+    "garage": ("side_hinged", "side_slide"),
+    "opening": (),
+}
+SHAPES = {"door": ("arch",), "window": ("arch", "round"), "garage": (), "opening": ("arch",)}
+DOOR_LOOKS = ("interior", "front", "front_glass", "sidelight", "sidelights", "glass", "sliding")
+# panels that slide or fold: at least and at most
+PANELS = (2, 8)
+# a window in the slope of the roof is a window of this kind; the other words for it are read as the same
+ROOF_KIND = "roof"
+_ROOF_KINDS = frozenset({"roof", "skylight", "roof_window", "roof window", "rooflight", "roof_light", "velux"})
+# the same windows listed at the roof, and the other names of a floor's "knee_wall"
+_ROOF_LISTS = ("windows", "skylights", "roof_windows")
+KNEE_KEYS = ("knee_wall", "knee_wall_height", "kneewall")
+# the low side walls of an attic (m): what one gets that only says it lies under the roof, and the highest
+KNEE_WALL = 1.0
+KNEE_MAX = 3.0
+# metres per unit of a draft, and how far apart floors without an elevation stand (m; the importer's defaults)
+FLOOR_STEP = 2.8
+UNITS = {"m": 1.0, "cm": 0.01, "mm": 0.001}
 # the largest draft, as the bytes of its JSON
 MAX_DRAFT_BYTES = 2 * 1024 * 1024
 # how deep a message's JSON may nest (a plan needs nine levels inside a tool call)
@@ -155,6 +179,33 @@ def _one_of(choices: tuple[Any, ...]) -> Reader:
     return read
 
 
+def _window_kind(value: Any) -> str:
+    kind = value.strip().lower() if isinstance(value, str) else ""
+    if kind == "window":
+        return kind
+    if kind not in _ROOF_KINDS:
+        raise ValueError(f'must be "{ROOF_KIND}" for a window in the roof slope, or left out')
+    return ROOF_KIND
+
+
+def _panels(value: Any) -> int:
+    if not PANELS[0] <= (read := _number(value)) <= PANELS[1]:
+        raise ValueError(f"must be from {PANELS[0]} to {PANELS[1]}")
+    return round(read)
+
+
+def _low(value: Any) -> float:
+    if (read := _number(value)) < 0:
+        raise ValueError("must be 0 or larger")
+    return read
+
+
+def _word(value: Any) -> str:
+    if not isinstance(value, str):
+        raise ValueError("is no text")
+    return plain_text(value, 40).lower()
+
+
 def _matching(pattern: re.Pattern[str], what: str) -> Reader:
     def read(value: Any) -> str:
         if not isinstance(value, str) or not pattern.fullmatch(value):
@@ -186,6 +237,8 @@ _HEX = _matching(HEX_COLOUR, 'a colour as "#rrggbb"')
 _ENTITY_ID = _matching(ENTITY_ID, 'an entity id such as "light.kitchen"')
 _TYPE = _matching(_PACK_TYPE, "a type as search_items returns it")
 _LEAVES = _one_of((1, 2))
+# which words belong to which kind: see fit_opening
+_MOVES: dict[str, Reader] = {"action": _word, "leaf_count": _panels, "shape": _word, "shape_low": _low}
 
 ROOM: dict[str, Reader] = {
     "name": _NAME,
@@ -203,6 +256,8 @@ DOOR: dict[str, Reader] = {
     "kind": _one_of(DOOR_KINDS),
     "sill": _number,
     "leaves": _LEAVES,
+    **_MOVES,
+    "style": _one_of(DOOR_LOOKS),
     "hinge": _point,
     "opens_into": _NAME,
     "contact": _ENTITY_ID,
@@ -211,11 +266,13 @@ DOOR: dict[str, Reader] = {
 }
 WINDOW: dict[str, Reader] = {
     "at": _point,
+    "kind": _window_kind,
     "width": _size,
     "height": _size,
     "sill": _number,
     "sill_board": _one_of(("auto", "none", "inside", "outside")),
     "leaves": _LEAVES,
+    **_MOVES,
     "hinge": _point,
     "contact": _ENTITY_ID,
     "cover": _ENTITY_ID,
@@ -254,10 +311,11 @@ ROOF: dict[str, Reader] = {
     "pitch": _number,
     "ridge": _one_of(("long", "short")),
     "overhang": _number,
+    "eave": _number,
     "material": _one_of(("tile", "slate", "metal", "green")),
     "color": _HEX,
 }
-FLOOR: dict[str, Reader] = {"name": _NAME, "elevation": _number, "height": _size}
+FLOOR: dict[str, Reader] = {"name": _NAME, "elevation": _number, "height": _size, "knee_wall": _number}
 PLAN: dict[str, Reader] = {
     "units": _one_of(("m", "cm", "mm")),
     "rooms_at": _one_of(("centre", "inner")),
@@ -297,6 +355,38 @@ def _unknown(value: dict[str, Any], known: set[str], path: str, notes: Notes) ->
             notes.add(f"{path} has no key {quoted(key, 40)} in this format: left out")
 
 
+def fit_opening(entry: dict[str, Any], window: bool, path: str, notes: Notes) -> None:
+    """Leaves out what a door or window of this kind cannot be: it is then the plain one."""
+    if not window and "kind" not in entry and entry.get("action") in ACTIONS["garage"]:
+        entry["kind"] = "garage"
+    kind = entry.get("kind", "window" if window else "door")
+    if kind == ROOF_KIND:
+        for key in _MOVES:
+            if entry.pop(key, None) is not None:
+                notes.add(f"{path}.{key} is not for a window in the roof slope: left out")
+        return
+    sort = "window" if kind == "patio" else kind
+    for key, known in (("shape", SHAPES[sort]), ("action", ACTIONS[sort])):
+        if key in entry and entry[key] not in known:
+            one = f"must be one of {', '.join(known)} here" if known else f'is not for the kind "{kind}"'
+            notes.add(f"{path}.{key} {one}: left out")
+            del entry[key]
+    if "shape" in entry and "action" in entry:
+        notes.add(f"{path}.action does not go with a shape: left out")
+        del entry["action"]
+    if sort != "door" and "style" in entry:
+        notes.add(f'{path}.style is only for the kind "door": left out')
+        del entry["style"]
+    for key, fits in (
+        ("leaf_count", entry.get("action") in ("slide", "fold")),
+        ("shape_low", entry.get("shape") == "arch"),
+    ):
+        if key in entry and not fits:
+            what = '"slide" and "fold"' if key == "leaf_count" else 'the shape "arch"'
+            notes.add(f"{path}.{key} is only for {what}: left out")
+            del entry[key]
+
+
 def clean_entry(kind: str, value: Any, path: str, notes: Notes) -> dict[str, Any] | None:
     """One room, wall, door, window, item or outdoor area; None when it cannot be used."""
     known, needed = FLOOR_LISTS[kind]
@@ -305,6 +395,8 @@ def clean_entry(kind: str, value: Any, path: str, notes: Notes) -> dict[str, Any
         return None
     entry = clean_fields(value, known, path, notes)
     _unknown(value, set(known), path, notes)
+    if kind in ("doors", "windows"):
+        fit_opening(entry, kind == "windows", path, notes)
     if missing := [key for key in needed if key not in entry]:
         notes.add(f"{path} has no usable {' and '.join(missing)}: left out")
         return None
@@ -323,10 +415,27 @@ def _list(value: dict[str, Any], key: str, path: str, notes: Notes) -> list[Any]
     return found
 
 
-def clean_floor(value: Any, path: str, notes: Notes) -> dict[str, Any] | None:
+def read_knee_wall(value: dict[str, Any], path: str, unit: float, notes: Notes) -> dict[str, Any]:
+    """A floor with its low side walls under "knee_wall" only, whatever the agent called them."""
+    found = next((value[key] for key in KNEE_KEYS if value.get(key) not in (None, "")), None)
+    under = value.get("under_roof")
+    value = {k: v for k, v in value.items() if k not in (*KNEE_KEYS, "under_roof")}
+    if found is None:
+        if under is not True and under != "true":
+            return value
+        found = round(KNEE_WALL / unit, 4)
+        notes.add(f'{path} lies under the roof but has no "knee_wall": taken as {found:g}. Give the height you see')
+    elif (read := number(found)) is not None and not 0 <= read * unit <= KNEE_MAX + 1e-6:
+        notes.add(f"{path}.knee_wall must be from 0 to {KNEE_MAX / unit:g}: left out")
+        return value
+    return value | {"knee_wall": found}
+
+
+def clean_floor(value: Any, path: str, notes: Notes, unit: float = 1.0) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         notes.add(f"{path} is no object: left out")
         return None
+    value = read_knee_wall(value, path, unit, notes)
     floor = clean_fields(value, FLOOR, path, notes)
     _unknown(value, {*FLOOR, *FLOOR_LISTS}, path, notes)
     for kind in FLOOR_LISTS:
@@ -340,12 +449,45 @@ def clean_floor(value: Any, path: str, notes: Notes) -> dict[str, Any] | None:
     return floor
 
 
+def floor_under(floors: list[dict[str, Any]], at: list[float], unit: float) -> dict[str, Any] | None:
+    """The floor under a point of the roof: the highest one with a room there, else the highest."""
+    from .geometry import inside  # geometry.py needs this file
+
+    order = sorted(enumerate(floors), key=lambda f: f[1].get("elevation", f[0] * FLOOR_STEP / unit), reverse=True)
+    for _, floor in order:
+        if any(len(r.get("points", ())) >= 3 and inside((at[0], at[1]), _corners(r)) for r in floor.get("rooms", ())):
+            return floor
+    return order[0][1] if order else None
+
+
+def _corners(room: dict[str, Any]) -> list[tuple[float, float]]:
+    return [(p[0], p[1]) for p in room["points"]]
+
+
+def move_roof_windows(roof: Any, plan: dict[str, Any], notes: Notes) -> None:
+    """Roof windows an agent listed at the roof become windows of the floors under them."""
+    if not isinstance(roof, dict):
+        return
+    unit = UNITS.get(plan.get("units", "m"), 1.0)
+    for key in _ROOF_LISTS:
+        found = roof.get(key)
+        for i, raw in enumerate(found[: MAX_LISTS["windows"]] if isinstance(found, list) else ()):
+            entry = {**raw, "kind": ROOF_KIND} if isinstance(raw, dict) else raw
+            window = clean_entry("windows", entry, f"roof.{key}[{i}]", notes)
+            if window is None or (floor := floor_under(plan["floors"], window["at"], unit)) is None:
+                continue
+            windows = floor.setdefault("windows", [])
+            if len(windows) >= MAX_LISTS["windows"]:
+                raise DraftError(f"A floor has more than {MAX_LISTS['windows']} windows; no more are taken.")
+            windows.append(window)
+
+
 def clean_roof(value: Any, notes: Notes) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         notes.add("roof is no object: left out")
         return None
     roof = clean_fields(value, ROOF, "roof", notes)
-    _unknown(value, {*ROOF, "sections"}, "roof", notes)
+    _unknown(value, {*ROOF, "sections", *_ROOF_LISTS}, "roof", notes)
     sections = []
     for i, raw in enumerate(_list(value, "sections", "roof.", notes)):
         section = clean_fields(raw, SECTION, f"roof.sections[{i}]", notes) if isinstance(raw, dict) else {}
@@ -439,7 +581,8 @@ def clean_plan(value: Any, notes: Notes) -> dict[str, Any]:
     plan["floors"] = [
         floor
         for i, raw in enumerate(_list(value, "floors", "", notes))
-        if (floor := clean_floor(raw, f"floors[{i}]", notes)) is not None
+        if (floor := clean_floor(raw, f"floors[{i}]", notes, UNITS[plan["units"]])) is not None
     ]
+    move_roof_windows(value.get("roof"), plan, notes)
     check_size(plan)
     return plan

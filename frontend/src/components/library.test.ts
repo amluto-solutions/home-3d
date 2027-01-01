@@ -231,6 +231,45 @@ test("a search also names items of packs that are not installed; one item can be
   ]);
 });
 
+test("only packs I have: nothing of other packs, kept on the device, and a way back where nothing is found", async () => {
+  const store = new Map<string, string>();
+  (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+  const lib = await searched("guitar", true, hobby);
+  lib.setOwn(true);
+  const out = text(lib.render());
+  assert.ok(!out.includes("Add this item") && !out.includes("In packs you can add"));
+  for (const said of ["Packs you do not have are hidden.", "Show all packs", "Search the packs you have"]) assert.ok(out.includes(said), said);
+  assert.equal((new FurnitureLibrary() as unknown as Record<string, any>)._own, true);
+  lib.setOwn(false);
+  assert.ok(text(lib.render()).includes("Add this item"));
+  delete (globalThis as any).localStorage;
+});
+
+test("nothing anywhere: a link to the packs site's search, and one to ask for the item", async () => {
+  const out = text((await searched("zeppelin & co", true, hobby)).render());
+  assert.ok(out.includes("https://packs.home3d.amluto.com/items?q=zeppelin%20%26%20co"));
+  assert.ok(out.includes("Ask for this item"));
+});
+
+test("a group says how many packs have more for it; a press shows their items over the cards", async () => {
+  const lib = await searched("guitar", true, async () => [{ id: "amluto.hobby", name: "Hobby and fitness", items: [named("guitar", "Guitar"), { ...named("gym_stool", "Gym stool"), group: "seating" }] }]);
+  lib._query = "";
+  lib._group = "seating";
+  const closed = text(lib.render());
+  assert.match(closed, /More in free packs: \d packs/);
+  assert.ok(!closed.includes("Gym stool"));
+  lib._top = true;
+  const open = text(lib.render());
+  assert.ok(open.includes("Gym stool") && !open.includes("Guitar"));
+  lib._own = true;
+  assert.ok(!text(lib.render()).includes("More in free packs"));
+});
+
+test("the website's demo cannot add: each find is a link to its page", async () => {
+  const out = text((await searched("guitar", true, async () => (await hobby()).map((p) => ({ ...p, see: true })))).render());
+  assert.ok(out.includes("https://packs.home3d.amluto.com/items/amluto.hobby/guitar") && !out.includes("Add this item") && !out.includes("Add the pack"));
+});
+
 test("many hits of one pack show after a press (#777)", async () => {
   const lib = await searched("guitar", true, async () => [{ id: "a.b", name: "Guitars", items: Array.from({ length: 9 }, (_, i) => named(`g${i}`, `Guitar number ${i}`)) }]);
   const shown = () => text(lib.render()).match(/Add this item(?!:)/g)?.length;

@@ -1,0 +1,27 @@
+{
+  "id": "symfonisk_frame_speaker_20487316_t",
+  "name": {"en": "Picture frame speaker 57x6x41 cm · turned"},
+  "size": [0.57, 0.06, 0.41],
+  "group": "media",
+  "ikea": "SYMFONISK",
+  "family": "symfonisk_frame_speaker",
+  "variant": {"en": "57x6x41 cm · turned"},
+  "room": ["living", "cinema"],
+  "tags": ["Sonos", "wifi", "speaker", "picture", "black", "white"],
+  "mount": "wall",
+  "wall_y": 1.17,
+  "electric": true,
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.042, "w": 1, "d": 0.916, "y": 0.0, "h": 1, "color": "dark", "round": 0.22},
+    {"shape": "box", "x": 0.0, "z": 0.439, "w": 0.96, "d": 0.05, "y": 0.017, "h": 0.962, "color": "fabric"},
+    {"shape": "loft", "x": -0.41, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": 0.416, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": -0.351, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": 0.344, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": -0.292, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": 0.272, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": -0.233, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": 0.2, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": -0.174, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": 0.128, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": -0.115, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": 0.056, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": -0.056, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": -0.016, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "loft", "x": 0.003, "z": 0.478, "w": 0.022, "d": 0.019, "y": 0.092, "h": 0.834, "color": "dark", "tx": -0.088, "tz": 0.478, "tw": 0.022, "td": 0.019},
+    {"shape": "box", "x": 0.425, "z": 0.481, "w": 0.035, "d": 0.038, "y": 0.038, "h": 0.008, "color": "white", "glow": true}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "trofast_toy_tray_30582087",
+  "name": {"en": "Toy tray 42x30x36 cm"},
+  "size": [0.42, 0.3, 0.36],
+  "group": "kids",
+  "ikea": "TROFAST",
+  "family": "trofast_toy_tray",
+  "variant": {"en": "42x30x36 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["toys", "bin", "white", "pale pink", "light blue", "lilac", "red", "bright green"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.932, "d": 0.942, "y": 0.0, "h": 0.042, "color": "white"},
+    {"shape": "box", "x": -0.445, "z": 0.0, "w": 0.042, "d": 0.942, "y": 0.042, "h": 0.868, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.45, "w": 0.848, "d": 0.042, "y": 0.042, "h": 0.868, "color": "white"},
+    {"shape": "box", "x": 0.445, "z": 0.0, "w": 0.042, "d": 0.942, "y": 0.042, "h": 0.868, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.45, "w": 0.848, "d": 0.042, "y": 0.042, "h": 0.868, "color": "white"},
+    {"shape": "box", "x": -0.465, "z": 0.0, "w": 0.07, "d": 1, "y": 0.91, "h": 0.09, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.469, "w": 0.906, "d": 0.062, "y": 0.91, "h": 0.09, "color": "white"},
+    {"shape": "box", "x": 0.465, "z": 0.0, "w": 0.07, "d": 1, "y": 0.91, "h": 0.09, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.469, "w": 0.906, "d": 0.062, "y": 0.91, "h": 0.09, "color": "white"}
+  ]
+}

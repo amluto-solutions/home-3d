@@ -1,0 +1,21 @@
+{
+  "id": "vadso_coil_spring_mattress_20451336",
+  "name": {"en": "Coil spring mattress 135x190x17 cm"},
+  "size": [1.35, 1.9, 0.17],
+  "group": "bed",
+  "ikea": "VADSÖ",
+  "family": "vadso_coil_spring_mattress",
+  "variant": {"en": "135x190x17 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "sprung", "bed", "firm", "light blue", "standard double"],
+  "surface": true,
+  "colors": {"fabric": "#aeb8d3", "white": "#aeb8d3", "cushion": "#8f9ab9"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9956, "d": 1, "y": 0.0, "h": 0.88, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9985, "d": 0.9989, "y": 0.82, "h": 0.18, "color": "white", "round": 0.45},
+    {"shape": "box", "x": -0.4985, "z": -0.24, "w": 0.003, "d": 0.1, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": -0.4985, "z": 0.24, "w": 0.003, "d": 0.1, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": 0.4985, "z": -0.24, "w": 0.003, "d": 0.1, "y": 0.35, "h": 0.16, "color": "cushion"},
+    {"shape": "box", "x": 0.4985, "z": 0.24, "w": 0.003, "d": 0.1, "y": 0.35, "h": 0.16, "color": "cushion"}
+  ]
+}

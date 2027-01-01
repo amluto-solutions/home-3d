@@ -188,6 +188,30 @@ export const wallsRoofStyles = css`
         stroke-width: 2;
         cursor: move;
       }
+      .fp3d-attic {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .fp3d-attic .fp3d-sub {
+        margin: 0;
+      }
+      .fp3d-attic-knee {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+        width: 100%;
+      }
+      /* over an attic's rooms in every tool: above them, so dashed, and nothing to press */
+      .fp3d-roofwin-over polygon {
+        fill: color-mix(in srgb, #2b6b8f 22%, transparent);
+        stroke: #4c9cc6;
+        stroke-width: 2;
+        stroke-dasharray: 6 4;
+        pointer-events: none;
+      }
       .fp3d-roofwin-sel polygon {
         stroke: #ffd75a;
       }

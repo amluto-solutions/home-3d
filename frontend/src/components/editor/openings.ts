@@ -253,6 +253,15 @@ export class OpeningsPart {
     this.requestUpdate();
   }
 
+  /** Escape closes the open Type cards, the opening stays chosen and the keyboard is on their row again; false: none are open. */
+  closeOpeningTypes(this: Fp3dEditor): boolean {
+    if (!this._openingId || typeOpen.get(this) !== this._openingId) return false;
+    typeOpen.delete(this);
+    this.requestUpdate();
+    (this.renderRoot as ShadowRoot | undefined)?.querySelector?.<HTMLElement>(".fp3d-type-row")?.focus();
+    return true;
+  }
+
   /**
    * The Type row (#417, MANY-5): the opening's kind and look as one picture row; it opens the picture cards (the Build
    * panel's style, #402) grouped by doors, windows and garage doors, its own kind first (#920). Every style has a card, presets such as the
@@ -685,7 +694,7 @@ export class OpeningsPart {
       ${shape ? html`<p class="fp3d-sub fp3d-wide">${this.t(shape === "round" ? "window_round_hint" : shape === "arch" ? "window_arch_hint" : "window_low_hint")}</p>` : nothing}`;
   }
 
-  /** How far it stands open while no sensor says so: closed, half open, open or a share of its own (2.14.0). */
+  /** How far it stands open while no sensor says so: closed, half open, open or a share of its own (2.14.1). */
   renderRest(this: Fp3dEditor, o: Opening) {
     if (!restsOpen(o)) return nothing;
     const door = o.type === "door";

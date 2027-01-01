@@ -11,8 +11,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .clean import ENTITY_ID, FORMAT, HEX_COLOUR, MAX_NAME, plain_text
+from .clean import ACTIONS, DOOR_LOOKS, ENTITY_ID, FORMAT, HEX_COLOUR, MAX_NAME, PANELS, ROOF_KIND, SHAPES, plain_text
 from .geometry import area, inside
+from .roof import attic, roof_windows
 from .words import FLOOR_MATERIALS, OUTDOOR_TYPES, ROOF_SHAPES
 
 # the colour roles that can be an item's main colour, the one that shows most first (frontend colours.ts)
@@ -33,7 +34,10 @@ _MAIN_ROLES = (
 
 
 # the looks of a stored door that the format has a kind for
-_DOOR_KINDS = {"glass": "patio", "sliding": "patio", "passage": "opening"}
+_DOOR_KINDS = {"passage": "opening"}
+# a door without a kind is a garage door from this width on, and has two leaves from the next one on (builder.ts)
+_WIDE_DOOR = 2.2
+_TWO_LEAVES = {"door": 1.25, "window": 1.4}
 
 
 def _outline(room: dict[str, Any]) -> list[tuple[float, float]]:
@@ -58,6 +62,25 @@ def _name(entry: dict[str, Any], name: Any) -> None:
         entry["name"] = text
 
 
+def _moves(opening: dict[str, Any], kind: str) -> dict[str, Any]:
+    """How a stored door or window moves and looks, as far as the format has words for it."""
+    found: dict[str, Any] = {}
+    style = opening.get("style")
+    if kind == "door" and style in DOOR_LOOKS:
+        found["style"] = style
+    if opening.get("shape"):
+        # an outline of its own has plain leaves
+        if opening["shape"] in SHAPES[kind]:
+            found["shape"] = opening["shape"]
+            if opening["shape"] == "arch" and opening.get("shape_low") is not None:
+                found["shape_low"] = _n(opening["shape_low"])
+    elif opening.get("action") in ACTIONS[kind] and style != "glass_wall":
+        found["action"] = opening["action"]
+        if found["action"] in ("slide", "fold") and opening.get("leaf_count"):
+            found["leaf_count"] = min(PANELS[1], max(PANELS[0], opening["leaf_count"]))
+    return found
+
+
 class Exporter:
     """`allowed`: whether an entity id may be named (None: none may), `area_name`: an area's name by its id."""
 
@@ -78,11 +101,24 @@ class Exporter:
         settings = building.get("settings") or {}
         plan: dict[str, Any] = {"format": FORMAT, "units": "m", "rooms_at": "centre"}
         _colour(plan, "facade_color", settings.get("facade_color"))
-        if roof := self._roof(settings.get("roof") or {}):
+        # an attic says how high its low side walls are; the roof over it then starts there
+        loft = attic(building)
+        wall = settings.get("wall_exterior", 0.24)
+        if roof := self._roof(settings.get("roof") or {}, wall, loft.sections if loft else []):
             plan["roof"] = roof
-        plan["floors"] = [
-            self._floor(floor) for i, floor in enumerate(building.get("floors", [])) if only is None or i == only
-        ]
+        floors = [self._floor(floor) for floor in building.get("floors", [])]
+        if loft:
+            at = next(i for i, floor in enumerate(building["floors"]) if floor is loft.floor)
+            floors[at]["knee_wall"] = _n(loft.knee_wall)
+            if loft.open_to_ridge:
+                floors[at].pop("height")
+        for window, under, place, width, height in roof_windows(building):
+            entry: dict[str, Any] = {"kind": ROOF_KIND, "at": [_n(place[0]), _n(place[1])]}
+            entry |= {"width": _n(width), "height": _n(height)}
+            self._link(entry, "contact", window.get("contact"))
+            self._link(entry, "cover", window.get("cover"))
+            floors[under].setdefault("windows", []).append(entry)
+        plan["floors"] = [floor for i, floor in enumerate(floors) if only is None or i == only]
         return plan
 
     def _floor(self, floor: dict[str, Any]) -> dict[str, Any]:
@@ -156,24 +192,24 @@ class Exporter:
             entry["sill"] = _n(opening["sill"])
             if opening.get("sill_board") in ("none", "inside", "outside"):
                 entry["sill_board"] = opening["sill_board"]
-        elif kind != "door":
+        elif kind != "door" or opening["width"] >= _WIDE_DOOR:
             entry["kind"] = kind
             if kind == "opening" and opening.get("sill"):
                 entry["sill"] = _n(opening["sill"])
         leaves = 2 if opening.get("leaves") == 2 else 1
-        if leaves == 2 or kind == "patio":
+        entry |= _moves(opening, kind)
+        if leaves == 2 or opening["width"] > _TWO_LEAVES.get(kind, 1e9):
             entry["leaves"] = leaves
-        if room is not None and kind in ("door", "window", "patio"):
+        if room is not None and kind in ("door", "window"):
             # which end the hinges are at and which room the leaf swings into, seen as the editor draws it
             # (plan2d/scene.ts): "left" is the edge's start when the room's outline runs clockwise on the plan
             turn = 1 if area([(p[0], p[1]) for p in room["points"]]) >= 0 else -1
             ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
-            swings = opening.get("style") != "sliding"
-            if leaves == 1 and swings:
+            if leaves == 1:
                 end = -1 if (opening.get("hinge", "left") == "left") == (turn > 0) else 1
                 half = opening["width"] / 2 * end
                 entry["hinge"] = [_n(entry["at"][0] + ux * half), _n(entry["at"][1] + uz * half)]
-            if not window and swings:
+            if not window:
                 side = 1 if opening.get("swing", "in") == "in" else -1
                 probe = (entry["at"][0] - uz * turn * side * 0.4, entry["at"][1] + ux * turn * side * 0.4)
                 into = room if side > 0 else next((r for r in rooms.values() if inside(probe, _outline(r))), None)
@@ -213,18 +249,30 @@ class Exporter:
         _name(entry, area.get("name"))
         return entry
 
-    def _roof(self, roof: dict[str, Any]) -> dict[str, Any] | None:
+    def _section(self, section: dict[str, Any], wall: float, low: bool) -> dict[str, Any]:
+        """A part of the roof over the rooms: a stored one reaches to the outer faces of the walls, and the importer
+        adds their thickness again. `low`: it starts at the attic's low side walls."""
+        x0, x1 = sorted((section["x0"], section["x1"]))
+        z0, z1 = sorted((section["z0"], section["z1"]))
+        # a part narrower than its walls keeps its size
+        dx, dz = (wall if b - a - 2 * wall >= 0.3 else 0.0 for a, b in ((x0, x1), (z0, z1)))
+        found = {
+            "shape": section["shape"],
+            "from": [_n(x0 + dx), _n(z0 + dz)],
+            "to": [_n(x1 - dx), _n(z1 - dz)],
+            "ridge": section["axis"],
+            "eave": _n(section["eave_a"]),
+            "pitch": _n(section["pitch_a"]),
+        }
+        if low:
+            found.pop("eave")
+        return found
+
+    def _roof(self, roof: dict[str, Any], wall: float, low: list[str]) -> dict[str, Any] | None:
         found: dict[str, Any] = {}
         if roof.get("type") == "custom":
             found["sections"] = [
-                {
-                    "shape": section["shape"],
-                    "from": [_n(section["x0"]), _n(section["z0"])],
-                    "to": [_n(section["x1"]), _n(section["z1"])],
-                    "ridge": section["axis"],
-                    "eave": _n(section["eave_a"]),
-                    "pitch": _n(section["pitch_a"]),
-                }
+                self._section(section, wall, section["id"] in low)
                 for section in roof.get("sections") or []
                 if section.get("shape") in ROOF_SHAPES and not section.get("dormer")
             ]

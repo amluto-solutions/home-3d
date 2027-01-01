@@ -4,7 +4,7 @@ UniFi camera models (camera_shapes.json), which a placed Protect camera gets by 
 a language that does not ship, in that language (languages_left.json, #791).
 
     python tools/build_bundled.py                 write custom_components/home_3d/bundled_packs/<pack id>.json
-                                                  pack_names.json, camera_shapes.json and languages_left.json
+                                                  pack_names.json, camera_shapes.json, languages_left.json and IKEA catalogue counts
     python tools/build_bundled.py --check         write nothing, fail when those files are not up to date
     python tools/build_bundled.py --dist FOLDER   write FOLDER/<pack id>.json for every pack in packs/, shipped or
                                                   not: {"files": {path: text}}, what a folder import takes
@@ -34,6 +34,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_list  # noqa: E402
 import fp3dpack  # noqa: E402
+import ikea_counts  # noqa: E402
 from pack_source import PACKS, ROOT  # noqa: E402
 
 # The packs that ship with Home 3D. Folders in packs/ that are not listed are published, but do not ship.
@@ -154,6 +155,7 @@ def main() -> None:
         return
     built = build()
     lists = {NAMES: names_text(), SHAPES: shapes_text(), LANGUAGES: languages_text()}
+    lists[ikea_counts.CATALOGUE] = ikea_counts.catalogue_text()
     changed = out_of_date(built)
     lists_changed = [path.name for path, data in lists.items() if not path.is_file() or path.read_bytes() != data]
     if args.check:

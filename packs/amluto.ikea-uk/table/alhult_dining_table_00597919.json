@@ -1,0 +1,24 @@
+{
+  "id": "alhult_dining_table_00597919",
+  "name": {"en": "Dining table 120x80x75 cm"},
+  "size": [1.2, 0.8, 0.75],
+  "group": "table",
+  "ikea": "ÅLHULT",
+  "family": "alhult_dining_table",
+  "variant": {"en": "120x80x75 cm"},
+  "room": ["living", "dining"],
+  "tags": ["dining", "kitchen", "beige", "brown", "black"],
+  "colors": {"wood": "#7c5f45", "white": "#eeebe2"},
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9733, "h": 0.0267, "color": "wood"},
+    {"shape": "box", "x": -0.4642, "z": -0.4462, "w": 0.0583, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "white"},
+    {"shape": "box", "x": -0.4642, "z": 0.4462, "w": 0.0583, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "white"},
+    {"shape": "box", "x": 0.4642, "z": -0.4462, "w": 0.0583, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "white"},
+    {"shape": "box", "x": 0.4642, "z": 0.4462, "w": 0.0583, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.47, "w": 0.87, "d": 0.025, "y": 0.86, "h": 0.1133, "color": "white"},
+    {"shape": "box", "x": -0.48, "z": 0.0, "w": 0.0167, "d": 0.805, "y": 0.86, "h": 0.1133, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.47, "w": 0.87, "d": 0.025, "y": 0.86, "h": 0.1133, "color": "white"},
+    {"shape": "box", "x": 0.48, "z": 0.0, "w": 0.0167, "d": 0.805, "y": 0.86, "h": 0.1133, "color": "white"}
+  ]
+}

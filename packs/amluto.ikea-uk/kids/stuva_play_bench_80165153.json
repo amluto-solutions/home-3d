@@ -1,0 +1,17 @@
+{
+  "id": "stuva_play_bench_80165153",
+  "name": {"en": "Play bench 90x50x50 cm"},
+  "size": [0.9, 0.5, 0.5],
+  "group": "kids",
+  "ikea": "STUVA",
+  "family": "stuva_play_bench",
+  "variant": {"en": "90x50x50 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["toy storage", "nursery", "archive", "white"],
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": -0.478, "z": 0.0, "w": 0.044, "d": 1, "y": 0.0, "h": 0.92, "color": "white"},
+    {"shape": "box", "x": 0.478, "z": 0.0, "w": 0.044, "d": 1, "y": 0.0, "h": 0.92, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.92, "h": 0.08, "color": "white"}
+  ]
+}

@@ -66,3 +66,22 @@ test("a device outside every room shows its floor, whole", () => {
   view.goTo(item("g", 20));
   assert.deepEqual(flown, ["whole"], "on that floor already: the camera shows all of it");
 });
+
+test("with a device's controls open, a click on another room goes there; on its own room, outside and on another floor it only closes them", () => {
+  const press = (under: unknown, from: RoomPlace = { floorId: "g", roomId: "kitchen", menu: true }, stay = false) => {
+    const { view, s } = made(from);
+    view.viewer.under = () => under;
+    view.whereIs = (id: string) => (id === "light.lounge" ? { floorId: "g", roomId: "lounge" } : { floorId: "g", roomId: "kitchen" });
+    view._menu = { entity: "media_player.tv" };
+    const at: { x: number; y: number; go?: () => void } = { x: 1, y: 1 };
+    view.onBeside(at);
+    if (!stay) view._menu = null;
+    at.go?.();
+    return s.at.roomId;
+  };
+  assert.equal(press({ floorId: "g", roomId: "lounge" }), "lounge");
+  assert.equal(press({ entity: "light.lounge" }), "lounge", "a lamp there is not switched");
+  assert.equal(press({ floorId: "g", roomId: "lounge" }, HOUSE), "lounge", "from the whole house too");
+  for (const under of [null, { floorId: "g", roomId: null }, { floorId: "g", roomId: "kitchen" }, { floorId: "u", roomId: "bedroom" }, { floorId: "g", roomId: "garden" }]) assert.equal(press(under), "kitchen");
+  assert.equal(press({ floorId: "g", roomId: "lounge" }, undefined, true), "kitchen", "a list over the controls closed instead");
+});

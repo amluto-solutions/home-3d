@@ -1,0 +1,33 @@
+{
+  "id": "fagelfjallet_bedside_table_60598609_r",
+  "name": {"en": "Narrow bedside table 32x41x56 cm · right hinge"},
+  "size": [0.32, 0.41, 0.56],
+  "group": "bed",
+  "ikea": "FÅGELFJÄLLET",
+  "family": "fagelfjallet_bedside_table",
+  "variant": {"en": "32x41x56 cm · right hinge"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["nightstand", "bedside", "door", "off-white", "dark grey-blue"],
+  "surface": true,
+  "colors": {"white": "#e4e1da", "front": "#e4e1da", "metal": "#b6935a"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.975, "h": 0.025, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0098, "w": 0.95, "d": 0.961, "y": 0.9536, "h": 0.0214, "color": "white"},
+    {"shape": "box", "x": -0.4188, "z": -0.0305, "w": 0.0531, "d": 0.9244, "y": 0.125, "h": 0.8286, "color": "white"},
+    {"shape": "box", "x": 0.4188, "z": -0.0305, "w": 0.0531, "d": 0.9244, "y": 0.125, "h": 0.8286, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4829, "w": 0.7844, "d": 0.0195, "y": 0.125, "h": 0.8286, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0207, "w": 0.7844, "d": 0.9049, "y": 0.125, "h": 0.0304, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0207, "w": 0.7844, "d": 0.9049, "y": 0.7054, "h": 0.0304, "color": "white"},
+    {"shape": "poly", "x": 0.0, "z": 0.4268, "w": 0.9344, "d": 0.0439, "y": 0.0, "h": 0.125, "color": "white", "axis": "z", "pts": [[-0.5, -0.5], [-0.34, -0.5], [-0.31, -0.1571], [0.31, -0.1571], [0.34, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]},
+    {"shape": "poly", "x": -0.4453, "z": -0.0293, "w": 0.0437, "d": 0.9024, "y": 0.0, "h": 0.125, "color": "white", "axis": "x", "pts": [[-0.5, -0.5], [-0.34, -0.5], [-0.31, -0.1571], [0.31, -0.1571], [0.34, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]},
+    {"shape": "poly", "x": 0.4453, "z": -0.0293, "w": 0.0437, "d": 0.9024, "y": 0.0, "h": 0.125, "color": "white", "axis": "x", "pts": [[-0.5, -0.5], [-0.34, -0.5], [-0.31, -0.1571], [0.31, -0.1571], [0.34, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]},
+    {"shape": "box", "x": -0.3094, "z": 0.4122, "w": 0.1469, "d": 0.0439, "y": 0.1607, "h": 0.5411, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.3094, "z": 0.4122, "w": 0.1469, "d": 0.0439, "y": 0.1607, "h": 0.5411, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.0, "z": 0.4122, "w": 0.4719, "d": 0.0439, "y": 0.1607, "h": 0.0839, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.0, "z": 0.4122, "w": 0.4719, "d": 0.0439, "y": 0.6179, "h": 0.0839, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.0, "z": 0.4049, "w": 0.4719, "d": 0.0293, "y": 0.2446, "h": 0.3732, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": -0.3078, "z": 0.4488, "w": 0.0344, "d": 0.0293, "y": 0.4277, "h": 0.0196, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": -0.3078, "z": 0.4756, "w": 0.0687, "d": 0.0244, "y": 0.4179, "h": 0.0393, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

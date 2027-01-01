@@ -1,0 +1,27 @@
+{
+  "id": "enhet_bathroom_cupboard_10623036",
+  "name": {"en": "Tall bathroom cupboard 30x32.1x180 cm"},
+  "size": [0.3, 0.321, 1.8],
+  "group": "bath",
+  "ikea": "ENHET",
+  "family": "enhet_bathroom_cupboard",
+  "variant": {"en": "30x32.1x180 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["white", "light blue"],
+  "slots": [{"id": "door", "kind": "contact"}],
+  "mount": "wall",
+  "wall_y": 0.2,
+  "parts": [
+    {"shape": "box", "x": -0.4725, "z": -0.04, "w": 0.055, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.4725, "z": -0.04, "w": 0.055, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.0, "h": 0.01, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.198, "h": 0.01, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.396, "h": 0.01, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.594, "h": 0.01, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.792, "h": 0.01, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.99, "h": 0.01, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.89, "d": 0.014, "y": 0.01, "h": 0.98, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.44, "w": 0.987, "d": 0.04, "y": 0.016, "h": 0.965, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 90}},
+    {"shape": "rbox", "x": 0.3948, "z": 0.48, "w": 0.05, "d": 0.04, "y": 0.4599, "h": 0.0528, "color": "metal", "round": 0.22, "bind": {"slot": "door", "kind": "open", "hinge": "left", "amount": 90}}
+  ]
+}

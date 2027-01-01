@@ -1,0 +1,22 @@
+{
+  "id": "sundvik_wooden_play_table_20628316",
+  "name": {"en": "Wooden play table 76x50x50 cm"},
+  "size": [0.76, 0.5, 0.5],
+  "group": "kids",
+  "ikea": "SUNDVIK",
+  "family": "sundvik_wooden_play_table",
+  "variant": {"en": "76x50x50 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["blue", "white"],
+  "surface": true,
+  "colors": {"white": "#7c9cb3"},
+  "parts": [
+    {"shape": "box", "x": -0.43, "z": -0.41, "w": 0.052, "d": 0.079, "y": 0.0, "h": 0.948, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": -0.43, "z": 0.41, "w": 0.052, "d": 0.079, "y": 0.0, "h": 0.948, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": 0.43, "z": -0.41, "w": 0.052, "d": 0.079, "y": 0.0, "h": 0.948, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": 0.43, "z": 0.41, "w": 0.052, "d": 0.079, "y": 0.0, "h": 0.948, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.948, "h": 0.052, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.41, "w": 0.875, "d": 0.05, "y": 0.814, "h": 0.134, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.41, "w": 0.875, "d": 0.05, "y": 0.814, "h": 0.134, "color": "white"}
+  ]
+}

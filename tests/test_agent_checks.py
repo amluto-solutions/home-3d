@@ -11,6 +11,9 @@ import pytest
 
 from custom_components.home_3d.agent.checks import LEVELS, check_plan, codes
 from custom_components.home_3d.agent.clean import MAX_NOTES, DraftError, Notes, clean_plan
+from custom_components.home_3d.agent.drawing import draw_floor
+from custom_components.home_3d.agent.edit import edit_plan
+from custom_components.home_3d.agent.export import Exporter
 from custom_components.home_3d.agent.geometry import (
     Work,
     area,
@@ -349,3 +352,125 @@ def test_the_new_door_kinds_and_hinges_are_kept() -> None:
     assert plan["floors"][0]["doors"] == [door] and plan["floors"][0]["windows"][0]["hinge"] == [2, 0]
     (floor,) = measure(plan, library(), Work())
     assert floor.openings[0].leaves == 2 and floor.openings[0].hinge == (1.55, 4) and floor.openings[1].leaves == 1
+
+
+def test_a_word_that_does_not_belong_to_the_kind_is_left_out_with_a_note() -> None:
+    notes = Notes()
+    doors = [
+        {"at": [2, 4], "action": "sash"},
+        {"at": [2, 4], "kind": "patio", "action": "Fold", "leaf_count": 4, "style": "front"},
+        {"at": [2, 4], "shape": "arch", "action": "barn"},
+        {"at": [2, 4], "action": "side_slide", "width": 2.4},
+        {"at": [2, 4], "kind": "opening", "action": "fold", "leaf_count": 3},
+        {"at": [2, 4], "shape_low": 1, "leaf_count": 99},
+    ]
+    windows = [{"at": [2.5, 0], "shape": "round", "width": 0.6}, {"at": [1, 1], "kind": "roof", "action": "slide"}]
+    floor = clean_plan(_plan(doors=doors, windows=windows), notes)["floors"][0]
+    assert floor["doors"] == [
+        {"at": [2, 4]},
+        {"at": [2, 4], "kind": "patio", "action": "fold", "leaf_count": 4},
+        {"at": [2, 4], "shape": "arch"},
+        {"at": [2, 4], "action": "side_slide", "width": 2.4, "kind": "garage"},
+        {"at": [2, 4], "kind": "opening"},
+        {"at": [2, 4]},
+    ]
+    assert floor["windows"] == [windows[0], {"at": [1, 1], "kind": "roof"}]
+    assert len(notes.listed()) == 8
+    (measured,) = measure({"format": "home3d-import", "floors": [floor]}, library(), Work())
+    window = next(o for o in measured.openings if o.kind == "window")
+    assert round(window.top - window.bottom, 3) == 0.6
+
+
+# ---------------------------------------------------------------------------- an attic and its roof windows (issue 12)
+
+
+def _export_files() -> list[Path]:
+    return sorted((FIXTURES.parent / "agent-export").glob("*.json"))
+
+
+@pytest.mark.parametrize("file", _export_files(), ids=lambda file: file.stem)
+def test_the_export_says_the_attic_and_the_roof_windows(file: Path) -> None:
+    """The draft of a stored home; the editor's tests build the same home from it again (attic-import.test.ts)."""
+    fixture = json.loads(file.read_text(encoding="utf-8"))
+    draft = Exporter().plan(fixture["building"])
+    assert draft == fixture["draft"]
+    notes = Notes()
+    assert clean_plan(draft, notes)["floors"] and not notes.listed()
+    assert not [f for f in check(draft) if f.code == "roof_window_off_roof"]
+
+
+def _attic(unit: float = 1, **floor: Any) -> dict[str, Any]:
+    box = [[0, 0], [8 / unit, 0], [8 / unit, 6 / unit], [0, 6 / unit]]
+    low = {"name": "G", "rooms": [{"name": "Hall", "points": box}], "doors": [{"at": [4 / unit, 6 / unit]}]}
+    top = {"name": "Attic", "elevation": 2.8 / unit, "rooms": [{"name": "Hall", "points": box}]} | floor
+    return {"format": "home3d-import", "roof": {"type": "gable", "pitch": 35}, "floors": [low, top]}
+
+
+@pytest.mark.parametrize(
+    ("floor", "knee", "notes"),
+    [
+        ({"knee_wall": 1.2}, 1.2, 0),
+        ({"knee_wall_height": "0.8 m"}, 0.8, 0),
+        ({"kneewall": 0}, 0, 0),
+        ({"under_roof": True}, 1.0, 1),
+        ({"under_roof": False, "knee_wall": 2}, 2, 0),
+        ({"under_roof": False}, None, 0),
+        ({"knee_wall": -1}, None, 1),
+        ({"knee_wall": 3.2}, None, 1),
+        ({"knee_wall": "low"}, None, 1),
+    ],
+)
+def test_low_side_walls(floor: dict[str, Any], knee: float | None, notes: int) -> None:
+    said = Notes()
+    plan = clean_plan(_attic(**floor), said)
+    assert plan["floors"][1].get("knee_wall") == knee and len(said.listed()) == notes, said.listed()
+
+
+def test_low_side_walls_in_centimetres() -> None:
+    assert clean_plan(_attic(0.01, under_roof=True) | {"units": "cm"}, Notes())["floors"][1]["knee_wall"] == 100
+    assert clean_plan(_attic(0.01, knee_wall=250) | {"units": "cm"}, Notes())["floors"][1]["knee_wall"] == 250
+
+
+def test_other_words_for_a_roof_window() -> None:
+    for kind in ("roof", "Skylight", "roof_window", "rooflight", "velux"):
+        plan = clean_plan(_attic(windows=[{"kind": kind, "at": [3, 2]}]), Notes())
+        assert plan["floors"][1]["windows"] == [{"at": [3, 2], "kind": "roof"}]
+    said = Notes()
+    plan = _attic(knee_wall=1)
+    plan["roof"]["skylights"] = [{"at": [3, 2], "width": 1.14}, {"width": 1}]
+    cleaned = clean_plan(plan, said)
+    assert cleaned["floors"][1]["windows"] == [{"at": [3, 2], "kind": "roof", "width": 1.14}]
+    assert "skylights" not in cleaned["roof"] and len(said.listed()) == 1
+    said = Notes()
+    assert clean_plan(_attic(windows=[{"kind": "bay", "at": [3, 0]}]), said)["floors"][1]["windows"] == [{"at": [3, 0]}]
+    assert "kind" in said.listed()[0]
+
+
+def test_an_attic_by_small_changes() -> None:
+    plan = clean_plan(_attic(), Notes())
+    said = Notes()
+    plan = edit_plan(
+        plan,
+        [
+            {"op": "change", "what": "floor", "floor": 1, "value": {"knee_wall": 1.1}},
+            {
+                "op": "change",
+                "what": "plan",
+                "value": {"roof": {"type": "gable", "pitch": 40, "windows": [{"at": [2, 2]}]}},
+            },
+            {"op": "add", "what": "window", "floor": 1, "value": {"kind": "velux", "at": [5, 2]}},
+        ],
+        said,
+    )
+    assert not said.listed()
+    assert plan["floors"][1]["knee_wall"] == 1.1
+    assert [w["kind"] for w in plan["floors"][1]["windows"]] == ["roof", "roof"]
+    plan = edit_plan(plan, [{"op": "change", "what": "floor", "floor": 1, "value": {"knee_wall": None}}], said)
+    assert "knee_wall" not in plan["floors"][1]
+
+
+def test_an_attic_can_be_drawn() -> None:
+    plan = clean_plan(_attic(knee_wall=1, windows=[{"kind": "roof", "at": [3, 2]}]), Notes())
+    work = Work()
+    floors = measure(plan, library(), work)
+    assert draw_floor(floors[1], [], 1.0, "m", work).startswith(b"\x89PNG")

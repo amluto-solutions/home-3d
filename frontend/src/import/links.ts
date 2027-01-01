@@ -65,6 +65,9 @@ export function withLinks(b: Building, choices: readonly LinkChoice[], ticked: R
     if (c.target === "room") {
       const room = f?.rooms.find((r) => r.id === c.id);
       if (room) room.area_id = c.id_to;
+    } else if (c.target === "roof_window") {
+      const w = next.settings.roof.windows?.find((x) => x.id === c.id);
+      if (w && (c.field === "contact" || c.field === "cover")) w[c.field] = c.id_to;
     } else if (c.target === "opening") {
       const o = f?.openings.find((x) => x.id === c.id);
       if (o && (c.field === "contact" || c.field === "lock" || c.field === "cover")) o[c.field] = c.id_to;

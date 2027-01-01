@@ -1,0 +1,15 @@
+{
+  "id": "strog_woven_rug_70527051",
+  "name": {"en": "Woven rug 155x220x0.7 cm"},
+  "size": [1.55, 2.2, 0.01],
+  "group": "deco",
+  "ikea": "STRÖG",
+  "family": "strog_woven_rug",
+  "variant": {"en": "155x220x0.7 cm"},
+  "room": ["living", "bedroom", "hall"],
+  "tags": ["mat", "rug", "entrance", "flatwoven", "natural"],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.504, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.965, "d": 0.967, "y": 0.504, "h": 0.196, "color": "wood"}
+  ]
+}

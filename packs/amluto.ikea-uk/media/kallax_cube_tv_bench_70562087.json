@@ -1,0 +1,23 @@
+{
+  "id": "kallax_cube_tv_bench_70562087",
+  "name": {"en": "Cube TV bench 146.6x39.2x59.6 cm"},
+  "size": [1.466, 0.392, 0.596],
+  "group": "media",
+  "ikea": "KALLAX",
+  "family": "kallax_cube_tv_bench",
+  "variant": {"en": "146.6x39.2x59.6 cm"},
+  "room": ["living", "cinema"],
+  "tags": ["tv unit", "cabinet", "white", "white stained oak effect", "black-brown"],
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.0638, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9362, "h": 0.0638, "color": "white"},
+    {"shape": "box", "x": -0.487, "z": 0.0, "w": 0.026, "d": 1, "y": 0.0638, "h": 0.8725, "color": "white"},
+    {"shape": "box", "x": 0.487, "z": 0.0, "w": 0.026, "d": 1, "y": 0.0638, "h": 0.8725, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.95, "d": 1, "y": 0.6376, "h": 0.0285, "color": "white"},
+    {"shape": "box", "x": -0.237, "z": 0.0, "w": 0.012, "d": 1, "y": 0.0638, "h": 0.5738, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.012, "d": 1, "y": 0.0638, "h": 0.5738, "color": "white"},
+    {"shape": "box", "x": 0.237, "z": 0.0, "w": 0.012, "d": 1, "y": 0.0638, "h": 0.5738, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.012, "d": 1, "y": 0.6376, "h": 0.2987, "color": "white"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "stuva_open_frame_40165169",
+  "name": {"en": "Open storage frame 60x50x128 cm"},
+  "size": [0.6, 0.5, 1.28],
+  "group": "kids",
+  "ikea": "STUVA",
+  "family": "stuva_open_frame",
+  "variant": {"en": "60x50x128 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["toy storage", "nursery", "archive", "white"],
+  "parts": [
+    {"shape": "box", "x": -0.485, "z": -0.04, "w": 0.03, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.485, "z": -0.04, "w": 0.03, "d": 0.92, "y": 0.0, "h": 1, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.0, "h": 0.0141, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.94, "d": 0.92, "y": 0.9859, "h": 0.0141, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.94, "d": 0.014, "y": 0.0141, "h": 0.9719, "color": "white"}
+  ]
+}

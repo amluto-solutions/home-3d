@@ -1,0 +1,16 @@
+{
+  "id": "tolken_vanity_top_60324879",
+  "name": {"en": "Vanity top 42x49x2 cm"},
+  "size": [0.42, 0.49, 0.02],
+  "group": "bath",
+  "ikea": "TOLKEN",
+  "family": "tolken_vanity_top",
+  "variant": {"en": "42x49x2 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["worktop", "bathroom", "archive", "white", "bamboo"],
+  "mount": "surface",
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white"}
+  ]
+}

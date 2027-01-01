@@ -1,0 +1,22 @@
+{
+  "id": "lillesater_round_pouffe_80619069",
+  "name": {"en": "Round pouffe 65x65x32 cm"},
+  "size": [0.65, 0.65, 0.32],
+  "group": "seating",
+  "ikea": "LILLESÄTER",
+  "family": "lillesater_round_pouffe",
+  "variant": {"en": "65x65x32 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["footstool", "ottoman", "round", "axvall off-white", "gunnared dark blue"],
+  "colors": {"fabric": "#dcdbca", "dark": "#1f1f20"},
+  "parts": [
+    {"shape": "cyl", "x": -0.2615, "z": -0.2615, "w": 0.0538, "d": 0.0538, "y": 0.0, "h": 0.125, "color": "dark"},
+    {"shape": "cyl", "x": -0.2615, "z": 0.2615, "w": 0.0538, "d": 0.0538, "y": 0.0, "h": 0.125, "color": "dark"},
+    {"shape": "cyl", "x": 0.2615, "z": -0.2615, "w": 0.0538, "d": 0.0538, "y": 0.0, "h": 0.125, "color": "dark"},
+    {"shape": "cyl", "x": 0.2615, "z": 0.2615, "w": 0.0538, "d": 0.0538, "y": 0.0, "h": 0.125, "color": "dark"},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0625, "h": 0.9375, "color": "fabric", "profile": [[0, 0], [0.82, 0], [0.94, 0.08], [0.99, 0.22], [1, 0.42], [0.99, 0.65], [0.95, 0.81], [0.85, 0.92], [0.6, 0.985], [0, 1]]}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

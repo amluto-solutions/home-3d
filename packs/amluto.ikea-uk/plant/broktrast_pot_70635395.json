@@ -1,0 +1,16 @@
+{
+  "id": "broktrast_pot_70635395",
+  "name": {"en": "Plant pot 11x11x9 cm"},
+  "size": [0.11, 0.11, 0.09],
+  "group": "plant",
+  "ikea": "BROKTRAST",
+  "family": "broktrast_pot",
+  "variant": {"en": "11x11x9 cm"},
+  "room": ["living", "conservatory"],
+  "tags": ["planter", "plant", "flower pot", "indoor", "outdoor", "dark grey"],
+  "mount": "surface",
+  "colors": {"pot": "#303134"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "pot", "profile": [[0, 0], [0.66, 0], [0.66, 0.12], [0.8, 0.24], [0.87, 0.5], [0.93, 0.93], [1, 0.95], [1, 0.985], [0.95, 1], [0.89, 0.95], [0.7, 0.15], [0, 0.15]]}
+  ]
+}

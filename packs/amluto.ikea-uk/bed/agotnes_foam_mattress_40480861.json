@@ -1,0 +1,17 @@
+{
+  "id": "agotnes_foam_mattress_40480861",
+  "name": {"en": "Foam mattress 90x200x10 cm"},
+  "size": [0.9, 2.0, 0.1],
+  "group": "bed",
+  "ikea": "ÅGOTNES",
+  "family": "agotnes_foam_mattress",
+  "variant": {"en": "90x200x10 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "foam", "bed", "firm", "light blue"],
+  "surface": true,
+  "colors": {"fabric": "#a7aebd", "white": "#a7aebd", "cushion": "#8d95a6"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.88, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9978, "d": 0.999, "y": 0.82, "h": 0.18, "color": "white", "round": 0.45}
+  ]
+}

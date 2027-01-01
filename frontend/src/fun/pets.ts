@@ -9,7 +9,7 @@ import type * as THREE from "three";
 import type { Building, Floor, Furniture, Pet, Vec2 } from "../model.ts";
 import { isHole } from "../model.ts";
 import type { FloorMap, Obstacle } from "../viewer/walk.ts";
-import { stairLinks, type Link } from "../geometry/stair-links.ts";
+import { stairLinks, type Link, type StairWay } from "../geometry/stair-links.ts";
 import { BED, isStaticPet, itemOf, petFloor, petSpots, placeAt, placeFloor, SOFA, subscribePets, type PetLive, type StaticPlace } from "../pet-place.ts";
 import type { PetPlace } from "../model.ts";
 import { disposeTree } from "./dispose.ts";
@@ -42,6 +42,10 @@ export interface PetsContext {
   closedDoors?: () => ReadonlySet<string>;
   /** Height of the plan's surfaces (desk, table) at a point: a static pet put there sits on top. */
   surface?: (floor: Floor, x: number, z: number) => number;
+  /** The walls are cut: how high a floor is drawn then. A pet on the stairs above that is not there. */
+  cut?: (floor: Floor) => number | null;
+  /** The way up a stair that knows it better than its name tells: the Stair Kit's. */
+  stairWay?: (f: Furniture) => StairWay | null;
   /** Roaming pets (#337): Home Assistant's connection and the home shown, to follow where the server puts the pets. */
   hass?: () => { connection: Parameters<typeof subscribePets>[0] } | undefined;
   home?: () => string | null | undefined;
@@ -1023,6 +1027,8 @@ export function startPets(ctx: PetsContext): PetsController {
     const lift = !a.climb && !a.jump && a.y < 0.05 ? rugTop(floors.get(a.floorId)?.rugs ?? [], a.pos) : 0;
     a.model.root.position.set(a.pos[0], a.y + lift, a.pos[1]);
     a.model.root.rotation.y = a.heading;
+    const on = ctx.building.floors.find((f) => f.id === a.floorId);
+    a.model.root.visible = !a.climb || a.y <= ((on && ctx.cut?.(on)) ?? Infinity);
     const moving = (a.mode === "walk" || a.mode === "climb") && !a.jump;
     a.model.zzz.visible = a.mode === "sleep";
     if (a.model.set) {
@@ -1327,7 +1333,7 @@ export function startPets(ctx: PetsContext): PetsController {
     clear();
     plan = b;
     floors = new Map();
-    links = stairLinks(b);
+    links = stairLinks(b, ctx.stairWay);
     for (const pet of pets) {
       // a pet that went up or down the stairs stays on that floor
       const prev = before.get(pet.id);

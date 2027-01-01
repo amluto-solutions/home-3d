@@ -8,8 +8,10 @@ from typing import Any
 from .clean import (
     FLOOR,
     FLOOR_LISTS,
+    KNEE_KEYS,
     MAX_LISTS,
     PLAN,
+    UNITS,
     DraftError,
     Notes,
     check_size,
@@ -18,7 +20,9 @@ from .clean import (
     clean_floor,
     clean_roof,
     clean_unsure,
+    move_roof_windows,
     quoted,
+    read_knee_wall,
 )
 
 MAX_OPERATIONS = 200
@@ -128,16 +132,18 @@ def _change_plan(plan: dict[str, Any], value: dict[str, Any], notes: Notes) -> N
     plan.update(clean_fields({k: value.get(k) for k in PLAN}, PLAN, "plan", notes))
     if value.get("roof") is not None and (roof := clean_roof(value["roof"], notes)):
         plan["roof"] = roof
+    move_roof_windows(value.get("roof"), plan, notes)
     if value.get("unsure") is not None:
         plan["unsure"] = clean_unsure(value, notes)
 
 
 def _change_floors(plan: dict[str, Any], operation: dict[str, Any], path: str, notes: Notes) -> None:
     floors, op, value = plan["floors"], operation["op"], operation.get("value") or {}
+    unit = UNITS[plan["units"]]
     if op == "add":
         if len(floors) >= MAX_LISTS["floors"]:
             raise DraftError(f"The draft has {len(floors)} floors already; no more are taken.")
-        floor = clean_floor(value, f"{path}.value", notes)
+        floor = clean_floor(value, f"{path}.value", notes, unit)
         if floor is not None:
             floors.append(floor)
         return
@@ -149,6 +155,8 @@ def _change_floors(plan: dict[str, Any], operation: dict[str, Any], path: str, n
         return
     if lists := [key for key in FLOOR_LISTS if key in value]:
         raise DraftError(f"Change the {lists[0]} one by one, not as a list of the floor, or use set_draft.")
+    if any(value.get(key) is not None for key in (*KNEE_KEYS, "under_roof")):
+        value = read_knee_wall(value, f"{path}.value", unit, notes)
     for key in value:
         if key not in FLOOR:
             notes.add(f"A floor has no key {quoted(key, 40)}: left out")

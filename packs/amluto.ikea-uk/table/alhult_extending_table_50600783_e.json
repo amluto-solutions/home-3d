@@ -1,0 +1,26 @@
+{
+  "id": "alhult_extending_table_50600783_e",
+  "name": {"en": "Extending dining table 220x80x75 cm · extended"},
+  "size": [2.2, 0.8, 0.75],
+  "group": "table",
+  "ikea": "ÅLHULT",
+  "family": "alhult_extending_table",
+  "variant": {"en": "220x80x75 cm · extended"},
+  "room": ["living", "dining"],
+  "tags": ["dining", "kitchen", "black", "brown", "beige"],
+  "colors": {"wood": "#8f6d52", "dark": "#1f1f1f", "cushion": "#5d4535"},
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9733, "h": 0.0267, "color": "wood"},
+    {"shape": "box", "x": -0.4805, "z": -0.4462, "w": 0.0318, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "dark"},
+    {"shape": "box", "x": -0.4805, "z": 0.4462, "w": 0.0318, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "dark"},
+    {"shape": "box", "x": 0.4805, "z": -0.4462, "w": 0.0318, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "dark"},
+    {"shape": "box", "x": 0.4805, "z": 0.4462, "w": 0.0318, "d": 0.0875, "y": 0.0, "h": 0.9733, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.47, "w": 0.9291, "d": 0.025, "y": 0.86, "h": 0.1133, "color": "dark"},
+    {"shape": "box", "x": -0.4891, "z": 0.0, "w": 0.0091, "d": 0.805, "y": 0.86, "h": 0.1133, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.47, "w": 0.9291, "d": 0.025, "y": 0.86, "h": 0.1133, "color": "dark"},
+    {"shape": "box", "x": 0.4891, "z": 0.0, "w": 0.0091, "d": 0.805, "y": 0.86, "h": 0.1133, "color": "dark"},
+    {"shape": "box", "x": -0.1136, "z": 0.0, "w": 0.0011, "d": 0.9988, "y": 0.9992, "h": 0.001, "color": "cushion"},
+    {"shape": "box", "x": 0.1136, "z": 0.0, "w": 0.0011, "d": 0.9988, "y": 0.9992, "h": 0.001, "color": "cushion"}
+  ]
+}

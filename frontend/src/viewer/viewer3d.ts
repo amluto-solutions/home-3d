@@ -69,7 +69,7 @@ import type { FloorHeatState } from "../room-effects.ts";
 import type { FloorWarmth } from "./floor-warmth.ts";
 import { lampWall, bodiless } from "./hangs.ts";
 import { itemHit, type ItemHit } from "./item-hit.ts";
-import { fadeUnlit, UP_THERE, LINEN_SHADE, litShade, ownShade, PLAIN_SHADE, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitOwn, unlitShade } from "./lamp-colors.ts";
+import { fadeUnlit, UP_THERE, LINEN_SHADE, litShade, ownShade, PLAIN_SHADE, markUndersides, recolorLamps, SHADE_SENTINEL, shadeFactors, unlitOwn, unlitShade } from "./lamp-colors.ts";
 import type { QuietEl, QuietLayer } from "./quiet-pins.ts";
 import { SpotMark, type SpotThing } from "./spot-mark.ts";
 import type { RoomPin, RoomPlaces } from "../room-pins.ts";
@@ -87,7 +87,7 @@ import { NEIGHBOUR_SNAP, snapToNeighbours } from "../geometry/snap.ts";
 import { alignLines, halfSize, itemBox, snapPoint, SNAP_GUIDE_PX, type AlignLines, type Box } from "../geometry/snap-guides.ts";
 import { activeSections, dormerRise, hangsFrom, roofRider, roofUnderOf, sectionAbove, sectionCutsBelow } from "../roof-sections.ts";
 import { itemNear } from "./item-near.ts";
-import { buildFloorGeometry, buildRackGear, floorGeometrySteps, keepFurnitureOf, primeStoredPieces, roomTopColor, SLAB, stairHoleParts, takeCollected, type FloorGeometry, type RackGearAt, type RoomTop } from "./build.ts";
+import { buildFloorGeometry, buildRackGear, floorGeometrySteps, keepFurnitureOf, primeStoredPieces, roomTopColor, SLAB, stairHoleParts, takeCollected, wallFoot, type FloorGeometry, type RackGearAt, type RoomTop } from "./build.ts";
 import { idleClock, nextTask, pageClock, runSliced, SLICE_MS, type SliceJob } from "./slices.ts";
 import { openStore, readFloor, writeFloor, type StoredFloor } from "./piece-store.ts";
 import { compileAhead, compileInSlices, firstUsers, type Dress } from "./warm.ts";
@@ -116,7 +116,7 @@ import type { GlowTint } from "../live-parts.ts";
 export const funLib = { Group, Mesh, MeshBasicMaterial, CanvasTexture, Color, PlaneGeometry, BufferGeometry: Geometry, Float32BufferAttribute, BufferAttribute, RingGeometry, CircleGeometry, DoubleSide, AdditiveBlending, RepeatWrapping, ShaderMaterial, Vector2, Vector3 };
 
 export type { PipeTube };
-import { heatFront, groundUnder, isCooktopZone, mountBase, neighbourPieces, packItem, packMotion, packsVersion, setPacks, setPlanRecipes, type FurniturePack, type PlanRecipe } from "../packs.ts";
+import { heatFront, groundUnder, isCooktopZone, keepsLightOut, mountBase, neighbourPieces, packItem, packMotion, packsVersion, setPacks, setPlanRecipes, type FurniturePack, type PlanRecipe } from "../packs.ts";
 import { withVehicles } from "../parking.ts";
 import { itemKind } from "../item-kind.ts";
 import { BIN_GLIDE_MS, binGlides, cueDashes, glidePos, type BinGlide } from "./bin-move.ts";
@@ -139,7 +139,7 @@ import { flatBlock, flatDrop, flatReach } from "../flat-home.ts";
 import { flatMesh, type FlatMesh } from "./flat-block.ts";
 import { DEEPEST, surroundingsGeometry } from "./surroundings.ts";
 import { sunArcStretch, type SunHeight, type SunPath } from "../sun-path.ts";
-import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces } from "../solar.ts";
+import { GROUND, groundFace, groundFloor, roofFaces, roofWindowRoom, wallFaces, windowPlane } from "../solar.ts";
 import { FestiveRoof } from "./festive-roof.ts";
 import { snowHoles } from "./snow.ts";
 import type { RoofLightsMode } from "../winter.ts";
@@ -159,7 +159,7 @@ import { buildLightSurface, lightSurfaceSteps, coneShares, relight, roomIndexAt,
 import { outlineOfHead, rectInside } from "../geometry/window-shape.ts";
 import { meanHeight } from "./shaped-window.ts";
 import { jointMaterial } from "./tile-joints.ts";
-import { buildOpeningParts, CLOSED, openingCover, type OpeningState } from "./openings.ts";
+import { blindOpen, buildOpeningParts, CLOSED, coverWith, type OpeningState } from "./openings.ts";
 import { circlePath, cleaningPath, crossesOutline, freeWay, roundTrip, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { decorDelay, lowEndDevice, nextSlowStep, petDelay, readSlow, SLOW_KEY, SLOW_RATIO, SLOW_SAMPLES, SLOW_WARMUP_MS, slowFrames, softwareGpu, TurnPixels, type SlowStep } from "./pace.ts";
 import type { RestKit } from "./rest-pace.ts";
@@ -1010,7 +1010,7 @@ export class FloorplanViewer {
   private roof: {
     group: Group;
     /** low: the lowest point of the part's roof body above its base (the eaves); cheeks: a dormer's, attic: over an attic. */
-    parts: { group: Group; floorId: string; rideId: string; base: number; low: number; lift: boolean; win: Group | null; cheeks: Group | null; cheekFoot: number; attic: boolean }[];
+    parts: { group: Group; floorId: string; rideId: string; base: number; low: number; lift: boolean; win: Group | null; eaves: Group | null; cheeks: Group | null; cheekFoot: number; attic: boolean }[];
     /** Roof windows over rooms of a lower floor: they follow that floor (#482). */
     below: { floorId: string; win: Group }[];
     solid: MeshBasicMaterial;
@@ -3340,6 +3340,11 @@ export class FloorplanViewer {
     return sun ? Math.min(1, Math.max(0, -sun.elevation / 6)) : 0;
   }
 
+  /** How much of an opening is covered (0 … 1), what is fitted to it included. */
+  private coverAt(fv: FloorView, o: Parameters<typeof coverWith>[0]): number {
+    return coverWith(o, fv.openings.get(o.id), fv.floor.furniture, (id) => this.awnings.get(id)?.to ?? this.blindOpen.get(id) ?? null);
+  }
+
   /**
    * At night the light of a lit room falls out of its windows onto the ground in front: a soft patch in the
    * room's light colour, fading outwards, less behind a lowered blind (⚙ House, on by default). Only the floors
@@ -3362,7 +3367,7 @@ export class FloorplanViewer {
         zoneLight.set(l.room, z);
       }
     }
-    const covers = fv.geo.openings.map((i) => openingCover(i.opening, fv.openings.get(i.opening.id)).toFixed(1)).join(",");
+    const covers = fv.geo.openings.map((i) => this.coverAt(fv, i.opening).toFixed(1)).join(",");
     const sig = ground && zoneLight.size ? `${night.toFixed(2)}|${[...zoneLight].map(([k, v]) => `${k}:${v.map((x) => x.toFixed(2)).join("/")}`).join(";")}|${covers}` : "";
     if (sig === fv.spillSig) return;
     fv.spillSig = sig;
@@ -3373,8 +3378,7 @@ export class FloorplanViewer {
         const ri = fv.floor.rooms.findIndex((r) => r.id === info.opening.room_id);
         const light = ri < 0 ? undefined : zoneLight.get(zoneOf(fv.lightZones, ri));
         if (!light || light[3] < 0.02) continue;
-        const st = fv.openings.get(info.opening.id);
-        const open = 1 - openingCover(info.opening, st);
+        const open = 1 - this.coverAt(fv, info.opening);
         const height = meanHeight(info);
         if (open < 0.05 || height < 0.1) continue;
         const peak = Math.max(light[0], light[1], light[2], 1e-6);
@@ -3693,6 +3697,9 @@ export class FloorplanViewer {
   }
 
   /** The values of the live parts of pack items (#466, live-values.ts): doors, drawers, drums, fan blades, levels, lights. */
+  /** Shutters and blinds with leaves or slats of their own, fitted to a window: how far each is open (0 … 1). */
+  private blindOpen = new Map<string, number>();
+
   setLiveValues(values: Map<string, number>, tints?: Map<string, GlowTint>): void {
     // nothing lives in the plan and nothing is shown: no work
     if (!values.size && !this.live.size) return;
@@ -3700,6 +3707,20 @@ export class FloorplanViewer {
     this.models.layer?.setValues(values, tints);
     this.usePalette();
     this.syncLive();
+    // a shutter or a blind in front of a window: how far its leaves or slats stand open
+    for (const fv of this.floors) {
+      let moved = false;
+      for (const f of fv.floor.furniture) {
+        if (!f.opening) continue;
+        const open = blindOpen(f, values);
+        if (open === null ? !this.blindOpen.delete(f.id) : this.blindOpen.get(f.id) === open) continue;
+        if (open !== null) this.blindOpen.set(f.id, open);
+        moved = true;
+      }
+      if (!moved) continue;
+      this.buildSun(fv);
+      this.buildSpill(fv, this.lightSources(fv));
+    }
     this.invalidate();
   }
 
@@ -3777,9 +3798,11 @@ export class FloorplanViewer {
 
   setAwnings(states: Map<string, { out: number | null; moving: -1 | 0 | 1; time: number }>): void {
     const fresh = new Set<string>();
+    const moved = new Set<string>();
     for (const [id, a] of states) {
       if (!this.awnings.has(id)) fresh.add(id);
       const st = this.awnings.get(id) ?? { cur: a.out ?? 0, to: a.out ?? 0, speed: 0 };
+      const before = st.to;
       if (a.out === null) {
         st.to = a.moving > 0 ? 1 : 0;
         st.speed = 1 / Math.max(2, a.time);
@@ -3787,10 +3810,17 @@ export class FloorplanViewer {
         st.to = a.out;
         st.speed = 0;
       }
+      if (fresh.has(id) || st.to !== before) moved.add(id);
       this.awnings.set(id, st);
     }
     for (const id of [...this.awnings.keys()]) if (!states.has(id)) this.awnings.delete(id);
     this.showFresh(fresh);
+    // a curtain in front of a window: the light that falls through it
+    for (const fv of this.floors) {
+      if (!fv.floor.furniture.some((f) => f.opening && moved.has(f.id) && keepsLightOut(f.type))) continue;
+      this.buildSun(fv);
+      this.buildSpill(fv, this.lightSources(fv));
+    }
     this.invalidate();
   }
 
@@ -5254,7 +5284,7 @@ export class FloorplanViewer {
       : undefined;
     // curved car bodies (#252) are cut coarsely on the tablet level
     setShellDetail(this.lowQuality ? "low" : "full");
-    return { args: [withVehicles(this.placeBins(floor), this.parked), b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), garden, roofUnder, roofRise, itemRoof], garden };
+    return { args: [withVehicles(this.placeBins(floor), this.parked), b.settings.wall_exterior, b.settings.wall_interior, stairHoleParts(b.floors, floor), garden, roofUnder, roofRise, itemRoof, wallFoot(b.floors, floor.elevation)], garden };
   }
 
   /**
@@ -5411,6 +5441,14 @@ export class FloorplanViewer {
         lives.push(overlay);
         writeSolarLevels(overlay, this.solarLevels);
       }
+      // the low walls under the eaves beside a smaller attic
+      const eaves = geo.eaves?.count ? new Group() : null;
+      if (eaves) {
+        const body = geo.eaves!.geometry();
+        const glassy = new Mesh(body, cheekGlass);
+        glassy.renderOrder = 6;
+        part.add(eaves.add(new Mesh(body, cheekSolid), glassy));
+      }
       // roof windows that only show in the roof ride and fade with it
       if (geo.winRoof?.solid.count) part.add(new Mesh(geo.winRoof.solid.geometry(), winSolid), new LineSegments(geo.winRoof.lines.geometry(), winLines));
       // their glass: as see-through as the windows in the walls, and it fades with the roof (#645)
@@ -5454,7 +5492,7 @@ export class FloorplanViewer {
         const y = c.geometry.boundingBox?.min.y;
         if (y !== undefined && Number.isFinite(y)) low = Math.min(low, y);
       }
-      return { group: part, floorId: geo.floor.id, rideId: roofRider(this.building!, geo.floor, geo.sections ?? []), base: geo.base, low: Number.isFinite(low) ? low : 0, lift: geo.lift !== false, win, cheeks, cheekFoot, attic: !!geo.attic };
+      return { group: part, floorId: geo.floor.id, rideId: roofRider(this.building!, geo.floor, geo.sections ?? []), base: geo.base, low: Number.isFinite(low) ? low : 0, lift: geo.lift !== false, win, eaves, cheeks, cheekFoot, attic: !!geo.attic };
     });
     group.renderOrder = 8;
     this.scene.add(group);
@@ -5518,6 +5556,7 @@ export class FloorplanViewer {
       // (over a floor with its own ceiling they stood in its rooms or floated over it) (#480, NeonPlan 3D 3.5.1), and
       // only where they stand on the floor like walls: a dormer high up on the slope left its cheeks hanging over the
       // room as slanting triangles once the slope around them was gone (#556, NeonPlan 3D 4.0.3)
+      if (part.eaves) part.eaves.visible = this.roofO > ROOF_OPACITY * 0.6;
       if (part.cheeks) {
         part.cheeks.position.y = house ? part.group.position.y : fv.floor.elevation + ride.y + part.base + gap;
         part.cheeks.visible = fv.group.visible && fv.o > 0.5 && this.wallMode !== "cut" && (house ? this.roofO > ROOF_OPACITY * 0.6 : part.attic && part.cheekFoot <= CHEEK_FOOT);
@@ -5817,7 +5856,7 @@ export class FloorplanViewer {
       fv.lampTris = tris;
       fv.lampFurnTris = furnTris;
       fv.lampRanges = ranges;
-      fv.lampShade = shadeFactors(buf.c);
+      fv.lampShade = markUndersides(shadeFactors(buf.c), buf.p);
       fv.lampMesh.geometry.dispose();
       fv.lampMesh.geometry = buf.geometry();
       fv.lampMesh.geometry.setAttribute("unlit", new Float32BufferAttribute(new Float32Array(buf.count * 3), 1));
@@ -5843,7 +5882,7 @@ export class FloorplanViewer {
       const chosen = d.lamp ? chosenShade(packed, d.colors) : null;
       if (chosen !== null) {
         const [c, mark] = ownShade(chosen, glow, f);
-        recolorLamps(colors, fv.lampShade, range, c, mark);
+        recolorLamps(colors, fv.lampShade, range, c, mark, !!glow);
         return;
       }
       if (f > 0) shadeC.lerp(new Color(1, 1, 1), 0.7 * f);
@@ -5856,7 +5895,7 @@ export class FloorplanViewer {
         recolorLamps(colors, fv.lampShade, range, unlitOwn([own.r, own.g, own.b], d.pickable !== false), WALL_TINT);
         return;
       }
-      recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b]);
+      recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b], 0, !!glow && !!d.lamp);
     });
     attr.needsUpdate = unlit.needsUpdate = true;
     this.buildHalos(fv);
@@ -5874,7 +5913,7 @@ export class FloorplanViewer {
     const cloud = this.weather?.cloud ?? 0;
     // rooms joined without a wall share the sunlight too: the zones belong to the patch's signature
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
-    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${fv.geo.openings.map((i) => openingCover(i.opening, fv.openings.get(i.opening.id)).toFixed(2)).join(",")},${zones.join(".")},${this.roofWindowsKey},${JSON.stringify(this.building?.settings.roof?.windows ?? [])}` : "";
+    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${fv.geo.openings.map((i) => this.coverAt(fv, i.opening).toFixed(2)).join(",")},${zones.join(".")},${this.roofWindowsKey},${JSON.stringify(this.building?.settings.roof?.windows ?? [])}` : "";
     if (sig === fv.sunSig) return;
     fv.sunSig = sig;
     const buf = new GeoBuffer();
@@ -5890,8 +5929,7 @@ export class FloorplanViewer {
         const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];
         const facing = out[0] * toSun[0] + out[1] * toSun[1];
         if (facing < 0.05) continue;
-        const st = fv.openings.get(info.opening.id);
-        const top = info.top - openingCover(info.opening, st) * (info.top - info.sill);
+        const top = info.top - this.coverAt(fv, info.opening) * (info.top - info.sill);
         if (top - info.sill < 0.05) continue;
         const at = (s: number, y: number) => {
           const d = Math.min(7, y * reach);
@@ -5967,7 +6005,8 @@ export class FloorplanViewer {
       const face = faces.get(w.face);
       const under = roofWindowRoom(b, face, w);
       if (!face || !under || under.floor.id !== fv.floor.id) continue;
-      const facing = face.n[0] * sunDir[0] + face.n[1] * sunDir[1] + face.n[2] * sunDir[2];
+      const { n } = windowPlane(face, w);
+      const facing = n[0] * sunDir[0] + n[1] * sunDir[1] + n[2] * sunDir[2];
       // lower left, lower right, upper right, upper left; the blind comes down from the top edge
       const [a, c, d, e] = under.corners;
       const cover = Math.min(1, this.roofWindows.get(w.id)?.cover ?? 0);
@@ -7063,6 +7102,12 @@ export class FloorplanViewer {
     // the first tap on a roof has just opened its floor: that is enough
     if (!room.roomId) return void (floorId === this.floorId && this.options.onBack?.());
     this.options.onRoomDoubleTap?.(room.floorId, room.roomId);
+  }
+
+  /** What a tap at a point of the window would mean: a room, or a device by its id. */
+  under(clientX: number, clientY: number): { floorId: string; roomId: string | null } | { entity: string } | null {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return this.pick(clientX - r.left, clientY - r.top);
   }
 
   private tapAt = { x: 0, y: 0, t: -Infinity };
@@ -9192,6 +9237,8 @@ export function pushLampModel(
       cyl(r * 0.35, top, H, LAMP_BODY, LAMP_BODY, 16);
       const ring = (k: number, y: number) => ({ y, pts: Array.from({ length: 24 }, (_, i): [number, number] => [d.x + Math.cos((i / 12) * Math.PI) * r * k, d.z + Math.sin((i / 12) * Math.PI) * r * k]) });
       pushRings(buf, [ring(1, foot), ring(1, foot + rim)], LAMP_BODY, LAMP_BODY);
+      // the light comes out below: a disc of cloth inside the rim
+      pushRings(buf, [ring(0.93, foot - 0.004), ring(0.93, foot + rim)], shadeCol, shadeCol);
       pushRings(buf, [ring(0.985, foot + rim), ring(0.88, top - rim)], shadeCol, shadeCol);
       pushRings(buf, [ring(0.88, top - rim), ring(0.88, top)], shadeCol, shadeCol);
       break;

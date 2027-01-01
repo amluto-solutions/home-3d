@@ -26,7 +26,8 @@ PLAN = Path(__file__).parent / "fixtures" / "contract" / "plan.json"
 _KEYS_TEXT = (
     "home floors plan index name format units rooms_at facade_color roof elevation height rooms walls doors windows "
     "furniture outdoor points floor_material floor_color wall_color from to thickness at width sill sill_board kind "
-    "leaves hinge opens_into item depth rotation color type sections shape ridge eave pitch overhang material"
+    "leaves hinge opens_into item depth rotation color type sections shape ridge eave pitch overhang material "
+    "knee_wall"
 )
 FORMAT_KEYS = set(_KEYS_TEXT.split())
 

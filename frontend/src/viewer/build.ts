@@ -16,7 +16,7 @@ import type { Floor, Furniture, Opening, Room, SolarField, Vec2 } from "../model
 import { GANG_TYPES, isLamp, pointInPolygon, polygonArea, STAIR_TYPES } from "../model.ts";
 import { freeWallRoomLeft, generateWalls, locateOpening, openingHost, placeWallPlate, slopeTop, wallContinuation, type Wall } from "../geometry/walls.ts";
 import { clipConvex, isConvex } from "../geometry/area.ts";
-import { fitHead, hangLine, headAt, headCrossings, openSpan, roundHole, shapeHead, windowShape } from "../geometry/window-shape.ts";
+import { fitHead, hangLine, headAt, headCrossings, levelAt, openSpan, roundHole, shapeHead, windowShape } from "../geometry/window-shape.ts";
 import { holeInRoom, insetHole, mergeHoles } from "../geometry/holes.ts";
 import { ccw } from "../geometry/stair-holes.ts";
 import { currentShellDetail, furnitureLook, hasOwnColours, ownModels, pushFurniture, pushRackGear, realRoles } from "./furniture.ts";
@@ -176,6 +176,12 @@ export interface FloorGeometry {
 }
 
 export const SLAB = 0.2;
+
+/** How far a floor's walls start below it: at the top of the walls of the storey below, when those end a little lower than the slab is thick (a light line ran around the house between them). */
+export function wallFoot(floors: readonly Pick<Floor, "elevation" | "height">[], elevation: number): number {
+  const gap = elevation - Math.max(...floors.filter((f) => f.elevation < elevation - 1).map((f) => f.elevation + f.height));
+  return gap > SLAB && gap <= 0.6 ? gap : SLAB;
+}
 /**
  * A wall ends under a roof at its underside, but never lower than 5 cm: where the underside lies this far below
  * the floor, even that stub would show above the roof's top face (0.14 m slab), so the wall is left out there.
@@ -183,6 +189,8 @@ export const SLAB = 0.2;
 const BURIED = -0.06;
 /** How far the slab under a doorway stays below the floor. */
 const DOORWAY_DROP = 0.01;
+/** How far the wall ends below a door that starts above the floor: the step in front of it is as high and reaches into the wall. */
+const RAISED_DROP = 0.002;
 /** Fold buckets a floor can have (fold = 16 · kind + bucket, one bit each in the shader's masks). */
 const MAX_BUCKETS = 16;
 /** Outer walls facing within this angle of each other share a bucket (radians, 1°). */
@@ -285,6 +293,23 @@ function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   return Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dz * t));
 }
 
+/** An edge this much further off than the nearest one (m) can still be the one a side near a corner stands on. */
+const NEAR_CORNER = 0.12;
+
+/** Where corners of the rooms lie along a wall, between its ends (m from its start). */
+function cornersAlong(rooms: readonly Room[], wall: Wall, ax: Vec2): number[] {
+  const len = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);
+  const out: number[] = [];
+  for (const r of rooms)
+    for (const q of r.points) {
+      const [dx, dz] = [q[0] - wall.a[0], q[1] - wall.a[1]];
+      const t = dx * ax[0] + dz * ax[1];
+      const off = dz * ax[0] - dx * ax[1];
+      if (t > 0.01 && t < len - 0.01 && off < wall.left + 0.05 && off > -wall.right - 0.05 && !out.some((o) => Math.abs(o - t) < 1e-3)) out.push(t);
+    }
+  return out.sort((a, b) => a - b);
+}
+
 /**
  * Wall colours (#437, from NeonPlan 3D 3.1, MIT, (c) 2026 Mastershort): a wall side facing into a room takes that room's
  * colour for the nearest of its edges (each side of a shared wall belongs to its own room), a side facing out takes
@@ -297,18 +322,18 @@ export function wallColors(floor: Floor): ((a: Vec2, b: Vec2, nx: number, nz: nu
   const rooms = floor.rooms.filter((r) => r.points.length >= 3);
   const finishes = rooms.some((r) => r.facades?.some(Boolean));
   if (facade === null && !finishes && !rooms.some((r) => r.wall_color || r.wall_colors?.some(Boolean)) && !floor.walls?.some((w) => w.color)) return undefined;
-  // the room's edge nearest a point
-  const edgeOf = (room: Room, p: Vec2) => {
-    let best = 0;
-    let dist = Infinity;
-    room.points.forEach((q, i) => {
-      const d = segmentDistance(p, q, room.points[(i + 1) % room.points.length]);
-      if (d < dist) {
-        dist = d;
-        best = i;
-      }
+  // the room's edge a side facing (nx, nz) stands on: the nearest one; close to a corner the one that runs along the side
+  // (a narrow piece there, as under a roof, took the next wall's colour)
+  const edgeOf = (room: Room, p: Vec2, nx: number, nz: number) => {
+    const edges = room.points.map((q, i) => {
+      const r = room.points[(i + 1) % room.points.length];
+      const along = Math.abs((r[0] - q[0]) * nx + (r[1] - q[1]) * nz) < 0.3 * Math.hypot(r[0] - q[0], r[1] - q[1]);
+      return { i, along, d: segmentDistance(p, q, r) };
     });
-    return best;
+    const nearest = (list: typeof edges) => list.reduce((m, e) => (e.d < m.d ? e : m));
+    const near = nearest(edges);
+    const beside = edges.filter((e) => e.along && e.d < near.d + NEAR_CORNER);
+    return (beside.length ? nearest(beside) : near).i;
   };
   return (a, b, nx, nz) => {
     // a probe 5 cm in front of the side tells which room it faces
@@ -322,14 +347,44 @@ export function wallColors(floor: Floor): ((a: Vec2, b: Vec2, nx: number, nz: nu
           const q: Vec2 = [m[0] - nx * d, m[1] - nz * d];
           const inner = rooms.find((r) => pointInPolygon(q, r.points));
           if (!inner) continue;
-          const f = facadeOf(inner, edgeOf(inner, q));
+          const f = facadeOf(inner, edgeOf(inner, q, nx, nz));
           return f ? (f === "render" && facade !== null ? facade : FACADE_COLOURS[f]) : facade;
         }
       return facade;
     }
-    const best = edgeOf(room, p);
+    const best = edgeOf(room, p, nx, nz);
     return hexColor(room.wall_colors?.[best]) ?? hexColor(room.wall_color);
   };
+}
+
+/**
+ * Equal items that stand into each other at the same turn and height (a row of cushions on a bench) have their faces in
+ * one plane, and those flicker: how much smaller (m) the later ones are drawn so that each has a face of its own.
+ */
+export function twins(furniture: Furniture[]): Map<Furniture, number> {
+  const out = new Map<Furniture, number>();
+  const same = new Map<string, Furniture[]>();
+  for (const f of furniture) {
+    const key = `${f.type}|${f.rotation}|${f.w}|${f.d}|${f.h}|${f.mount_y ?? ""}`;
+    const before = same.get(key);
+    if (!before) {
+      same.set(key, [f]);
+      continue;
+    }
+    const a = (f.rotation * Math.PI) / 180;
+    const taken = new Set<number>();
+    for (const o of before) {
+      const [x, z] = [f.x - o.x, f.z - o.z];
+      if (Math.abs(x * Math.cos(a) + z * Math.sin(a)) < f.w && Math.abs(z * Math.cos(a) - x * Math.sin(a)) < f.d) taken.add(out.get(o) ?? 0);
+    }
+    for (let k = 0; k < 5; k++) {
+      if (taken.has(k * 0.003)) continue;
+      if (k) out.set(f, k * 0.003);
+      break;
+    }
+    before.push(f);
+  }
+  return out;
 }
 
 export function buildFloorGeometry(...args: Parameters<typeof floorGeometrySteps>): FloorGeometry {
@@ -359,6 +414,8 @@ export function* floorGeometrySteps(
   roofRise?: (x: number, z: number, top: number) => number | null,
   /** The roof's underside over the items, also where no slope starts on this floor: they end under it (#686). */
   itemRoof: ((x: number, z: number) => number | null) | undefined = roofUnder,
+  /** How far the walls start below the floor (wallFoot). */
+  foot = SLAB,
 ): Generator<void, FloorGeometry, void> {
   const { walls, open: openRooms } = generateWalls(floor.rooms, { exterior: wallExterior, interior: wallInterior }, floor.walls ?? []);
   // the top of a wall at a point: its own height (a sloping wall's at that point; under a dormer up to where the
@@ -594,7 +651,26 @@ export function* floorGeometrySteps(
     // on that side: the room's colour up to the frame, the facade's beyond it.
     const nLeft: Vec2 = [-ax[1], ax[0]];
     const middle = (wall.left - wall.right) / 2;
+    const tOf = (p: Vec2) => (p[0] - wall.a[0]) * ax[0] + (p[1] - wall.a[1]) * ax[1];
     const across = (p: Vec2) => (p[0] - wall.a[0]) * nLeft[0] + (p[1] - wall.a[1]) * nLeft[1] - middle;
+    // edges in one line are one wall: where another begins, its colour does
+    const corners = sideColor && ownColour === null ? cornersAlong(floor.rooms, wall, ax) : [];
+    const alongParts = (p: Vec2, q: Vec2) => {
+      const [tp, tq] = [tOf(p), tOf(q)];
+      const inside = corners.filter((t) => t > Math.min(tp, tq) + 1e-3 && t < Math.max(tp, tq) - 1e-3);
+      if (!inside.length) return null;
+      if (tp > tq) inside.reverse();
+      const k = across(p) + across(q) > 0 ? 1 : -1;
+      const stops = [p, ...inside.map((t): Vec2 => [p[0] + ((q[0] - p[0]) * (t - tp)) / (tq - tp), p[1] + ((q[1] - p[1]) * (t - tp)) / (tq - tp)]), q];
+      const parts: { to: Vec2; color: number | null }[] = [];
+      for (let i = 1; i < stops.length; i++) {
+        const color = sideColor!(stops[i - 1], stops[i], nLeft[0] * k, nLeft[1] * k);
+        const last = parts[parts.length - 1];
+        if (last && last.color === color) last.to = stops[i];
+        else parts.push({ to: stops[i], color });
+      }
+      return parts.length > 1 ? parts : null;
+    };
     const insides = new Map<Span, { left: number | null; right: number | null }>();
     const insideAt = (t: number) => {
       const sp = sideColor && list.find((o) => t > o.s0 - 1e-4 && t < o.s1 + 1e-4);
@@ -633,9 +709,9 @@ export function* floorGeometrySteps(
       const t1 = stops[i + 1];
       if (t1 - t0 < 1e-6) continue;
       const mid = Number.isFinite(t0) && Number.isFinite(t1) ? (t0 + t1) / 2 : Number.isFinite(t0) ? t0 + 1 : t1 - 1;
-      const covering = list.filter((sp) => sp.s0 < mid && sp.s1 > mid).map((sp) => [sp.foot ? headAt(sp.foot, mid) : sp.sill, sp.head ? headAt(sp.head, mid) : sp.top, sp.head, sp.foot] as WallRange).sort((a, b) => a[0] - b[0]);
+      const covering = list.filter((sp) => sp.s0 < mid && sp.s1 > mid).map((sp) => [sp.foot ? headAt(sp.foot, mid) : sp.info?.opening.type === "door" && sp.sill > 0.01 ? sp.sill - RAISED_DROP : sp.sill, sp.head ? headAt(sp.head, mid) : sp.top, sp.head, sp.foot] as WallRange).sort((a, b) => a[0] - b[0]);
       const ranges: WallRange[] = [];
-      let y = -SLAB;
+      let y = -foot;
       let over: Vec2[] | undefined;
       for (const [a, b, head, foot] of covering) {
         // the slab under a doorway ends just below the floor: a top at floor level fights with the room
@@ -658,7 +734,6 @@ export function* floorGeometrySteps(
           return Array.from({ length: n }, (_, i) => ({ t0: i === 0 ? piece.t0 : t0 + ((t1 - t0) * i) / n, t1: i === n - 1 ? piece.t1 : t0 + ((t1 - t0) * (i + 1)) / n, ranges: piece.ranges, inner0: i > 0, inner1: i < n - 1 }));
         })
       : pieces.map((piece) => ({ ...piece, inner0: false, inner1: false }));
-    const tOf = (p: Vec2) => (p[0] - wall.a[0]) * ax[0] + (p[1] - wall.a[1]) * ax[1];
     // a step partly over a roof below the floor is cut finer, and the buried bits are left out (#638)
     const fine = (piece: (typeof steps)[number]): (typeof steps)[number][] => {
       if (!roofUnder) return [piece];
@@ -752,6 +827,7 @@ export function* floorGeometrySteps(
       const sideBands = open0 || open1 ? (p: Vec2, q: Vec2) => (open0 && on(p, piece.t0) && on(q, piece.t0) ? open0 : open1 && on(p, piece.t1) && on(q, piece.t1) ? open1 : null) : undefined;
       const sideParts = (p: Vec2, q: Vec2) => {
         const t = [piece.t0, piece.t1].find((e) => on(p, e) && on(q, e));
+        if (t === undefined && corners.length) return alongParts(p, q);
         const c = t === undefined ? null : insideAt(t);
         if (!c) return null;
         const [d0, d1] = [across(p), across(q)];
@@ -776,9 +852,13 @@ export function* floorGeometrySteps(
           const stands = Math.max(...tops) > cut + 1e-6 && Math.min(...tops) > cut - 1e-3;
           const look = { sideColor, sideParts, bottomParts: inHole, aoFrom: 0, skipSide, sideBands };
           const sillParts = foot ? inHole : null;
+          // an arch and a circle bend: their light goes round with them
+          const bent = (line?: Vec2[]) => (line && line.length > 3 ? (p: Vec2) => levelAt(line, tOf(p)) : null);
+          const topLevel = bent(foot);
+          const bottomLevel = bent(head);
           const lifted = !!head || y0 > 0.01;
-          if (below) pushPrism(wallBuf, poly, y0, (x, z) => Math.min(cut, topY(x, z)), NEON.wall, NEON.wallTop, { ...look, topParts: stands ? null : sillParts, bottom: lifted, bottomY, fold: LOWER_OFFSET + b, topFold: (stands ? CAP_OFFSET : LOWER_OFFSET) + b });
-          if (stands) pushPrism(wallBuf, poly, below ? cut : y0, topY, NEON.wall, NEON.wallTop, { ...look, topParts: sillParts, fold: b, ...(below ? {} : { bottom: lifted, bottomY }) });
+          if (below) pushPrism(wallBuf, poly, y0, (x, z) => Math.min(cut, topY(x, z)), NEON.wall, NEON.wallTop, { ...look, topParts: stands ? null : sillParts, topLevel: stands ? null : topLevel, bottom: lifted, bottomY, bottomLevel, fold: LOWER_OFFSET + b, topFold: (stands ? CAP_OFFSET : LOWER_OFFSET) + b });
+          if (stands) pushPrism(wallBuf, poly, below ? cut : y0, topY, NEON.wall, NEON.wallTop, { ...look, topParts: sillParts, topLevel, fold: b, ...(below ? {} : { bottom: lifted, bottomY, bottomLevel }) });
           continue;
         }
         const y1 = Math.min(y1raw, underRoof ? Math.max(...poly.map(([x, z]) => topAt(x, z, H, wall))) : y1raw);
@@ -944,6 +1024,7 @@ export function* floorGeometrySteps(
   const stored = storedPieces.get(floor.id);
   const collect = collecting.get(floor.id);
   const hangs = hangsOf(floor, walls, buckets, walls.map((w) => wallBucket.get(w)!), openings);
+  const less = twins(floor.furniture);
   for (const item of floor.furniture) {
     if (isLamp(item.type)) continue;
     const start = wallBuf.count;
@@ -952,7 +1033,8 @@ export function* floorGeometrySteps(
     // indices into the arrays count from the last copied item (GeoBuffer.append)
     const t0 = wallBuf.p.length / 9;
     const l0 = lines.p.length / 6;
-    let f = item;
+    const thin = less.get(item);
+    let f = thin ? { ...item, w: item.w - thin, d: item.d - thin, h: item.h - thin } : item;
     let base = mountBase(floor, f);
     if (GANG_TYPES.has(f.type)) {
       // a switch or socket dropped into a wall stands on its face, on a low wall below its top (#593)

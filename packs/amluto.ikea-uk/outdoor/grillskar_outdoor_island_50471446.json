@@ -1,0 +1,33 @@
+{
+  "id": "grillskar_outdoor_island_50471446",
+  "name": {"en": "Outdoor island 86x61x92 cm"},
+  "size": [0.86, 0.61, 0.92],
+  "group": "outdoor",
+  "ikea": "GRILLSKÄR",
+  "family": "grillskar_outdoor_island",
+  "variant": {"en": "86x61x92 cm"},
+  "room": ["garden", "terrace", "balcony"],
+  "tags": ["garden kitchen", "barbecue", "shelves", "stainless steel", "black", "stainless steel outdoor"],
+  "surface": true,
+  "colors": {"dark": "#1f1f20", "metal": "#bbbab7"},
+  "parts": [
+    {"shape": "box", "x": -0.4651, "z": -0.4508, "w": 0.0465, "d": 0.0656, "y": 0.013, "h": 0.9489, "color": "dark"},
+    {"shape": "cyl", "x": -0.4651, "z": -0.4508, "w": 0.0349, "d": 0.0492, "y": 0.0, "h": 0.0152, "color": "dark"},
+    {"shape": "box", "x": -0.4651, "z": 0.4508, "w": 0.0465, "d": 0.0656, "y": 0.013, "h": 0.9489, "color": "dark"},
+    {"shape": "cyl", "x": -0.4651, "z": 0.4508, "w": 0.0349, "d": 0.0492, "y": 0.0, "h": 0.0152, "color": "dark"},
+    {"shape": "box", "x": 0.4651, "z": -0.4508, "w": 0.0465, "d": 0.0656, "y": 0.013, "h": 0.9489, "color": "dark"},
+    {"shape": "cyl", "x": 0.4651, "z": -0.4508, "w": 0.0349, "d": 0.0492, "y": 0.0, "h": 0.0152, "color": "dark"},
+    {"shape": "box", "x": 0.4651, "z": 0.4508, "w": 0.0465, "d": 0.0656, "y": 0.013, "h": 0.9489, "color": "dark"},
+    {"shape": "cyl", "x": 0.4651, "z": 0.4508, "w": 0.0349, "d": 0.0492, "y": 0.0, "h": 0.0152, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9012, "d": 0.9508, "y": 0.1087, "h": 0.0489, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9651, "d": 0.8279, "y": 0.1109, "h": 0.0457, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9012, "d": 0.9508, "y": 0.5217, "h": 0.0489, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9651, "d": 0.8279, "y": 0.5239, "h": 0.0457, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": -0.459, "w": 0.8837, "d": 0.0328, "y": 0.913, "h": 0.0489, "color": "dark"},
+    {"shape": "box", "x": -0.4709, "z": 0.0, "w": 0.0233, "d": 0.8361, "y": 0.913, "h": 0.0489, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.459, "w": 0.8837, "d": 0.0328, "y": 0.913, "h": 0.0489, "color": "dark"},
+    {"shape": "box", "x": 0.4709, "z": 0.0, "w": 0.0233, "d": 0.8361, "y": 0.913, "h": 0.0489, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.962, "h": 0.0196, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": -0.4934, "w": 1, "d": 0.0131, "y": 0.9815, "h": 0.0185, "color": "metal"}
+  ]
+}

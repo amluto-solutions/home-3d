@@ -1,0 +1,27 @@
+{
+  "id": "musik_mirror_light_strip_20400016",
+  "name": {"en": "Mirror light strip 60x6.4x3.7 cm"},
+  "size": [0.6, 0.064, 0.037],
+  "group": "lamp",
+  "ikea": "MUSIK",
+  "family": "musik_mirror_light_strip",
+  "variant": {"en": "60x6.4x3.7 cm"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["mirror", "vanity", "chrome-plated"],
+  "mount": "wall",
+  "electric": true,
+  "light": "wall",
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.37, "w": 1, "d": 0.26, "y": 0.0, "h": 1, "color": "metal"},
+    {"shape": "box", "x": -0.43, "z": -0.11, "w": 0.053, "d": 0.27, "y": 0.2, "h": 0.6, "color": "metal"},
+    {"shape": "sphere", "x": -0.43, "z": 0.19, "w": 0.0604, "d": 0.62, "y": 0.01, "h": 0.98, "color": "white", "glow": true},
+    {"shape": "box", "x": -0.215, "z": -0.11, "w": 0.053, "d": 0.27, "y": 0.2, "h": 0.6, "color": "metal"},
+    {"shape": "sphere", "x": -0.215, "z": 0.19, "w": 0.0604, "d": 0.62, "y": 0.01, "h": 0.98, "color": "white", "glow": true},
+    {"shape": "box", "x": 0.0, "z": -0.11, "w": 0.053, "d": 0.27, "y": 0.2, "h": 0.6, "color": "metal"},
+    {"shape": "sphere", "x": 0.0, "z": 0.19, "w": 0.0604, "d": 0.62, "y": 0.01, "h": 0.98, "color": "white", "glow": true},
+    {"shape": "box", "x": 0.215, "z": -0.11, "w": 0.053, "d": 0.27, "y": 0.2, "h": 0.6, "color": "metal"},
+    {"shape": "sphere", "x": 0.215, "z": 0.19, "w": 0.0604, "d": 0.62, "y": 0.01, "h": 0.98, "color": "white", "glow": true},
+    {"shape": "box", "x": 0.43, "z": -0.11, "w": 0.053, "d": 0.27, "y": 0.2, "h": 0.6, "color": "metal"},
+    {"shape": "sphere", "x": 0.43, "z": 0.19, "w": 0.0604, "d": 0.62, "y": 0.01, "h": 0.98, "color": "white", "glow": true}
+  ]
+}

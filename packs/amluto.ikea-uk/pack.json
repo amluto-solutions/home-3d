@@ -5,7 +5,7 @@
   "name": "IKEA UK range",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 14,
+  "release": 15,
   "description": "IKEA UK bestsellers in their sizes, modelled for Home 3D from simple shapes. Search by the readable name or the IKEA name. Not made or endorsed by IKEA.",
-  "release_note": "Release 14: the KALLAX 4x1, 3x2, 4x2 and 4x3, lying on their side."
+  "release_note": "Release 15: More IKEA UK furniture and accessories, including upright and horizontal cube storage, working drawers and lamps."
 }

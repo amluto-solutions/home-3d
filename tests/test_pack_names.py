@@ -59,7 +59,10 @@ def test_the_list_names_every_item_of_the_packs_that_do_not_ship() -> None:
             said = build_bundled._words(" ".join([item["id"], *item["name"].values()]))
             for tag in set(item.get("tags") or []) - set(named.get("tags") or []):
                 assert build_bundled._words(tag) <= said, (item["id"], tag)
-    assert len(names) < 600_000
+    # Keep the offline index compact as the catalogue grows. The previous budget
+    # allowed just under 198 bytes per item, including pack headers and separators.
+    count = sum(len(pack["items"]) for pack in listed.values())
+    assert len(names) < 195 * count
 
 
 def test_the_names_of_the_packs_that_left_are_those_of_the_list() -> None:

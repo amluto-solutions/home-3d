@@ -41,6 +41,10 @@ export const rulesChunk = () => rulesPart;
 let tvPart: typeof import("./tv-links.ts") | null = null;
 export const loadTvLinks = once(() => import("./tv-links.ts").then((m) => void (tvPart = m)));
 export const tvChunk = () => tvPart;
+/** "This floor is inside the roof" (public issue 12): a chunk of its own, drawn when a floor's details are open. */
+let atticPart: typeof import("./attic-form.ts") | null = null;
+export const loadAttic = once(() => import("./attic-form.ts").then((m) => void (atticPart = m)));
+export const atticChunk = () => atticPart;
 /** The plan check and the warning sensors chosen by hand (#817): a chunk of its own, drawn in Settings only. */
 let faultsPart: typeof import("./plan-faults-form.ts") | null = null;
 export const loadPlanFaults = once(() => import("./plan-faults-form.ts").then((m) => void (faultsPart = m)));

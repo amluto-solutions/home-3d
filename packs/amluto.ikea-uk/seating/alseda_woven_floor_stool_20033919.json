@@ -1,0 +1,23 @@
+{
+  "id": "alseda_woven_floor_stool_20033919",
+  "name": {"en": "Woven floor stool 60x60x18 cm"},
+  "size": [0.6, 0.6, 0.18],
+  "group": "seating",
+  "ikea": "ALSEDA",
+  "family": "alseda_woven_floor_stool",
+  "variant": {"en": "60x60x18 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["pouffe", "round", "woven", "banana fibre", "natural"],
+  "colors": {"wood": "#a98a62", "dark": "#7b6447"},
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.99, "d": 0.99, "y": 0.0, "h": 1, "color": "wood", "profile": [[0, 0], [0.68, 0], [0.88, 0.1], [0.98, 0.3], [1, 0.48], [0.98, 0.66], [0.9, 0.85], [0.76, 0.96], [0.58, 1], [0.35, 0.96], [0.12, 0.9], [0, 0.9]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.93, "d": 0.93, "y": 0.1433, "h": 0.0333, "color": "dark", "profile": [[0.97, 0], [1, 0.5], [0.97, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.99, "d": 0.99, "y": 0.3033, "h": 0.0333, "color": "dark", "profile": [[0.97, 0], [1, 0.5], [0.97, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.4633, "h": 0.0333, "color": "dark", "profile": [[0.97, 0], [1, 0.5], [0.97, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.99, "d": 0.99, "y": 0.6233, "h": 0.0333, "color": "dark", "profile": [[0.97, 0], [1, 0.5], [0.97, 1]]},
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 0.935, "d": 0.935, "y": 0.7833, "h": 0.0333, "color": "dark", "profile": [[0.97, 0], [1, 0.5], [0.97, 1]]}
+  ],
+  "symbol": [
+    {"shape": "circle", "x": 0, "z": 0, "r": 0.5}
+  ]
+}

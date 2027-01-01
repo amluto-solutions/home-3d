@@ -1,1 +1,0 @@
-import{k as r}from"./home-3d-chunk-MNVGSQDM.js";import{E as m,n as a,z as i}from"./home-3d-chunk-XWWOIKZK.js";function u(t,e){if(!a(e))return r(t,`furn_${e}`);let n=i(e);return n?m(n,t?.language??navigator.language):r(t,"pack_missing_item")}export{u as a};

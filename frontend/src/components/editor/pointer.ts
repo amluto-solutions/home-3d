@@ -7,7 +7,9 @@ import type { WallPull } from "../../geometry/move-wall.ts";
 import type { Building } from "../../model.ts";
 import { nearestOnOutline } from "../../pool-runs.ts";
 import { polygonBox } from "../../roof-sections.ts";
+import { roofTap } from "./attic.ts";
 import { clampField, faceAt, fieldFace, pointOnFace, roofFaces, turnGroundField, fieldCenter, wallFaces, windowAsField } from "../../solar.ts";
+import { keepWindow } from "../../roof-window-place.ts";
 import { type FreeWall, poolShapePoints } from "../../model.ts";
 import { openingHost } from "../../geometry/walls.ts";
 import { bounds, centroid, DEFAULT_HOLOGRAM, isAxisRect, labelPoint, resizeFurniture, pointInPolygon, polygonArea, type Room, type Vec2 } from "../../model.ts";
@@ -118,6 +120,10 @@ export class PointerPart {
     const target = e.target as Element;
     if (this._wallPick) {
       this.pickWall(world);
+      return;
+    }
+    if (roofTap(this)) {
+      this.tapRoofWindow(world);
       return;
     }
     if (this._kerbPick) {
@@ -799,7 +805,7 @@ export class PointerPart {
           (doc) => {
             if (drag.win) {
               const w = doc.settings.roof.windows?.find((x) => x.id === drag.id);
-              if (w) Object.assign(w, { face: face.key, ...kept });
+              if (w) Object.assign(w, { face: face.key, ...keepWindow(face, { ...w, u, v }) });
               return;
             }
             const f = doc.settings.roof.solar?.find((x) => x.id === drag.id);

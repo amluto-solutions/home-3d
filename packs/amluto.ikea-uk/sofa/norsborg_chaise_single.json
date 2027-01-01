@@ -1,0 +1,26 @@
+{
+  "id": "norsborg_chaise_single",
+  "name": {"en": "Chaise longue 110x157x85 cm"},
+  "size": [1.1, 1.57, 0.85],
+  "group": "sofa",
+  "ikea": "NORSBORG",
+  "family": "norsborg_chaise",
+  "variant": {"en": "110x157x85 cm"},
+  "room": ["living", "cinema"],
+  "tags": ["sofa", "couch", "settee", "archive", "beige", "green", "grey"],
+  "colors": {"fabric": "#cdbfa9", "cushion": "#bfb09a", "wood": "#d9bd94"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": -0.455, "w": 0.7309, "d": 0.09, "y": 0.2, "h": 0.658, "color": "fabric", "round": 0.3},
+    {"shape": "rbox", "x": -0.4327, "z": 0.0, "w": 0.1285, "d": 1, "y": 0.2, "h": 0.538, "color": "fabric", "round": 0.22},
+    {"shape": "rbox", "x": -0.494, "z": -0.08, "w": 0.012, "d": 0.45, "y": 0.241, "h": 0.257, "color": "cushion", "round": 0.22},
+    {"shape": "rbox", "x": 0.4327, "z": 0.0, "w": 0.1285, "d": 1, "y": 0.2, "h": 0.538, "color": "fabric", "round": 0.22},
+    {"shape": "rbox", "x": 0.494, "z": -0.08, "w": 0.012, "d": 0.45, "y": 0.241, "h": 0.257, "color": "cushion", "round": 0.22},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.7309, "d": 1, "y": 0.2, "h": 0.141, "color": "fabric", "round": 0.22},
+    {"shape": "cyl", "x": -0.3405, "z": -0.403, "w": 0.05, "d": 0.035, "y": 0.0, "h": 0.216, "color": "wood"},
+    {"shape": "cyl", "x": 0.3405, "z": -0.403, "w": 0.05, "d": 0.035, "y": 0.0, "h": 0.216, "color": "wood"},
+    {"shape": "cyl", "x": -0.3405, "z": 0.403, "w": 0.05, "d": 0.035, "y": 0.0, "h": 0.216, "color": "wood"},
+    {"shape": "cyl", "x": 0.3405, "z": 0.403, "w": 0.05, "d": 0.035, "y": 0.0, "h": 0.216, "color": "wood"},
+    {"shape": "rbox", "x": 0.0, "z": 0.12, "w": 0.7269, "d": 0.76, "y": 0.341, "h": 0.179, "color": "fabric", "round": 0.49},
+    {"shape": "rbox", "x": 0.0, "z": -0.35, "w": 0.7269, "d": 0.18, "y": 0.34, "h": 0.66, "color": "fabric", "round": 0.46}
+  ]
+}

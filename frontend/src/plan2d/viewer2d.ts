@@ -10,6 +10,7 @@ import { generateWalls, type Wall } from "../geometry/walls.ts";
 import { labelPoint, type Building, type Floor, type StartView, type Vec2 } from "../model.ts";
 import { setPacks, setPlanRecipes } from "../packs.ts";
 import type { OpeningState } from "../viewer/openings.ts";
+import type { RoofWindowState } from "../viewer/roof.ts";
 import type { HeatField } from "../heat-field.ts";
 import type { FloorHeatState } from "../room-effects.ts";
 import { pinsShown, readPinZoom } from "../plan-pins.ts";
@@ -22,7 +23,7 @@ import { CABLE_PX, cableSize, type CableLine } from "../viewer/flow-style.ts";
 import { Gestures } from "./gestures.ts";
 import { SURROUND_PLAN_CSS, surroundPlanSvg } from "../surround-plan.ts";
 import type { Insets } from "../viewer/fit.ts";
-import { anchorSpots, rackDraw, rackOfPick, fitInside, roomFocusView, floorPictures, flowLines, planBounds, planItems, planMarkers, planOpenings, DROP_ROUND, shownFloor, zoomView, type PlanFlow, type PlanOpening, type PlanView } from "./scene.ts";
+import { anchorSpots, rackDraw, rackOfPick, fitInside, roomFocusView, floorPictures, flowLines, planBounds, planItems, planMarkers, planOpenings, planRoofWindows, DROP_ROUND, shownFloor, zoomView, type PlanFlow, type PlanOpening, type PlanView } from "./scene.ts";
 
 type View = ReturnType<ViewerSurface["getView"]>;
 type Anchors = Parameters<ViewerSurface["setAnchors"]>[0];
@@ -58,6 +59,7 @@ export class Plan2dViewer implements ViewerSurface {
   private furnitureTargets = new Map<string, string>();
   private openingTargets = new Map<string, string>();
   private openingStates = new Map<string, OpeningState>();
+  private roofWindows = new Map<string, RoofWindowState>();
   private flows: FlowPiece[] = [];
   private roomTint: Map<string, [number, number, number]> | null = null;
   /** The smooth heatmap (#623): its picture per floor as an image, made once per change. */
@@ -249,6 +251,11 @@ export class Plan2dViewer implements ViewerSurface {
 
   setOpeningStates(states: Map<string, OpeningState>): void {
     this.openingStates = states;
+    this.draw();
+  }
+
+  setRoofWindows(states: Map<string, RoofWindowState>): void {
+    this.roofWindows = states;
     this.draw();
   }
 
@@ -524,7 +531,6 @@ export class Plan2dViewer implements ViewerSurface {
     return false;
   }
   setRobots(): void {}
-  setRoofWindows(): void {}
   setSelectedDevice(): void {}
   setAsked(): void {}
   setSolarLevels(): void {}
@@ -689,6 +695,7 @@ export class Plan2dViewer implements ViewerSurface {
           </g>`,
         )}</g>
         <g>${openings.map((o) => this.opening(o))}</g>
+        <g>${planRoofWindows(this.roofWindows, floor.id).map((w) => svg`<polygon class=${`fp3d-p2d-roofwin${w.open ? " fp3d-p2d-roofwin-on" : ""}${w.covered ? " fp3d-p2d-roofwin-covered" : ""}`} points=${pts(w.points)} />`)}</g>
         <g class="fp3d-p2d-flows" style=${`--size:${size.toFixed(2)}`}>${flows.filter((l) => !l.drops).map(
           (l) => svg`<line class=${l.moving ? "fp3d-p2d-flow fp3d-p2d-flow-on" : "fp3d-p2d-flow"} style=${`stroke:${l.color};stroke-width:${Math.max(2, Math.min(7, 2.5 * l.width))}px`} x1=${l.x1} y1=${l.z1} x2=${l.x2} y2=${l.z2} />`,
         )}${/* the edges lie under all the cables, or they show as rings at the bends; the feeds with their rims over the rest */ [flows.filter((l) => l.drops && !l.feed), flows.filter((l) => l.drops && l.feed)].map((list) => svg`<g class="fp3d-p2d-power">${["line", "rim", "edge", "core"].map((k) => list.map((l) => powerPart(l, k, size)))}</g>`)}</g>
@@ -810,6 +817,15 @@ ${this.roomInfo.get(r.id)?.length}`, box: { x: 0, y: 0, w: 0, h: 0, rank: roomRa
       this.options.onDeviceTap?.(id, x, y);
     }
   };
+
+  /** As in 3D: the room or the device a click at a point of the window is meant for. */
+  under(clientX: number, clientY: number): ReturnType<ViewerSurface["under"]> {
+    const at = (this.root.getRootNode() as Document | ShadowRoot).elementsFromPoint(clientX, clientY).find((el) => this.root.contains(el));
+    const entity = at?.closest("[data-pick]")?.getAttribute("data-pick");
+    if (entity) return { entity };
+    const floor = this.floor();
+    return floor ? { floorId: floor.id, roomId: at?.closest("[data-room]")?.getAttribute("data-room") ?? null } : null;
+  }
 
   private onTap(x: number, y: number, target: string | null): void {
     const rack = rackOfPick(target);
@@ -981,6 +997,9 @@ export const PLAN2D_CSS = `${SURROUND_PLAN_CSS}
 .fp3d-p2d-open-garage line { stroke: var(--fp3d-warm, #ffb547); stroke-width: 3; }
 .fp3d-p2d-open line.fp3d-p2d-open-dash { stroke-dasharray: 4 4; opacity: 0.6; }
 .fp3d-p2d-open line.fp3d-p2d-open-hit { stroke: transparent; stroke-width: 22px; }
+.fp3d-p2d-roofwin { fill: color-mix(in srgb, var(--fp3d-accent) 12%, transparent); stroke: var(--fp3d-accent); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.fp3d-p2d-roofwin-covered { opacity: 0.6; }
+.fp3d-p2d-roofwin-on { fill: rgba(255, 107, 139, 0.25); stroke: var(--fp3d-danger, #ff6b8b); stroke-width: 3; }
 .fp3d-p2d-open-on .fp3d-p2d-open-gap { fill: rgba(255, 107, 139, 0.55); }
 .fp3d-p2d-open-on line:not(.fp3d-p2d-open-hit),
 .fp3d-p2d-open-on path { stroke: var(--fp3d-danger, #ff6b8b); stroke-width: 3; stroke-dasharray: none; }

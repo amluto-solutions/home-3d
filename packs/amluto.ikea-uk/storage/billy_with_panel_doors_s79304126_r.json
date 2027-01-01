@@ -1,0 +1,31 @@
+{
+  "id": "billy_with_panel_doors_s79304126_r",
+  "name": {"en": "Bookcase with panel doors 40x41x202 cm · right hinge"},
+  "size": [0.4, 0.41, 2.02],
+  "group": "storage",
+  "ikea": "BILLY / OXBERG",
+  "family": "billy_with_panel_doors",
+  "variant": {"en": "40x41x202 cm · right hinge"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["shelving", "storage", "cabinet", "cupboard", "white", "brown walnut effect", "oak effect", "black oak effect"],
+  "colors": {"white": "#efeeeb", "front": "#f4f3f1", "metal": "#f4f3f1"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "box", "x": -0.4775, "z": -0.0524, "w": 0.045, "d": 0.8951, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.4775, "z": -0.0524, "w": 0.045, "d": 0.8951, "y": 0.0, "h": 1, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4902, "w": 0.91, "d": 0.0195, "y": 0.0322, "h": 0.9678, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.0322, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.1994, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.3578, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.5161, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.6744, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.8328, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0451, "w": 0.91, "d": 0.8756, "y": 0.9911, "h": 0.0089, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.361, "w": 0.91, "d": 0.0341, "y": 0.001, "h": 0.0312, "color": "white"},
+    {"shape": "poly", "x": 0.0, "z": 0.4244, "w": 0.99, "d": 0.039, "y": 0.0411, "h": 0.9574, "color": "front", "axis": "z", "pts": [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [-0.5, -0.4999], [-0.3611, -0.4715], [-0.3611, 0.4716], [0.3611, 0.4716], [0.3611, -0.4716], [-0.3611, -0.4716]], "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.0, "z": 0.4171, "w": 0.715, "d": 0.0195, "y": 0.0683, "h": 0.903, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": 0.0, "z": 0.4244, "w": 0.715, "d": 0.039, "y": 0.5062, "h": 0.0272, "color": "front", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": -0.44, "z": 0.4585, "w": 0.025, "d": 0.0293, "y": 0.5173, "h": 0.005, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "cyl", "x": -0.44, "z": 0.4854, "w": 0.05, "d": 0.0244, "y": 0.5149, "h": 0.0099, "color": "metal", "axis": "z", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}

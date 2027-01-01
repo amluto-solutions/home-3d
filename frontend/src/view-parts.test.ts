@@ -139,11 +139,15 @@ test("a tile knows when its name has no room beside its button on a phone (#879)
   for (const [title, button] of [["5 luces encendidas", "Apagar"], ["1 lumière allumée", "Éteindre"], ["1 światło włączone", "Wyłącz"], ["5 světel svítí", "Vypnout"], ["Main bedroom", "Apagar"], ["Lamp by the garden door", "Off"]]) assert.ok(isCrowded(title!, button!), title);
   // the button says Undo: its word counts, and where both are long it shows its sign
   const v = { title: "Leuchten", detail: "", button: { label: "Aus" } } as unknown as Parameters<typeof faceClass>[0];
-  assert.equal(faceClass(v, { button: true }), "tile two");
+  assert.equal(faceClass(v, { button: true }), "tile two beside");
+  // short words stand beside the sign, a long one starts in its line and goes on below it
+  assert.equal(faceClass({ ...v, title: "Master bedroom" }, { button: true }), "tile two beside");
+  assert.equal(faceClass({ ...v, title: "Wohnzimmer" }, { button: true }), "tile two crowd");
+  assert.equal(faceClass(v, {}), "tile");
   // the lights keep every line beside their sign (#941)
-  assert.equal(faceClass({ ...v, open: { what: "lights", value: null } }, { button: true }), "tile two lamps");
-  assert.equal(faceClass(v, { button: true, label: "Annuler" }), "tile two crowd");
-  assert.equal(faceClass(v, { button: true, label: "Rückgängig" }), "tile two crowd bare");
+  assert.equal(faceClass({ ...v, open: { what: "lights", value: null } }, { button: true }), "tile two beside");
+  assert.equal(faceClass(v, { button: true, label: "Annuler" }), "tile two crowd beside");
+  assert.equal(faceClass(v, { button: true, label: "Rückgängig" }), "tile two crowd bare beside");
   // these fit: they keep their look
   for (const [title, button] of [["28 lights on", "Off"], ["Airing cupboard", "Off"], ["Main bedroom", "Off"], ["5 Lichter an", "Aus"], ["Lamp", "On"]]) assert.ok(!isCrowded(title!, button!), title);
 });

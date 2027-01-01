@@ -1,0 +1,25 @@
+{
+  "id": "knarrevik_bedside_table_00576318",
+  "name": {"en": "Metal bedside table 37x28x45 cm"},
+  "size": [0.37, 0.28, 0.45],
+  "group": "bed",
+  "ikea": "KNARREVIK",
+  "family": "knarrevik_bedside_table",
+  "variant": {"en": "37x28x45 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["nightstand", "bedside", "black"],
+  "surface": true,
+  "colors": {"dark": "#2b2b2d"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9838, "d": 0.9786, "y": 0.96, "h": 0.04, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9838, "d": 0.9786, "y": 0.575, "h": 0.04, "color": "dark"},
+    {"shape": "box", "x": -0.4622, "z": -0.4946, "w": 0.0757, "d": 0.0107, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": -0.4959, "z": -0.4393, "w": 0.0081, "d": 0.1, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": -0.4622, "z": 0.4946, "w": 0.0757, "d": 0.0107, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": -0.4959, "z": 0.4393, "w": 0.0081, "d": 0.1, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": 0.4622, "z": -0.4946, "w": 0.0757, "d": 0.0107, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": 0.4959, "z": -0.4393, "w": 0.0081, "d": 0.1, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": 0.4622, "z": 0.4946, "w": 0.0757, "d": 0.0107, "y": 0.0, "h": 0.9956, "color": "dark"},
+    {"shape": "box", "x": 0.4959, "z": 0.4393, "w": 0.0081, "d": 0.1, "y": 0.0, "h": 0.9956, "color": "dark"}
+  ]
+}

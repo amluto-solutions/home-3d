@@ -1,0 +1,33 @@
+{
+  "id": "tonstad_bedside_table_80489322",
+  "name": {"en": "Bedside table 40x40x59 cm"},
+  "size": [0.4, 0.4, 0.59],
+  "group": "bed",
+  "ikea": "TONSTAD",
+  "family": "tonstad_bedside_table",
+  "variant": {"en": "40x40x59 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["nightstand", "bedside", "drawer", "oak", "oak veneer", "brown stained oak veneer", "off-white"],
+  "surface": true,
+  "colors": {"white": "#c89f6e", "front": "#cda676", "wood": "#c89f6e"},
+  "slots": [{"id": "drawer_1", "kind": "drawer", "name": {"en": "Drawer 1"}}],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9627, "h": 0.0373, "color": "wood", "round": 0.3},
+    {"shape": "cyl", "x": -0.445, "z": -0.445, "w": 0.1, "d": 0.1, "y": 0.0, "h": 0.9627, "color": "wood"},
+    {"shape": "cyl", "x": -0.445, "z": 0.445, "w": 0.1, "d": 0.1, "y": 0.0, "h": 0.9627, "color": "wood"},
+    {"shape": "cyl", "x": 0.445, "z": -0.445, "w": 0.1, "d": 0.1, "y": 0.0, "h": 0.9627, "color": "wood"},
+    {"shape": "cyl", "x": 0.445, "z": 0.445, "w": 0.1, "d": 0.1, "y": 0.0, "h": 0.9627, "color": "wood"},
+    {"shape": "box", "x": -0.41, "z": 0.0, "w": 0.035, "d": 0.825, "y": 0.7085, "h": 0.2542, "color": "wood"},
+    {"shape": "box", "x": 0.41, "z": 0.0, "w": 0.035, "d": 0.825, "y": 0.7085, "h": 0.2542, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.4175, "w": 0.85, "d": 0.035, "y": 0.7085, "h": 0.2542, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.015, "w": 0.85, "d": 0.8, "y": 0.7085, "h": 0.0169, "color": "wood"},
+    {"shape": "box", "x": -0.38, "z": 0.0375, "w": 0.046, "d": 0.775, "y": 0.7458, "h": 0.0169, "color": "metal"},
+    {"shape": "box", "x": -0.345, "z": 0.0375, "w": 0.025, "d": 0.775, "y": 0.7322, "h": 0.1464, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.38, "z": 0.0375, "w": 0.046, "d": 0.775, "y": 0.7458, "h": 0.0169, "color": "metal"},
+    {"shape": "box", "x": 0.345, "z": 0.0375, "w": 0.025, "d": 0.775, "y": 0.7322, "h": 0.1464, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.4475, "w": 0.79, "d": 0.045, "y": 0.7119, "h": 0.2441, "color": "front", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.0375, "w": 0.665, "d": 0.775, "y": 0.7322, "h": 0.0136, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.3375, "w": 0.665, "d": 0.025, "y": 0.7458, "h": 0.1329, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.875, "d": 0.875, "y": 0.2288, "h": 0.0305, "color": "wood"}
+  ]
+}

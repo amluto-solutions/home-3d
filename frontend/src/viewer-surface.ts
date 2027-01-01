@@ -25,6 +25,7 @@ export type ViewerSurface = Pick<
   | "lookThrough"
   | "endLook"
   | "resetView"
+  | "under"
   | "selectFurniture"
   | "selectFurnitureSet"
   | "selectRoom"

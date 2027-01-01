@@ -1,0 +1,18 @@
+{
+  "id": "frihult_ceiling_wall_20431560",
+  "name": {"en": "Globe light 16x16x19 cm"},
+  "size": [0.16, 0.16, 0.19],
+  "group": "lamp",
+  "ikea": "FRIHULT",
+  "family": "frihult_ceiling_wall",
+  "variant": {"en": "16x16x19 cm"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["lamp", "light", "stainless steel colour"],
+  "electric": true,
+  "mount": "ceiling",
+  "light": "ceiling",
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.66, "d": 0.66, "y": 0.811, "h": 0.189, "color": "metal"},
+    {"shape": "sphere", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.844, "color": "white", "glow": true}
+  ]
+}

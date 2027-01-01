@@ -5,7 +5,12 @@
 import type { Building, Vec2 } from "../model.ts";
 import type { PlacedSurroundings } from "../surroundings.ts";
 import type { RoofGeometry } from "./roof.ts";
+import { activeSections, roofUnderOf } from "../roof-sections.ts";
 import { triangulate } from "./geo.ts";
+
+/** Pieces a wall under a slope is laid down in. */
+const PIECES = 12;
+const between = (p: Vec2, q: Vec2, t: number): Vec2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 
 /** A shadow longer than this is left at this length (a low sun would stretch it over the whole plot). */
 export const SHADOW_REACH = 40;
@@ -24,21 +29,28 @@ export function houseShadow(b: Building, roofs: readonly RoofGeometry[], toSun: 
     return [x - toSun[0] * d, z - toSun[1] * d];
   };
   const tri = (a: [number, number], b2: [number, number], c: [number, number]) => out.push(a[0], a[1], b2[0], b2[1], c[0], c[1]);
+  const sloped = activeSections(b).some((s) => !s.open);
   for (const floor of b.floors) {
+    // rooms in the roof end under its slopes: a high attic threw the shadow of a box (public issue 12)
+    const under = sloped ? roofUnderOf(b, floor.elevation) : null;
     for (const room of floor.rooms) {
       if (room.outdoor || room.points.length < 3) continue;
       const top = floor.elevation + (room.ceiling_height ?? floor.height);
       if (top <= ground) continue;
       const base = Math.max(ground, floor.elevation);
-      const lo = room.points.map(([x, z]) => land(x, base, z));
-      const hi = room.points.map(([x, z]) => land(x, top, z));
-      for (const [i, j, k] of triangulate(room.points)) {
+      const roof = (p: Vec2) => under?.(p[0], p[1]) ?? top;
+      const cut = !!under && room.points.some((p, i) => [0, 0.25, 0.5, 0.75].some((t) => roof(between(p, room.points[(i + 1) % room.points.length], t)) < top - 0.01));
+      // a wall under a slope in short pieces, so its top follows the roof up to the ridge and down again
+      const points = cut ? room.points.flatMap((p, i) => Array.from({ length: PIECES }, (_, k) => between(p, room.points[(i + 1) % room.points.length], k / PIECES))) : room.points;
+      const lo = points.map(([x, z]) => land(x, base, z));
+      const hi = points.map(([x, z]) => land(x, cut ? Math.max(base, Math.min(top, roof([x, z]))) : top, z));
+      for (const [i, j, k] of triangulate(points)) {
         tri(lo[i], lo[j], lo[k]);
         tri(hi[i], hi[j], hi[k]);
       }
       // each wall sweeps a band between where its foot and its top land
-      for (let i = 0; i < room.points.length; i++) {
-        const j = (i + 1) % room.points.length;
+      for (let i = 0; i < points.length; i++) {
+        const j = (i + 1) % points.length;
         tri(lo[i], lo[j], hi[j]);
         tri(lo[i], hi[j], hi[i]);
       }

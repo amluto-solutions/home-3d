@@ -1,0 +1,19 @@
+{
+  "id": "tornviken_counter_sink_90291518",
+  "name": {"en": "Round washbasin 45x45x14 cm"},
+  "size": [0.45, 0.45, 0.14],
+  "group": "bath",
+  "ikea": "TÖRNVIKEN",
+  "family": "tornviken_counter_sink",
+  "variant": {"en": "45x45x14 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["archive", "sink", "basin", "vanity", "countertop", "tap ledge", "white"],
+  "mount": "surface",
+  "parts": [
+    {"shape": "lathe", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "white", "profile": [[0, 0], [0.9, 0], [0.97, 0.06], [1, 0.3], [1, 0.95], [0.985, 1], [0.94, 1], [0.92, 0.95], [0.9, 0.3], [0.75, 0.2], [0, 0.2]]},
+    {"shape": "poly", "x": 0.0, "z": -0.3575, "w": 0.8198, "d": 0.235, "y": 0.1786, "h": 0.8, "color": "white", "axis": "y", "pts": [[-0.5, 0.5], [-0.4097, 0.092], [-0.2897, -0.2292], [-0.15, -0.4311], [-0.0, -0.5], [0.15, -0.4311], [0.2897, -0.2292], [0.4097, 0.092], [0.5, 0.5]]},
+    {"shape": "cyl", "x": 0.0, "z": -0.35, "w": 0.08, "d": 0.08, "y": 0.975, "h": 0.0107, "color": "dark"},
+    {"shape": "cyl", "x": 0.0, "z": -0.2378, "w": 0.0489, "d": 0.0089, "y": 0.6, "h": 0.1571, "color": "metal", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0667, "w": 0.1333, "d": 0.1333, "y": 0.2, "h": 0.0286, "color": "metal"}
+  ]
+}

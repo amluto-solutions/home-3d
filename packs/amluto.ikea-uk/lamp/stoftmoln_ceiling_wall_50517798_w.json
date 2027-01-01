@@ -1,0 +1,22 @@
+{
+  "id": "stoftmoln_ceiling_wall_50517798_w",
+  "name": {"en": "Smart flush light 24x6x24 cm · wall"},
+  "size": [0.24, 0.06, 0.24],
+  "group": "lamp",
+  "ikea": "STOFTMOLN",
+  "family": "stoftmoln_ceiling_wall",
+  "variant": {"en": "24x6x24 cm · wall"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["lamp", "light", "flush mount", "smart wireless dimmable", "warm white white"],
+  "electric": true,
+  "mount": "wall",
+  "light": "wall",
+  "wall_y": 1.68,
+  "colors": {"white": "#f2f2f0"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": -0.3333, "w": 0.84, "d": 0.3333, "y": 0.08, "h": 0.84, "color": "white", "axis": "z"},
+    {"shape": "cyl", "x": 0.0, "z": -0.1, "w": 0.91, "d": 0.2, "y": 0.045, "h": 0.91, "color": "white", "axis": "z", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.1667, "w": 1, "d": 0.3333, "y": 0.0, "h": 1, "color": "white", "axis": "z", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.4167, "w": 0.95, "d": 0.1667, "y": 0.025, "h": 0.95, "color": "white", "axis": "z", "glow": true}
+  ]
+}

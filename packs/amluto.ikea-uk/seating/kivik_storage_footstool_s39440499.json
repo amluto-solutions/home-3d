@@ -1,0 +1,27 @@
+{
+  "id": "kivik_storage_footstool_s39440499",
+  "name": {"en": "Storage footstool 90x70x43 cm"},
+  "size": [0.9, 0.7, 0.43],
+  "group": "seating",
+  "ikea": "KIVIK",
+  "family": "kivik_storage_footstool",
+  "variant": {"en": "90x70x43 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["storage", "footrest", "pouffe", "ottoman", "tibbleby beige", "grey", "kelinge grey-turquoise", "kelinge brown-red", "somneryd light brown-beige", "tresund anthracite", "tallmyra medium grey"],
+  "slots": [{"id": "lid", "kind": "contact"}],
+  "colors": {"fabric": "#87888a", "dark": "#1f1f20"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9911, "d": 0.9886, "y": 0.0698, "h": 0.0465, "color": "fabric"},
+    {"shape": "box", "x": -0.4789, "z": 0.0, "w": 0.0333, "d": 0.9886, "y": 0.1163, "h": 0.5116, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": -0.4729, "w": 0.9244, "d": 0.0429, "y": 0.1163, "h": 0.5116, "color": "fabric"},
+    {"shape": "box", "x": 0.4789, "z": 0.0, "w": 0.0333, "d": 0.9886, "y": 0.1163, "h": 0.5116, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": 0.4729, "w": 0.9244, "d": 0.0429, "y": 0.1163, "h": 0.5116, "color": "fabric"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9911, "d": 0.9886, "y": 0.6314, "h": 0.3128, "color": "fabric", "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 73}},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9256, "h": 0.0372, "color": "fabric", "round": 0.5, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 73}},
+    {"shape": "loft", "x": 0.0, "z": 0.0, "w": 0.9867, "d": 0.9829, "y": 0.9442, "h": 0.0558, "color": "fabric", "tx": 0.0, "tz": 0.0, "tw": 0.8556, "td": 0.8143, "bind": {"slot": "lid", "kind": "open", "hinge": "back", "amount": 73}},
+    {"shape": "box", "x": -0.4, "z": -0.3714, "w": 0.0778, "d": 0.1, "y": 0.0, "h": 0.0814, "color": "dark"},
+    {"shape": "box", "x": -0.4, "z": 0.3714, "w": 0.0778, "d": 0.1, "y": 0.0, "h": 0.0814, "color": "dark"},
+    {"shape": "box", "x": 0.4, "z": -0.3714, "w": 0.0778, "d": 0.1, "y": 0.0, "h": 0.0814, "color": "dark"},
+    {"shape": "box", "x": 0.4, "z": 0.3714, "w": 0.0778, "d": 0.1, "y": 0.0, "h": 0.0814, "color": "dark"}
+  ]
+}

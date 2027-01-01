@@ -6,17 +6,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from .clean import FLOOR_STEP, ROOF_KIND, UNITS
 from .geometry import Box, Point, Work, area, box_of, clean_outline, self_crossing, turned_rect
 from .library import Library, Resolved, round_size
 
-UNITS = {"m": 1.0, "cm": 0.01, "mm": 0.001}
 # the importer's defaults, in metres
-FLOOR_STEP = 2.8
 FLOOR_HEIGHT = 2.5
 DOOR = (0.9, 2.01)
 WINDOW = (1.2, 1.3, 0.9)
+ROOF_WINDOW = (0.78, 1.18)
 # a passage that starts this high or higher is a hole in the wall: nobody walks through it (m; the editor's isHole)
 LOW_SILL = 0.1
+HATCH_HEIGHT = 1.0
 UNKNOWN_SIZE = (0.6, 0.6, 0.8)
 
 
@@ -94,6 +95,10 @@ class Floor:
     items: list[Item]
     outdoor: list[Area]
     has_rooms: bool
+    # windows in the slope of the roof over this floor; `bottom` and `top` mean nothing for them
+    roof_windows: list[Opening] = field(default_factory=list)
+    # an attic: the height of its low side walls
+    knee_wall: float | None = None
 
     @property
     def good_rooms(self) -> list[Room]:
@@ -155,9 +160,11 @@ def measure(plan: dict[str, Any], library: Library, work: Work, only: int | None
             Wall(at(wall["from"]), at(wall["to"]), length(wall, "thickness", 0.12)) for wall in raw.get("walls", ())
         ]
         openings = []
+        roof_windows = []
         for i, door in enumerate(raw.get("doors", ())):
             kind = door.get("kind", "door")
             sill = length(door, "sill", 0.0) if kind == "opening" else 0.0
+            high = HATCH_HEIGHT if kind == "opening" and sill >= LOW_SILL else DOOR[1]
             openings.append(
                 Opening(
                     kind,
@@ -165,23 +172,28 @@ def measure(plan: dict[str, Any], library: Library, work: Work, only: int | None
                     at(door["at"]),
                     length(door, "width", DOOR[0]),
                     sill,
-                    sill + length(door, "height", DOOR[1]),
+                    sill + length(door, "height", high),
                     door,
-                    door.get("leaves", 2 if kind == "patio" else 1),
+                    door.get("leaves", 2 if kind == "patio" and "action" not in door else 1),
                     at(door["hinge"]) if "hinge" in door else None,
                     door.get("opens_into"),
                 )
             )
         for i, window in enumerate(raw.get("windows", ())):
+            if window.get("kind") == ROOF_KIND:
+                wide, high = length(window, "width", ROOF_WINDOW[0]), length(window, "height", ROOF_WINDOW[1])
+                roof_windows.append(Opening(ROOF_KIND, i, at(window["at"]), wide, 0.0, high, window))
+                continue
             sill = length(window, "sill", WINDOW[2])
+            wide = length(window, "width", WINDOW[0])
             openings.append(
                 Opening(
                     "window",
                     i,
                     at(window["at"]),
-                    length(window, "width", WINDOW[0]),
+                    wide,
                     sill,
-                    sill + length(window, "height", WINDOW[1]),
+                    sill + length(window, "height", wide if window.get("shape") == "round" else WINDOW[1]),
                     window,
                     window.get("leaves", 1),
                     at(window["hinge"]) if "hinge" in window else None,
@@ -222,6 +234,8 @@ def measure(plan: dict[str, Any], library: Library, work: Work, only: int | None
                 items,
                 [Area(a["type"], a.get("name", ""), [at(p) for p in a["points"]]) for a in raw.get("outdoor", ())],
                 bool(raw.get("rooms")),
+                roof_windows,
+                raw["knee_wall"] * unit if "knee_wall" in raw else None,
             )
         )
     return floors

@@ -1,0 +1,14 @@
+{
+  "id": "kolon_floor_pad_44881100",
+  "name": {"en": "Chair floor protector 120x100x0.2 cm"},
+  "size": [1.2, 1.0, 0.01],
+  "group": "deco",
+  "ikea": "KOLON",
+  "family": "kolon_floor_pad",
+  "variant": {"en": "120x100x0.2 cm"},
+  "room": ["living", "bedroom", "hall"],
+  "tags": ["office", "chair mat", "transparent", "clear"],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.2, "color": "glass"}
+  ]
+}

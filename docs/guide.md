@@ -429,6 +429,16 @@ A cover that reports a slat tilt (a venetian blind) shows single slats in 3D. Th
 
 ![Sliding, bifold and arched glass in one wall, some of them open](images/guide-openings.jpg)
 
+### Rooms inside the roof
+
+Is the ceiling of your top floor the slope of the roof? Draw its rooms out to the low side walls. In the editor choose nothing, open **Details** in the floor's panel and tick **This floor is inside the roof**. **Low side walls** is the height from the floor to where the slope starts, 1 m at first. The roof moves with it, and the walls at both ends go up to the ridge. A roof you have keeps its shape and its pitch. Without one you get a gable roof of 35°. Take the tick away and the roof stands on walls of full height again.
+
+Do the slopes start at different heights? The panel shows both, and **Edit in the roof tool** opens the roof, where each side has its own height.
+
+Press **+ Roof window** and tap the plan for each window, then **Done**. Each one lies whole on the slope. The plan shows them as dashed outlines, because they are above the room. Size, blind, sensor and motor are in the **Roof** tool. In the 2D plan an open roof window is red.
+
+A plan from a file or from an AI can have all this too, see [the plan format](plan-format.md#an-attic-rooms-inside-the-roof).
+
 ### A flat
 
 Turn on **My home is a flat** in **Settings → Scene → Flat**, and say which floor you live on (0 is the ground floor) and how many floors the building has. The rest of the building shows around your home, with windows and an entrance. The floors below are solid. The floors above are light, and they show only when you move away, so they are never between you and your rooms. None of them is in the list of floors. With the neighbourhood map on, the building takes its real outline, and your home sits at its height in it. The rest of your own floor stays empty.
@@ -599,7 +609,8 @@ You can add packs in five ways:
 - **Browse packs** in the editor's library lists our packs without leaving Home 3D: furniture, styles and languages. Before
   anything installs, you see what it adds, changes and removes. **Sets** add several packs that belong together with one
   button. The library's search also finds items in our packs that you have not installed: **Add this item** adds that one,
-  **Add the pack** all of them.
+  **Add the pack** all of them. Each group says how many free packs have more for it; press that line to see them. Tick
+  **Only packs I have** to leave all of that out: it is kept on this screen.
 - **A link** can open Home 3D with a preview of the packs it names. Check where each pack comes from. Nothing is added
   until you press the button, and only people who may edit the plan can add packs.
 - **Extensions → From a file or a link → Install from GitHub** takes the link of any public pack. Home Assistant fetches only the pack's data

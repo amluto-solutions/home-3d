@@ -1,0 +1,21 @@
+{
+  "id": "skogsta_acacia_bench_30297957",
+  "name": {"en": "Acacia bench 120x34x45 cm"},
+  "size": [1.2, 0.34, 0.45],
+  "group": "seating",
+  "ikea": "SKOGSTA",
+  "family": "skogsta_acacia_bench",
+  "variant": {"en": "120x34x45 cm"},
+  "room": ["hall", "bootroom", "porch", "bedroom"],
+  "tags": ["bench", "dining", "acacia", "seat", "timber"],
+  "colors": {"wood": "#c9a67c", "dark": "#7d6140"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.2529, "w": 1, "d": 0.4941, "y": 0.8889, "h": 0.1111, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.2529, "w": 1, "d": 0.4941, "y": 0.8889, "h": 0.1111, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9917, "d": 0.0294, "y": 0.8889, "h": 0.0978, "color": "dark"},
+    {"shape": "loft", "x": -0.475, "z": -0.4235, "w": 0.04, "d": 0.1412, "y": 0.0, "h": 0.8889, "color": "wood", "tx": -0.4292, "tz": -0.3676, "tw": 0.04, "td": 0.1412},
+    {"shape": "loft", "x": -0.475, "z": 0.4235, "w": 0.04, "d": 0.1412, "y": 0.0, "h": 0.8889, "color": "wood", "tx": -0.4292, "tz": 0.3676, "tw": 0.04, "td": 0.1412},
+    {"shape": "loft", "x": 0.475, "z": -0.4235, "w": 0.04, "d": 0.1412, "y": 0.0, "h": 0.8889, "color": "wood", "tx": 0.4292, "tz": -0.3676, "tw": 0.04, "td": 0.1412},
+    {"shape": "loft", "x": 0.475, "z": 0.4235, "w": 0.04, "d": 0.1412, "y": 0.0, "h": 0.8889, "color": "wood", "tx": 0.4292, "tz": 0.3676, "tw": 0.04, "td": 0.1412}
+  ]
+}

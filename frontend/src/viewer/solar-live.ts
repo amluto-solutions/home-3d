@@ -31,7 +31,8 @@ export function buildSolarLive(entries: readonly { face: RoofFace; field: SolarF
     // every field sweeps on its own rhythm
     const ph = (hash(field.id) % 1000) / 1000;
     for (const m of fieldModules(face, field)) {
-      const [a, c, d, e] = m.corners.map((q) => [q[0] + face.n[0] * 0.006, q[1] + face.n[1] * 0.006 - dy, q[2] + face.n[2] * 0.006]);
+      const { n } = m.on ?? face;
+      const [a, c, d, e] = m.corners.map((q) => [q[0] + n[0] * 0.006, q[1] + n[1] * 0.006 - dy, q[2] + n[2] * 0.006]);
       const quad = [
         [a, 0, 0],
         [c, 1, 0],

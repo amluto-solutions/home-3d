@@ -4,7 +4,9 @@ import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { ALWAYS } from "./geo.ts";
 import { setWallTints } from "./palette.ts";
-import { blindInside, buildOpeningParts, CLOSED, openingCover, lightCover, type OpeningState, sillBoards, stackedOnOpening } from "./openings.ts";
+import { liveGroups } from "../live-parts.ts";
+import { packItem, setPacks } from "../packs.ts";
+import { blindInside, blindOpen, buildOpeningParts, CLOSED, coverWith, openingCover, lightCover, type OpeningState, sillBoards, stackedOnOpening } from "./openings.ts";
 
 /** A window (or door) on the wall along x from (sx, sz), as the floor builder describes it. */
 function info(id: string, sx: number, width: number, sill: number, top: number, extra: Partial<Opening> & { axis?: [number, number]; exterior?: boolean; sz?: number } = {}): OpeningInfo {
@@ -474,4 +476,36 @@ test("the panes at the top of a door are small, lie flat and stand evenly, for e
     }
   const { pane, high } = topPaneSize(0.9, 2, 2);
   assert.ok(Math.abs(pane - 0.22) < 1e-9 && Math.abs(high - 0.13) < 1e-9);
+});
+
+test("a curtain or a blind with a motor fitted to a window keeps its light in; an insect screen and one at another window do not", () => {
+  const o = info("w", 1, 1.2, 0.9, 2.2, {}).opening;
+  const item = (type: string, opening: string | null = "w") => [{ id: "c", type: `pack:amluto.x:${type}`, opening }];
+  const cover = (items: ReturnType<typeof item>, open: number | null) => coverWith(o, CLOSED, items, () => open);
+  assert.equal(cover(item("eyelet_curtain_motor"), 0), 1);
+  assert.equal(cover(item("blackout_cassette_roll_motor"), 0.25), 0.75);
+  assert.equal(cover(item("eyelet_curtain_motor"), 1), 0);
+  assert.equal(cover(item("eyelet_curtain_motor"), null), 0);
+  assert.equal(cover(item("insect_screen_roll_motor"), 0), 0);
+  assert.equal(cover(item("eyelet_curtain_motor", "other"), 0), 0);
+  assert.equal(coverWith(o, { cover: 0.9 }, item("eyelet_curtain_motor"), () => 0.5), 0.9, "the one that is further down");
+});
+
+test("shutters with leaves of their own and a blind drawn closed keep the light in; curtains drawn open let it through (Neon's patch of daylight)", () => {
+  const o = info("w", 1, 1.2, 0.9, 2.2, {}).opening;
+  const box = (extra = {}) => ({ shape: "box", x: 0, z: 0, w: 0.94, d: 0.1, y: 0.03, h: 0.93, color: "fabric", ...extra });
+  const pack = (id: string, parts: object[]) => ({ id, name: { en: id }, size: [1.2, 0.1, 1.3], group: "deco", mount: "wall", parts });
+  setPacks([{ id: "t.blinds", name: { en: "T" }, items: [pack("shutter_panels", [box({ bind: { slot: "cover", kind: "open", hinge: "left", amount: 165 } })]), pack("roller_blind_120", [box()]), pack("curtains_pole", [box({ w: 0.2 })]), pack("insect_blind", [box()])] }] as never);
+  const at = (id: string, values = new Map<string, number>()) => {
+    const f = { id: "f", type: `pack:t.blinds:${id}`, opening: "w" };
+    return coverWith(o, CLOSED, [f], () => blindOpen(f, values));
+  };
+  const key = [...liveGroups(packItem("pack:t.blinds:shutter_panels")!.parts).keys()][0];
+  assert.equal(at("shutter_panels"), 1, "without an entity as it is drawn");
+  assert.equal(at("shutter_panels", new Map([[`f|${key}`, 1]])), 0);
+  assert.equal(at("shutter_panels", new Map([[`f|${key}`, 0]])), 1);
+  assert.equal(at("roller_blind_120"), 1);
+  assert.equal(at("curtains_pole"), 0);
+  assert.equal(at("insect_blind"), 0);
+  setPacks([]);
 });

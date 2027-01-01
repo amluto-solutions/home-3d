@@ -1,0 +1,17 @@
+{
+  "id": "pinnarp_veneered_worktop_00372302",
+  "name": {"en": "Veneered worktop 246x63.5x3.8 cm"},
+  "size": [2.46, 0.635, 0.038],
+  "group": "kitchen",
+  "ikea": "PINNARP",
+  "family": "pinnarp_veneered_worktop",
+  "variant": {"en": "246x63.5x3.8 cm"},
+  "room": ["kitchen", "dining"],
+  "tags": ["countertop", "counter", "kitchen", "ash", "veneer", "walnut"],
+  "mount": "surface",
+  "surface": true,
+  "colors": {"wood": "#ddc8a9"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 1, "color": "wood"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "stuva_toy_bench_s39252638",
+  "name": {"en": "Toy chest bench 90x50x50 cm"},
+  "size": [0.9, 0.5, 0.5],
+  "group": "kids",
+  "ikea": "STUVA",
+  "family": "stuva_toy_bench",
+  "variant": {"en": "90x50x50 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["toy storage", "nursery", "toy box", "bench", "white"],
+  "surface": true,
+  "slots": [{"id": "drawer_1", "kind": "drawer", "name": {"en": "Drawer 1"}}],
+  "colors": {"dark": "#5d6063"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": -0.012, "w": 1, "d": 0.976, "y": 0.94, "h": 0.06, "color": "white"},
+    {"shape": "box", "x": -0.4889, "z": -0.024, "w": 0.0222, "d": 0.952, "y": 0.0, "h": 0.94, "color": "white"},
+    {"shape": "box", "x": 0.4889, "z": -0.024, "w": 0.0222, "d": 0.952, "y": 0.0, "h": 0.94, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.488, "w": 0.9556, "d": 0.024, "y": 0.0, "h": 0.94, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.3333, "d": 0.8, "y": 0.008, "h": 0.052, "color": "metal"},
+    {"shape": "box", "x": 0.0, "z": 0.478, "w": 0.9933, "d": 0.036, "y": 0.04, "h": 0.89, "color": "front", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.02, "w": 0.9222, "d": 0.88, "y": 0.06, "h": 0.024, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": -0.4544, "z": -0.02, "w": 0.0133, "d": 0.88, "y": 0.08, "h": 0.66, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "poly", "x": -0.28, "z": 0.493, "w": 0.1095, "d": 0.012, "y": 0.77, "h": 0.06, "color": "dark", "axis": "z", "pts": [[0.3552, -0.5], [0.4447, -0.4045], [0.5, -0.1545], [0.5, 0.1545], [0.4447, 0.4045], [0.3552, 0.5], [-0.3552, 0.5], [-0.4447, 0.4045], [-0.5, 0.1545], [-0.5, -0.1545], [-0.4447, -0.4045], [-0.3552, -0.5]], "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.4544, "z": -0.02, "w": 0.0133, "d": 0.88, "y": 0.08, "h": 0.66, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "poly", "x": 0.28, "z": 0.493, "w": 0.1095, "d": 0.012, "y": 0.77, "h": 0.06, "color": "dark", "axis": "z", "pts": [[0.3552, -0.5], [0.4447, -0.4045], [0.5, -0.1545], [0.5, 0.1545], [0.4447, 0.4045], [0.3552, 0.5], [-0.3552, 0.5], [-0.4447, 0.4045], [-0.5, 0.1545], [-0.5, -0.1545], [-0.4447, -0.4045], [-0.3552, -0.5]], "bind": {"slot": "drawer_1", "kind": "slide"}},
+    {"shape": "box", "x": 0.0, "z": -0.44, "w": 0.8956, "d": 0.024, "y": 0.08, "h": 0.66, "color": "white", "bind": {"slot": "drawer_1", "kind": "slide"}}
+  ]
+}

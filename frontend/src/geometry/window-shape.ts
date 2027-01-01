@@ -108,6 +108,19 @@ export function hangLine(width: number, level: number, wallTop: (x: number) => n
   return line;
 }
 
+/**
+ * How level a curved line (an arch, a round window's head or foot) lies at `x`: 1 at its crown, 0 where it stands
+ * upright. Smooth along the line, so its short straight pieces do not show.
+ */
+export function levelAt(line: readonly Vec2[], x: number): number {
+  const turn = line.slice(1).map(([bx, by], i) => Math.atan2(by - line[i][1], Math.max(1e-9, bx - line[i][0])));
+  const n = turn.length;
+  // at a point halfway between its two pieces; at an end the curve runs on
+  const at = line.map((_, i) => (n < 2 ? turn[0] : i === 0 ? 1.5 * turn[0] - 0.5 * turn[1] : i === n ? 1.5 * turn[n - 1] - 0.5 * turn[n - 2] : (turn[i - 1] + turn[i]) / 2));
+  const angle = headAt(line.map(([px], i): Vec2 => [px, at[i]]), x);
+  return Math.cos(Math.min(Math.PI / 2, Math.abs(angle)));
+}
+
 /** Height of the head at `x` (between its points straight, past its ends level). */
 export function headAt(head: readonly Vec2[], x: number): number {
   if (x <= head[0][0]) return head[0][1];

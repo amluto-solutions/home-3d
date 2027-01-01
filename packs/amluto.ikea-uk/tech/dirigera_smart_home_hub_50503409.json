@@ -1,0 +1,18 @@
+{
+  "id": "dirigera_smart_home_hub_50503409",
+  "name": {"en": "Smart home hub 11.2x11.2x2.7 cm"},
+  "size": [0.112, 0.112, 0.027],
+  "group": "tech",
+  "ikea": "DIRIGERA",
+  "family": "dirigera_smart_home_hub",
+  "variant": {"en": "11.2x11.2x2.7 cm"},
+  "room": ["living", "office"],
+  "tags": ["hub", "smart home", "zigbee", "white smart"],
+  "mount": "surface",
+  "electric": true,
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.96, "d": 0.96, "y": 0.0, "h": 0.25, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.25, "h": 0.6744, "color": "white"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.085, "d": 0.085, "y": 0.9, "h": 0.1, "color": "accent"}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "vattentrag_storage_box_20551091",
+  "name": {"en": "Lidded storage box 32x23x10 cm"},
+  "size": [0.32, 0.23, 0.1],
+  "group": "storage",
+  "ikea": "VATTENTRÅG",
+  "family": "vattentrag_storage_box",
+  "variant": {"en": "32x23x10 cm"},
+  "room": ["living", "bedroom", "office", "hall"],
+  "tags": ["storage", "organiser", "cardboard", "lid", "brown"],
+  "mount": "surface",
+  "colors": {"body": "#b98f60", "dark": "#8f6a41"},
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9812, "d": 0.9739, "y": 0.0, "h": 0.66, "color": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 0.9957, "y": 0.56, "h": 0.44, "color": "body"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 0.9938, "d": 0.9913, "y": 0.545, "h": 0.015, "color": "dark"},
+    {"shape": "poly", "x": 0.0, "z": 0.4935, "w": 0.1, "d": 0.013, "y": 0.56, "h": 0.16, "color": "dark", "axis": "z", "pts": [[0.5, -0.5], [0.4619, -0.1173], [0.3536, 0.2071], [0.1913, 0.4239], [0.0, 0.5], [-0.1913, 0.4239], [-0.3536, 0.2071], [-0.4619, -0.1173], [-0.5, -0.5]]}
+  ]
+}

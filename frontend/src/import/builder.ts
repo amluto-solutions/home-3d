@@ -3,9 +3,13 @@
 // tidied and joined, every door and window placed on a room edge, furniture mapped to Home 3D's types.
 
 import { markBetter, type Better } from "./better-away.ts";
-import type { Building, Floor, FreeWall, Furniture, FurnitureType, Opening, OutdoorType, Room, RoofSection, RoofShape, SillBoard, Vec2 } from "../model.ts";
+import type { Building, Floor, FreeWall, Furniture, FurnitureType, Opening, OpeningStyle, OutdoorType, Room, RoofSection, RoofShape, SillBoard, Vec2 } from "../model.ts";
 import { canLift, signedArea, DEFAULT_ROOF, emptyBuilding, FURNITURE_SIZE, FURNITURE_TYPES, newFloor, normalizeBuilding, pointInPolygon, polygonArea } from "../model.ts";
+import { atticHeight, atticSection, eaveOf, overRooms, topRooms } from "../attic.ts";
+import { KNEE_MAX } from "./draft.ts";
 import { singleRoofSection } from "../roof-sections.ts";
+import { roofFaces } from "../solar.ts";
+import { placeRoofWindow } from "../roof-window-place.ts";
 import { closeGaps, suggestedThickness } from "../geometry/gaps.ts";
 import { bridgeGaps, cleanPolygon, faces, minMax, squareUp, type Seg } from "./geom.ts";
 import { furnitureType, isDecor } from "./furniture-map.ts";
@@ -50,6 +54,12 @@ export interface RawOpening {
   leaves?: 1 | 2;
   /** A terrace door (a window down to the floor) or a passage without a leaf. */
   look?: "patio" | "passage";
+  /** How it moves and looks, in the plan format's own words: read and checked before. */
+  action?: string;
+  leaf_count?: number;
+  shape?: "arch" | "round";
+  shape_low?: number;
+  style?: OpeningStyle;
   /** The end of the opening where its hinge is (a point near it, in the plan). */
   hinge?: Vec2;
   /** The room the leaf swings into, by its name; OUTSIDE for the side away from the rooms. */
@@ -59,6 +69,14 @@ export interface RawOpening {
 
 /** `opensInto` for the side where no room is. */
 export const OUTSIDE = "\u0000outside";
+
+/** A window in the slope of the roof: its middle seen from above, its width along the eave and its height up the slope. */
+export interface RawRoofWindow {
+  at: Vec2;
+  width: number;
+  height: number;
+  links?: RawLink[];
+}
 
 export interface RawFurniture {
   name: string;
@@ -93,6 +111,8 @@ export interface RawRoof {
   pitch?: number;
   ridge?: "long" | "short";
   overhang?: number;
+  /** Where the slope starts, above the ground. */
+  eave?: number;
   material?: string;
   color?: string;
   /** Parts of a roof over the rooms between two corners (on the room outlines; the walls' thickness is added). */
@@ -103,6 +123,11 @@ export interface RawFloor {
   name: string;
   elevation: number;
   height?: number | null;
+  /** The floor lies inside the roof: the height of its low side walls (an attic). */
+  knee_wall?: number;
+  /** The file only said that the floor lies under the roof. */
+  knee_guessed?: boolean;
+  roof_windows?: RawRoofWindow[];
   rooms: RawRoom[];
   walls: RawWall[];
   openings: RawOpening[];
@@ -169,7 +194,7 @@ export interface Warning {
 /** A link a draft suggests, with what it would go to in the plan built (links.ts). */
 export interface PlanLink extends RawLink {
   floor: number;
-  target: "room" | "opening" | "furniture";
+  target: "room" | "opening" | "roof_window" | "furniture";
   id: string;
   /** What it goes to, in words of the file: a room's or an item's name; "" for a door or window. */
   name: string;
@@ -186,6 +211,8 @@ export interface BuildResult {
   /** Where a point of the raw plan lies in the plan built, and which of its floors (by place in the file) became which. */
   place: (p: Vec2) => Vec2;
   floorOf: number[];
+  /** The floor built inside the roof (its place in the building), and its height as an ordinary storey: a home that keeps its own roof takes that. */
+  attic: { floor: number; height: number } | null;
   stats: { floors: number; rooms: number; doors: number; windows: number; walls: number; furniture: number };
 }
 
@@ -257,6 +284,7 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
     ...f,
     rooms: f.rooms.map((r) => ({ ...r, points: r.points.map(turn) })),
     walls: f.walls.map((w) => ({ ...w, a: turn(w.a), b: turn(w.b) })),
+    roof_windows: f.roof_windows?.map((w) => ({ ...w, at: turn(w.at) })),
     openings: f.openings.map((o) => ({ ...o, at: turn(o.at), ...(o.hinge ? { hinge: turn(o.hinge) } : {}) })),
     furniture: f.furniture.map((m) => {
       const [x, z] = turn([m.x, m.z]);
@@ -282,6 +310,7 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
   const floors: Floor[] = [];
   const links: PlanLink[] = [];
   const colours = new Map<string, string>();
+  const plainHeight = new Map<number, number>();
   const link = (from: RawLink[] | undefined, floor: number, target: PlanLink["target"], o: { id: string; name: string; type: string }) => {
     for (const l of from ?? []) links.push({ ...l, floor, target, ...o });
   };
@@ -290,6 +319,9 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
     const floor = newFloor(`floor_${fi + 1}`, src.name.trim() || (sortedFloors.length === 1 ? "Ground floor" : `Floor ${fi + 1}`), r3(sortedFloors.length === 1 ? 0 : src.elevation));
     const wallHeights = src.walls.map((w) => w.height ?? NaN).filter((h) => h > 1.5 && h < 8);
     floor.height = r3(clamp(src.height ?? median(wallHeights) ?? 2.5, 1.8, 8));
+    // an attic without a height goes up to the ridge, which is known once the roof stands: nothing is cut off before that
+    if (src.knee_wall !== undefined) plainHeight.set(fi, floor.height);
+    if (src.knee_wall !== undefined && src.height == null) floor.height = 8;
     const walls = src.walls.map((w) => ({ ...w, a: shift(w.a), b: shift(w.b) })).filter((w) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 0.02);
 
     // rooms: the drawn ones, else the areas the walls enclose
@@ -445,9 +477,13 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
         sill: bottom,
         height,
         hinge,
-        leaves: o.look === "passage" ? 1 : (o.leaves ?? (type === "window" && width > 1.4 ? 2 : type === "door" && width > 1.25 ? 2 : 1)),
+        leaves: o.look === "passage" ? 1 : (o.leaves ?? (o.action || o.shape === "round" ? 1 : type === "window" && width > 1.4 ? 2 : type === "door" && width > 1.25 ? 2 : 1)),
         swing,
-        ...(o.look === "passage" && type === "door" ? { style: "passage" as const } : {}),
+        ...(o.look === "passage" && type === "door" ? { style: "passage" as const } : o.style && type === "door" ? { style: o.style } : {}),
+        ...(o.action ? { action: o.action } : {}),
+        ...(o.leaf_count ? { leaf_count: o.leaf_count } : {}),
+        ...(o.shape ? { shape: o.shape } : {}),
+        ...(o.shape && o.shape_low !== undefined ? { shape_low: r3(clamp(o.shape_low, 0, height)) } : {}),
         cover: null,
         contact: null,
         contact2: null,
@@ -530,33 +566,104 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
   if (exterior) b.settings.wall_exterior = r3(clamp(exterior, 0.1, 0.6));
   if (interior) b.settings.wall_interior = r3(clamp(interior, 0.06, 0.4));
   if (raw.facade_color) b.settings.facade_color = raw.facade_color;
-  if (raw.roof) b.settings.roof = roofOf(raw.roof, b, (p) => shift(turn(p)), opt.turn === 90 || opt.turn === 270, id);
+  // the attic: the highest floor with rooms, when the file says how high its low side walls are
+  const top = topRooms(b);
+  const ti = top ? floors.indexOf(top) : -1;
+  const knee = top && sortedFloors[ti].knee_wall !== undefined ? { floor: top, wall: clamp(sortedFloors[ti].knee_wall!, 0, KNEE_MAX) } : null;
+  const built = raw.roof ? roofOf(raw.roof, b, (p) => shift(turn(p)), opt.turn === 90 || opt.turn === 270, id, knee, plainHeight.get(ti)) : null;
+  if (built) b.settings.roof = built.roof;
+  const inside = knee && built?.attic.length ? built.attic : null;
+  for (const [fi, height] of plainHeight) {
+    const { name, height: given, knee_guessed } = sortedFloors[fi];
+    if (inside && fi === ti) {
+      if (given == null) fitHeight(floors[fi], atticHeight(floors[fi], inside));
+      if (knee_guessed) warnings.push({ code: "attic_guessed", floor: floors[fi].name });
+      continue;
+    }
+    if (given == null) fitHeight(floors[fi], height);
+    if (fi === ti) warnings.push({ code: "attic_no_roof", floor: floors[fi].name });
+    // only the highest floor can lie inside the roof
+    else if (!knee_guessed) {
+      const odd = warnings.find((w) => w.code === "values_odd" && w.floor === name);
+      if (odd) odd.n = (odd.n ?? 0) + 1;
+      else warnings.push({ code: "values_odd", floor: name, n: 1 });
+    }
+  }
+  const slopes = floorsIn.some((f) => f.roof_windows) ? roofFaces(b) : [];
+  let lost = 0;
+  let moved = 0;
+  sortedFloors.forEach((f, fi) => {
+    for (const w of f.roof_windows ?? []) {
+      const hit = placeRoofWindow(b, shift(w.at), { w: r3(clamp(w.width, 0.3, 6)), h: r3(clamp(w.height, 0.3, 6)) }, id("rwin"), slopes);
+      if (!hit) {
+        lost++;
+        continue;
+      }
+      if (hit.moved > WINDOW_MOVED) moved++;
+      (b.settings.roof.windows ??= []).push(hit.window);
+      stats.windows++;
+      link(w.links, fi, "roof_window", { id: hit.window.id, name: "", type: "window" });
+    }
+  });
+  if (moved) warnings.push({ code: "roof_windows_moved", n: moved });
+  if (lost) warnings.push({ code: "roof_windows_dropped", n: lost });
   if (!stats.rooms) warnings.push({ code: "no_rooms" });
-  return { building: normalizeBuilding(b), warnings, stats, links, colours, place: (p) => shift(turn(p)), floorOf: floorsIn.map((f) => sortedFloors.indexOf(f)) };
+  return { building: normalizeBuilding(b), warnings, stats, links, colours, place: (p) => shift(turn(p)), floorOf: floorsIn.map((f) => sortedFloors.indexOf(f)), attic: inside ? { floor: ti, height: plainHeight.get(ti)! } : null };
 }
 
-/** The roof a draft describes, on the plan built: the whole-house roof, or its sections. A hip roof is one section over the top floor. */
-function roofOf(raw: RawRoof, b: Building, place: (p: Vec2) => Vec2, quarter: boolean, id: (prefix: string) => string): Building["settings"]["roof"] {
+/** A roof window placed this far from where the file has it is told (m). */
+const WINDOW_MOVED = 0.3;
+
+/** Sets a floor's height, with its doors, windows and hanging items kept under its ceiling. */
+export function fitHeight(floor: Floor, height: number): void {
+  floor.height = height;
+  for (const o of floor.openings) {
+    o.height = Math.min(o.height, height);
+    o.sill = r3(Math.min(o.sill, Math.max(0, height - o.height)));
+  }
+  for (const m of floor.furniture) if (m.mount_y) m.mount_y = Math.min(m.mount_y, height);
+}
+
+/**
+ * The roof a draft describes, on the plan built: the whole-house roof, or its sections. A hip roof is one section over the top
+ * floor. Over an attic (`knee`: how high its low side walls are) the roof starts at those; `attic` holds the sections that do.
+ */
+function roofOf(raw: RawRoof, b: Building, place: (p: Vec2) => Vec2, quarter: boolean, id: (prefix: string) => string, knee: { floor: Floor; wall: number } | null, plain: number | undefined): { roof: Building["settings"]["roof"]; attic: RoofSection[] } {
   const dress = { ...(raw.material ? { material: raw.material } : {}), ...(raw.color ? { color: raw.color } : {}) };
   const roof: Building["settings"]["roof"] = { ...DEFAULT_ROOF, pitch: raw.pitch ?? DEFAULT_ROOF.pitch, overhang: clamp(raw.overhang ?? DEFAULT_ROOF.overhang, 0, 2), ...(raw.ridge ? { ridge: raw.ridge } : {}), ...dress };
-  const top = Math.max(0, ...b.floors.filter((f) => f.rooms.length).map((f) => f.elevation + f.height));
+  // an attic that gets its height from the roof counts as an ordinary storey here
+  const top = Math.max(0, ...b.floors.filter((f) => f.rooms.length).map((f) => f.elevation + (f === knee?.floor ? (plain ?? f.height) : f.height)));
   const ext = b.settings.wall_exterior;
+  const attic: RoofSection[] = [];
   if (raw.sections?.length) {
     const sections = raw.sections.flatMap((s): RoofSection[] => {
       const [p, q] = [place(s.from), place(s.to)];
       const [x0, x1] = minMax([p[0], q[0]]);
       const [z0, z1] = minMax([p[1], q[1]]);
       if (x1 - x0 < 0.3 || z1 - z0 < 0.3) return [];
-      const eave = r3(clamp(s.eave ?? top, 0, 40));
       const pitch = s.shape === "flat" || s.shape === "parapet" ? 0 : (s.pitch ?? roof.pitch);
       const along = s.ridge ? (quarter ? (s.ridge === "x" ? "z" : "x") : s.ridge) : x1 - x0 >= z1 - z0 ? "x" : "z";
-      return [{ id: id("roof"), x0: r3(x0 - ext), z0: r3(z0 - ext), x1: r3(x1 + ext), z1: r3(z1 + ext), shape: s.shape, axis: along, eave_a: eave, eave_b: eave, pitch_a: pitch, pitch_b: pitch, base: eave, overhang: null }];
+      const box = { x0: r3(x0 - ext), z0: r3(z0 - ext), x1: r3(x1 + ext), z1: r3(z1 + ext) };
+      const eave = r3(clamp(s.eave ?? top, 0, 40));
+      const made: RoofSection = { id: id("roof"), ...box, shape: s.shape, axis: along, eave_a: eave, eave_b: eave, pitch_a: pitch, pitch_b: pitch, base: eave, overhang: null };
+      if (!knee || s.shape === "flat" || s.shape === "parapet" || !overRooms(knee.floor, made)) return [made];
+      // over the attic: its own eave, else the low side walls
+      const low = s.eave === undefined ? eaveOf(b, knee.floor, knee.wall, pitch) : eave;
+      const over = { ...made, eave_a: low, eave_b: low, base: r3(knee.floor.elevation) };
+      attic.push(over);
+      return [over];
     });
-    if (sections.length) return { ...roof, type: "custom", sections };
+    if (sections.length) return { roof: { ...roof, type: "custom", sections }, attic };
+  }
+  const shape = raw.type === "gable" || raw.type === "hip" ? raw.type : null;
+  const floor = knee?.floor ?? (raw.eave !== undefined ? topRooms(b) : null);
+  if (shape && floor && (knee || raw.eave! < top - 0.05)) {
+    const over = atticSection(b, floor, id("roof"), { shape, pitch: roof.pitch, ridge: raw.ridge, knee: knee?.wall ?? 0, eave: raw.eave === undefined ? undefined : clamp(raw.eave, 0, 40) });
+    return { roof: { ...roof, type: "custom", sections: [over] }, attic: [over] };
   }
   if (raw.type === "hip") {
     const whole = singleRoofSection({ ...b, settings: { ...b.settings, roof: { ...roof, type: "gable" } } }, id("roof"));
-    return whole ? { ...roof, type: "custom", sections: [{ ...whole, shape: "hip", eave_a: whole.base, eave_b: whole.base }] } : roof;
+    return { roof: whole ? { ...roof, type: "custom", sections: [{ ...whole, shape: "hip", eave_a: whole.base, eave_b: whole.base }] } : roof, attic };
   }
-  return { ...roof, type: raw.type ?? "none" };
+  return { roof: { ...roof, type: raw.type ?? "none" }, attic };
 }

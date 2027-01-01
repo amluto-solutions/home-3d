@@ -565,3 +565,31 @@ test("cats and dogs hold five different poses: sitting, loafing, sleeping, stand
     assert.equal(new Set(looks).size, 5, pet.kind);
   }
 });
+
+test("a pet takes a stair that tells its own way up, as the Stair Kit's U-shaped ones do", () => {
+  const climbs = (known: boolean, cut?: number) => {
+    const stair = { id: "st", type: "pack:household.custom:my_stair", x: 3, z: 2.5, rotation: 0, w: 2, d: 2, h: 2.7 } as Furniture;
+    const lower = { ...newFloor("f", "Ground", 0), rooms: [rect("r", 0, 0, 6, 5)], furniture: [stair] };
+    const upper = { ...newFloor("u", "Upper", 2.7), rooms: [rect("q", 0, 0, 6, 5)] };
+    const b = { ...emptyBuilding(), floors: [lower, upper] };
+    const [down, up] = [new THREE.Group(), new THREE.Group()];
+    const viewer = { floorMap: new Map([["f", { group: down, floor: lower }], ["u", { group: up, floor: upper }]]), invalidate() {}, animate() {}, low: false, resting: false };
+    const way: [number, number, number][] = [[-0.5, 1.35, 0], [-0.5, 1, 0], [-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 1, 1], [0.5, 1.35, 1]];
+    const run = startPets({ lib, FloorMap, viewer, building: b, pets: [cat], night: () => false, base: () => 0, ...(known ? { stairWay: () => ({ way, rise: 2.7 }) } : {}), ...(cut ? { cut: () => cut } : {}) });
+    running = run;
+    let seen = false;
+    playSeeded(1800, () => {
+      seen ||= up.children.length > 0;
+      // on a stair cut with the walls a pet is not seen in the air above it; on the floors it always is
+      for (const o of [...down.children, ...up.children]) if (o.position.y > 1) assert.equal(o.visible, !cut || o.position.y <= cut, `${o.position.y}`);
+        else assert.ok(o.visible);
+    });
+    run.dispose();
+    running = null;
+    frames = [];
+    return seen;
+  };
+  assert.equal(climbs(true), true);
+  assert.equal(climbs(true, 1.2), true);
+  assert.equal(climbs(false), false);
+});

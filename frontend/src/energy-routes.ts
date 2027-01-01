@@ -14,7 +14,7 @@ import { devicesOf, powerBalance, type Balance, type DevicePos } from "./power-b
 import { type Consumer, type EnergySummary } from "./energy.ts";
 import { generateWalls } from "./geometry/walls.ts";
 import { pointInPolygon, signedArea, type Building, type CableRoute, type Floor, type Room, type SolarField, type Vec2 } from "./model.ts";
-import { fieldFace, fieldSize, roofFaces, topFloor, wallFaces } from "./solar.ts";
+import { fieldFace, fieldSize, roofFaces, surfacePoint, topFloor, wallFaces } from "./solar.ts";
 import { PURE, type SourceMix } from "./power-tree.ts";
 
 const CABLE_Y = 0.03;
@@ -763,7 +763,7 @@ export function fieldStart(building: Building, f: SolarField): V3 | null {
   const [w, d] = fieldSize(face, f);
   const u = f.u + w / 2;
   const sv = face.unbounded ? f.v + d / 2 : f.v;
-  return [face.o[0] + face.eu[0] * u + face.es[0] * sv, face.o[1] + face.eu[1] * u + face.es[1] * sv, face.o[2] + face.eu[2] * u + face.es[2] * sv];
+  return surfacePoint(face, u, sv).p;
 }
 
 /** The point of a floor's cable rings (just inside the walls) nearest to a plan point. */
@@ -822,7 +822,7 @@ function solarRoute(building: Building, f: SolarField, power: number, target: { 
   const floor = building.floors.find((x) => x.id === target.floorId);
   if (!face || !floor) return [];
   const [w, d] = fieldSize(face, f);
-  const at = (u: number, s: number): V3 => [face.o[0] + face.eu[0] * u + face.es[0] * s, face.o[1] + face.eu[1] * u + face.es[1] * s, face.o[2] + face.eu[2] * u + face.es[2] * s];
+  const at = (u: number, s: number): V3 => surfacePoint(face, u, s).p;
   const u = f.u + w / 2;
   const ground = floor.elevation + CABLE_Y;
   const pts: V3[] = [];

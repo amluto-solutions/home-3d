@@ -1,0 +1,19 @@
+{
+  "id": "kritter_low_table_40153859",
+  "name": {"en": "Play table 59x50x50 cm"},
+  "size": [0.59, 0.5, 0.5],
+  "group": "kids",
+  "ikea": "KRITTER",
+  "family": "kritter_low_table",
+  "variant": {"en": "59x50x50 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["white"],
+  "surface": true,
+  "parts": [
+    {"shape": "box", "x": -0.43, "z": -0.41, "w": 0.05, "d": 0.06, "y": 0.0, "h": 0.952, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": -0.43, "z": 0.41, "w": 0.05, "d": 0.06, "y": 0.0, "h": 0.952, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": 0.43, "z": -0.41, "w": 0.05, "d": 0.06, "y": 0.0, "h": 0.952, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": 0.43, "z": 0.41, "w": 0.05, "d": 0.06, "y": 0.0, "h": 0.952, "color": "white", "fix": "wd"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.952, "h": 0.048, "color": "white"}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "vidja_floor_light_80309203",
+  "name": {"en": "Column floor lamp 19x19x138 cm"},
+  "size": [0.19, 0.19, 1.38],
+  "group": "lamp",
+  "ikea": "VIDJA",
+  "family": "vidja_floor_light",
+  "variant": {"en": "19x19x138 cm"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["lamp", "light", "white"],
+  "electric": true,
+  "light": "floor",
+  "colors": {"white": "#f3f2ee", "metal": "#b4b7ba"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.98, "d": 0.98, "y": 0.0, "h": 0.03, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.95, "d": 0.95, "y": 0.03, "h": 0.314, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.343, "h": 0.01, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.95, "d": 0.95, "y": 0.352, "h": 0.314, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.665, "h": 0.01, "color": "metal"},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 0.95, "d": 0.95, "y": 0.674, "h": 0.314, "color": "white", "glow": true},
+    {"shape": "cyl", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.987, "h": 0.013, "color": "metal"}
+  ]
+}

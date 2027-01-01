@@ -25,7 +25,7 @@ export function importStats(b: Building): ImportStats {
     rooms: sum((x) => x.rooms.length),
     walls: sum((x) => x.walls?.length ?? 0),
     doors: sum((x) => x.openings.filter((o) => o.type !== "window").length),
-    windows: sum((x) => x.openings.filter((o) => o.type === "window").length),
+    windows: sum((x) => x.openings.filter((o) => o.type === "window").length) + (b.settings.roof?.windows?.length ?? 0),
     furniture: sum((x) => x.furniture.length),
   };
 }
@@ -85,14 +85,16 @@ export function scaleRaw(raw: RawPlan, k: number): RawPlan {
       ...f,
       elevation: f.elevation * k,
       height: n(f.height),
+      ...(f.knee_wall !== undefined ? { knee_wall: f.knee_wall * k } : {}),
+      ...(f.roof_windows ? { roof_windows: f.roof_windows.map((w) => ({ ...w, at: p(w.at), width: w.width * k, height: w.height * k })) } : {}),
       rooms: f.rooms.map((r) => ({ ...r, points: r.points.map(p) })),
       walls: f.walls.map((w) => ({ ...w, a: p(w.a), b: p(w.b), thickness: n(w.thickness), height: n(w.height) })),
-      openings: f.openings.map((o) => ({ ...o, at: p(o.at), ...(o.hinge ? { hinge: p(o.hinge) } : {}), width: o.width * k, height: o.height * k, sill: o.sill * k })),
+      openings: f.openings.map((o) => ({ ...o, at: p(o.at), ...(o.hinge ? { hinge: p(o.hinge) } : {}), width: o.width * k, height: o.height * k, sill: o.sill * k, ...(o.shape_low !== undefined ? { shape_low: o.shape_low * k } : {}) })),
       furniture: f.furniture.map((m) => ({ ...m, x: m.x * k, z: m.z * k, w: m.w * k, d: m.d * k, h: m.h * k, y: n(m.y) ?? undefined })),
       labels: f.labels?.map((l) => ({ ...l, at: p(l.at) })),
       ...(f.outdoor ? { outdoor: f.outdoor.map((a) => ({ ...a, points: a.points.map(p), height: n(a.height) ?? undefined })) } : {}),
     })),
-    ...(raw.roof ? { roof: { ...raw.roof, overhang: n(raw.roof.overhang) ?? undefined, sections: raw.roof.sections?.map((s) => ({ ...s, from: p(s.from), to: p(s.to), eave: n(s.eave) ?? undefined })) } } : {}),
+    ...(raw.roof ? { roof: { ...raw.roof, overhang: n(raw.roof.overhang) ?? undefined, ...(raw.roof.eave !== undefined ? { eave: raw.roof.eave * k } : {}), sections: raw.roof.sections?.map((s) => ({ ...s, from: p(s.from), to: p(s.to), eave: n(s.eave) ?? undefined })) } } : {}),
     ...(raw.unsure ? { unsure: raw.unsure.map((u) => ({ ...u, at: u.at && p(u.at) })) } : {}),
   };
 }

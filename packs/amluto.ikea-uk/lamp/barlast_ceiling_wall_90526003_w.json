@@ -1,0 +1,20 @@
+{
+  "id": "barlast_ceiling_wall_90526003_w",
+  "name": {"en": "Flush light 25x6.7x25 cm · wall"},
+  "size": [0.25, 0.067, 0.25],
+  "group": "lamp",
+  "ikea": "BARLAST",
+  "family": "barlast_ceiling_wall",
+  "variant": {"en": "25x6.7x25 cm · wall"},
+  "room": ["living", "bedroom", "office"],
+  "tags": ["lamp", "light", "flush mount", "white"],
+  "electric": true,
+  "mount": "wall",
+  "light": "wall",
+  "wall_y": 1.68,
+  "colors": {"white": "#f5f5f4"},
+  "parts": [
+    {"shape": "cyl", "x": 0.0, "z": -0.3507, "w": 0.84, "d": 0.2985, "y": 0.08, "h": 0.84, "color": "white", "axis": "z"},
+    {"shape": "sphere", "x": 0.0, "z": 0.1194, "w": 1, "d": 0.7612, "y": 0.0, "h": 1, "color": "white", "glow": true}
+  ]
+}

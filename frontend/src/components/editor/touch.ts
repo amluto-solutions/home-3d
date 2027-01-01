@@ -8,6 +8,7 @@ import { furnitureName } from "../../furniture-names.ts";
 import { distToSegment, EDIT_DRAGS } from "./helpers.ts";
 import { loadHeldView } from "./lazy.ts";
 import { pointOf } from "./points.ts";
+import { roofTap, roofTapNote } from "./attic.ts";
 import type { Fp3dEditor } from "../editor.ts";
 
 /** A finger that moves this far (px) is no tap. */
@@ -84,7 +85,7 @@ export class TouchPart {
 
   /** The next tap sets a place that something asked for: a finger that moves only moves the plan. */
   touchPicks(this: Fp3dEditor): boolean {
-    return !!(this._placing || this._wallPick || this._kerbPick || this._vacPick || this._petPick || (this._tool === "pool" && (this._pipeMode || this._jointPlace)) || this._bgLevel || this._bgMap || (this._bgQuad && this._bgQuad.length < 4) || (this._bgRuler && this._bgRuler.length < 2));
+    return !!(this._placing || roofTap(this) || this._wallPick || this._kerbPick || this._vacPick || this._petPick || (this._tool === "pool" && (this._pipeMode || this._jointPlace)) || this._bgLevel || this._bgMap || (this._bgQuad && this._bgQuad.length < 4) || (this._bgRuler && this._bgRuler.length < 2));
   }
 
   dropTouch(this: Fp3dEditor): void {
@@ -245,6 +246,8 @@ export class TouchPart {
       const n = this._furnitureId || this._multiOut.length ? this.selection().length + this._multiOut.length : 0;
       return { text: n > 1 ? this.t("multi_title", { n }) : `${this.t("tool_multi")}${n ? " (1)" : ""}`, acts: [[this.t("close"), () => this.toggleMultiMode()]] };
     }
+    const tap = roofTapNote(this);
+    if (tap) return tap;
     const note = this.live.note;
     if (note?.doc === this._doc) return note;
     // several things under the finger: which one is chosen, and the way to the next

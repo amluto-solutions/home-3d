@@ -63,8 +63,8 @@
     {"shape": "box", "x": 0.0, "z": -0.475, "w": 1, "d": 0.05, "y": 0.6329, "h": 0.1957, "color": "white", "edges": "faint"},
     {"shape": "box", "x": 0.0, "z": -0.2333, "w": 1, "d": 0.5333, "y": 0.8286, "h": 0.1643, "color": "white", "edges": "faint"},
     {"shape": "box", "x": 0.0, "z": -0.225, "w": 1, "d": 0.55, "y": 0.9929, "h": 0.0071, "color": "metal"},
-    {"shape": "box", "x": 0.0, "z": 0.035, "w": 0.8, "d": 0.0033, "y": 0.85, "h": 0.1, "color": "glass", "edges": "faint"},
-    {"shape": "box", "x": 0.0, "z": 0.0292, "w": 0.8, "d": 0.005, "y": 0.85, "h": 0.1, "color": "#ffb35c", "bind": {"slot": "oven", "kind": "glow"}},
+    {"shape": "box", "x": 0.0, "z": 0.04, "w": 0.8, "d": 0.0033, "y": 0.85, "h": 0.1, "color": "glass", "edges": "faint"},
+    {"shape": "box", "x": 0.0, "z": 0.0329, "w": 0.8, "d": 0.0058, "y": 0.85, "h": 0.1, "color": "#ffb35c", "bind": {"slot": "oven", "kind": "glow"}},
     {"shape": "box", "x": 0.0, "z": 0.0517, "w": 0.4, "d": 0.03, "y": 0.8357, "h": 0.0107, "color": "metal"}
   ],
   "symbol": [

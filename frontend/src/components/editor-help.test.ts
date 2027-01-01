@@ -127,3 +127,16 @@ test("the help tells Alt+click (through a stack) apart from Alt-drag (free move)
   assert.match(en, /stack/);
   assert.match(translate(hass, "help_key_snap"), /Alt drags without snapping/);
 });
+
+test("Escape with an opening's Type cards open closes the cards alone; the next one lets go of the opening", () => {
+  const el = editor();
+  el._roomId = "r";
+  el._openingId = "d1";
+  el.toggleOpeningTypes(el.opening);
+  assert.match(text(el.renderOpeningType(el.opening)), /fp3d-ocards-grid/);
+  el.onKey(key("Escape"));
+  assert.equal(el._openingId, "d1", "still chosen");
+  assert.doesNotMatch(text(el.renderOpeningType(el.opening)), /fp3d-ocards-grid/);
+  el.onKey(key("Escape"));
+  assert.equal(el._openingId, null);
+});

@@ -15,6 +15,7 @@ import { packItem } from "../packs.ts";
 import { readRackFrame } from "../rack-frame.ts";
 import { rackDrawOf, type RackDraw } from "../rack-elevation.ts";
 import type { OpeningState } from "../viewer/openings.ts";
+import type { RoofWindowState } from "../viewer/roof.ts";
 import type { DeviceMarker, FlowPiece } from "../viewer/viewer3d.ts";
 
 export { shownFloor };
@@ -96,6 +97,11 @@ export interface PlanOpening {
   open: boolean;
   /** Its blind or garage door is (mostly) down. */
   covered: boolean;
+}
+
+/** The windows in the slope of the roof over a floor, seen from above; `open` also while only tilted. */
+export function planRoofWindows(states: ReadonlyMap<string, RoofWindowState>, floorId: string): { points: Vec2[]; open: boolean; covered: boolean }[] {
+  return [...states.values()].flatMap((s) => (s.plan?.floorId === floorId ? [{ points: s.plan.points, open: s.open > 0.02 || s.tilt > 0.02, covered: s.cover > 0.5 }] : []));
 }
 
 /** The floor's doors and windows; `targets` maps an opening to what a tap on it reports (as in 3D). */

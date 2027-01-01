@@ -1,0 +1,20 @@
+{
+  "id": "godmorgon_open_unit_20481215",
+  "name": {"en": "Open bathroom shelf 20x45x29 cm"},
+  "size": [0.2, 0.45, 0.29],
+  "group": "bath",
+  "ikea": "GODMORGON",
+  "family": "godmorgon_open_unit",
+  "variant": {"en": "20x45x29 cm"},
+  "room": ["bath", "ensuite"],
+  "tags": ["archive", "brown ash", "dark grey"],
+  "mount": "wall",
+  "wall_y": 0.51,
+  "parts": [
+    {"shape": "box", "x": -0.4725, "z": -0.04, "w": 0.055, "d": 0.92, "y": 0.0, "h": 1, "color": "wood", "fix": "w"},
+    {"shape": "box", "x": 0.4725, "z": -0.04, "w": 0.055, "d": 0.92, "y": 0.0, "h": 1, "color": "wood", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.0, "h": 0.055, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.04, "w": 0.89, "d": 0.92, "y": 0.945, "h": 0.055, "color": "wood", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": -0.493, "w": 0.89, "d": 0.014, "y": 0.055, "h": 0.89, "color": "wood"}
+  ]
+}

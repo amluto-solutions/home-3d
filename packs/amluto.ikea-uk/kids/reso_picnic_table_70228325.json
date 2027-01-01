@@ -1,0 +1,25 @@
+{
+  "id": "reso_picnic_table_70228325",
+  "name": {"en": "Picnic table 92x89x49 cm"},
+  "size": [0.92, 0.89, 0.49],
+  "group": "kids",
+  "ikea": "RESÖ",
+  "family": "reso_picnic_table",
+  "variant": {"en": "92x89x49 cm"},
+  "room": ["kids", "nursery", "playroom"],
+  "tags": ["light brown stained", "picnic", "garden"],
+  "parts": [
+    {"shape": "box", "x": -0.356, "z": 0.0, "w": 0.061, "d": 1, "y": 0.394, "h": 0.099, "color": "wood"},
+    {"shape": "loft", "x": -0.356, "z": -0.389, "w": 0.056, "d": 0.061, "y": 0.0, "h": 0.946, "color": "wood", "tx": -0.356, "tz": -0.13, "tw": 0.056, "td": 0.061},
+    {"shape": "loft", "x": -0.356, "z": 0.389, "w": 0.056, "d": 0.061, "y": 0.0, "h": 0.946, "color": "wood", "tx": -0.356, "tz": 0.13, "tw": 0.056, "td": 0.061},
+    {"shape": "box", "x": 0.0, "z": -0.412, "w": 1, "d": 0.172, "y": 0.493, "h": 0.057, "color": "wood"},
+    {"shape": "box", "x": 0.356, "z": 0.0, "w": 0.061, "d": 1, "y": 0.394, "h": 0.099, "color": "wood"},
+    {"shape": "loft", "x": 0.356, "z": -0.389, "w": 0.056, "d": 0.061, "y": 0.0, "h": 0.946, "color": "wood", "tx": 0.356, "tz": -0.13, "tw": 0.056, "td": 0.061},
+    {"shape": "loft", "x": 0.356, "z": 0.389, "w": 0.056, "d": 0.061, "y": 0.0, "h": 0.946, "color": "wood", "tx": 0.356, "tz": 0.13, "tw": 0.056, "td": 0.061},
+    {"shape": "box", "x": 0.0, "z": 0.412, "w": 1, "d": 0.172, "y": 0.493, "h": 0.057, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.1965, "w": 1, "d": 0.118, "y": 0.944, "h": 0.056, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": -0.0655, "w": 1, "d": 0.118, "y": 0.944, "h": 0.056, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.0655, "w": 1, "d": 0.118, "y": 0.944, "h": 0.056, "color": "wood"},
+    {"shape": "box", "x": 0.0, "z": 0.1965, "w": 1, "d": 0.118, "y": 0.944, "h": 0.056, "color": "wood"}
+  ]
+}

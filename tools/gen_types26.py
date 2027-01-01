@@ -685,8 +685,8 @@ def cooker(width: int, fuel: str, eye_level: bool = False) -> None:
         it.bx(-W / 2, W / 2, top_y, 1.16, b, b + 0.03, colour, edges="faint")
         it.bx(-W / 2, W / 2, 1.16, H - 0.01, b, b + 0.32, colour, edges="faint")
         it.bx(-W / 2, W / 2, H - 0.01, H, b, b + 0.33, METAL)
-        it.bx(-W / 2 + 0.05, W / 2 - 0.05, 1.19, 1.33, b + 0.32, b + 0.322, GLASS, edges="faint")
-        it.bx(-W / 2 + 0.05, W / 2 - 0.05, 1.19, 1.33, b + 0.316, b + 0.319, OVEN_LIGHT, bind={"slot": "oven", "kind": "glow"})
+        it.bx(-W / 2 + 0.05, W / 2 - 0.05, 1.19, 1.33, b + 0.323, b + 0.325, GLASS, edges="faint")
+        it.bx(-W / 2 + 0.05, W / 2 - 0.05, 1.19, 1.33, b + 0.318, b + 0.3215, OVEN_LIGHT, bind={"slot": "oven", "kind": "glow"})
         it.bx(-0.1, 0.1, 1.17, 1.185, b + 0.322, b + 0.34, METAL)
     it.symbol = [{"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1}] + [
         {"shape": "circle", "x": round(sx * 0.35, 4), "z": round(sz, 4), "r": 0.15} for sx in (-1, 1) for sz in (-0.2, 0.22)]

@@ -1,0 +1,23 @@
+{
+  "id": "sandsberg_dining_chair_10605424",
+  "name": {"en": "Dining chair 39x47x77 cm"},
+  "size": [0.39, 0.47, 0.77],
+  "group": "seating",
+  "ikea": "SANDSBERG",
+  "family": "sandsberg_dining_chair",
+  "variant": {"en": "39x47x77 cm"},
+  "room": ["living", "dining", "kitchen"],
+  "tags": ["seat", "chair", "dining", "white", "black", "brown-beige", "remmarn grey", "beige"],
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0883, "w": 1, "d": 0.7234, "y": 0.5244, "h": 0.06, "color": "white", "round": 0.45},
+    {"shape": "loft", "x": -0.442, "z": 0.417, "w": 0.046, "d": 0.046, "y": 0.0, "h": 0.5344, "color": "white", "tx": -0.365, "tz": 0.35, "tw": 0.046, "td": 0.046},
+    {"shape": "loft", "x": -0.44, "z": -0.435, "w": 0.046, "d": 0.046, "y": 0.0, "h": 0.5344, "color": "white", "tx": -0.365, "tz": -0.2494, "tw": 0.046, "td": 0.046},
+    {"shape": "loft", "x": -0.365, "z": -0.2494, "w": 0.046, "d": 0.046, "y": 0.5344, "h": 0.4556, "color": "white", "tx": -0.398, "tz": -0.454, "tw": 0.046, "td": 0.046},
+    {"shape": "box", "x": -0.365, "z": 0.0433, "w": 0.046, "d": 0.6634, "y": 0.4644, "h": 0.065, "color": "white"},
+    {"shape": "loft", "x": 0.442, "z": 0.417, "w": 0.046, "d": 0.046, "y": 0.0, "h": 0.5344, "color": "white", "tx": 0.365, "tz": 0.35, "tw": 0.046, "td": 0.046},
+    {"shape": "loft", "x": 0.44, "z": -0.435, "w": 0.046, "d": 0.046, "y": 0.0, "h": 0.5344, "color": "white", "tx": 0.365, "tz": -0.2494, "tw": 0.046, "td": 0.046},
+    {"shape": "loft", "x": 0.365, "z": -0.2494, "w": 0.046, "d": 0.046, "y": 0.5344, "h": 0.4556, "color": "white", "tx": 0.398, "tz": -0.454, "tw": 0.046, "td": 0.046},
+    {"shape": "box", "x": 0.365, "z": 0.0433, "w": 0.046, "d": 0.6634, "y": 0.4644, "h": 0.065, "color": "white"},
+    {"shape": "loft", "x": 0.0, "z": -0.381, "w": 0.9, "d": 0.07, "y": 0.804, "h": 0.196, "color": "white", "tx": 0.0, "tz": -0.462, "tw": 0.9, "td": 0.07}
+  ]
+}

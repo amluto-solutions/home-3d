@@ -1,0 +1,17 @@
+{
+  "id": "pelleplutt_cot_mattress_70609240",
+  "name": {"en": "Foam cot mattress 60x120x6 cm"},
+  "size": [0.6, 1.2, 0.06],
+  "group": "bed",
+  "ikea": "PELLEPLUTT",
+  "family": "pelleplutt_cot_mattress",
+  "variant": {"en": "60x120x6 cm"},
+  "room": ["bedroom", "kids", "dressing"],
+  "tags": ["mattress", "foam", "cot", "white"],
+  "surface": true,
+  "colors": {"fabric": "#d3d4d6", "white": "#f4f3f0", "accent": "#e3e2de", "cushion": "#d3d2ce", "metal": "#a9abae"},
+  "parts": [
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0, "h": 0.5, "color": "fabric", "round": 0.14},
+    {"shape": "rbox", "x": 0.0, "z": 0.0, "w": 0.9967, "d": 0.9983, "y": 0.44, "h": 0.56, "color": "white", "round": 0.45}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "alex_office_cupboard_70588898_r",
+  "name": {"en": "Office cupboard 36x58x70 cm · right hinge"},
+  "size": [0.36, 0.58, 0.7],
+  "group": "office",
+  "ikea": "ALEX",
+  "family": "alex_office_cupboard",
+  "variant": {"en": "36x58x70 cm · right hinge"},
+  "room": ["office", "study", "bedroom"],
+  "tags": ["dark grey", "white stained", "oak effect"],
+  "surface": true,
+  "colors": {"white": "#5d5c5a", "front": "#5d5c5a", "dark": "#232323"},
+  "slots": [{"id": "door", "kind": "contact"}],
+  "parts": [
+    {"shape": "cyl", "x": -0.4167, "z": -0.431, "w": 0.0778, "d": 0.0483, "y": 0.0, "h": 0.0171, "color": "dark"},
+    {"shape": "cyl", "x": -0.4167, "z": 0.431, "w": 0.0778, "d": 0.0483, "y": 0.0, "h": 0.0171, "color": "dark"},
+    {"shape": "cyl", "x": 0.4167, "z": -0.431, "w": 0.0778, "d": 0.0483, "y": 0.0, "h": 0.0171, "color": "dark"},
+    {"shape": "cyl", "x": 0.4167, "z": 0.431, "w": 0.0778, "d": 0.0483, "y": 0.0, "h": 0.0171, "color": "dark"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.9743, "h": 0.0257, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": 0.0, "w": 1, "d": 1, "y": 0.0171, "h": 0.0257, "color": "white"},
+    {"shape": "box", "x": -0.475, "z": 0.0, "w": 0.05, "d": 1, "y": 0.0429, "h": 0.9314, "color": "white"},
+    {"shape": "box", "x": 0.475, "z": 0.0, "w": 0.05, "d": 1, "y": 0.0429, "h": 0.9314, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.4897, "w": 0.9, "d": 0.0138, "y": 0.0429, "h": 0.9314, "color": "white"},
+    {"shape": "box", "x": 0.0, "z": -0.0345, "w": 0.9, "d": 0.8966, "y": 0.5086, "h": 0.0257, "color": "white"},
+    {"shape": "poly", "x": 0.0, "z": 0.4828, "w": 0.8861, "d": 0.031, "y": 0.0464, "h": 0.9243, "color": "front", "axis": "z", "pts": [[0.5, -0.5], [-0.5, -0.5], [-0.5, -0.1159], [-0.4749, -0.0958], [-0.4404, -0.0618], [-0.4279, 0.0], [-0.4404, 0.0618], [-0.4749, 0.0958], [-0.5, 0.1159], [-0.5, 0.5], [0.5, 0.5]], "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}},
+    {"shape": "box", "x": -0.3986, "z": 0.4638, "w": 0.0833, "d": 0.0052, "y": 0.3943, "h": 0.2286, "color": "dark", "bind": {"slot": "door", "kind": "open", "hinge": "right", "amount": 95}}
+  ]
+}
