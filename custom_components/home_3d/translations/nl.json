@@ -104,5 +104,39 @@
         "description": "Herstelpunten die nu worden verwijderd: {count}. Dit kan niet ongedaan worden gemaakt."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: pakketupdates zijn niet gestart",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, kun je geen pakketten toevoegen of bijwerken. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: de lijst met bewerkers is niet geladen",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, kunnen alleen beheerders de plattegrond wijzigen. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: de locatiebepaling is niet gestart",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, toont het niet waar mensen en dingen zijn. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: rondlopende huisdieren zijn niet gestart",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, verplaatsen huisdieren zich niet naar hun plek. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: de verbinding voor AI-agents is niet gestart",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, kunnen AI-agents geen verbinding maken. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: spraak is niet gestart",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, reageert het niet op Assist en doen de acties van Home 3D niets. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: tijdreizen is niet gestart",
+      "description": "Je huis werkt. Zolang dit niet is opgelost, kan het geen eerder moment tonen. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: de dashboardkaart is niet toegevoegd",
+      "description": "De Home 3D-pagina werkt. Zolang dit niet is opgelost, kan de kaart op je dashboards ontbreken. Dit kan gebeuren na een update van Home Assistant. Zoek naar een update van Home 3D en herstart Home Assistant. Blijft de melding staan, meld het probleem dan samen met deze regel:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

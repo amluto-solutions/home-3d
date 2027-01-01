@@ -201,6 +201,7 @@ DOOR: dict[str, Reader] = {
     "width": _size,
     "height": _size,
     "kind": _one_of(DOOR_KINDS),
+    "sill": _number,
     "leaves": _LEAVES,
     "hinge": _point,
     "opens_into": _NAME,

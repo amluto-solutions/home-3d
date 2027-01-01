@@ -1,0 +1,42 @@
+name: Newest Home Assistant
+
+# The Python test kit follows Home Assistant with a delay, so CI did not see that Home 3D no longer loaded on the beta
+# of 2027.1. Each night: a real, empty Home Assistant (the released one and the beta) gets Home 3D installed the way a
+# person does, and the Python tests run inside the beta. Only in the public repository: it needs Docker.
+on:
+  schedule:
+    - cron: "40 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["custom_components/home_3d/**.py", "tools/ha_beta*", ".github/workflows/ha-beta.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    if: ${{ github.repository == 'amluto-solutions/home-3d' }}
+    name: Starts on ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [stable, beta]
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tools/ha_beta.sh start ${{ matrix.version }}
+
+  tests:
+    if: ${{ github.repository == 'amluto-solutions/home-3d' }}
+    name: Tests inside the beta (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tools/ha_beta.sh tests beta ${{ matrix.part }}

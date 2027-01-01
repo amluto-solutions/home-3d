@@ -104,5 +104,39 @@
         "description": "Points de restauration à supprimer maintenant : {count}. Cette action est irréversible."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D : les mises à jour des packs n'ont pas démarré",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, tu ne peux ni ajouter ni mettre à jour de packs. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D : la liste des éditeurs ne s'est pas chargée",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, seuls les administrateurs peuvent modifier le plan. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D : la localisation n'a pas démarré",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, elle n'affiche pas où sont les personnes et les objets. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D : les déplacements des animaux n'ont pas démarré",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, les animaux ne rejoignent pas leur place. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D : la connexion pour les agents IA n'a pas démarré",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, les agents IA ne peuvent pas se connecter. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D : les fonctions vocales n'ont pas démarré",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, elle ne répond pas à Assist et les actions de Home 3D ne font rien. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D : le voyage dans le temps n'a pas démarré",
+      "description": "Ta maison fonctionne. Tant que ce n'est pas résolu, elle ne peut pas montrer un moment antérieur. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    },
+    "part_card": {
+      "title": "Home 3D : la carte du tableau de bord n'a pas été ajoutée",
+      "description": "La page Home 3D fonctionne. Tant que ce n'est pas résolu, la carte peut manquer sur tes tableaux de bord. Cela peut arriver après une mise à jour de Home Assistant. Cherche une mise à jour de Home 3D et redémarre Home Assistant. Si le message persiste, signale le problème en indiquant cette ligne :\n\nHome 3D {version}, Home Assistant {ha_version} : {error}"
+    }
   }
 }

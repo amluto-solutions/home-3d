@@ -156,6 +156,11 @@ export const typeCardStyles = css`
         flex: 1;
         min-height: 32px;
       }
+      /* six shapes side by side: the picture alone sets the width */
+      .fp3d-seg-field .fp3d-seg > button:has(.fp3d-shape-pic) {
+        min-width: 0;
+        padding-inline: 0;
+      }
       .fp3d-phone .fp3d-seg-field .fp3d-seg > button {
         min-height: 44px;
       }

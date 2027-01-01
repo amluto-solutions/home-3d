@@ -1,0 +1,50 @@
+{
+  "id": "cube_shelf_4x1",
+  "name": {
+    "en": "Cube shelf 4 × 1"
+  },
+  "size": [
+    1.466,
+    0.39,
+    0.413
+  ],
+  "group": "storage",
+  "family": "cube_shelf",
+  "variant": {
+    "en": "4 × 1 cubes"
+  },
+  "room": [
+    "living",
+    "office",
+    "kids",
+    "bedroom",
+    "hall"
+  ],
+  "tags": [
+    "cube storage",
+    "cube unit",
+    "shelving unit",
+    "shelves",
+    "shelving",
+    "low bookcase",
+    "sideways",
+    "bookcase",
+    "storage unit"
+  ],
+  "parts": [
+    {"shape": "box", "x": 0.0, "z": 0, "w": 1.0, "d": 1.0, "y": 0.9056, "h": 0.0944, "color": "white", "fix": "h"},
+    {"shape": "box", "x": 0.0, "z": 0, "w": 1.0, "d": 1.0, "y": 0, "h": 0.0944, "color": "white", "fix": "h"},
+    {"shape": "box", "x": -0.4867, "z": 0, "w": 0.0266, "d": 1.0, "y": 0.0944, "h": 0.8111, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.4867, "z": 0, "w": 0.0266, "d": 1.0, "y": 0.0944, "h": 0.8111, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.0, "z": -0.475, "w": 0.9468, "d": 0.03, "y": 0.0944, "h": 0.8111, "color": "white", "fix": "d"},
+    {"shape": "box", "x": -0.2394, "z": 0, "w": 0.0109, "d": 1.0, "y": 0.0944, "h": 0.8111, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0, "z": 0, "w": 0.0109, "d": 1.0, "y": 0.0944, "h": 0.8111, "color": "white", "fix": "w"},
+    {"shape": "box", "x": 0.2394, "z": 0, "w": 0.0109, "d": 1.0, "y": 0.0944, "h": 0.8111, "color": "white", "fix": "w"}
+  ],
+  "symbol": [
+    {"shape": "rect", "x": 0, "z": 0, "w": 1, "d": 1},
+    {"shape": "line", "x1": -0.24, "z1": -0.5, "x2": -0.24, "z2": 0.5},
+    {"shape": "line", "x1": 0, "z1": -0.5, "x2": 0, "z2": 0.5},
+    {"shape": "line", "x1": 0.24, "z1": -0.5, "x2": 0.24, "z2": 0.5}
+  ]
+}

@@ -1,7 +1,7 @@
 // The plan as the locating service needs it: the rooms (with floor and Home Assistant area) and which rooms a door joins.
 
 import { generateWalls, locateOpening, openingHost } from "../geometry/walls.ts";
-import { pointInPolygon, type Building } from "../model.ts";
+import { walksThrough, pointInPolygon, type Building } from "../model.ts";
 
 export interface LocateRoom {
   id: string;
@@ -14,7 +14,7 @@ export function locateRooms(b: Building): LocateRoom[] {
   return b.floors.flatMap((f) => f.rooms.map((r) => ({ id: r.id, name: r.name, floor: f.name, area_id: r.area_id ?? null })));
 }
 
-/** Room pairs joined by a door or a passage (a window down to the floor counts, a normal window does not). The service
+/** Room pairs joined by a door or a passage (a window down to the floor counts, a normal window or a hole in the wall does not). The service
  * works the same graph out in Python (locate/plan.py, #169). */
 export function doorPairs(b: Building): [string, string][] {
   const out: [string, string][] = [];
@@ -22,7 +22,7 @@ export function doorPairs(b: Building): [string, string][] {
   for (const floor of b.floors) {
     const walls = generateWalls(floor.rooms, { exterior: b.settings.wall_exterior, interior: b.settings.wall_interior }, floor.walls ?? []).walls;
     for (const o of floor.openings) {
-      if (o.type === "window" && !(o.sill < 0.1)) continue;
+      if (!walksThrough(o)) continue;
       const host = openingHost(o, floor.rooms, floor.walls ?? []);
       const at = host && locateOpening(walls, o, host);
       const a = at?.wall.roomLeft;

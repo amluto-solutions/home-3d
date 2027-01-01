@@ -12,7 +12,7 @@ const points = (a: readonly Vec2[], b: readonly Vec2[]) => {
 
 test("only a window has a shape, and an unknown word is a rectangle (#663)", () => {
   assert.equal(windowShape(win("peak")), "peak");
-  assert.equal(windowShape(win("round")), null);
+  assert.equal(windowShape(win("star")), null);
   assert.equal(windowShape(win(null)), null);
   assert.equal(windowShape(win("peak", 0, { type: "door" })), null);
   assert.equal(shapeHead(win(null), 1, true), null);

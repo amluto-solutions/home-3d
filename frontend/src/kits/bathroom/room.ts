@@ -4,7 +4,7 @@
 // geometry, no DOM.
 
 import type { Floor, Room, Vec2 } from "../../model.ts";
-import { opensSideways, pointInPolygon } from "../../model.ts";
+import { isHole, opensSideways, pointInPolygon } from "../../model.ts";
 import type { KitContext } from "../kit.ts";
 import { clearStretches, readRoom, type KRoom, type KWall } from "../kitchen/room.ts";
 
@@ -117,7 +117,7 @@ function swingRing(w: KWall, hinge: number, latch: number, width: number): Vec2[
 function doorSwings(floor: Floor, room: Room, r: KRoom): DoorSwing[] {
   const out: DoorSwing[] = [];
   for (const o of floor.openings) {
-    if (o.wall || o.type === "window" || o.sill >= 0.8 || opensSideways(o)) continue;
+    if (o.wall || o.type === "window" || o.sill >= 0.8 || isHole(o) || opensSideways(o)) continue;
     const host = floor.rooms.find((x) => x.id === o.room_id);
     if (!host || o.edge >= host.points.length) continue;
     // it swings into this room when it belongs to it and swings in, or belongs to the room next door and swings out

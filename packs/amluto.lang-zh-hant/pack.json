@@ -7,7 +7,7 @@
   "name": "中文（繁體）",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 40,
+  "release": 41,
   "description": "Traditional Chinese texts for Home 3D.",
   "release_note": "The switch of what hangs at a window: it takes the window's size."
 }

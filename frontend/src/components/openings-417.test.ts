@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { DOOR_STYLES, GARAGE_STYLES, WINDOW_STYLES, type Opening } from "../model.ts";
+import { DOOR_STYLES, GARAGE_STYLES, walksThrough, WINDOW_STYLES, type Opening } from "../model.ts";
 import { OPENING_CARDS, openingCardOf, openingCardPatch } from "../opening-cards.ts";
 import { OPENING_PIC_IDS } from "./editor/opening-pics.ts";
 import { makeEditor, square } from "./editor-harness.ts";
@@ -29,6 +29,25 @@ async function editorWith(o: Opening) {
   return ed;
 }
 const form = (ed: Record<string, any>) => flat(ed.renderOpeningForm(ed.opening));
+
+test("a hole in the wall: a window's size, its own sill, and nothing that opens", async () => {
+  const card = (id: string) => OPENING_CARDS.find((c) => c.id === id)!;
+  const win = { ...DOOR, type: "window", width: 1.6, height: 1.1, sill: 1, contact: "binary_sensor.w" } as Opening;
+  const hole = { ...win, ...openingCardPatch(win, card("hole"), 2.5) } as Opening;
+  assert.deepEqual([hole.type, hole.style, hole.width, hole.height, hole.sill], ["door", "passage", 1.6, 1.1, 1]);
+  assert.equal(openingCardOf(hole).id, "hole");
+  const back = { ...hole, ...openingCardPatch(hole, card("window"), 2.5) } as Opening;
+  assert.deepEqual([back.type, back.style, back.width, back.height, back.sill], ["window", null, 1.6, 1.1, 1]);
+  const fromDoor = openingCardPatch(DOOR as Opening, card("hole"), 2.5);
+  assert.deepEqual([fromDoor.width, fromDoor.height, fromDoor.sill], [1.2, 1.3, 0.9]);
+  const down = { ...hole, ...openingCardPatch(hole, card("passage"), 2.5) } as Opening;
+  assert.deepEqual([down.sill, openingCardOf(down).id], [0, "passage"]);
+  assert.equal(walksThrough(hole), false);
+  assert.equal(walksThrough(down), true);
+  const text = form(await editorWith(hole));
+  assert.ok(text.includes("Sill height"));
+  for (const gone of ["Hinge", "Swing", "Smart lock", "Frame colour"]) assert.ok(!text.includes(gone), gone);
+});
 
 test("every door, window and garage style has a Type card, and every card a picture (#417)", () => {
   const styles = new Set(OPENING_CARDS.map((c) => `${c.group}:${c.style}`));

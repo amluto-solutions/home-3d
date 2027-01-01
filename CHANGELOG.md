@@ -2,6 +2,24 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.14.0 (1 January 2027)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Starts on Home Assistant 2027.1** ([#11](https://github.com/amluto-solutions/home-3d/issues/11)): Home 3D did not load there, and could not be installed. Update Home 3D before you update Home Assistant to 2027.1.
+- **A safer start:** when one extra part cannot start, such as voice, locating or pets, your house opens without it. Before, one fault stopped all of Home 3D. Home Assistant's **Repairs** page says which part is missing, and the log has the reason with both versions.
+- **Round windows:** a circle, or an oval when width and height differ. Pick **Round window** under **Type**, or **Round** under **Shape** for a window with glazing bars.
+- **More arched doors:** an arched double door, and arched doors of glass with one leaf or two. Each leaf can have its own sensor.
+- **An opening without glass:** a hole in the wall with its own width, height and sill height, for a serving hatch for example. Pick **Opening (no glass)** under **Type**, with the windows. You see through it in the 3D house, and light goes through it, but nobody walks through it.
+- **Clocks tell the time:** the wall, mantel, cuckoo, floor and alarm clocks of the packs show the time of your home, also the ones you have placed already. The clock radio shows it in digits. A clock you made yourself does it too: two thin hands of one colour, and a round dial or hub. In time travel they show the moment you look at.
+- **You choose how a door stands without a sensor:** **Closed**, **Half open**, **Open** or a percentage of your own, for doors, garage doors and glass doors that open. With a contact or a motor the door still follows that. Doors in your plan stay as they are. This replaces the tick box **Show closed without a sensor**.
+- **Cube shelf lying on its side:** 4 × 1 and 4 × 2, in the Bedroom pack.
+- **Stable door:** when the sensor of its lower half does not answer, a door with an angle of its own no longer stands at half of it.
+- **Blind on an arched window:** it hangs straight over the arch, and along a sloping wall where that is lower. Its box had spikes at both sides.
+- **Power of a UPS or an inverter:** its rated power or power limit is no longer shown as what it uses now. Pick a power sensor yourself and it still counts.
+- **Humidity of a room:** a limit, such as the highest humidity before mould grows, is no longer mixed into the room's value.
+- **Two warnings less in the log** ([#10](https://github.com/amluto-solutions/home-3d/issues/10)): the list of Bluetooth receivers no longer uses calls that Home Assistant takes away in 2027.8 and 2027.9.
+
 ## Home 3D 2.13.0 (1 January 2027)
 
 The plan format is still 10. Your plan opens as it is.

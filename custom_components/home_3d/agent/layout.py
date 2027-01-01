@@ -15,6 +15,8 @@ FLOOR_STEP = 2.8
 FLOOR_HEIGHT = 2.5
 DOOR = (0.9, 2.01)
 WINDOW = (1.2, 1.3, 0.9)
+# a passage that starts this high or higher is a hole in the wall: nobody walks through it (m; the editor's isHole)
+LOW_SILL = 0.1
 UNKNOWN_SIZE = (0.6, 0.6, 0.8)
 
 
@@ -51,6 +53,11 @@ class Opening:
     # the end of the opening its hinge is at, and the room the leaf swings into (by its name), where the draft says
     hinge: Point | None = None
     opens_into: str | None = None
+
+    @property
+    def walks_through(self) -> bool:
+        """A door or a passage: no window, and no hole in the wall with wall under it."""
+        return self.kind != "window" and not (self.kind == "opening" and self.bottom >= LOW_SILL)
 
 
 @dataclass(slots=True)
@@ -150,14 +157,15 @@ def measure(plan: dict[str, Any], library: Library, work: Work, only: int | None
         openings = []
         for i, door in enumerate(raw.get("doors", ())):
             kind = door.get("kind", "door")
+            sill = length(door, "sill", 0.0) if kind == "opening" else 0.0
             openings.append(
                 Opening(
                     kind,
                     i,
                     at(door["at"]),
                     length(door, "width", DOOR[0]),
-                    0.0,
-                    length(door, "height", DOOR[1]),
+                    sill,
+                    sill + length(door, "height", DOOR[1]),
                     door,
                     door.get("leaves", 2 if kind == "patio" else 1),
                     at(door["hinge"]) if "hinge" in door else None,

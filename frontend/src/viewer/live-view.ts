@@ -9,6 +9,7 @@ import { Color, Group, LineSegments, Mesh, MeshBasicMaterial, SRGBColorSpace, ty
 import type { Floor } from "../model.ts";
 import { mountBase, packItem, packsVersion } from "../packs.ts";
 import { FAN_SLOT, foldShare, hasLiveParts, liveGroups, pathAt, travelStep, travelTop, type GlowTint } from "../live-parts.ts";
+import { BLANK } from "../clock-hands.ts";
 import { spinEase, sweepStep, type SweepState } from "../live-fx.ts";
 import { pushPackLive, type LiveModel } from "./furniture.ts";
 import { DEG, GeoBuffer, LineBuffer } from "./geo.ts";
@@ -50,12 +51,14 @@ interface LivePart {
   yaw: number;
   /** The item's sweeping head, which the item's fan blades turn with (#622); null for parts that do not sweep. */
   head: LivePart | null;
-  /** A filament reel's colour (#658); null: as drawn. */
+  /** A filament reel's colour (#658), or the digit a clock shows; null: as drawn. */
   paint: string | null;
 }
 
 /** About a second from closed to open. */
 const SPEED = 1.6;
+/** A clock's hand: turns a second while it goes to another time; a minute is one short tick. */
+const HAND_SPEED = 0.5;
 
 export class LiveParts {
   private parts = new Map<string, LivePart>();
@@ -85,7 +88,8 @@ export class LiveParts {
     this.values = values;
     this.tints = tints;
     for (const [id, p] of this.parts) {
-      if (p.model.bind.kind === "reel" && reelPaint(tints.get(id)) !== p.paint && (values.get(id) ?? NaN) !== 0) {
+      const v = values.get(id) ?? NaN;
+      if ((p.model.bind.kind === "reel" && reelPaint(tints.get(id)) !== p.paint && v !== 0) || (p.model.bind.kind === "digit" && digitFace(v) !== p.paint)) {
         this.again?.();
         break;
       }
@@ -123,7 +127,7 @@ export class LiveParts {
           // a rebuilt fan keeps its blades' speed and its head's swing (#622): a new look is no jump
           const was = part;
           // a reel has its filament's colour (#658); an emptied one keeps its last while it goes
-          const paint = bind.kind !== "reel" ? null : part && this.values.get(id) === 0 ? part.paint : reelPaint(this.tints.get(id));
+          const paint = bind.kind === "digit" ? digitFace(this.values.get(id) ?? NaN) : bind.kind !== "reel" ? null : part && this.values.get(id) === 0 ? part.paint : reelPaint(this.tints.get(id));
           if (part && (part.sig !== sig || part.floor !== fv || part.paint !== paint)) {
             this.drop(part);
             this.parts.delete(id);
@@ -233,6 +237,19 @@ export class LiveParts {
         }
         continue;
       }
+      if (b.kind === "digit") p.value = p.target;
+      if (b.kind === "hand") {
+        // a clock's hand takes the short way round, so it passes 12 without running back
+        if (Number.isNaN(p.target) || Number.isNaN(p.value)) p.value = p.target;
+        const way = ((((p.target - p.value + 0.5) % 1) + 1) % 1) - 0.5;
+        if (Math.abs(way) > 1e-6) {
+          const step = dt * HAND_SPEED;
+          p.value = Math.abs(way) <= step ? p.target : p.value + Math.sign(way) * step;
+          moving = true;
+        }
+        pose(p, now);
+        continue;
+      }
       if (Number.isNaN(p.target) !== Number.isNaN(p.value)) {
         // linked or unlinked: straight to rest (closed, full) or to its value from there
         p.value = Number.isNaN(p.target) ? NaN : b.kind === "level" || b.kind === "reel" ? 1 : 0;
@@ -275,6 +292,9 @@ export class LiveParts {
     p.mat?.dispose();
   }
 }
+
+/** The digit a clock shows, as what its model is built for; an empty one is the eight that is not shown. */
+const digitFace = (v: number): string | null => (Number.isNaN(v) ? null : String(v));
 
 /** A reel's colour from the tint its slot gives it (live-values.ts), as "#rrggbb"; null without one. */
 function reelPaint(t: GlowTint | undefined): string | null {
@@ -392,6 +412,14 @@ export function pose(p: Pick<LivePart, "mesh" | "mat" | "model" | "value"> & { t
       else m.rotation.set(-a, 0, 0);
       break;
     }
+    case "hand":
+      // clockwise seen from the front, from the angle it is drawn at (the other way round in a mirrored item)
+      m.rotation.set(0, 0, -(v * 360 - (b.amount ?? 0) * side) * DEG);
+      break;
+    case "digit":
+      m.visible = v < BLANK;
+      p.mat?.color.setHex(rest);
+      break;
     case "spin":
     case "sweep":
       break;

@@ -4,7 +4,7 @@
 import { areaEntities, kindOf, openingState, primaryEntities, type OpeningEntities } from "./devices.ts";
 import { translate } from "./i18n.ts";
 import type { Building, Room } from "./model.ts";
-import { centroid, innerPoint, pointInPolygon } from "./model.ts";
+import { isHole, centroid, innerPoint, pointInPolygon } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
 import { idsWhere } from "./state-index.ts";
 
@@ -294,7 +294,7 @@ function roomDoors(floor: Building["floors"][number], room: Room): { to: string[
       return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dz - p[1]) < 0.3;
     });
   for (const o of floor.openings) {
-    if (o.wall || (o.type === "window" && o.sill > 0.3) || o.type === "garage") continue;
+    if (o.wall || (o.type === "window" && o.sill > 0.3) || isHole(o) || o.type === "garage") continue;
     const host = floor.rooms.find((r) => r.id === o.room_id);
     if (!host) continue;
     const a = host.points[o.edge];

@@ -104,5 +104,39 @@
         "description": "Body obnovení, které se nyní smažou: {count}. Tuto akci nelze vrátit zpět."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: aktualizace balíčků se nespustila",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, nemůžeš přidávat ani aktualizovat balíčky. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: seznam editorů se nenačetl",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, může půdorys měnit jen správce. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: lokalizace se nespustila",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, neukazuje, kde jsou lidé a věci. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: toulání mazlíčků se nespustilo",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, mazlíčci se nepřesunou na svá místa. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: připojení pro AI agenty se nespustilo",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, AI agenti se nemohou připojit. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: hlasové funkce se nespustily",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, nereaguje na Assist a akce Home 3D nic nedělají. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: cesta časem se nespustila",
+      "description": "Tvůj dům funguje. Dokud se to nevyřeší, nemůže ukázat dřívější okamžik. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: karta na dashboardu nebyla přidána",
+      "description": "Stránka Home 3D funguje. Dokud se to nevyřeší, na tvých dashboardech může karta chybět. K tomu může dojít po aktualizaci Home Assistant. Zkontroluj, jestli je k dispozici aktualizace Home 3D, a restartuj Home Assistant. Pokud zpráva nezmizí, nahlas problém a přilož tento řádek:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

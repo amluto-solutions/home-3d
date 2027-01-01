@@ -3,6 +3,7 @@
 //
 //   dashboardName(hass, devices, id, powerEntity)   the name given there for this device, or null
 
+import { isLivePower } from "./devices.ts";
 import type { HomeAssistant } from "./types.ts";
 
 /** One of the devices of the Energy dashboard, as far as its name needs it. */
@@ -28,6 +29,6 @@ export function dashboardName(hass: HomeAssistant, devices: readonly DashboardDe
   if (!device) return null;
   const there = devices.filter((d) => deviceOf(d.stat_consumption) === device);
   if (there.length !== 1) return null;
-  const measured = Object.entries(hass.entities ?? {}).filter(([entity, e]) => e.device_id === device && hass.states[entity]?.attributes.device_class === "power");
+  const measured = Object.entries(hass.entities ?? {}).filter(([entity, e]) => e.device_id === device && isLivePower(hass, entity));
   return measured.length <= 1 ? said(there[0]) : null;
 }

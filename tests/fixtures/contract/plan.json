@@ -200,6 +200,7 @@
           "leaf_count": 3,
           "shut": true,
           "open_angle": 45,
+          "open_rest": 30,
           "contact_invert": true,
           "rain_ignore": true,
           "well": true,

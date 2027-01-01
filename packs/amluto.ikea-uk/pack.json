@@ -5,7 +5,7 @@
   "name": "IKEA UK range",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 13,
+  "release": 14,
   "description": "IKEA UK bestsellers in their sizes, modelled for Home 3D from simple shapes. Search by the readable name or the IKEA name. Not made or endorsed by IKEA.",
-  "release_note": "Release 13: the drawer of the two ALEX desks stays in one piece when open. Release 12: no more loose parts: chair stars, stools, lamps, trolleys and plants."
+  "release_note": "Release 14: the KALLAX 4x1, 3x2, 4x2 and 4x3, lying on their side."
 }

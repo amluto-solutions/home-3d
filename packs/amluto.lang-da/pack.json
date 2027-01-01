@@ -7,7 +7,7 @@
   "name": "Dansk",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 39,
+  "release": 40,
   "description": "Danish texts for Home 3D.",
   "release_note": "The switch of what hangs at a window: it takes the window's size."
 }

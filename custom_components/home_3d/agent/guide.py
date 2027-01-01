@@ -121,7 +121,8 @@ A floor: name, elevation (height of its floor surface above the ground floor), h
   Rooms never overlap. A wide passage between two rooms is a door as wide as the passage.
 - doors: {{at*: the middle of the door ON the wall line, width, height, kind, leaves: 1|2, hinge, opens_into, contact,
   lock, cover}}. kind: "door" (default, a leaf that swings), "garage", "patio" (glass to the floor: a terrace door
-  or bifolds; 2 leaves unless you say 1) or "opening" (an open passage without a leaf, as wide as the passage).
+  or bifolds; 2 leaves unless you say 1) or "opening" (an open passage without a leaf, as wide as the passage; with a
+  sill, the height of its lower edge, it is a hole in the wall such as a serving hatch).
   hinge: [x, z], the end of the door where its hinges are (on the plan: where the swing arc starts). opens_into: the
   name of the room the leaf swings into. A door between two rooms is listed once.
 - windows: {{at*: the middle ON the wall line, width, height, sill: height of its lower edge, sill_board:

@@ -799,7 +799,7 @@ async def test_a_failed_setup_stops_what_it_started(hass: HomeAssistant, mock_fr
         real_locate_stop(self)
 
     with (
-        patch("custom_components.home_3d.async_setup_voice", side_effect=RuntimeError("boom")),
+        patch("custom_components.home_3d._async_register_panel", side_effect=RuntimeError("boom")),
         patch.object(PackUpdates, "stop", updates_stop),
         patch.object(LocateService, "stop", locate_stop),
     ):

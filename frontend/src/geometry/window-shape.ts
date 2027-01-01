@@ -5,23 +5,25 @@
 import type { Opening, Vec2 } from "../model.ts";
 import { clipConvex } from "./area.ts";
 
-export const WINDOW_SHAPES = ["slope_left", "slope_right", "peak", "arch"] as const;
+export const WINDOW_SHAPES = ["slope_left", "slope_right", "peak", "arch", "round"] as const;
 export type WindowShape = (typeof WINDOW_SHAPES)[number];
 
 /** The lowest a shaped window may be at its highest point above its sill; anything flatter is drawn as a rectangle. */
 const MIN_RISE = 0.1;
 
-/** An arch is drawn as this many straight pieces. */
+/** An arch is drawn as this many straight pieces, and each half of a round window too. */
 const ARCH_PIECES = 14;
 
-/** The window's shape, or null for a rectangle (a word this version does not know too). A door with one leaf, or without any, may have an arch. */
-export function windowShape(o: Pick<Opening, "type" | "shape"> & Partial<Pick<Opening, "style" | "action" | "leaves">>): WindowShape | null {
-  if (o.type === "door") return o.shape === "arch" && o.leaves !== 2 && o.style !== "sliding" && o.style !== "sidelight" && o.style !== "sidelights" ? "arch" : null;
+/** The window's shape, or null for a rectangle (a word this version does not know too). A door may have an arch, with one leaf, two or none. */
+export function windowShape(o: Pick<Opening, "type" | "shape"> & Partial<Pick<Opening, "style" | "action">>): WindowShape | null {
+  if (o.type === "door") return o.shape === "arch" && o.style !== "sliding" && o.style !== "sidelight" && o.style !== "sidelights" ? "arch" : null;
   return o.type === "window" && (WINDOW_SHAPES as readonly unknown[]).includes(o.shape) ? (o.shape as WindowShape) : null;
 }
 
 /** Height of the low side(s) above the sill: the window's own, else half its height (an arch: what makes a half circle); never above the height. */
 export function shapeLow(o: Pick<Opening, "height" | "shape_low"> & Partial<Pick<Opening, "shape" | "width">>): number {
+  // a round window is a circle, or an oval: nothing of it stands straight
+  if (o.shape === "round") return o.height / 2;
   const low = typeof o.shape_low === "number" && Number.isFinite(o.shape_low) ? o.shape_low : o.shape === "arch" && o.width ? o.height - o.width / 2 : o.height / 2;
   return Math.min(o.height, Math.max(0, low));
 }
@@ -35,17 +37,75 @@ export function mirroredShape<T>(shape: T): T | WindowShape {
  * The window's head as a line of points from its start (0) to its end (`width`), in heights above the sill, or null for
  * a rectangle. `startIsLeft`: the start is the left side as seen from the room.
  */
-export function shapeHead(o: Pick<Opening, "type" | "shape" | "shape_low" | "height"> & Partial<Pick<Opening, "style" | "action" | "leaves" | "width">>, width: number, startIsLeft: boolean): Vec2[] | null {
+export function shapeHead(o: Pick<Opening, "type" | "shape" | "shape_low" | "height"> & Partial<Pick<Opening, "style" | "action" | "width">>, width: number, startIsLeft: boolean): Vec2[] | null {
   const shape = windowShape(o);
   if (!shape) return null;
   const low = shapeLow(o);
-  if (shape === "arch")
+  if (shape === "arch" || shape === "round")
     return Array.from({ length: ARCH_PIECES + 1 }, (_, i): Vec2 => {
       const a = (Math.PI * i) / ARCH_PIECES;
       return [(width / 2) * (1 - Math.cos(a)), low + (o.height - low) * Math.sin(a)];
     });
   if (shape === "peak") return [[0, low], [width / 2, o.height], [width, low]];
   return (shape === "slope_left") === startIsLeft ? [[0, low], [width, o.height]] : [[0, o.height], [width, low]];
+}
+
+/** Height of a circle's lower half (or an oval's) at `x`. */
+const circleFoot = (o: Pick<Opening, "height">, width: number, sill: number, x: number) => sill + (o.height / 2) * (1 - Math.sqrt(Math.max(0, 1 - ((2 * x) / width - 1) ** 2)));
+
+/**
+ * The lower half of a round window under its fitted head, at the same places along it, or null for a window that stands
+ * on a straight sill.
+ */
+export function shapeFoot(o: Parameters<typeof windowShape>[0] & Pick<Opening, "height">, head: readonly Vec2[] | null, sill: number): Vec2[] | null {
+  if (!head || windowShape(o) !== "round") return null;
+  const W = head[head.length - 1][0];
+  return head.map(([x, top]): Vec2 => [x, Math.min(top, circleFoot(o, W, sill, x))]);
+}
+
+/**
+ * A round window as its wall leaves it: its head and foot at the same places, with a point where the wall's top cuts the
+ * circle below its middle (beyond it the two lie on each other), and the lowest and highest point that is open. Null
+ * for another shape, and where nothing is left.
+ */
+export function roundHole(o: Parameters<typeof shapeFoot>[0] & Pick<Opening, "sill">, fitted: readonly Vec2[]): { head: Vec2[]; foot: Vec2[]; sill: number; top: number } | null {
+  if (windowShape(o) !== "round") return null;
+  const W = fitted[fitted.length - 1][0];
+  const head: Vec2[] = [];
+  const over = (x: number) => headAt(fitted, x) - circleFoot(o, W, o.sill, x);
+  fitted.forEach(([x, y], i) => {
+    const before = fitted[i - 1];
+    if (before && Math.min(over(before[0]), over(x)) < -1e-4 && Math.max(over(before[0]), over(x)) > 1e-4) {
+      let [shut, open] = over(x) > 0 ? [before[0], x] : [x, before[0]];
+      for (let k = 0; k < 24; k++) {
+        const mid = (shut + open) / 2;
+        if (over(mid) > 0) open = mid;
+        else shut = mid;
+      }
+      head.push([open, headAt(fitted, open)]);
+    }
+    head.push([x, y]);
+  });
+  const foot = shapeFoot(o, head, o.sill)!;
+  const isOpen = head.map((p, i) => p[1] - foot[i][1] > 1e-4);
+  if (!isOpen.includes(true)) return null;
+  return { head, foot, sill: Math.min(...foot.filter((_, i) => isOpen[i]).map((p) => p[1])), top: Math.max(...head.filter((_, i) => isOpen[i]).map((p) => p[1])) };
+}
+
+/** Where a straight blind hangs over an arch or a circle: level with its highest point, and along the wall's top, with room for its box, where that is lower. */
+export function hangLine(width: number, level: number, wallTop: (x: number) => number): Vec2[] {
+  const n = Math.max(2, Math.ceil(width / 0.05) + 1);
+  const at = Array.from({ length: n }, (_, i): Vec2 => [(width * i) / (n - 1), Math.min(level, wallTop((width * i) / (n - 1)))]);
+  const line: Vec2[] = [];
+  for (const p of at) {
+    while (line.length > 1) {
+      const [a, b] = line.slice(-2);
+      if (Math.abs(a[1] + ((p[1] - a[1]) * (b[0] - a[0])) / (p[0] - a[0]) - b[1]) > 1e-3) break;
+      line.pop();
+    }
+    line.push(p);
+  }
+  return line;
 }
 
 /** Height of the head at `x` (between its points straight, past its ends level). */
@@ -79,9 +139,15 @@ export function fitHead(head: readonly Vec2[], sill: number, wallTop: (x: number
   return top - own < MIN_RISE ? null : { head: fit, sill: own, top };
 }
 
-/** The window's outline, counter-clockwise from its start at the sill; a corner of no height is one point. */
-export function outlineOfHead(head: readonly Vec2[], sill: number): Vec2[] {
+/** The window's outline, counter-clockwise from its start at the sill (or along its round `foot`); a corner of no height is one point. */
+export function outlineOfHead(head: readonly Vec2[], sill: number, foot?: readonly Vec2[] | null): Vec2[] {
   const last = head.length - 1;
+  if (foot) {
+    // what is open, with the point at either side where head and foot meet
+    const open = head.flatMap((p, i) => (p[1] - foot[i][1] > 1e-4 ? [i] : []));
+    if (!open.length) return [];
+    return [...foot.slice(Math.max(0, open[0] - 1), open[open.length - 1] + 2), ...open.map((i) => head[i]).reverse()].map(([x, y]): Vec2 => [x, y]);
+  }
   const pts: Vec2[] = [[head[0][0], sill], [head[last][0], sill]];
   for (let i = last; i >= 0; i--) if ((i > 0 && i < last) || head[i][1] - sill > 1e-4) pts.push([head[i][0], head[i][1]]);
   return pts;
@@ -194,6 +260,13 @@ export function headCrossings(head: readonly Vec2[], y: number): number[] {
     if (y0 < y !== y1 < y) out.push(x0 + ((x1 - x0) * (y - y0)) / (y1 - y0));
   }
   return out;
+}
+
+/** The stretch of a shaped window that is open at height `y`: under its head, and over its foot when it has a round one. */
+export function openSpan(head: readonly Vec2[], foot: readonly Vec2[] | null | undefined, y: number): [number, number] | null {
+  const up = headAbove(head, y);
+  const down = foot ? headAbove(foot.map(([x, f]): Vec2 => [x, -f]), -y) : up;
+  return up && down ? [Math.max(up[0], down[0]), Math.min(up[1], down[1])] : null;
 }
 
 /** The stretch of a head that rises above `y`, or null. */

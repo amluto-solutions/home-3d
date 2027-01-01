@@ -395,7 +395,7 @@ def _check_openings(floor: Floor, inner: bool, work: Work) -> list[Finding]:
         # both rooms of the wall have it: measured inside, the second one lies a wall's thickness away
         reach = min(WALL_REACH, nearest + (WALL_REACH if inner else 0.05)) + _SLACK
         rooms = {id(room) for far, i in near if far <= reach and (room := sides[i].room) is not None}
-        (with_window if opening.kind == "window" else with_door).update(rooms)
+        (with_door if opening.walks_through else with_window).update(rooms)
     found += _check_same_place(floor, placed, work)
     found += _check_doorways(floor, placed, work)
     for room in floor.good_rooms:
@@ -581,7 +581,7 @@ def _check_doorways(floor: Floor, placed: list[tuple[Opening, _Side, float]], wo
     ]
     work.add(len(placed) * (len(low) + sum(len(room.points) for room in rooms)))
     for door, wall, along in placed:
-        if door.kind == "window" or (door.kind == "opening" and door.width > WIDE_OPENING):
+        if not door.walks_through or (door.kind == "opening" and door.width > WIDE_OPENING):
             continue
         length = wall.length or 1.0
         ux, uz = (wall.b[0] - wall.a[0]) / length, (wall.b[1] - wall.a[1]) / length
@@ -745,7 +745,7 @@ def _check_entrance(floors: list[Floor], work: Work) -> list[Finding]:
     sides = [side for side in _sides(ground) if side.room is not None]
     work.add(len(sides) * len(ground.openings) * 2)
     for door in ground.openings:
-        if door.kind == "window":
+        if not door.walks_through:
             continue
         far, _, wall = min(
             ((to_segment(door.at, s.a, s.b)[0], i, s) for i, s in enumerate(sides)), key=lambda hit: hit[:2]

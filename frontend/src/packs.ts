@@ -9,6 +9,7 @@ import type { PackKind } from "./pack-kinds.ts";
 import type { LampModel } from "./viewer/viewer3d.ts";
 import type { RackFrameSpec } from "./rack-frame.ts";
 import type { RackGearSpec } from "./rack.ts";
+import { withClockHands, type ClockHand } from "./clock-hands.ts";
 import type { PackSlot, PartBind } from "./live-parts.ts";
 import type { ColourRole } from "./colour-roles.ts";
 
@@ -101,6 +102,9 @@ export interface PackPart {
    * this share of its depth from its middle (where the stand's pole is, -0.5 to 0.5).
    */
   sweep?: number;
+  /** A clock's hand or digit, which tells the time (clock-hands.ts marks it; no pack writes it). */
+  hand?: ClockHand;
+  digit?: number;
   /**
    * A reel of a filament unit (#658): the slot it stands in (1 to 24, in unit order). It has the colour of the real reel
    * and gets thinner as it is used (about `axis`); an empty slot shows none. `rim`: the spool's sides or core, which
@@ -690,7 +694,8 @@ export function packDisplay(type: string): boolean {
 export function packItem(type: string): PackItem | undefined {
   if (!isPackType(type)) return undefined;
   const listed = items.get(type);
-  return planItems.get(type) ?? (listed && hasRecipe(listed) ? listed : undefined);
+  const item = planItems.get(type) ?? (listed && hasRecipe(listed) ? listed : undefined);
+  return item && withClockHands(item);
 }
 
 /** What the library knows of a pack item, with or without its recipe: names, size, mount, kind (#44). */

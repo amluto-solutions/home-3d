@@ -130,6 +130,16 @@ def test_a_passage_room_has_the_door_of_its_wall() -> None:
     assert codes(check(plan)) == []
 
 
+def test_a_hole_in_the_wall_is_no_door() -> None:
+    """A serving hatch (an opening with a sill) lets nobody into the room; the same opening from the floor up does."""
+    rooms = [_room(0, 0, 5, 4), _room(5, 0, 8, 4, "Store")]
+    hatch = {"at": [5, 2], "kind": "opening", "width": 1.2, "height": 1.0}
+    plan = _plan(rooms=rooms, doors=[{"at": [2, 4]}, hatch | {"sill": 0.9}], rooms_at="inner")
+    assert codes(check(plan)) == ["room_no_door"]
+    plan = _plan(rooms=rooms, doors=[{"at": [2, 4]}, hatch], rooms_at="inner")
+    assert "room_no_door" not in codes(check(plan))
+
+
 def test_places_come_back_in_the_units_of_the_draft() -> None:
     plan = _plan(rooms=[_room(0, 0, 5000, 4000)], doors=[{"at": [2000, 9000], "width": 900}]) | {"units": "mm"}
     found = next(f for f in check(plan) if f.code == "opening_off_wall")

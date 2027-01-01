@@ -179,7 +179,7 @@ export interface Opening {
    * Windows: a sloped top or a peak (#663); null = a rectangle. "slope_left": the low side is at the left as seen from
    * the room, "slope_right": at the right, "peak": low at both sides. `height` is the highest point.
    */
-  shape?: "slope_left" | "slope_right" | "peak" | "arch" | null;
+  shape?: "slope_left" | "slope_right" | "peak" | "arch" | "round" | null;
   /**
    * How it opens when its leaves do not just swing (OPENING_ACTIONS): "slide", "fold", "pocket", "barn", "stable",
    * "sash", "awning", "louvre", "fixed", "side_hinged", "side_slide"; null or any other word = as its type and style say.
@@ -249,6 +249,11 @@ export interface Opening {
    * null (default) = as before: half open (about 43°) without a sensor, fully open (about 86°) with one.
    */
   open_angle?: number | null;
+  /**
+   * Door, garage door or glass down to the floor: how far it stands open while no sensor says so, in percent (2.14.0).
+   * null (default) = as its kind does: a door half open (or closed with `shut`), glass and a garage door closed.
+   */
+  open_rest?: number | null;
   /** The contact sensors report the other way round (on = closed, #329). */
   contact_invert?: boolean;
   /** Windows: its motor (a cover, public #7), and whether it turns the sash (null) or tilts it ("tilt"). The blind stays `cover`. */
@@ -2735,6 +2740,12 @@ export function topPanesOf(o: Pick<Opening, "top_panes">): number {
 
 /** Whether a window tilts only: marked so, and of a kind that has sashes to tilt. */
 export const tiltsOnly = (o: Pick<Opening, "type" | "style" | "tilt_only"> & Partial<Pick<Opening, "action">>): boolean => o.type === "window" && !!o.tilt_only && o.style !== "glass_wall" && !openingAction(o);
+
+/** A hole in the wall with wall under it: an opening without a door that does not reach the floor (a serving hatch). */
+export const isHole = (o: Pick<Opening, "type" | "style" | "sill">): boolean => o.type === "door" && o.style === "passage" && o.sill >= 0.1;
+
+/** One can walk through it: no window above the floor, and no hole in the wall. */
+export const walksThrough = (o: Pick<Opening, "type" | "style" | "sill">): boolean => (o.type !== "window" || o.sill < 0.1) && !isHole(o);
 
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */
 export function openingStyle(o: Pick<Opening, "type" | "style">, exterior: boolean): OpeningStyle {

@@ -9,6 +9,7 @@ import { builtinBase, gangsOf, STAIR_TYPES, stairPlan, stairsULayout, STAIR_WIND
 import { frameWindow, heatFront, isDockedRobot, isPackType, isPictureFrame, mountBase, packItem, packMotion, packMovingPart, packRobotCentre, packRobotPart, packScreen, type PackItem, type PackMotion, type PackPart } from "../packs.ts";
 import { fitParts } from "../pack-scale.ts";
 import { adventCandles } from "../advent.ts";
+import { digitParts } from "../clock-hands.ts";
 import { isLivePart, liveKey, partBind, pathTrack, type PartBind, type PathTrack } from "../live-parts.ts";
 import { rackLayout, rackMarks, readRackFrame, type RackLayout } from "../rack-frame.ts";
 import { rackContents, rackLedSpot } from "../rack.ts";
@@ -2858,7 +2859,7 @@ export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, 
   const parts = fitParts(item, W, D, H).filter((p) => {
     const b = partBind(p);
     return !!b && liveKey(b) === key;
-  }).map((p) => (paint ? { ...p, color: paint, top: undefined } : p));
+  }).flatMap((p) => (!paint ? [p] : p.digit ? digitParts(p, Number(paint), W, H) : [{ ...p, color: paint, top: undefined }]));
   if (!parts.length) return null;
   const bind = partBind(parts[0])!;
   const x0 = Math.min(...parts.map((p) => (p.x - p.w / 2) * W));
@@ -2884,7 +2885,9 @@ export function pushPackLive(buf: GeoBuffer, lines: LineBuffer, item: PackItem, 
     const mean = (g: (p: PackPart) => number) => parts.reduce((s, p) => s + g(p), 0) / parts.length;
     pivot = [mean((p) => p.x) * W, mean((p) => p.y + p.h / 2) * H, mean((p) => p.z) * D];
   }
-  const lit = bind.kind === "blink" || bind.kind === "glow";
+  const hand = parts[0].hand;
+  if (hand) pivot = [hand.x * W, hand.y * H, pivot[2]];
+  const lit = bind.kind === "digit" || bind.kind === "blink" || bind.kind === "glow";
   // mirrored, the item's own x runs the other way (the builder rewinds what needs it)
   const mx = f.mirror ? -1 : 1;
   const [px, py, pz] = pivot;

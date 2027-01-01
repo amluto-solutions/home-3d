@@ -13,7 +13,7 @@ test("a lamp switched by a relay takes colour and brightness from its colour ent
   // the bulb unavailable: the relay's own (plain) glow
   assert.deepEqual(lightGlow(relay as never, { ...bulb, state: "unavailable" } as never)!.color, [1, 0.71, 0.28]);
 });
-import { mediaScreenLit, chargerStatus, displayOn, waterHeating, legacyContactPairs, slatTilt, slatsInverted, climateReading, coverTiltButtons, isPulseDrive, isRelevant, apOnline, fanSpeed, climateModeGlow, cooktopLevel, onlyColor, appColor, carLocked, areaEntities, otherAreaEntities, roomClimateSensors, roomClimateValue, loadAreaSensors, unassignedEntities, autoPlace, entityName, fridgeDoors, furnitureEntities, groupByDevice, isActive, kindOf, lightGlow, openingEntities, openingOpen, openingState, powerSensorsOf, primaryEntities, roomPanelEntities, windowPosition, confirmEntities, robotRoom, robotRoomAcross, robotRoomSensor, roomKey, vacuumCleaning } from "./devices.ts";
+import { mediaScreenLit, chargerStatus, displayOn, waterHeating, legacyContactPairs, slatTilt, slatsInverted, climateReading, coverTiltButtons, isPulseDrive, isRelevant, apOnline, fanSpeed, climateModeGlow, cooktopLevel, onlyColor, appColor, carLocked, areaEntities, otherAreaEntities, roomClimateSensors, roomClimateValue, loadAreaSensors, unassignedEntities, autoPlace, entityName, fridgeDoors, furnitureEntities, groupByDevice, isActive, kindOf, lightGlow, openingEntities, openingOpen, drawnOpening, openingState, restsOpen, powerSensorsOf, powerSensorOf, isLivePower, primaryEntities, roomPanelEntities, windowPosition, confirmEntities, robotRoom, robotRoomAcross, robotRoomSensor, roomKey, vacuumCleaning } from "./devices.ts";
 import type { Floor, Opening, Room } from "./model.ts";
 import { centroid, newFloor, outdoorZones, pointInPolygon } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -240,6 +240,43 @@ test("garage doors use garage covers and contacts; door leaves follow their cont
   assert.equal(stateOf(hass, links.get("g")!, "garage").cover, 0.5);
   assert.equal(stateOf(hass, { ...links.get("d")!, contact: "binary_sensor.door" }, "door").open, 1);
   assert.equal(stateOf(hass, { cover: null, contact: null, tilt: null }, "door").open, 0.5);
+});
+
+test("an opening without a sensor stands as far open as its own setting says; only drawn so (2.14.0)", () => {
+  const hass = hassWith();
+  const add = (id: string, state: string, attributes: Record<string, unknown>) => {
+    hass.states[id] = { entity_id: id, state, attributes } as HomeAssistant["states"][string];
+  };
+  add("binary_sensor.door", "off", { device_class: "door" });
+  add("cover.gate", "open", { device_class: "garage", current_position: 100 });
+  add("cover.blind", "open", { device_class: "shutter", current_position: 100 });
+  const o = (patch: Partial<Opening>): Opening => ({ id: "o", room_id: "r", edge: 0, offset: 1, width: 1, type: "door", sill: 0, height: 2, hinge: "left", leaves: 1, swing: "in", cover: "none", contact: "none", contact2: null, tilt: "none", ...patch });
+  const drawn = (patch: Partial<Opening>) => {
+    const one = o(patch);
+    const e = openingEntities(hass, [{ ...newFloor("f", "F", 0), rooms: [{ ...room, area_id: null }], openings: [one] }]).get("o")!;
+    return { s: drawnOpening(hass, e, one.type), told: openingState(hass, e, one.type) };
+  };
+  // plans of before: a door half open, or closed with the old tick
+  assert.equal(drawn({}).s.open, 0.5);
+  assert.equal(drawn({ shut: true }).s.open, 0);
+  // its own share, both leaves, and nothing but the picture says it is open
+  const own = drawn({ open_rest: 30, leaves: 2 });
+  assert.deepEqual([own.s.open, own.s.open2, own.s.rest], [0.3, 0.3, true]);
+  assert.equal(own.told.open, 0.5);
+  assert.equal(own.s.sensed, false);
+  assert.equal(drawn({ open_rest: 100, shut: true }).s.open, 1, "the new setting wins");
+  // glass doors and garage doors too; a window with a sill, a fixed pane and an empty opening not
+  assert.equal(drawn({ type: "window", action: "slide", open_rest: 40 }).s.open, 0.4);
+  assert.equal(drawn({ type: "garage", open_rest: 25 }).s.cover, 0.75);
+  assert.equal(drawn({ type: "window", sill: 0.9, open_rest: 40 }).s.open, 0);
+  assert.equal(drawn({ type: "window", action: "fixed", open_rest: 40 }).s.open, 0);
+  assert.equal(restsOpen(o({ style: "passage" })), false);
+  // a contact or a drive says how it stands; a contact that is not available does not, and a blind never does
+  assert.deepEqual([drawn({ contact: "binary_sensor.door", open_rest: 80 }).s.open, drawn({ contact: "binary_sensor.door", open_rest: 80 }).s.rest], [0, undefined]);
+  assert.equal(drawn({ type: "garage", cover: "cover.gate", open_rest: 0 }).s.cover, 0);
+  add("binary_sensor.door", "unavailable", { device_class: "door" });
+  assert.equal(drawn({ contact: "binary_sensor.door", open_rest: 80 }).s.open, 0.8);
+  assert.equal(drawn({ cover: "cover.blind", open_rest: 80 }).s.open, 0.8, "the blind over the door");
 });
 
 test("entities are grouped by device; the entity without a name of its own is the main one", () => {
@@ -1232,4 +1269,51 @@ test("loadAreaSensors: a command refused by throwing at once (time travel) is ca
   await new Promise((r) => setTimeout(r, 10));
   process.off("unhandledRejection", onUnhandled);
   assert.equal(unhandled, 0);
+});
+
+/** A house of one room "den" with these sensors: entity id -> state, device class, name, device. */
+function denWith(list: [id: string, state: string, device_class: string, name: string, device?: string][]): { hass: HomeAssistant; room: Room; floor: Floor } {
+  const hass = {
+    language: "en",
+    areas: { den: { area_id: "den", name: "Den" } },
+    devices: Object.fromEntries(list.map(([id, , , , d]) => [d ?? id, { id: d ?? id, area_id: "den" }])),
+    entities: Object.fromEntries(list.map(([id, , , , d]) => [id, { entity_id: id, device_id: d ?? id }])),
+    states: Object.fromEntries(list.map(([id, state, device_class, friendly_name]) => [id, { entity_id: id, state, attributes: { device_class, friendly_name } }])),
+  } as unknown as HomeAssistant;
+  const room: Room = { id: "r", name: "Den", area_id: "den", points: [[0, 0], [3, 0], [3, 3], [0, 3]], floor_material: "tiles" };
+  return { hass, room, floor: { ...newFloor("ground", "Ground floor", 0), rooms: [room] } };
+}
+
+test("a UPS's nominal power is never taken as what it uses now", () => {
+  const { hass } = denWith([
+    ["switch.ups_outlet", "on", "outlet", "UPS Outlet", "ups"],
+    ["sensor.ups_nominal_real_power", "510", "power", "UPS Nominal real power", "ups"],
+  ]);
+  assert.equal(powerSensorOf(hass, "switch.ups_outlet"), null);
+  // placed or chosen by hand it stays what was asked for
+  assert.equal(powerSensorOf(hass, "sensor.ups_nominal_real_power"), "sensor.ups_nominal_real_power");
+  const both = denWith([
+    ["switch.ups_outlet", "on", "outlet", "UPS Outlet", "ups"],
+    ["sensor.ups_nominal_real_power", "510", "power", "UPS Nominal real power", "ups"],
+    ["sensor.ups_real_power", "51", "power", "UPS Real power", "ups"],
+  ]);
+  assert.equal(powerSensorOf(both.hass, "switch.ups_outlet"), "sensor.ups_real_power");
+  const live = (name: string) => isLivePower(denWith([["sensor.x", "5", "power", name]]).hass, "sensor.x");
+  for (const name of ["Inverter Rated power", "Inverter Power limit", "Max power", "Maximum charging power", "Nennleistung"]) assert.equal(live(name), false, name);
+  for (const name of ["Max's lamp Power", "Max Lamp", "Max lamp power", "Washing machine Power", "Generated power", "Separated power", "Solar Leistung"]) assert.equal(live(name), true, name);
+});
+
+test("a humidity limit is not mixed into the room's humidity", () => {
+  const value = (list: Parameters<typeof denWith>[0]) => {
+    const { hass, room, floor } = denWith(list);
+    return roomClimateValue(hass, floor, room, "humidity");
+  };
+  const air: Parameters<typeof denWith>[0][number] = ["sensor.den_humidity", "60", "humidity", "Den Humidity"];
+  for (const name of ["Mould risk Maximum humidity", "Mould risk Max humidity", "Critical humidity", "Grenzwert Luftfeuchtigkeit", "Humidity limit"])
+    assert.equal(value([air, ["sensor.mould", "74", "humidity", name]]), 60, name);
+  // two that measure still share the mean
+  assert.equal(value([air, ["sensor.pod_humidity", "64", "humidity", "HomePod Humidity"]]), 62);
+  // a limit alone says nothing about the room; the sensor of a room called Max does
+  assert.equal(value([["sensor.mould", "74", "humidity", "Maximum humidity"]]), null);
+  assert.equal(value([["sensor.max_humidity", "55", "humidity", "Max Humidity"]]), 55);
 });

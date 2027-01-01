@@ -124,8 +124,8 @@ export function sashHinge(head: readonly Vec2[], sill: number, atStart: boolean)
 
 /** A fixed glass front cut to its shape: a slim frame and mullions about every 0.9 m. */
 export function shapedGlassWall(info: OpeningInfo, pen: WindowPen, mid: number, fw: number, fd: number): void {
-  const outline = outlineOfHead(info.head!, info.sill);
-  const by = (i: number) => (i === 0 ? 0.03 : fw);
+  const outline = outlineOfHead(info.head!, info.sill, info.foot);
+  const by = (i: number) => (i === 0 && !info.foot ? 0.03 : fw);
   for (const bar of frameBars(outline, by)) slab(pen.frames, pen.tf, bar, mid - fd, mid + fd, pen.frame, pen.top, pen.cut, pen.bucket);
   const inner = inset(outline, by);
   const W = info.width;
@@ -144,8 +144,10 @@ export function shapedGlassWall(info: OpeningInfo, pen: WindowPen, mid: number, 
 /** The fixed frame and the one sash of a shaped window; the sash turns or tilts as a rectangular one does. */
 export function shapedWindow(info: OpeningInfo, pen: WindowPen, s: ShapedSash, mid: number, fw: number, fd: number): void {
   const { tf, cut, bucket, frames, glass } = pen;
-  const outline = outlineOfHead(info.head!, info.sill);
-  const by = (i: number) => (i === 0 && info.sill <= 0.05 ? 0.03 : fw);
+  // a round sash turns past the curve of its own hole: it hangs at the room's face, or the wall would cut into it
+  if (info.foot) mid = Math.max(mid, info.faceRoom - 0.02 - fd);
+  const outline = outlineOfHead(info.head!, info.sill, info.foot);
+  const by = (i: number) => (i === 0 && info.sill <= 0.05 && !info.foot ? 0.03 : fw);
   for (const bar of frameBars(outline, by)) slab(frames, tf, bar, mid - fd, mid + fd, pen.frame, pen.top, cut, bucket);
   const inner = inset(outline, by);
   if (!inner.length) return;
@@ -153,7 +155,8 @@ export function shapedWindow(info: OpeningInfo, pen: WindowPen, s: ShapedSash, m
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);
   const y0 = Math.min(...inner.map((p) => p[1]));
-  const hinge = sashHinge(info.head!, info.sill, info.hingeAtStart);
+  // a round one turns about its side, however small it is
+  const hinge = info.foot ? (info.hingeAtStart ? "start" : "end") : sashHinge(info.head!, info.sill, info.hingeAtStart);
   const atStart = hinge !== "end";
   const theta = hinge === "sill" ? 0 : s.open * s.openAngle * (s.out ? -1 : 1);
   const phi = Math.max(s.tilt * s.tiltAngle, hinge === "sill" ? s.open * HOPPER_ANGLE : 0);
@@ -183,9 +186,8 @@ export function shapedWindow(info: OpeningInfo, pen: WindowPen, s: ShapedSash, m
   }
 }
 
-/** The blind's box along the head's slants, `high` square to them, from n0 to n1. */
-function slantedBox(info: OpeningInfo, pen: WindowPen, n0: number, n1: number, high: number, side: Color): void {
-  const head = info.head!;
+/** The blind's box along the slants of `head`, `high` square to them, from n0 to n1. */
+function slantedBox(head: readonly Vec2[], pen: WindowPen, n0: number, n1: number, high: number, side: Color): void {
   const last = head.length - 1;
   for (let i = 1; i <= last; i++) {
     const [xa, ya] = head[i - 1];
@@ -211,33 +213,39 @@ export interface ShapedBlind {
   strips: (n: number, y0: number, span: (y: number) => [number, number] | null) => void;
 }
 
-/** A shaped window's blind: its box follows the head, its cloth or slats come down within the window's outline. */
+/** A shaped window's blind (a straight one over an arch or a circle): its box follows the slants of the head, its cloth or slats come down within the window's outline. */
 export function shapedBlind(info: OpeningInfo, pen: WindowPen, b: ShapedBlind): void {
   const face = b.inside ? info.faceRoom : -info.faceOut;
-  if (b.inside) slantedBox(info, pen, face, face + 0.07, 0.07, b.box);
-  else slantedBox(info, pen, face - 0.15, face, 0.08, b.box);
+  const { sill: S, width: W } = info;
+  const line = info.hang ?? info.head!;
+  const T = Math.max(...line.map((p) => p[1]));
+  const [n0, n1, high] = b.inside ? [face, face + 0.07, 0.07] : [face - 0.15, face, 0.08];
+  slantedBox(line, pen, n0, n1, high, b.box);
   if (b.closed <= 0.01) return;
-  const { sill: S, top: T, width: W } = info;
-  const outline = outlineOfHead(info.head!, S);
+  const outline = outlineOfHead(line, S);
+  // in front of a round sash, which stands a little into the room
+  const clear = info.foot ? 0.025 : 0;
   const bottom = T - b.closed * (T - S);
   // the roller shade covers the reveal's edge a little, beside the window and not under its sill; under the slanted box it ends at the head
   const cloth = b.inside ? outline.map(([x, y], i): Vec2 => (i === 0 ? [x - 0.02, y] : i === 1 ? [x + 0.02, y] : [x < 1e-6 ? x - 0.02 : x > W - 1e-6 ? x + 0.02 : x, y])) : outline;
-  if (b.slats !== null) b.strips(b.inside ? face + 0.04 : face - 0.07, bottom, (y) => spanAt(outline, y));
+  if (b.slats !== null) b.strips(b.inside ? face + 0.04 + clear : face - 0.07, bottom, (y) => spanAt(outline, y));
   else {
     const drawn = clipWhere(cloth, (p) => p[1] - bottom);
-    if (b.inside) sheet(pen.blinds, pen.tf, drawn, face + 0.03, new Color(0xffffff), pen.cut, pen.bucket);
+    if (b.inside) sheet(pen.blinds, pen.tf, drawn, face + 0.03 + clear, new Color(0xffffff), pen.cut, pen.bucket);
     else sheet(pen.blinds, pen.tf, drawn, face - 0.07, new Color(0xffffff), pen.cut, pen.bucket, (p) => [p[0] / W, (T - p[1]) / 0.045]);
   }
   if (b.inside) {
     const rail = rectInside(cloth, -0.02, W + 0.02, bottom, bottom + 0.025);
-    if (rail.length) slab(pen.frames, pen.tf, whole(rail), face + 0.02, face + 0.045, b.box, pen.top, pen.cut, pen.bucket);
+    if (rail.length) slab(pen.frames, pen.tf, whole(rail), face + 0.02 + clear, face + 0.045 + clear, b.box, pen.top, pen.cut, pen.bucket);
   }
 }
 
 /** Mean height of a shaped window above its sill (m): how much light it lets through beside a rectangle. */
-export function meanHeight(info: Pick<OpeningInfo, "head" | "sill" | "top" | "width">): number {
+export function meanHeight(info: Pick<OpeningInfo, "head" | "foot" | "sill" | "top" | "width">): number {
   if (!info.head) return info.top - info.sill;
   let a = 0;
   for (let i = 1; i < info.head.length; i++) a += ((info.head[i][0] - info.head[i - 1][0]) * (info.head[i][1] + info.head[i - 1][1])) / 2;
+  // a round one leaves out as much below as above
+  for (let i = 1; info.foot && i < info.foot.length; i++) a -= ((info.foot[i][0] - info.foot[i - 1][0]) * (info.foot[i][1] + info.foot[i - 1][1] - 2 * info.sill)) / 2;
   return a / (info.width || 1) - info.sill;
 }

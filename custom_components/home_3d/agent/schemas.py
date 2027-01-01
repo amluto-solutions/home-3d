@@ -52,6 +52,7 @@ _DOOR = _object(
             "description": "door (a leaf that swings), garage, patio (glass to the floor, 2 leaves unless said) or "
             "opening (an open passage without a leaf).",
         },
+        "sill": {**_NUMBER, "description": "Only for an opening: the height of its lower edge (a serving hatch)."},
         "leaves": {"enum": [1, 2]},
         "hinge": _HINGE,
         "opens_into": _some("The name of the room the leaf swings into."),

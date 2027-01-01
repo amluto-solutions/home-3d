@@ -36,7 +36,7 @@ const keep = <T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pi
 const ROOM = ["id", "points", "floor_material", "floor_color", "wall_heights", "wall_slopes", "ceiling_height", "wall_thickness", "wall_colors", "wall_color", "wall_splits", "facades", "wall_tiles"] as const;
 const OPENING = [
   "id", "room_id", "edge", "offset", "wall", "width", "type", "sill", "height", "hinge", "leaves", "swing", "style", "shape", "shape_low", "action", "leaf_count", "sidelight_hinge",
-  "sidelight_width", "sidelight_width2", "blind_side", "shut", "open_angle", "well", "well_rim", "sill_board", "frame_color", "leaf_color", "leaf_color_out", "panes", "panel_height", "top_panes", "top_height", "tilt_only", "leaf_finish", "dressing", "dressing_closed", "dressing_color",
+  "sidelight_width", "sidelight_width2", "blind_side", "shut", "open_angle", "open_rest", "well", "well_rim", "sill_board", "frame_color", "leaf_color", "leaf_color_out", "panes", "panel_height", "top_panes", "top_height", "tilt_only", "leaf_finish", "dressing", "dressing_closed", "dressing_color",
 ] as const;
 const ITEM = [
   "id", "type", "x", "z", "rotation", "w", "d", "h", "variant", "colors", "materials", "stair_open", "stair_turn", "stair_landing", "stair_top", "awning_pitch", "awning_valance",

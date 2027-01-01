@@ -2,7 +2,7 @@
 // from outside with everything closed, by day and at night; the open floor from a good side; and the rooms that have most
 // to show. Pure choices from the private copy of the plan (private-plan.ts), tested in node.
 
-import { pointInPolygon, type Building, type Floor, type OutdoorArea, type Room, type Vec2 } from "../model.ts";
+import { isHole, pointInPolygon, type Building, type Floor, type OutdoorArea, type Room, type Vec2 } from "../model.ts";
 import { frame, spread, type Framing, type Point } from "./turn.ts";
 
 /** By day, at night with the lamps on, or as it was on the screen. */
@@ -163,7 +163,7 @@ export function frontOf(b: Pick<Building, "floors">): number | null {
     );
   let best: { cost: number; theta: number } | null = null;
   for (const o of ground.openings) {
-    if (o.type === "window" || o.wall) continue;
+    if (o.type === "window" || o.wall || isHole(o)) continue;
     const pts = ground.rooms.find((r) => r.id === o.room_id)?.points;
     const a = pts?.[o.edge];
     if (!pts || !a) continue;

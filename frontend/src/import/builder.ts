@@ -432,7 +432,7 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
       const swing: Opening["swing"] = into === null || into.toLowerCase() === best.room.name.trim().toLowerCase() ? "in" : "out";
       // the same opening twice (both rooms of a wall listed it): keep one – a window above another one
       // (a transom light, a split front) is no duplicate
-      const bottom = type === "window" ? sill : 0;
+      const bottom = type === "window" || o.look === "passage" ? sill : 0;
       if (openings.some((x) => x.room_id === best!.room.id && x.edge === best!.edge && (x.wall ?? null) === wallId && Math.abs(x.offset - offset) < 0.2 && x.sill < bottom + height - 0.05 && bottom < x.sill + x.height - 0.05)) continue;
       openings.push({
         id: id("opening"),
@@ -442,7 +442,7 @@ export function buildPlan(raw: RawPlan, options: BuildOptions = {}): BuildResult
         wall: wallId,
         width,
         type,
-        sill: type === "window" ? sill : 0,
+        sill: bottom,
         height,
         hinge,
         leaves: o.look === "passage" ? 1 : (o.leaves ?? (type === "window" && width > 1.4 ? 2 : type === "door" && width > 1.25 ? 2 : 1)),

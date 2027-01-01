@@ -296,9 +296,9 @@ OPENING_SCHEMA = vol.Schema(
         vol.Optional("action"): vol.Any(None, vol.All(str, vol.Length(max=16))),
         vol.Optional("leaf_count"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=2, max=8))),
         # windows with a sloped top or a peak (#663): "slope_left" (the low side at the left, seen from the room),
-        # "slope_right", "peak" or "arch" (a door too); None or any other word draws a rectangle.
-        # An open string on purpose, like
-        # blind_side: no closed set of choices, so no PLAN_VERSION bump, and an older release draws a rectangle.
+        # "slope_right", "peak", "arch" (a door too) or "round" (a circle, or an oval); None or any other word draws a
+        # rectangle. An open string on purpose, like blind_side: no closed set of
+        # choices, so no PLAN_VERSION bump, and an older release draws a rectangle.
         # shape_low: height of the low side(s) above the sill (0 = a triangle, None = half the height)
         vol.Optional("shape"): vol.Any(None, vol.All(str, vol.Length(max=16))),
         vol.Optional("shape_low"): vol.Any(None, _LENGTH),
@@ -366,6 +366,8 @@ OPENING_SCHEMA = vol.Schema(
         # a door without a sensor is drawn closed instead of half open
         vol.Optional("shut", default=False): bool,
         vol.Optional("open_angle", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=180))),
+        # how far it stands open while no sensor says so, in percent (None: as its kind does)
+        vol.Optional("open_rest"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100))),
         # the contact sensors report the other way round (on = closed)
         vol.Optional("contact_invert", default=False): bool,
         # no rain warning for this window

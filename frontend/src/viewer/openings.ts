@@ -31,6 +31,8 @@ export interface OpeningState {
   slats?: number | null;
   /** A sensor reports the state (contact, tilt sensor or cover); without one "closed" is a guess. */
   sensed?: boolean;
+  /** It stands as far open as its own setting says, for no sensor does: no warm colour, and its angle counts in full at 100 %. */
+  rest?: boolean;
   /** The door's smart lock is unlocked: the leaf's free edge glows softly (#682). */
   unlocked?: boolean;
   /** The door's smart lock as the door shows it (#622): a badge on the leaf and a tint of the frame. */
@@ -407,6 +409,8 @@ export interface OpeningParts {
  * on the floor's level (a board chosen there was not drawn at all, #702).
  */
 function boardsOf(info: OpeningInfo, infos: readonly OpeningInfo[], frames: GeoBuffer, tf: Tf, mid: number, fd: number, top: Color, cut: number, bucket: number): void {
+  // nothing lies straight under a round window
+  if (info.foot) return;
   const boards = sillBoards(info, infos);
   const W = info.width;
   const S = Math.max(info.sill, 0.03);
@@ -523,7 +527,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       // door frame (Zarge) around the opening, covering the reveal on both faces; an open garage door glows warm
       const n0 = -info.faceOut - 0.012;
       const n1 = info.faceRoom + 0.012;
-      const garageOpen = info.opening.type === "garage" && (markClosed ? !!st.sensed && (st.cover ?? 1) >= 0.95 : (st.cover ?? 1) < 0.95);
+      const garageOpen = info.opening.type === "garage" && (markClosed ? !!st.sensed && (st.cover ?? 1) >= 0.95 : (st.cover ?? 1) < 0.95 && !st.rest);
       const paint = garageOpen ? null : framePaint(info.opening);
       const frameC = garageOpen ? shade(OPEN_WARM, 0.8) : (paint?.frame ?? new Color(OP.FRAME));
       const headC = garageOpen ? shade(OPEN_WARM, 1) : (paint?.top ?? new Color(OP.FRAME_TOP));
@@ -596,7 +600,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
           style === "sliding"
             ? 0
             : ownAngle != null && ownAngle > 0
-              ? (st.sensed ? open : Math.min(1, open / SENSORLESS_OPEN)) * Math.min(170, ownAngle) * (Math.PI / 180)
+              ? (st.sensed || st.rest ? open : Math.min(1, open / SENSORLESS_OPEN)) * Math.min(170, ownAngle) * (Math.PI / 180)
               : open * DOOR_ANGLE;
         // a sliding leaf runs along the wall face past the hinge side instead of turning
         const slide = style === "sliding" ? open * lw : 0;
@@ -607,7 +611,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
         };
         // open or shut, the leaf's part above the cut height folds away with its wall (#244): swung or slid out of
         // the wall it would otherwise stand full height over the cut walls
-        const warm = markClosed ? !!st.sensed && open < 0.05 : open > 0.9;
+        const warm = markClosed ? !!st.sensed && open < 0.05 : open > 0.9 && !st.rest;
         const leafC = warm ? shade(OPEN_WARM, 0.7) : new Color(front ? OP.LEAF_FRONT : OP.LEAF);
         const leafTop = warm ? shade(OPEN_WARM, 0.9) : new Color(front ? OP.LEAF_FRONT_TOP : OP.LEAF_TOP);
         // the side towards the room is the face it lies flush with when it swings in
@@ -717,7 +721,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     } else if (pen) {
       // one sash, hinged or tilting like any other, in a frame that follows the head
       const ajar = st.open > 0.02 || st.tilt > 0.02;
-      const alert = markClosed ? !!st.sensed && !ajar : ajar;
+      const alert = markClosed ? !!st.sensed && !ajar : ajar && !st.rest;
       const fd = 0.035;
       shapedWindow(
         info,
@@ -772,7 +776,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
         : [{ atStart: info.hingeAtStart, x0: fw, x1: W - fw, open: st.open, tilt: st.tilt }];
       for (const sash of sashes) {
         const ajar = sash.open > 0.02 || sash.tilt > 0.02;
-        const alert = markClosed ? !!st.sensed && !ajar : ajar;
+        const alert = markClosed ? !!st.sensed && !ajar : ajar && !st.rest;
         const sashC = alert ? shade(OPEN_WARM, 0.75) : (paint?.sash ?? new Color(OP.SASH));
         const sashTop = alert ? shade(OPEN_WARM, 0.95) : headC;
         const sx0 = sash.x0;

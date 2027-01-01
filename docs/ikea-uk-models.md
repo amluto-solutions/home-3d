@@ -1,6 +1,6 @@
 # IKEA UK models
 
-Models: 310 (200 furniture, 110 accessories: A1 42, A2 22, A3 46). Done: 310 (547 items).
+Models: 310 (200 furniture, 110 accessories: A1 42, A2 22, A3 46). Done: 310 (557 items).
 
 The 200 IKEA UK models the `amluto.ikea-uk` pack is built towards (tickets #30 to #34), so each batch picks
 from this list without overlap. Most come from the IKEA UK best-seller list as it stood on 29 October 2026
@@ -24,7 +24,7 @@ Best-seller rank: its place on the IKEA UK best-seller list on 29 October 2026; 
 
 | # | Model | IKEA name | Group | Best-seller rank | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Cube shelving unit | KALLAX | `storage` | 94 | done, 9 items |
+| 1 | Cube shelving unit | KALLAX | `storage` | 94 | done, 13 items |
 | 2 | Bookcase | BILLY | `storage` | 73 | done, 8 items |
 | 3 | Chest of drawers | MALM | `storage` | - | done, 2 items |
 | 4 | Dressing table | MALM | `bed` | 60 | done, 1 item |

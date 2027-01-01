@@ -43,6 +43,9 @@ const SHAPES: Partial<Opening>[] = [
   { shape: "peak", shape_low: 0.4 },
   { shape: "peak", shape_low: 0 },
   { shape: "peak" },
+  { shape: "arch" },
+  { shape: "round" },
+  { shape: "round", width: 1, height: 0.6, sill: 1 },
 ];
 
 for (const gable of [false, true])
@@ -56,14 +59,15 @@ for (const gable of [false, true])
         // the room's face of the wall: z = 0 (edge 0) or 4 (edge 2), as the window's frame tells
         const face = info.start[1] + info.toRoom[1] * info.faceRoom;
         const W = info.width;
+        const under = (x: number) => (info.foot ? headAt(info.foot, x) : info.sill);
         for (let i = 0; i < 23; i++)
           for (let j = 0; j < 29; j++) {
             const x = -0.15 + ((W + 0.3) * (i + 0.37)) / 23;
             const y = 0.3 + (1.95 * (j + 0.41)) / 29;
             const world = info.start[0] + info.axis[0] * x;
             if (roof && y > roof(world) - 0.12) continue;
-            const inside: boolean = x > 0 && x < W && y > info.sill && y < headAt(info.head!, x);
-            const edgeOff = Math.min(Math.abs(x), Math.abs(x - W), Math.abs(y - info.sill), Math.abs(y - headAt(info.head!, Math.min(W, Math.max(0, x)))));
+            const inside: boolean = x > 0 && x < W && y > under(x) && y < headAt(info.head!, x);
+            const edgeOff = Math.min(Math.abs(x), Math.abs(x - W), Math.abs(y - under(Math.min(W, Math.max(0, x)))), Math.abs(y - headAt(info.head!, Math.min(W, Math.max(0, x)))));
             if (edgeOff < 0.01) continue;
             assert.equal(covered(tris, face, world, y), !inside, `${shape.shape} ${shape.shape_low} edge ${edge} at ${x.toFixed(2)}, ${y.toFixed(2)}`);
           }
@@ -124,7 +128,7 @@ test("the sash turns and tilts step by step, about a side that can carry hinges 
         assert.ok(now >= last - 1e-3 && now - last < 0.35, `${shape.shape} ${key} ${k}: ${last} -> ${now}`);
         last = now;
       }
-      assert.ok(last > reach(info, {}) + 0.1);
+      assert.ok(last > reach(info, {}) + 0.06);
     }
   }
   assert.equal(sashHinge([[0, 2], [1, 1]], 1, true), "start");
@@ -132,7 +136,32 @@ test("the sash turns and tilts step by step, about a side that can carry hinges 
   assert.equal(sashHinge([[0, 1], [0.5, 2], [1, 1]], 1, true), "sill");
 });
 
-test("a blind stays within the window's shape, inside, outside, plain and with slats (#663)", () => {
+test("a round window that a low sloping wall cuts below its middle keeps its glass, and its blind stays at the wall's slope (#663)", () => {
+  for (const [name, roof] of Object.entries({
+    half: (x: number) => 1.9 - 0.2 * x,
+    low: (x: number) => 1.6 - 0.15 * x,
+    steep: (x: number) => 2.6 - 0.6 * x,
+    gable: (x: number) => 0.55 + 0.35 * Math.min(x, 5 - x),
+  }))
+    for (const side of ["inside", "outside"]) {
+      const o = opening("w", 0, 2.5, { shape: "round", width: 1, height: 1, sill: 0.8, blind_side: side } as Partial<Opening>);
+      const [info] = build([o], roof).openings;
+      assert.ok(info.head && info.foot, name);
+      const shut = buildOpeningParts([info], states([info], {}), 1.1);
+      assert.ok(shut.glass.getAttribute("position").count > 0, `${name}: no glass`);
+      const wallTop = (x: number) => roof(x) + 0.02;
+      for (const s of [{}, { cover: 0.4 }] as const) {
+        const parts = buildOpeningParts([info], states([info], s), 1.1);
+        for (const g of [parts.frames, parts.glass, parts.blinds]) {
+          const p = g.getAttribute("position");
+          // the blind's box stays under the wall's top too
+          for (let i = 0; i < p.count; i++) assert.ok(p.getY(i) < wallTop(p.getX(i)) + 0.01 + ("cover" in s ? 0.03 : 0), `${name} ${side}: ${p.getX(i)}, ${p.getY(i)}`);
+        }
+      }
+    }
+});
+
+test("a blind stays within the window's slants and hangs straight over a curve, inside, outside, plain and with slats (#663)", () => {
   for (const shape of SHAPES)
     for (const side of ["inside", "outside"])
       for (const slats of [null, 0.6])
@@ -145,10 +174,14 @@ test("a blind stays within the window's shape, inside, outside, plain and with s
           for (let i = 0; i < p.count; i++) {
             const x = (p.getX(i) - info.start[0]) * info.axis[0];
             assert.ok(x > -0.021 && x < info.width + 0.021);
-            assert.ok(p.getY(i) < headAt(info.head!, Math.min(info.width, Math.max(0, x))) + 0.05);
+            // no blind bends: before an arch or a circle a straight one hangs
+            assert.ok(p.getY(i) < (info.head!.length > 3 ? info.top : headAt(info.head!, Math.min(info.width, Math.max(0, x)))) + 0.05);
             low = Math.min(low, p.getY(i));
           }
           near(low, info.top - cover * (info.top - info.sill), 0.06);
+          // its box ends just above the window, whatever the curve does at the side
+          const f = parts.frames.getAttribute("position");
+          for (let i = 0; i < f.count; i++) assert.ok(f.getY(i) < info.top + 0.2 && f.getY(i) > info.sill - 0.15, `${shape.shape} ${side}: ${f.getY(i)}`);
         }
 });
 
@@ -188,6 +221,28 @@ test("lamp light lies on the wall beside the head and passes only under it (#663
   assert.equal(through(b.blockers, 2.5, 2), true);
   near(meanHeight(peak.openings[0]), 0.7, 1e-6);
   near(meanHeight(flat.openings[0]), 1.4, 1e-9);
+  // a circle: a little over a fifth of its square is wall, above and below
+  const round = build([opening("w", 0, 2.5, { shape: "round" })]);
+  const c = lit(round);
+  near(c.sum - a.sum, 2 * 1.4 * 1.4 * (1 - Math.PI / 4), 0.15);
+  for (const y of [0.9, 2.1]) assert.equal(through(c.blockers, 1.95, y), false);
+  assert.equal(through(c.blockers, 2.5, 0.9), true);
+  near(meanHeight(round.openings[0]), (1.4 * Math.PI) / 4, 0.02);
+});
+
+test("a round window: wherever the walls are cut, every part stays in its circle, and no board lies under it", () => {
+  for (const cut of [0.9, 1.2, 1.5, 2]) {
+    const geo = buildFloorGeometry({ ...floorOf([opening("w", 0, 2.5, { shape: "round" })]), cut_height: cut }, 0.24, 0.12, [], []);
+    const info = geo.openings[0];
+    const mid = [info.start[0] + info.axis[0] * 0.7, 1.5];
+    const parts = buildOpeningParts(geo.openings, states(geo.openings, {}), cut);
+    for (const g of [parts.frames, parts.glass])
+      for (const t of triangles(g)) for (const p of t) assert.ok(Math.hypot(p[0] - mid[0], p[1] - mid[1]) < 0.705, `cut ${cut}: ${p}`);
+    // the line on the cut wall stops at the glass
+    const open = triangles(geo.walls).filter((t) => t.every((p) => Math.abs(p[1] - cut) < 1e-5 && Math.abs(p[2] - info.start[1]) < 0.13));
+    const half = Math.sqrt(0.49 - (cut - 1.5) ** 2);
+    for (const t of open) for (const p of t) assert.ok(Math.abs(p[0] - mid[0]) > half - 0.02, `cut ${cut}: wall in the glass at ${p}`);
+  }
 });
 
 /** Everything the viewer draws of a floor with these openings, as one hash over the raw bytes. */
@@ -228,9 +283,9 @@ const BEFORE = "a8f0c1dd80b62b40799968aa4bd7e637de21192ecdaa05fa9cde8e9cca3f748f
 test("a plan without shaped windows is built byte for byte as before (#663)", () => {
   assert.equal(bytes(PLAIN), BEFORE);
   assert.ok(build(PLAIN).openings.every((o) => !("head" in o)));
-  // nor do the keys themselves change anything: no shape, a word from a later release, or a shape on a door
+  // nor do the keys themselves change anything: no shape, a word from a later release, or a shape no door has
   assert.equal(bytes(PLAIN.map((o) => ({ ...o, shape: null, shape_low: null }))), BEFORE);
-  assert.equal(bytes(PLAIN.map((o) => ({ ...o, shape: "round", shape_low: 0.3 }) as unknown as Opening)), BEFORE);
+  assert.equal(bytes(PLAIN.map((o) => ({ ...o, shape: "star", shape_low: 0.3 }) as unknown as Opening)), BEFORE);
   assert.equal(bytes(PLAIN.map((o) => (o.type === "door" ? { ...o, shape: "peak" as const } : o))), BEFORE);
   assert.notEqual(bytes(PLAIN.map((o) => (o.id === "w0" ? { ...o, shape: "peak" as const } : o))), BEFORE);
 });

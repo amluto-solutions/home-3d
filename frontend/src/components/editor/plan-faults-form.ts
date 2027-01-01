@@ -7,6 +7,7 @@ import { entityName } from "../../devices.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import type { I18nKey } from "../../i18n.ts";
 import type { AlertSensor, Building } from "../../model.ts";
+import { isHole } from "../../model.ts";
 import { homeReady, keepLinks, planFaults, repairLetters, repairPath, replaceEntity, unlinkOpening, type FaultPlace, type PlanFault } from "../../plan-faults.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { intlLocales } from "./rule-words.ts";
@@ -26,7 +27,7 @@ function faultPlace(ed: Fp3dEditor, p: FaultPlace): string {
     case "opening": {
       const o = floor?.openings.find((x) => x.id === p.id);
       const room = floor?.rooms.find((r) => r.id === o?.room_id)?.name;
-      const kind = ed.t(o?.type === "window" ? "opening_window" : o?.type === "garage" ? "opening_garage" : "opening_door");
+      const kind = ed.t(o && isHole(o) ? "ocard_hole" : o?.type === "window" ? "opening_window" : o?.type === "garage" ? "opening_garage" : "opening_door");
       return on(room ? `${kind}, ${room}` : kind);
     }
     case "room":

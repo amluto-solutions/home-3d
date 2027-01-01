@@ -54,8 +54,8 @@ class SureStore(Store[Any]):
     _failed: BaseException | None = None
 
     async def _async_write_data(self, *args: Any) -> None:
-        """Remember why a write failed: the caller of this in Home Assistant only logs it. (Older versions
-        give it the path too.)"""
+        """Remember why a write failed: before 2027.1 the caller of this in Home Assistant only logs it. (Older
+        versions give it the path too.)"""
         try:
             await super()._async_write_data(*args)
         except (WriteError, SerializationError, OSError) as err:
@@ -65,7 +65,11 @@ class SureStore(Store[Any]):
     async def async_save_sure(self, data: Any) -> None:
         """Save now; raises PackError when the file is not there afterwards: "no_space" on a full disk, else "other"."""
         self._failed = None
-        await self.async_save(data)
+        try:
+            await self.async_save(data)
+        except (WriteError, SerializationError, OSError) as raised:
+            # Home Assistant 2027.1 and newer tell the caller themselves (public issue 11)
+            self._failed = raised
         if (err := self._failed) is None:
             return
         self._failed = None

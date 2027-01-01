@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import asyncio
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from ..const import DATA_AGENT, DOMAIN, SIGNAL_AGENT_UPDATED, SIGNAL_HOMES_UPDATED
+from ..parts import Keep
 from .drafts import Drafts
 from .library import LibraryCache
 from .protocol import AgentView
@@ -28,7 +28,7 @@ from .tools import MAX_JOBS, AgentTools
 __all__ = ["AgentView", "async_options_changed", "async_remove_agent", "async_setup_agent"]
 
 
-async def async_setup_agent(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_setup_agent(hass: HomeAssistant, keep: Keep) -> None:
     """Load the drafts. They stay in memory when the entry is reloaded, so a change still to be written is not lost."""
     kept: AgentTools | None = hass.data.get(DATA_AGENT)
     if kept is None:
@@ -42,7 +42,7 @@ async def async_setup_agent(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if (data := hass.data.get(DOMAIN)) is not None:
             drafts.keep_homes(set(data.homes))
 
-    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_HOMES_UPDATED, homes_changed))
+    keep(async_dispatcher_connect(hass, SIGNAL_HOMES_UPDATED, homes_changed))
     homes_changed()
 
 

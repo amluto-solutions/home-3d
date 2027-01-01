@@ -2,7 +2,7 @@
 // doors and around furniture. Plain maths, shared by the walk through the house (walk-camera.ts) and the pets: a chunk of
 // its own (#179), so that a house with pets does not load the walk.
 import { generateWalls, locateOpening, openingHost, type Wall } from "../geometry/walls.ts";
-import { centroid, pointInPolygon, type Building, type Floor, type Room, type Vec2 } from "../model.ts";
+import { isHole, walksThrough, centroid, pointInPolygon, type Building, type Floor, type Room, type Vec2 } from "../model.ts";
 
 const RADIUS = 0.2;
 
@@ -56,8 +56,7 @@ export class FloorMap {
     this.walls = result.walls;
     const gapsBy = new Map<Wall, [number, number][]>();
     for (const o of floor.openings) {
-      const passable = o.type !== "window" || o.sill < 0.1;
-      if (!passable) continue;
+      if (!walksThrough(o)) continue;
       const host = openingHost(o, floor.rooms, floor.walls ?? []);
       if (!host) continue;
       const at = locateOpening(this.walls, o, host);
@@ -226,7 +225,7 @@ export class FloorMap {
    */
   start(entrance = false): { p: Vec2; yaw: number } {
     for (const o of entrance ? this.floor.openings : []) {
-      if (o.type !== "door") continue;
+      if (o.type !== "door" || isHole(o)) continue;
       const host = openingHost(o, this.floor.rooms, this.floor.walls ?? []);
       if (!host) continue;
       const at = locateOpening(this.walls, o, host);

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from datetime import datetime, timedelta
 from functools import lru_cache, partial
@@ -9,9 +10,11 @@ import hashlib
 import logging
 from pathlib import Path
 import re
+import shutil
+from typing import Any
 
 from aiohttp import web
-from homeassistant.components import frontend, panel_custom
+from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -21,7 +24,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.typing import ConfigType
 
-from .agent import AgentView, async_options_changed, async_remove_agent, async_setup_agent
+from . import parts
 from .card_resource import (
     LOADER_FILE,
     LOADER_URL,
@@ -50,28 +53,66 @@ from .const import (
 )
 from .editors import Editors
 from .frontend_build import read_build
-from .locate.recorder import async_remove_recordings, async_unload_recorder
-from .locate.service import DATA_LOCATE, SIGNAL_LOCATE, LocateService
 from .models import ModelFileView, ModelUploadView
 from .pack_updates import PackUpdates
-from .pets import PetRoutines
+from .parts import Keep, Parts
 from .storage import FloorplanData, PointLimits
-from .voice import async_remove_sentences, async_setup_voice, async_unload_voice
-from .websocket import async_register_commands
+from .websocket import async_register_commands, require_editor
 
 _LOGGER = logging.getLogger(__name__)
+
+# the parts the house works without: one that cannot be loaded does not stop the others
+parts.load_all()
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = ["sensor"]
 
 _STATIC_REGISTERED = f"{DOMAIN}_static_registered"
+# the platforms of the entry run (they belong to locating, which may have failed)
+_PLATFORMS_RUN = f"{DOMAIN}_platforms_run"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the websocket commands and the static path once, as early as possible (#461)."""
     async_register_commands(hass)
+    _register_part_commands(hass)
     await _async_register_static(hass)
     return True
+
+
+def _part_commands(part: str) -> list[Any]:
+    """The websocket commands of an extra part (its modules are loaded, parts.py)."""
+    if part == "locate":
+        from .locate.recorder import ws_locate_rec
+        from .locate.ws import COMMANDS as LOCATE_COMMANDS
+
+        return [ws_locate_rec, *LOCATE_COMMANDS]
+    if part == "agent":
+        from .agent.ws import COMMANDS as AGENT_COMMANDS
+
+        # all of them are for editors only, and logged like the others
+        return [require_editor(command) for command in AGENT_COMMANDS]
+    if part == "voice":
+        from .voice_ws import COMMANDS as VOICE_COMMANDS
+
+        return [*VOICE_COMMANDS]
+    if part == "timetravel":
+        from .timetravel import ws_timetravel_history
+
+        return [ws_timetravel_history]
+    return []
+
+
+def _register_part_commands(hass: HomeAssistant) -> None:
+    for part in parts.MODULES:
+        if part in parts.broken:
+            continue
+        try:
+            for command in _part_commands(part):
+                websocket_api.async_register_command(hass, command)
+        except Exception as err:
+            # told when the entry starts
+            parts.broken[part] = err
 
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
@@ -168,7 +209,13 @@ async def _async_register_static(hass: HomeAssistant) -> None:
     hass.http.register_view(ModelUploadView())
     hass.http.register_view(ModelFileView())
     # AI agents (#696): answers 404 until the owner switches it on
-    hass.http.register_view(AgentView())
+    if "agent" not in parts.broken:
+        try:
+            from .agent import AgentView
+
+            hass.http.register_view(AgentView())
+        except Exception as err:
+            parts.broken["agent"] = err
     hass.data[_STATIC_REGISTERED] = True
 
 
@@ -206,7 +253,10 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         data.point_limits = PointLimits.of(entry.options)
         await data.async_purge_points()
     # whether AI agents may connect (#697) is read from the options at each request; the open editors hear of it
-    async_options_changed(hass)
+    if "agent" not in parts.broken:
+        from .agent import async_options_changed
+
+        async_options_changed(hass)
     # the panel stays when its entry does: replacing it would disturb whoever changes an option in it (#845)
     if same_panel:
         return
@@ -216,6 +266,18 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load the stores and register the frontend (panel and card)."""
+    versions = await parts.async_versions(hass)
+    try:
+        await _async_start(hass, entry, Parts(hass, entry, versions))
+    except Exception:
+        # Home Assistant logs the error itself, without the versions
+        _LOGGER.error("Home 3D %(version)s did not start on Home Assistant %(ha_version)s", versions)
+        raise
+    return True
+
+
+async def _async_start(hass: HomeAssistant, entry: ConfigEntry, extra: Parts) -> None:
+    """The core stands here in full; each extra part is started by `extra`, which keeps its failure to itself."""
     # Everything started here registers its own clean-up with the entry as it starts (#190): when a later step fails,
     # or the entry is unloaded or reloaded, the same callbacks stop the timers and listeners and drop the data, so
     # setup and unload cannot drift apart. (A failed setup runs them too.)
@@ -235,53 +297,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(async_track_time_interval(hass, purge_points, timedelta(days=1), cancel_on_shutdown=True))
     # own 3D models (#633) no item or plan uses, uploaded more than a day ago and never saved with an item
-    await data.async_prune_models()
+    try:
+        await data.async_prune_models()
+    except Exception:
+        _LOGGER.exception("Unused 3D models could not be removed")
 
-    # pack updates (#26): settings, pins, previous releases and the scheduled check; a Home 3D update that brought a
-    # newer bundled pack is applied to placed items now when auto-update is on
-    updates = PackUpdates(hass, data)
-    entry.async_on_unload(updates.stop)
-    # packs that were just added and not written yet (#796)
-    entry.async_on_unload(updates.async_unload)
-    entry.async_on_unload(partial(_forget, hass, DATA_PACK_UPDATES))
-    await updates.async_load()
-    hass.data[DATA_PACK_UPDATES] = updates
-    updates.start()
-    await updates.async_auto_update()
-
-    # who may change the plan (#7)
-    editors = Editors(hass)
-    await editors.async_load()
-    hass.data[DATA_EDITORS] = editors
-    entry.async_on_unload(partial(_forget, hass, DATA_EDITORS))
-
-    # locating (who and what is where, from the Bluetooth scanners): idle unless an admin switched it on
-    locate = LocateService(hass)
-    # before the load, which starts it when it was on; also writes a save still waiting for its delay (#368)
-    entry.async_on_unload(locate.async_unload)
-    entry.async_on_unload(partial(_forget, hass, DATA_LOCATE))
-    # the lab recorder (locate/rec) stops with the entry too (#368)
-    entry.async_on_unload(partial(async_unload_recorder, hass))
-    await locate.async_load()
-    hass.data[DATA_LOCATE] = locate
-    # open views follow the new service at once after a reload (their subscription outlives it, #368)
-    async_dispatcher_send(hass, SIGNAL_LOCATE)
-    # with the rooms and doors of the active home's plan, whenever it changes (#169)
-    entry.async_on_unload(locate.follow_plan(lambda: data.active.building, lambda: data.active_id))
-
-    # roaming pets (#337): where each pet is now, the same on every screen
-    routines = PetRoutines(hass, lambda: {home_id: home.building for home_id, home in data.homes.items()})
-    entry.async_on_unload(partial(_forget, hass, DATA_PETS))
-    entry.async_on_unload(routines.start())
-    hass.data[DATA_PETS] = routines
-
-    # the drafts AI agents prepared (#696)
-    await async_setup_agent(hass, entry)
-
-    # Assist asks the house: service, intent and the sentences Assist understands (with the names locating knows)
-    entry.async_on_unload(partial(async_unload_voice, hass))
-    await async_setup_voice(hass)
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # packs write the plan when they start, so only their loading has a limit
+    await extra.async_start("packs", partial(_async_start_packs, hass, data), limit=None)
+    # who may change the plan (#7); without the list only admins may (editors.py)
+    await extra.async_start("editors", partial(_async_start_editors, hass))
+    await extra.async_start("locate", partial(_async_start_locate, hass, entry, data))
+    await extra.async_start("pets", partial(_async_start_pets, hass, data))
+    await extra.async_start("agent", partial(_async_start_agent, hass))
+    await extra.async_start("voice", partial(_async_start_voice, hass))
+    await extra.async_start("timetravel", _async_nothing_to_start)
 
     await _async_register_static(hass)
 
@@ -289,13 +318,103 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     url, loader_url = _bundle_urls()
     entry.async_on_unload(partial(_remove_frontend, hass, url))
     frontend.add_extra_js_url(hass, url)
-    # and as a dashboard resource, so a dashboard never draws the card before its script is there (#252), through
-    # the loader on our own path, which tries again while the bundle is not there yet (#461)
-    entry.async_on_unload(async_schedule_card_resource(hass, loader_url))
+    await extra.async_start("card", partial(_async_start_card, hass, loader_url))
     await _async_register_panel(hass, entry, url)
     # the sidebar option (#8) applies at once: the panel is registered again, the entry is not reloaded
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
-    return True
+
+
+async def _async_start_packs(hass: HomeAssistant, data: FloorplanData, keep: Keep) -> None:
+    """Pack updates (#26): settings, pins, previous releases and the scheduled check; a Home 3D update that brought a
+    newer bundled pack is applied to placed items now when auto-update is on."""
+    updates = PackUpdates(hass, data)
+    keep(updates.stop)
+    # packs that were just added and not written yet (#796)
+    keep(updates.async_unload)
+    keep(partial(_forget, hass, DATA_PACK_UPDATES))
+    async with asyncio.timeout(parts.START_LIMIT):
+        await updates.async_load()
+    hass.data[DATA_PACK_UPDATES] = updates
+    updates.start()
+    try:
+        await updates.async_auto_update()
+    except Exception:
+        # packs can still be added and updated by hand
+        _LOGGER.exception("The placed items could not be updated to the newer packs")
+
+
+async def _async_start_editors(hass: HomeAssistant, keep: Keep) -> None:
+    editors = Editors(hass)
+    await editors.async_load()
+    hass.data[DATA_EDITORS] = editors
+    keep(partial(_forget, hass, DATA_EDITORS))
+
+
+async def _async_start_locate(hass: HomeAssistant, entry: ConfigEntry, data: FloorplanData, keep: Keep) -> None:
+    """Locating (who and what is where, from the Bluetooth scanners): idle unless an admin switched it on."""
+    from .locate.recorder import async_unload_recorder
+    from .locate.service import DATA_LOCATE, SIGNAL_LOCATE, LocateService
+
+    locate = LocateService(hass)
+    # before the load, which starts it when it was on; also writes a save still waiting for its delay (#368)
+    keep(locate.async_unload)
+    keep(partial(_forget, hass, DATA_LOCATE))
+    # the lab recorder (locate/rec) stops with the entry too (#368)
+    keep(partial(async_unload_recorder, hass))
+    await locate.async_load()
+    hass.data[DATA_LOCATE] = locate
+    # open views follow the new service at once after a reload (their subscription outlives it, #368)
+    async_dispatcher_send(hass, SIGNAL_LOCATE)
+    # with the rooms and doors of the active home's plan, whenever it changes (#169)
+    keep(locate.follow_plan(lambda: data.active.building, lambda: data.active_id))
+    # its sensors. Noted before they start: a start stopped halfway, or a core that fails later, must take them away
+    # again, as Home Assistant keeps them otherwise and gives them no new service
+    hass.data[_PLATFORMS_RUN] = True
+    keep(partial(_async_stop_platforms, hass, entry))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+async def _async_stop_platforms(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Unload the platforms when `async_unload_entry` did not (Home Assistant skips it after a failed setup)."""
+    if hass.data.pop(_PLATFORMS_RUN, False):
+        # "never loaded": it failed before they were there
+        with contextlib.suppress(ValueError):
+            await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def _async_start_pets(hass: HomeAssistant, data: FloorplanData, keep: Keep) -> None:
+    """Roaming pets (#337): where each pet is now, the same on every screen."""
+    from .pets import PetRoutines
+
+    routines = PetRoutines(hass, lambda: {home_id: home.building for home_id, home in data.homes.items()})
+    keep(partial(_forget, hass, DATA_PETS))
+    keep(routines.start())
+    hass.data[DATA_PETS] = routines
+
+
+async def _async_start_agent(hass: HomeAssistant, keep: Keep) -> None:
+    """The drafts AI agents prepared (#696)."""
+    from .agent import async_setup_agent
+
+    await async_setup_agent(hass, keep)
+
+
+async def _async_start_voice(hass: HomeAssistant, keep: Keep) -> None:
+    """Assist asks the house: service, intent and the sentences Assist understands (with the names locating knows)."""
+    from .voice import async_setup_voice, async_unload_voice
+
+    keep(partial(async_unload_voice, hass))
+    await async_setup_voice(hass)
+
+
+async def _async_start_card(hass: HomeAssistant, loader_url: str, keep: Keep) -> None:
+    """The bundle as a dashboard resource too, so a dashboard never draws the card before its script is there (#252),
+    through the loader on our own path, which tries again while the bundle is not there yet (#461)."""
+    keep(async_schedule_card_resource(hass, loader_url))
+
+
+async def _async_nothing_to_start(_keep: Keep) -> None:
+    """A part that is only a websocket command: it is there once its module is loaded."""
 
 
 def _forget(hass: HomeAssistant, key: str) -> None:
@@ -314,17 +433,55 @@ def _remove_frontend(hass: HomeAssistant, url: str) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload the platforms; everything else setup started is stopped by the callbacks it registered with the entry
     (#190), which Home Assistant runs once this returns True."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not hass.data.get(_PLATFORMS_RUN):
+        return True
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    hass.data.pop(_PLATFORMS_RUN)
+    return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The plan, its pictures and packs stay in .storage when the integration is removed: they are the
     user's work, and removing and re-adding the integration must never cost it. The lab recordings of locating
     (config/home_3d_locate) are not: they hold the Bluetooth addresses heard in the house and go (#368)."""
+    parts.clear_all(hass)
+    for what, remove in (
+        ("the dashboard resource", _async_remove_card),
+        ("the Assist sentences", _async_remove_sentences),
+        ("the recordings of locating", _async_remove_recordings),
+        ("the drafts of AI agents", _async_remove_drafts),
+    ):
+        try:
+            await remove(hass)
+        except Exception:
+            _LOGGER.exception("Removing %s failed", what)
+
+
+async def _async_remove_card(hass: HomeAssistant) -> None:
     await async_remove_card_resource(hass)
-    # the Assist sentence files Home 3D wrote (a file the user changed stays)
+
+
+async def _async_remove_sentences(hass: HomeAssistant) -> None:
+    """The Assist sentence files Home 3D wrote (a file the user changed stays)."""
+    from .voice import async_remove_sentences
+
     with contextlib.suppress(OSError):
         await async_remove_sentences(hass)
-    await async_remove_recordings(hass)
-    # drafts of AI agents nobody imported (#697)
+
+
+async def _async_remove_recordings(hass: HomeAssistant) -> None:
+    if "locate" not in parts.broken:
+        from .locate.recorder import async_remove_recordings
+
+        await async_remove_recordings(hass)
+        return
+    # the same folder (`locate/recorder.py` FOLDER) without the modules of locating
+    await hass.async_add_executor_job(partial(shutil.rmtree, hass.config.path("home_3d_locate"), ignore_errors=True))
+
+
+async def _async_remove_drafts(hass: HomeAssistant) -> None:
+    """Drafts of AI agents nobody imported (#697)."""
+    from .agent import async_remove_agent
+
     await async_remove_agent(hass)

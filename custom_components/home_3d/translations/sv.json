@@ -104,5 +104,39 @@
         "description": "Återställningspunkter som raderas nu: {count}. Detta kan inte ångras."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: paketuppdateringarna startade inte",
+      "description": "Ditt hus fungerar. Tills detta är löst kan du inte lägga till eller uppdatera paket. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: listan över redigerare laddades inte",
+      "description": "Ditt hus fungerar. Tills detta är löst kan bara administratörer ändra planritningen. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: lokalisering startade inte",
+      "description": "Ditt hus fungerar. Tills detta är löst visar det inte var personer och saker finns. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: husdjur som går runt startade inte",
+      "description": "Ditt hus fungerar. Tills detta är löst går husdjuren inte till sina platser. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: anslutningen för AI-agenter startade inte",
+      "description": "Ditt hus fungerar. Tills detta är löst kan AI-agenter inte ansluta. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: röstfunktionen startade inte",
+      "description": "Ditt hus fungerar. Tills detta är löst svarar det inte på Assist, och åtgärderna i Home 3D gör ingenting. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: tidsresan startade inte",
+      "description": "Ditt hus fungerar. Tills detta är löst kan det inte visa ett tidigare ögonblick. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: dashboardkortet lades inte till",
+      "description": "Home 3D-sidan fungerar. Tills detta är löst kan kortet saknas på dina dashboards. Det kan hända efter en uppdatering av Home Assistant. Leta efter en uppdatering av Home 3D och starta om Home Assistant. Om meddelandet finns kvar, rapportera problemet och bifoga den här raden:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

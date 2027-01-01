@@ -7,7 +7,7 @@
 
 import type { Floor, Vec2 } from "../model.ts";
 import { outdoorSurface } from "./outdoor.ts";
-import { groundDrop, outdoorStanding, pointInPolygon } from "../model.ts";
+import { isHole, groundDrop, outdoorStanding, pointInPolygon } from "../model.ts";
 import type { Wall } from "../geometry/walls.ts";
 import type { OpeningInfo } from "./build.ts";
 import { clipWhere, headAt } from "../geometry/window-shape.ts";
@@ -48,13 +48,14 @@ export interface LightSurface {
   blockers: Blocker[];
 }
 
-/** A door's or window's opening in a wall; a shaped window (#663) is open only under its `head`. */
+/** A door's or window's opening in a wall; a shaped window (#663) is open only under its `head`, a round one over its `foot` too. */
 interface Gap {
   s0: number;
   s1: number;
   y0: number;
   y1: number;
   head?: Vec2[];
+  foot?: Vec2[];
 }
 
 /** A wall that stops light within the rooms it borders (openings let it through). */
@@ -295,8 +296,13 @@ export function* lightSurfaceSteps(
             if (gap) {
               // beside a shaped window's head the wall's part of the cell is lit: its triangles, as quads with a repeated corner
               const [ha, hb] = [headAt(gap.head!, s0), headAt(gap.head!, s1)];
-              const part = clipWhere([[s0, y0], [s1, y0], [s1, Math.max(y0, topB)], [s0, Math.max(y0, topA)]], (p) => p[1] - ha - ((hb - ha) * (p[0] - s0)) / (s1 - s0));
-              for (let i = 1; i + 1 < part.length; i++) quad(at(...part[0]), at(...part[i]), at(...part[i + 1]), at(...part[i + 1]), [n[0], 0, n[1]], ri, f);
+              const cell: Vec2[] = [[s0, y0], [s1, y0], [s1, Math.max(y0, topB)], [s0, Math.max(y0, topA)]];
+              const parts = [clipWhere(cell, (p) => p[1] - ha - ((hb - ha) * (p[0] - s0)) / (s1 - s0))];
+              if (gap.foot) {
+                const [fa, fb] = [headAt(gap.foot, s0), headAt(gap.foot, s1)];
+                parts.push(clipWhere(cell, (p) => fa + ((fb - fa) * (p[0] - s0)) / (s1 - s0) - p[1]));
+              }
+              for (const part of parts) for (let i = 1; i + 1 < part.length; i++) quad(at(...part[0]), at(...part[i]), at(...part[i + 1]), at(...part[i + 1]), [n[0], 0, n[1]], ri, f);
               continue;
             }
             quad(at(s0, y0), at(s1, y0), at(s1, Math.max(y0, topB)), at(s0, Math.max(y0, topA)), [n[0], 0, n[1]], ri, f);
@@ -317,7 +323,7 @@ export function* lightSurfaceSteps(
     const a = floor.rooms.findIndex((r) => r.id === w.roomLeft);
     const b = floor.rooms.findIndex((r) => r.id === w.roomRight);
     if (a < 0 || b < 0) continue;
-    doors.push({ id: o.opening.id, a, b, x: o.start[0] + o.axis[0] * (o.width / 2), y: Math.min(1.1, o.top * 0.55), z: o.start[1] + o.axis[1] * (o.width / 2) });
+    doors.push({ id: o.opening.id, a, b, x: o.start[0] + o.axis[0] * (o.width / 2), y: isHole(o.opening) ? (o.sill + o.top) / 2 : Math.min(1.1, o.top * 0.55), z: o.start[1] + o.axis[1] * (o.width / 2) });
   }
   return { pos: new Float32Array(pos), normal: new Float32Array(normal), room: Int16Array.from(room), fold: new Float32Array(fold), doors, blockers };
 }
@@ -351,7 +357,9 @@ function openingSpans(w: Wall, u: Vec2, len: number, openings: OpeningInfo[]): G
     const s0 = forward ? s : s - o.width;
     if (s0 > len || s0 + o.width < 0) continue;
     const gap: Gap = { s0, s1: s0 + o.width, y0: o.sill - 0.01, y1: o.top + 0.01 };
-    if (o.head) gap.head = forward ? o.head.map(([x, y]) => [s + x, y]) : o.head.map(([x, y]): Vec2 => [s - x, y]).reverse();
+    const placed = (line: Vec2[]) => (forward ? line.map(([x, y]): Vec2 => [s + x, y]) : line.map(([x, y]): Vec2 => [s - x, y]).reverse());
+    if (o.head) gap.head = placed(o.head);
+    if (o.foot) gap.foot = placed(o.foot);
     out.push(gap);
   }
   return out;
@@ -722,7 +730,7 @@ export function shadowed(s: { x: number; y: number; z: number }, walls: readonly
     const y = s.y + (py - s.y) * t;
     if (y >= w.h) continue;
     const along = k * Math.hypot(ex, ez);
-    if (w.gaps.some((g) => along > g.s0 && along < g.s1 && y > g.y0 && y < g.y1 && (!g.head || y < headAt(g.head, along)))) continue;
+    if (w.gaps.some((g) => along > g.s0 && along < g.s1 && y > g.y0 && y < g.y1 && (!g.head || y < headAt(g.head, along)) && (!g.foot || y > headAt(g.foot, along)))) continue;
     return true;
   }
   return false;

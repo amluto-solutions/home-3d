@@ -122,7 +122,7 @@ Your pictures go to the AI service you choose, under its terms. Home 3D never re
 
 ## Packs: furniture, styles and languages
 
-Home 3D comes with nine furniture packs: 1,922 items for every room, the garden and the driveway, with smart-home devices and network gear. They work without internet.
+Home 3D comes with nine furniture packs: 1,924 items for every room, the garden and the driveway, with smart-home devices and network gear. They work without internet.
 
 13 more packs are free and one tap away: IKEA UK models, UniFi, garden plants, a games room, a gym, a workshop, 3D printers, Christmas and others. The [packs site](https://packs.home3d.amluto.com) shows all 4,052 items with a picture and their size.
 

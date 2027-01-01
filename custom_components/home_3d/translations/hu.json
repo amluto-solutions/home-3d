@@ -104,5 +104,39 @@
         "description": "Most törlendő visszaállítási pontok: {count}. Ez nem vonható vissza."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: a csomagfrissítések nem indultak el",
+      "description": "A házad működik. Amíg ez nincs megoldva, nem tudsz csomagokat hozzáadni vagy frissíteni. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: a szerkesztők listája nem töltődött be",
+      "description": "A házad működik. Amíg ez nincs megoldva, csak rendszergazdák módosíthatják az alaprajzot. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: a helymeghatározás nem indult el",
+      "description": "A házad működik. Amíg ez nincs megoldva, nem mutatja, hol vannak az emberek és a dolgok. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: a háziállatok bejárása nem indult el",
+      "description": "A házad működik. Amíg ez nincs megoldva, a háziállatok nem mennek a helyükre. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: az MI-ügynökök kapcsolata nem indult el",
+      "description": "A házad működik. Amíg ez nincs megoldva, az MI-ügynökök nem tudnak csatlakozni. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: a hangfunkciók nem indultak el",
+      "description": "A házad működik. Amíg ez nincs megoldva, nem válaszol az Assistnek, és a Home 3D műveletei nem tesznek semmit. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: az időutazás nem indult el",
+      "description": "A házad működik. Amíg ez nincs megoldva, nem tud korábbi időpontot megmutatni. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: az irányítópult-kártya nem lett hozzáadva",
+      "description": "A Home 3D oldal működik. Amíg ez nincs megoldva, a kártya hiányozhat az irányítópultjaidról. Ez a Home Assistant frissítése után fordulhat elő. Keress Home 3D-frissítést, és indítsd újra a Home Assistantot. Ha az üzenet nem tűnik el, jelentsd a hibát ezzel a sorral együtt:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

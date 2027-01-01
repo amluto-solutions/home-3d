@@ -104,5 +104,39 @@
         "description": "Puncte de restaurare de șters acum: {count}. Această acțiune nu poate fi anulată."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: actualizările pachetelor nu au pornit",
+      "description": "Casa ta funcționează. Până se rezolvă problema, nu poți adăuga sau actualiza pachete. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: lista editorilor nu s-a încărcat",
+      "description": "Casa ta funcționează. Până se rezolvă problema, doar administratorii pot modifica planul. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: localizarea nu a pornit",
+      "description": "Casa ta funcționează. Până se rezolvă problema, nu arată unde sunt persoanele și obiectele. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: plimbarea animalelor de companie nu a pornit",
+      "description": "Casa ta funcționează. Până se rezolvă problema, animalele nu se duc la locurile lor. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: conexiunea pentru agenții IA nu a pornit",
+      "description": "Casa ta funcționează. Până se rezolvă problema, agenții IA nu se pot conecta. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: funcțiile vocale nu au pornit",
+      "description": "Casa ta funcționează. Până se rezolvă problema, nu răspunde la Assist, iar acțiunile Home 3D nu fac nimic. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: călătoria în timp nu a pornit",
+      "description": "Casa ta funcționează. Până se rezolvă problema, nu poate arăta un moment anterior. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: cardul din tabloul de bord nu a fost adăugat",
+      "description": "Pagina Home 3D funcționează. Până se rezolvă problema, cardul poate lipsi din tablourile tale de bord. Acest lucru se poate întâmpla după o actualizare a Home Assistant. Caută o actualizare pentru Home 3D și repornește Home Assistant. Dacă mesajul rămâne, raportează problema și include acest rând:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

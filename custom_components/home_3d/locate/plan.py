@@ -81,7 +81,8 @@ def _joins(building: dict[str, Any]) -> list[tuple[dict[str, Any], str, str]]:
         for opening in floor.get("openings") or []:
             if not isinstance(opening, dict):
                 continue
-            if opening.get("type") == "window" and not float(opening.get("sill") or 0) < _LOW_SILL:
+            above = not float(opening.get("sill") or 0) < _LOW_SILL
+            if above and (opening.get("type") == "window" or opening.get("style") == "passage"):
                 continue
             try:
                 (x, z), (dx, dz) = _opening_at(opening, rooms, walls)

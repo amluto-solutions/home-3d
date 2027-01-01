@@ -60,6 +60,31 @@ const ROWS = {
     ["gbarn2", "door", 1.6, 0, 2.05, { action: "barn", leaves: 2, leaf_finish: "wood" }],
   ],
 };
+ROWS.round = [
+  ["round", "window", 0.8, 1.1, 0.8, { shape: "round" }],
+  ["roundbars", "window", 1.2, 0.8, 1.2, { shape: "round", style: "bars", hinge: "right" }],
+  ["oval", "window", 1.4, 1.0, 0.8, { shape: "round", contact: "none" }],
+  ["arch2", "door", 1.6, 0, 2.3, { shape: "arch", leaves: 2, contact2: "binary_sensor.win" }],
+  ["arch2g", "door", 1.6, 0, 2.3, { shape: "arch", leaves: 2, style: "glass", hinge: "right" }],
+  ["archg", "door", 0.95, 0, 2.3, { shape: "arch", style: "glass", hinge: "right" }],
+];
+// doors without a sensor, each as far open as its own setting says (2.14.0)
+const free = { contact: "none", contact2: null };
+ROWS.rest = [
+  ["r30", "door", 0.9, 0, 2.05, { ...free, open_rest: 30 }],
+  ["r0", "door", 0.9, 0, 2.05, { ...free, shut: true }],
+  ["r50", "door", 0.9, 0, 2.05, free],
+  ["r100", "door", 0.9, 0, 2.05, { ...free, open_rest: 100 }],
+  ["r100a", "door", 0.9, 0, 2.05, { ...free, open_rest: 100, open_angle: 45 }],
+];
+ROWS.rest2 = [
+  ["s40", "window", 2.4, 0, 2.1, { ...free, action: "slide", open_rest: 40 }],
+  ["p70", "door", 0.9, 0, 2.05, { ...free, action: "pocket", open_rest: 70 }],
+  ["st", "door", 0.9, 0, 2.05, { ...free, action: "stable", open_rest: 100 }],
+  ["a2", "door", 1.6, 0, 2.3, { ...free, shape: "arch", leaves: 2, open_rest: 60 }],
+  ["f60", "window", 3.0, 0, 2.1, { ...free, action: "fold", swing: "out", open_rest: 60 }],
+  ["g40", "garage", 2.5, 0, 2.1, { ...free, cover: "none", open_rest: 40 }],
+];
 // the picture of the guide: one garden wall
 ROWS.guide = [
   ["gslide3", "window", 3.0, 0, 2.15, { action: "slide", leaf_count: 3, contact: "binary_sensor.win" }],

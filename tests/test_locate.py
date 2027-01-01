@@ -5,9 +5,11 @@ from __future__ import annotations
 import math
 import random
 import time
+from types import SimpleNamespace
 
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.setup import async_setup_component
@@ -620,6 +622,11 @@ def test_the_door_graph_is_read_from_the_plan() -> None:
     # a window down to the floor is a way through, like a passage
     plan = _plan([KITCHEN, HALL, LIVING], [*OPENINGS, _door("w2", "living", 3, kind="window", sill=0.05)])
     assert plan_doors(plan) == [("kitchen", "hall"), ("living", "hall")]
+    # a hole in the wall (a serving hatch) is none, a passage is
+    hatch = {**_door("h", "living", 3, sill=0.9), "style": "passage"}
+    assert plan_doors(_plan([KITCHEN, HALL, LIVING], [*OPENINGS, hatch])) == [("kitchen", "hall")]
+    passage = {**hatch, "sill": 0}
+    assert plan_doors(_plan([KITCHEN, HALL, LIVING], [*OPENINGS, passage])) == [("kitchen", "hall"), ("living", "hall")]
     assert plan_rooms(plan)[0] == {"id": "kitchen", "name": "Kitchen", "floor": "Ground", "area_id": "kitchen"}
 
 
@@ -1260,3 +1267,36 @@ async def test_terrace_cameras_do_not_pull_the_living_room_outside(hass: HomeAss
     tracker.confirm("living", time.time())
     await fire(pir.entity_id, "motion")
     assert tracker.shown == "kitchen"
+
+
+async def test_scanner_finds_its_device_without_calls_that_end(hass: HomeAssistant, caplog) -> None:
+    """Public #10: by its address, by the Wi-Fi address beside it and by its name, and nothing in the log."""
+    from custom_components.home_3d.locate.scanners import _all_devices, _devices_at, _scanner_device
+
+    registry = dr.async_get(hass)
+    made = []
+    for i, name in enumerate(("Cooker", "Hall")):
+        entry = MockConfigEntry(domain=f"test{i}")
+        entry.add_to_hass(hass)
+        made.append(
+            registry.async_get_or_create(
+                config_entry_id=entry.entry_id,
+                connections={(dr.CONNECTION_NETWORK_MAC, f"aa:bb:cc:dd:ee:{i + 1}0")},
+                identifiers={(f"test{i}", name)},
+                name=name,
+            )
+        )
+
+    def find(source: str, name: str):
+        return _scanner_device(registry, SimpleNamespace(source=source, name=name))
+
+    assert find("AA:BB:CC:DD:EE:10", "x").id == made[0].id
+    assert find("AA:BB:CC:DD:EE:22", "x").id == made[1].id
+    assert find("11:22:33:44:55:66", "Cooker (11:22)").id == made[0].id
+    assert find("11:22:33:44:55:66", "Nobody") is None
+    assert "deprecated" not in caplog.text
+
+    # an older Home Assistant: one device for an address, and its devices as a mapping by id
+    old = SimpleNamespace(async_get_device=lambda connections: made[1], devices={d.id: d for d in made})
+    assert _devices_at(old, (dr.CONNECTION_NETWORK_MAC, "aa")) == [made[1]]
+    assert _all_devices(old) == made

@@ -104,5 +104,39 @@
         "description": "Gendannelsespunkter, der slettes nu: {count}. Dette kan ikke fortrydes."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: opdatering af pakker startede ikke",
+      "description": "Dit hus virker. Indtil dette er løst, kan du ikke tilføje eller opdatere pakker. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: listen over redaktører blev ikke indlæst",
+      "description": "Dit hus virker. Indtil dette er løst, kan kun administratorer ændre plantegningen. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: lokalisering startede ikke",
+      "description": "Dit hus virker. Indtil dette er løst, viser det ikke, hvor personer og ting er. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: kæledyr, der går rundt, startede ikke",
+      "description": "Dit hus virker. Indtil dette er løst, flytter kæledyrene sig ikke hen til deres pladser. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: forbindelsen til AI-agenter startede ikke",
+      "description": "Dit hus virker. Indtil dette er løst, kan AI-agenter ikke oprette forbindelse. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: stemmefunktionen startede ikke",
+      "description": "Dit hus virker. Indtil dette er løst, svarer det ikke på Assist, og Home 3D's handlinger gør ingenting. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: tidsrejse startede ikke",
+      "description": "Dit hus virker. Indtil dette er løst, kan det ikke vise et tidligere øjeblik. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: dashboardkortet blev ikke tilføjet",
+      "description": "Home 3D-siden virker. Indtil dette er løst, kan kortet mangle på dine dashboards. Det kan ske efter en opdatering af Home Assistant. Se efter en opdatering af Home 3D, og genstart Home Assistant. Hvis meddelelsen ikke forsvinder, så rapportér problemet sammen med denne linje:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

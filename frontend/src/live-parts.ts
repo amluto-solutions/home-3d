@@ -7,12 +7,14 @@
 // The pack format is in docs/packs.md ("Live parts"); custom_components/home_3d/packs.py checks the same lists.
 // Ported from NeonPlan 3D 3.4.0 (MIT, Mastershort); slot kinds and the spin group are Home 3D's own.
 
+import type { ClockHand } from "./clock-hands.ts";
+
 /**
  * What a live part does: turn open about an edge, slide out, turn, fill, show a status light, glow, tilt (#609, a
  * louvre), or travel along a straight line or a path by its entity's share (1.11.0, #607: a stairlift's carriage on
  * its rail, a through-floor lift's car; #613: round the turn of an L or U stair).
  */
-export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel" | "sweep" | "reel";
+export type BindKind = "open" | "slide" | "spin" | "level" | "blink" | "glow" | "tilt" | "travel" | "sweep" | "reel" | "hand" | "digit";
 /** The kinds a pack writes in a part's `bind`; "sweep" (#622) is a fan head's, marked with `"sweep": true` instead. */
 export const BIND_KINDS: readonly BindKind[] = ["open", "slide", "spin", "level", "blink", "glow", "tilt", "travel"];
 
@@ -209,17 +211,19 @@ export interface PackSlot {
 }
 
 /** What marks a part as live: a bind, fan blades (`spin`), a fan's head that sweeps (`sweep`, #622) or a filament reel (`reel`, #658). */
-type LiveMarks = { bind?: PartBind; spin?: "y" | "z"; sweep?: number; reel?: number; rim?: boolean; axis?: "x" | "y" | "z" };
+type LiveMarks = { hand?: ClockHand; digit?: number; bind?: PartBind; spin?: "y" | "z"; sweep?: number; reel?: number; rim?: boolean; axis?: "x" | "y" | "z" };
 
 /** The parts the house model leaves out for the viewer to draw on their own (live, turning and sweeping parts). */
 export function isLivePart(p: LiveMarks): boolean {
-  return !!p.bind || p.spin === "y" || p.spin === "z" || typeof p.sweep === "number" || !!p.reel;
+  return !!p.bind || p.spin === "y" || p.spin === "z" || typeof p.sweep === "number" || !!p.reel || !!p.hand || !!p.digit;
 }
 
 /** The tie a turning part (fan blades, #1084) counts as: the item's fan, about its axis. */
 export const FAN_SLOT = "~fan";
 /** The tie a filament reel counts as: the slot of the printer's AMS with the number in `piece` (#658). */
 export const AMS_SLOT = "~ams";
+/** The tie a clock's hand or digit counts as: the time. */
+export const TIME_SLOT = "~time";
 
 /**
  * The tie a part stands for: its own bind, the item's fan for a `spin` part, the fan's oscillation for a `sweep` part
@@ -232,6 +236,9 @@ export function partBind(p: LiveMarks): PartBind | null {
   if (typeof p.sweep === "number") return { slot: FAN_SLOT, kind: "sweep", amount: p.sweep };
   // `amount` 0: a spool's side or core, which does not get thinner
   if (p.reel) return { slot: AMS_SLOT, kind: "reel", axis: p.axis ?? "y", piece: p.reel, ...(p.rim ? { amount: 0 } : {}) };
+  // `piece` tells the hands apart (1 the hour, 2 the minutes), `amount` is the angle it is drawn at
+  if (p.hand) return { slot: TIME_SLOT, kind: "hand", piece: p.hand.of === "hour" ? 1 : 2, amount: p.hand.at };
+  if (p.digit) return { slot: TIME_SLOT, kind: "digit", piece: p.digit };
   return null;
 }
 

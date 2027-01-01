@@ -104,5 +104,39 @@
         "description": "Gjenopprettingspunkt som blir sletta no: {count}. Dette kan ikkje angrast."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: pakkeoppdateringane starta ikkje",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, kan du ikkje legge til eller oppdatere pakkar. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: lista over redigerarar vart ikkje lasta",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, kan berre administratorar endre plantegninga. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: lokalisering starta ikkje",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, viser det ikkje kvar folk og ting er. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: kjæledyr som rører seg rundt, starta ikkje",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, går ikkje kjæledyra til plassane sine. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: tilkoplinga for KI-agentar starta ikkje",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, kan ikkje KI-agentar kople seg til. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: talefunksjonen starta ikkje",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, svarar det ikkje på Assist, og handlingane i Home 3D gjer ingenting. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: tidsreise starta ikkje",
+      "description": "Huset ditt fungerer. Fram til dette er løyst, kan det ikkje vise eit tidlegare augeblikk. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: dashbordkortet vart ikkje lagt til",
+      "description": "Home 3D-sida fungerer. Fram til dette er løyst, kan kortet mangle på dashborda dine. Dette kan skje etter ei oppdatering av Home Assistant. Sjå etter ei oppdatering av Home 3D, og start Home Assistant på nytt. Blir meldinga ståande, rapporter problemet og ta med denne linja:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

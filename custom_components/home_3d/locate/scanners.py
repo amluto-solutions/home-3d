@@ -12,6 +12,7 @@ never read, every device stayed "not heard").
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import time
 from typing import Any
@@ -87,14 +88,29 @@ def _neighbour_macs(mac: str) -> list[str]:
     return out
 
 
+def _devices_at(registry: dr.DeviceRegistry, connection: tuple[str, str]) -> list[dr.DeviceEntry]:
+    """Every device with this address, those with an area first. Since Home Assistant 2026.9 several integrations may
+    each have one; `async_get_device` goes in 2027.8 (public #10)."""
+    if find := getattr(registry, "async_get_devices", None):
+        return sorted(find(connections={connection}), key=lambda d: d.area_id is None)
+    device = registry.async_get_device(connections={connection})
+    return [device] if device else []
+
+
+def _all_devices(registry: dr.DeviceRegistry) -> list[dr.DeviceEntry]:
+    """A mapping by id in an older Home Assistant, the devices themselves in a newer one."""
+    devices: Any = registry.devices
+    return list(devices.values() if isinstance(devices, Mapping) else devices)
+
+
 def _scanner_device(registry: dr.DeviceRegistry, scanner: Any) -> dr.DeviceEntry | None:
     for mac in _neighbour_macs(scanner.source.lower()):
         for kind in (dr.CONNECTION_NETWORK_MAC, dr.CONNECTION_BLUETOOTH):
-            if device := registry.async_get_device(connections={(kind, mac)}):
-                return device
+            if found := _devices_at(registry, (kind, mac)):
+                return found[0]
     # by name: a Shelly scanner is named after its device ("Cooker (08:92:…)")
     name = scanner.name.split(" (")[0].strip().lower()
-    matches = [d for d in registry.devices.values() if name and name in (_lower(d.name_by_user), _lower(d.name))]
+    matches = [d for d in _all_devices(registry) if name and name in (_lower(d.name_by_user), _lower(d.name))]
     return matches[0] if len(matches) == 1 else None
 
 

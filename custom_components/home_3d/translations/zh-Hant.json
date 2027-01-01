@@ -104,5 +104,39 @@
         "description": "現在要刪除的還原點：{count}。此操作無法復原。"
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D：擴充包更新未能啟動",
+      "description": "你的房子仍可正常使用。在解決此問題前，你無法新增或更新擴充包。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D：編輯者清單未能載入",
+      "description": "你的房子仍可正常使用。在解決此問題前，只有管理員可以變更平面圖。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D：定位未能啟動",
+      "description": "你的房子仍可正常使用。在解決此問題前，它無法顯示人和物品所在的位置。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D：寵物走動功能未能啟動",
+      "description": "你的房子仍可正常使用。在解決此問題前，寵物不會走到各自的位置。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D：AI 代理連線未能啟動",
+      "description": "你的房子仍可正常使用。在解決此問題前，AI 代理無法連線。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D：語音未能啟動",
+      "description": "你的房子仍可正常使用。在解決此問題前，它無法回應 Assist，Home 3D 的動作也不會生效。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D：時光回溯未能啟動",
+      "description": "你的房子仍可正常使用。在解決此問題前，它無法顯示較早的時刻。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D：儀表板卡片未新增",
+      "description": "Home 3D 頁面正常運作。在解決此問題前，你的儀表板上可能缺少該卡片。更新 Home Assistant 後可能會出現這種情況。請查看 Home 3D 是否有更新，然後重新啟動 Home Assistant。如果該訊息仍未消失，請回報問題並附上這一行：\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

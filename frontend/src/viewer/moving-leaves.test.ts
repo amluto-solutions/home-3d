@@ -106,7 +106,24 @@ test("an arched door and window stay under their arch", () => {
     const r = draw(o).frames;
     assert.ok(r.n > 0 && r.max[1]! < (o.sill ?? 0) + o.height! + 0.03);
   }
-  assert.equal(windowShape({ ...BASE, type: "door", leaves: 2, shape: "arch" }), null, "two leaves have no arch");
+  assert.equal(windowShape({ ...BASE, type: "garage", shape: "arch" }), null, "a garage door has none");
+  assert.equal(windowShape({ ...BASE, type: "door", shape: "round" }), null, "no door is round");
+});
+
+test("each leaf of an arched double door opens by itself, at its own side", () => {
+  const o: Partial<Opening> = { type: "door", width: 1.6, height: 2.3, shape: "arch", leaves: 2, contact: "binary_sensor.a", contact2: "binary_sensor.b" };
+  for (const style of [null, "glass"] as const) {
+    const shut = draw({ ...o, style }).frames;
+    assert.ok(shut.max[2]! < 0.2 && shut.max[1]! < 2.33 && shut.min[0]! > -0.03 && shut.max[0]! < 1.63);
+    for (const st of [{ open: 1 }, { open2: 1 }, { open: 1, open2: 1 }]) assert.ok(draw({ ...o, style }, st).frames.max[2]! > 0.75, JSON.stringify(st));
+  }
+});
+
+test("a round window is made about its own middle", () => {
+  const round = OPENING_CARDS.find((c) => c.id === "window_round")!;
+  const p = { ...BASE, ...openingCardPatch({ ...BASE, sill: 0.9, width: 1.2, height: 1.4 }, round, 2.5) };
+  assert.deepEqual([p.width, p.height, p.sill], [0.8, 0.8, 1.2]);
+  assert.equal(openingCardPatch({ ...p, width: 1.5 }, round, 2.5).width, undefined, "one that is round keeps its size");
 });
 
 test("a card sets its kind, shows it again and leaves nothing behind", () => {
@@ -175,5 +192,6 @@ test("a stable door stands at its own angle, whichever of its halves has a senso
   const reach = (o: Partial<Opening>, st: Partial<OpeningState>) => draw({ type: "door", action: "stable", width: 0.9, open_angle: 45, ...o }, st).frames.max[2]!;
   const both = reach({ contact: "binary_sensor.low", contact2: "binary_sensor.top" }, { open: 1, open2: 1 });
   assert.ok(Math.abs(reach({ contact2: "binary_sensor.top" }, { open: 0.5, open2: 1, sensed: false }) - both) < 0.06);
+  assert.ok(Math.abs(reach({ contact: "binary_sensor.low" }, { open: 0.5, sensed: false }) - both) < 0.06, "its sensor does not answer");
   assert.ok(Math.abs(reach({}, { open: 0.5, open2: 0, sensed: false }) - both) < 0.06);
 });

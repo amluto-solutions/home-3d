@@ -104,5 +104,39 @@
         "description": "Obnovitvene točke, ki bodo zdaj izbrisane: {count}. Tega ni mogoče razveljaviti."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: posodobitve paketov se niso zagnale",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, ne moreš dodajati ali posodabljati paketov. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: seznam urejevalcev se ni naložil",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, lahko tloris spreminjajo samo skrbniki. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: lociranje se ni zagnalo",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, ne prikazuje, kje so ljudje in stvari. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: sprehajanje hišnih ljubljenčkov se ni zagnalo",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, ljubljenčki ne gredo na svoja mesta. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: povezava za agente UI se ni zagnala",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, se agenti UI ne morejo povezati. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: glasovne funkcije se niso zagnale",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, se ne odziva na Assist, dejanja Home 3D pa ne naredijo ničesar. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: potovanje skozi čas se ni zagnalo",
+      "description": "Tvoja hiša deluje. Dokler to ni odpravljeno, ne more prikazati prejšnjega trenutka. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: kartica na nadzorni plošči ni bila dodana",
+      "description": "Stran Home 3D deluje. Dokler to ni odpravljeno, lahko na tvojih nadzornih ploščah kartica manjka. To se lahko zgodi po posodobitvi Home Assistanta. Poišči posodobitev za Home 3D in znova zaženi Home Assistant. Če sporočilo ne izgine, prijavi težavo in priloži to vrstico:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

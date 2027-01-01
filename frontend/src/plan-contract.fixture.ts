@@ -217,6 +217,7 @@ export const PLAN_CONTRACT = {
           "leaf_count": 3,
           "shut": true,
           "open_angle": 45.0,
+          "open_rest": 30.0,
           "contact_invert": true,
           "rain_ignore": true,
           "well": true,

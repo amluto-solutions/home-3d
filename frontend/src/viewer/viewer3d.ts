@@ -79,7 +79,7 @@ import { dressFocus, type FieldRoom, makeFocusUniforms, ofOpenings, RoomField, s
 import { growRing, soundRings } from "./sound-rings.ts";
 import { frontDistance, frontWalls, wallsOf } from "./room-ground.ts";
 import { roomCaps } from "./room-caps.ts";
-import { centroid, GANG_TYPES, groundLevel, labelPoint, mainPart, outdoorZones, partsOf, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
+import { isHole, centroid, GANG_TYPES, groundLevel, labelPoint, mainPart, outdoorZones, partsOf, pointInPolygon, openingStyle, setTerrain, WALL_LAMP_Y, zonesOf } from "../model.ts";
 import { placeWallPlate } from "../geometry/walls.ts";
 import { buildEarth } from "./earth.ts";
 import { clampIntoRoom } from "../geometry/snap.ts";
@@ -3369,7 +3369,7 @@ export class FloorplanViewer {
     const buf = new GeoBuffer();
     if (sig) {
       for (const info of fv.geo.openings) {
-        if (info.opening.type !== "window" || !info.exterior) continue;
+        if ((info.opening.type !== "window" && !isHole(info.opening)) || !info.exterior) continue;
         const ri = fv.floor.rooms.findIndex((r) => r.id === info.opening.room_id);
         const light = ri < 0 ? undefined : zoneLight.get(zoneOf(fv.lightZones, ri));
         if (!light || light[3] < 0.02) continue;
@@ -3605,7 +3605,7 @@ export class FloorplanViewer {
         for (const [id, cur] of fv.openings) {
           const to = states.get(id) ?? CLOSED;
           const next = { ...to, open2: to.open2 ?? 0, tilt2: to.tilt2 ?? 0 };
-          if (next.open === cur.open && next.open2 === (cur.open2 ?? 0) && next.tilt === cur.tilt && next.tilt2 === (cur.tilt2 ?? 0) && next.cover === cur.cover && (next.slats ?? null) === (cur.slats ?? null) && !!next.sensed === !!cur.sensed && !!next.unlocked === !!cur.unlocked && (next.lock ?? null) === (cur.lock ?? null)) continue;
+          if (next.open === cur.open && next.open2 === (cur.open2 ?? 0) && next.tilt === cur.tilt && next.tilt2 === (cur.tilt2 ?? 0) && next.cover === cur.cover && (next.slats ?? null) === (cur.slats ?? null) && !!next.sensed === !!cur.sensed && !!next.rest === !!cur.rest && !!next.unlocked === !!cur.unlocked && (next.lock ?? null) === (cur.lock ?? null)) continue;
           fv.openings.set(id, next);
           changed = true;
         }
@@ -5692,8 +5692,8 @@ export class FloorplanViewer {
         const target = this.openingTargets.get(id) ?? CLOSED;
         // nothing to do for an opening that rests at its target (the usual case)
         const near = (a: number | null | undefined, b: number | null | undefined) => (a ?? null) === (b ?? null) || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 0.003);
-        if (near(target.open, cur.open) && near(target.open2 ?? 0, cur.open2 ?? 0) && near(target.tilt, cur.tilt) && near(target.tilt2 ?? 0, cur.tilt2 ?? 0) && near(target.cover, cur.cover) && near(target.slats, cur.slats) && !!target.sensed === !!cur.sensed && !!target.unlocked === !!cur.unlocked && (target.lock ?? null) === (cur.lock ?? null)) continue;
-        const next = { ...cur, open2: cur.open2 ?? 0, tilt2: cur.tilt2 ?? 0, sensed: target.sensed, unlocked: target.unlocked, lock: target.lock };
+        if (near(target.open, cur.open) && near(target.open2 ?? 0, cur.open2 ?? 0) && near(target.tilt, cur.tilt) && near(target.tilt2 ?? 0, cur.tilt2 ?? 0) && near(target.cover, cur.cover) && near(target.slats, cur.slats) && !!target.sensed === !!cur.sensed && !!target.rest === !!cur.rest && !!target.unlocked === !!cur.unlocked && (target.lock ?? null) === (cur.lock ?? null)) continue;
+        const next = { ...cur, open2: cur.open2 ?? 0, tilt2: cur.tilt2 ?? 0, sensed: target.sensed, rest: target.rest, unlocked: target.unlocked, lock: target.lock };
         let busy = false;
         for (const key of ["open", "open2", "tilt", "tilt2"] as const) {
           const to = target[key] ?? 0;
@@ -5722,7 +5722,7 @@ export class FloorplanViewer {
           next.slats = slatsFrom + (slatsTo - slatsFrom) * k;
           busy = true;
         }
-        if (next.open !== cur.open || next.open2 !== (cur.open2 ?? 0) || next.tilt !== cur.tilt || next.tilt2 !== (cur.tilt2 ?? 0) || next.cover !== cur.cover || (next.slats ?? null) !== (cur.slats ?? null) || !!next.sensed !== !!cur.sensed || !!next.unlocked !== !!cur.unlocked || (next.lock ?? null) !== (cur.lock ?? null)) {
+        if (next.open !== cur.open || next.open2 !== (cur.open2 ?? 0) || next.tilt !== cur.tilt || next.tilt2 !== (cur.tilt2 ?? 0) || next.cover !== cur.cover || (next.slats ?? null) !== (cur.slats ?? null) || !!next.sensed !== !!cur.sensed || !!next.rest !== !!cur.rest || !!next.unlocked !== !!cur.unlocked || (next.lock ?? null) !== (cur.lock ?? null)) {
           fv.openings.set(id, next);
           changed = true;
         }
@@ -5886,7 +5886,7 @@ export class FloorplanViewer {
       const toSun: [number, number] = [Math.sin(north + az), -Math.cos(north + az)];
       const reach = 1 / Math.tan(el);
       for (const info of fv.geo.openings) {
-        if (info.opening.type !== "window" || !info.exterior) continue;
+        if ((info.opening.type !== "window" && !isHole(info.opening)) || !info.exterior) continue;
         const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];
         const facing = out[0] * toSun[0] + out[1] * toSun[1];
         if (facing < 0.05) continue;
@@ -5914,7 +5914,7 @@ export class FloorplanViewer {
         const rows = Math.max(1, Math.ceil(Math.min(7, top * reach) / 0.25));
         const cols = Math.max(1, Math.ceil(info.width / 0.3));
         // a window with a sloped top or a peak lets the sun in only within its outline (#663)
-        const outline = info.head && outlineOfHead(info.head, info.sill);
+        const outline = info.head && outlineOfHead(info.head, info.sill, info.foot);
         for (let i = 0; i < rows; i++) {
           const y0 = info.sill + ((top - info.sill) * i) / rows;
           const y1 = info.sill + ((top - info.sill) * (i + 1)) / rows;

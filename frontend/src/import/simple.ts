@@ -90,7 +90,7 @@ export function readSimple(data: unknown): RawPlan {
       const more = { hinge: hinge ?? undefined, opensInto: room, leaves: values.leaves(o.leaves) ?? (said === "patio" ? PATIO.leaves : undefined), links: linksOf(o, `${i}:${kind}:${k}`, kind === "door" ? ["contact", "lock", "cover"] : ["contact", "cover"]) };
       if (kind === "window") return [given({ kind, ...base, sill: n(o.sill, size.sill / unit) * unit, sill_board: (SILL_BOARDS as readonly string[]).includes(String(o.sill_board)) ? (o.sill_board as SillBoard) : undefined, ...more })];
       if (said === "patio") return [given({ kind: "window", look: "patio", exact: true, ...base, sill: 0, ...more })];
-      if (said === "opening") return [given({ kind: "door", look: "passage", exact: true, ...base, sill: 0, ...more, leaves: undefined })];
+      if (said === "opening") return [given({ kind: "door", look: "passage", exact: true, ...base, sill: n(o.sill, 0) * unit, ...more, leaves: undefined })];
       return [given({ kind: said ?? kind, exact: said ? true : undefined, ...base, sill: 0, ...more })];
     };
     const floor: RawFloor = given({
@@ -246,7 +246,7 @@ export function repairPlan(input: Building): { building: Building; warnings: War
       const width = Math.min(Math.max(0.3, n(o.width, 0.9)), Math.max(0.3, len - 0.02));
       const type = o.type === "window" || o.type === "garage" ? o.type : "door";
       const height = Math.min(floor.height, Math.max(0.3, n(o.height, type === "window" ? 1.3 : 2.01)));
-      return [{ ...o, id: fresh(o.id, "opening"), room_id: room.id, edge, type, width, height, sill: type === "window" ? Math.max(0, Math.min(floor.height - height, n(o.sill, 0.9))) : 0, offset: Math.min(Math.max(width / 2, n(o.offset, len / 2)), Math.max(width / 2, len - width / 2)) }];
+      return [{ ...o, id: fresh(o.id, "opening"), room_id: room.id, edge, type, width, height, sill: type === "window" ? Math.max(0, Math.min(floor.height - height, n(o.sill, 0.9))) : type === "door" && o.style === "passage" ? Math.max(0, Math.min(floor.height - height, n(o.sill, 0))) : 0, offset: Math.min(Math.max(width / 2, n(o.offset, len / 2)), Math.max(width / 2, len - width / 2)) }];
     });
     if (bad) warnings.push({ code: "openings_dropped", floor: floor.name, n: bad });
     let unknown = 0;

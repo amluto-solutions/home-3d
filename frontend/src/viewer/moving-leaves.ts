@@ -4,7 +4,7 @@
 // for an opening with an `action` (model.ts OPENING_ACTIONS) and draws everything else itself.
 
 import { Color } from "three";
-import { frameBars, inset, outlineOfHead, shapeLow } from "../geometry/window-shape.ts";
+import { frameBars, inset, outlineOfHead, rectInside, shapeLow } from "../geometry/window-shape.ts";
 import { leafCount, panesOf, type Opening, type OpeningAction, type Vec2 } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
 import { LOCK_COLOURS } from "../live-fx.ts";
@@ -41,7 +41,7 @@ const STILE = 0.055;
 const clamp = (v: number | null | undefined) => Math.min(1, Math.max(0, v ?? 0));
 
 /** Whether a leaf stands out in the warm colour. */
-const warmOf = (j: LeafJob, open: number, from = 0.02): boolean => (j.markClosed ? !!j.st.sensed && open <= from : open > from);
+const warmOf = (j: LeafJob, open: number, from = 0.02): boolean => (j.markClosed ? !!j.st.sensed && open <= from : open > from && !j.st.rest);
 
 const box = (j: LeafJob, tf: Tf, x0: number, x1: number, n0: number, n1: number, y0: number, y1: number, side: Color, top: Color, cut = j.cut) => splitBox(j.frames, tf, x0, x1, n0, n1, y0, y1, side, top, cut, j.bucket);
 
@@ -239,12 +239,14 @@ function stableDoor(j: LeafJob): void {
   // without any sensor the upper half stands open, so the door is seen for what it is
   const own = o.contact2 && o.contact2 !== "none";
   const linked = !!o.contact && o.contact !== "none";
-  const low = linked || (!own && j.st.sensed) ? clamp(j.st.open) : 0;
+  const low = linked || (!own && (j.st.sensed || j.st.rest)) ? clamp(j.st.open) : 0;
   const upper = own ? clamp(j.st.open2) : clamp(j.st.open);
   // an angle of its own is how far it stands open without a sensor too
-  const angle = o.open_angle ? ((own || linked || j.st.sensed ? 1 : 2) * Math.min(170, o.open_angle) * Math.PI) / 180 : DOOR_ANGLE;
-  for (const [y0, y1, open] of [[S + 0.01, split - 0.004, low], [split + 0.004, T - 0.02, upper]]) {
-    const a = open * angle;
+  const angle = o.open_angle ? (Math.min(170, o.open_angle) * Math.PI) / 180 : DOOR_ANGLE;
+  // the main sensor is not there, or does not answer: what follows it stands half open, and that is its whole angle
+  const half = o.open_angle && !j.st.sensed && !j.st.rest ? 2 : 1;
+  for (const [y0, y1, open, of] of [[S + 0.01, split - 0.004, low, half], [split + 0.004, T - 0.02, upper, own ? 1 : half]]) {
+    const a = Math.min(1, open * of) * angle;
     const [c, k] = [Math.cos(a), Math.sin(a)];
     const tf: Tf = (u, n, y) => {
       const along = 0.02 + u * c - n * k;
@@ -426,7 +428,7 @@ export function movingLeaves(j: LeafJob, action: OpeningAction): void {
   DRAW[action](j);
 }
 
-/** A door with an arch: its frame follows the head through the wall, and its leaf is cut to it. */
+/** A door with an arch: its frame follows the head through the wall, and its leaf, or each of its two, is cut to it. */
 export function archedDoor(j: LeafJob, pen: WindowPen): void {
   const { info, st } = j;
   const o: Opening = info.opening;
@@ -440,20 +442,35 @@ export function archedDoor(j: LeafJob, pen: WindowPen): void {
   const inner = inset(outline, (i) => (i === 0 ? 0.01 : 0.046));
   if (!inner.length) return;
   const xs = inner.map((p) => p[0]);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  const middle = (left + right) / 2;
+  if (o.leaves === 2)
+    for (const atStart of [info.hingeAtStart, !info.hingeAtStart])
+      archedLeaf(j, pen, rectInside(inner, atStart ? left : middle + 0.002, atStart ? middle - 0.002 : right, info.sill, info.top), atStart, atStart === info.hingeAtStart);
+  else archedLeaf(j, pen, inner, info.hingeAtStart, true);
+}
+
+/** One leaf of it: `inner` is its outline in the wall, `main` the one that carries the lock. */
+function archedLeaf(j: LeafJob, pen: WindowPen, inner: Vec2[], atStart: boolean, main: boolean): void {
+  if (!inner.length) return;
+  const { info, st } = j;
+  const o: Opening = info.opening;
+  const xs = inner.map((p) => p[0]);
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
   const way = o.swing === "out" ? -1 : 1;
   const face = way > 0 ? info.faceRoom : -info.faceOut;
-  const atStart = info.hingeAtStart;
   const wide = x1 - x0;
   const thick = j.front ? 0.06 : 0.045;
-  const open = clamp(st.open);
-  const a = o.open_angle ? (st.sensed ? open : Math.min(1, open * 2)) * ((Math.min(170, o.open_angle) * Math.PI) / 180) : open * DOOR_ANGLE;
+  const open = clamp(main ? st.open : (st.open2 ?? 0));
+  const a = o.open_angle ? (st.sensed || st.rest ? open : Math.min(1, open * 2)) * ((Math.min(170, o.open_angle) * Math.PI) / 180) : open * DOOR_ANGLE;
   const [c, k] = [Math.cos(a), Math.sin(a)];
   const tf: Tf = (u, n, y) => {
     const along = u * c - n * k;
     return j.tf(atStart ? x0 + along : x1 - along, face + way * (n * c + u * k), y);
   };
-  const own = atStart ? inner.map((p): Vec2 => [p[0] - x0, p[1]]) : inner.map((p): Vec2 => [x1 - p[0], p[1]]).reverse();
+  // turned round for a leaf hinged at the end, with its bottom side first again
+  const turned = inner.map((p): Vec2 => [x1 - p[0], p[1]]).reverse();
+  const own = atStart ? inner.map((p): Vec2 => [p[0] - x0, p[1]]) : [...turned.slice(-2), ...turned.slice(0, -2)];
   const paint = warmOf(j, open, 0.9) ? orange() : j.leaf;
   const mid = -thick / 2;
   // each face in its own colour: the room's side is the one it lies flush with when it swings in
@@ -468,6 +485,6 @@ export function archedDoor(j: LeafJob, pen: WindowPen): void {
   const high = j.front ? 0.3 : 0.012;
   const [u0, u1] = j.front ? [wide - 0.11, wide - 0.08] : [wide - 0.16, wide - 0.05];
   for (const [n0, n1] of [[0.004, 0.05], [-thick - 0.05, -thick - 0.004]]) box(j, tf, u0, u1, n0, n1, y - high, y + high, side, top);
-  if (st.unlocked) box(j, tf, wide - 0.022, wide + 0.004, -thick - 0.006, 0.006, info.sill + 0.03, info.sill + shapeLow(o) - 0.03, shade(UNLOCKED, 0.85), shade(UNLOCKED, 1));
-  if (st.lock) lockBadge(j.frames, tf, (u0 + u1) / 2, y + high + 0.07, thick, st.lock, j.cut, j.bucket);
+  if (st.unlocked && main) box(j, tf, wide - 0.022, wide + 0.004, -thick - 0.006, 0.006, info.sill + 0.03, (o.leaves === 2 ? info.top - 0.08 : info.sill + shapeLow(o) - 0.03), shade(UNLOCKED, 0.85), shade(UNLOCKED, 1));
+  if (st.lock && main) lockBadge(j.frames, tf, (u0 + u1) / 2, y + high + 0.07, thick, st.lock, j.cut, j.bucket);
 }

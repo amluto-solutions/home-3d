@@ -158,6 +158,8 @@ class Exporter:
                 entry["sill_board"] = opening["sill_board"]
         elif kind != "door":
             entry["kind"] = kind
+            if kind == "opening" and opening.get("sill"):
+                entry["sill"] = _n(opening["sill"])
         leaves = 2 if opening.get("leaves") == 2 else 1
         if leaves == 2 or kind == "patio":
             entry["leaves"] = leaves

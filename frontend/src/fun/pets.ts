@@ -7,6 +7,7 @@
 
 import type * as THREE from "three";
 import type { Building, Floor, Furniture, Pet, Vec2 } from "../model.ts";
+import { isHole } from "../model.ts";
 import type { FloorMap, Obstacle } from "../viewer/walk.ts";
 import { stairLinks, type Link } from "../geometry/stair-links.ts";
 import { BED, isStaticPet, itemOf, petFloor, petSpots, placeAt, placeFloor, SOFA, subscribePets, type PetLive, type StaticPlace } from "../pet-place.ts";
@@ -670,7 +671,7 @@ function obstaclesOf(floor: Floor, base: (floor: Floor, f: Furniture) => number)
  * to room could lead round the outside of the house). Ported from NeonPlan 3D 3.1.1 (MIT, Mastershort).
  */
 export function petMap(Maps: typeof FloorMap, plan: Building, floor: Floor, shut: ReadonlySet<string>, obstacles: readonly Obstacle[]): FloorMap {
-  const doors = floor.openings.filter((o) => o.type === "door" && !shut.has(o.id));
+  const doors = floor.openings.filter((o) => o.type === "door" && !isHole(o) && !shut.has(o.id));
   const map = new Maps(plan, { ...floor, openings: doors }, obstacles);
   const outer = new Set(map.doors.filter((d) => !(map.roomAt(d.p[0]) && map.roomAt(d.p[1]))).map((d) => d.id));
   return outer.size ? new Maps(plan, { ...floor, openings: doors.filter((o) => !outer.has(o.id)) }, obstacles) : map;

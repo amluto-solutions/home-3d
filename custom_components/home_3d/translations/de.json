@@ -104,5 +104,39 @@
         "description": "Jetzt zu löschende Wiederherstellungspunkte: {count}. Dies kann nicht rückgängig gemacht werden."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: Die Paket-Updates sind nicht gestartet",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, kannst du keine Pakete hinzufügen oder aktualisieren. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: Die Liste der Bearbeiter wurde nicht geladen",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, können nur Administratoren den Grundriss ändern. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: Die Ortung ist nicht gestartet",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, zeigt es nicht, wo Personen und Dinge sind. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: Die umherlaufenden Haustiere sind nicht gestartet",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, gehen die Haustiere nicht an ihre Plätze. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: Die Verbindung für KI-Agenten ist nicht gestartet",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, können sich KI-Agenten nicht verbinden. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: Die Sprachfunktion ist nicht gestartet",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, reagiert es nicht auf Assist, und die Aktionen von Home 3D bewirken nichts. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: Die Zeitreise ist nicht gestartet",
+      "description": "Dein Haus funktioniert. Bis das behoben ist, kann es keinen früheren Zeitpunkt zeigen. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: Die Dashboard-Karte wurde nicht hinzugefügt",
+      "description": "Die Home-3D-Seite funktioniert. Bis das behoben ist, kann die Karte auf deinen Dashboards fehlen. Das kann nach einem Update von Home Assistant passieren. Suche nach einem Update für Home 3D und starte Home Assistant neu. Bleibt die Meldung bestehen, melde das Problem zusammen mit dieser Zeile:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

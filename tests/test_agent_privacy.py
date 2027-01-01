@@ -81,6 +81,7 @@ async def test_the_plan_names_devices_only_when_allowed(
         "rooms": [room | {"area_id": area.id}],
         "openings": [
             opening | {"id": "o1", "type": "door", "lock": "lock.front", "contact": "binary_sensor.front"},
+            opening | {"id": "o3", "type": "door", "style": "passage", "sill": 0.9, "height": 1, "offset": 3},
             opening | {"id": "o2", "type": "window", "contact": "binary_sensor.motion"},
         ],
         "furniture": [
@@ -99,6 +100,7 @@ async def test_the_plan_names_devices_only_when_allowed(
     told = (await answer_of(await client.post(AGENT_URL, json=use("get_plan"))))["plan"]["floors"][0]
     assert told["rooms"][0]["area"] == "Kitchen"
     assert told["doors"][0]["lock"] == "lock.front" and told["doors"][0]["contact"] == "binary_sensor.front"
+    assert told["doors"][1]["kind"] == "opening" and told["doors"][1]["sill"] == 0.9
     assert "contact" not in told["windows"][0]
     assert [item.get("entity") for item in told["furniture"]] == ["light.lamp", None, None, None]
 

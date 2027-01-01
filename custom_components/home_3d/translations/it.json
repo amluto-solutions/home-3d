@@ -104,5 +104,39 @@
         "description": "Punti di ripristino da eliminare ora: {count}. Non è possibile annullare l'operazione."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: gli aggiornamenti dei pacchetti non si sono avviati",
+      "description": "La tua casa funziona. Finché il problema non è risolto, non puoi aggiungere né aggiornare pacchetti. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: l'elenco degli editor non è stato caricato",
+      "description": "La tua casa funziona. Finché il problema non è risolto, solo gli amministratori possono modificare la planimetria. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: la localizzazione non si è avviata",
+      "description": "La tua casa funziona. Finché il problema non è risolto, non mostra dove sono persone e oggetti. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: il movimento degli animali non si è avviato",
+      "description": "La tua casa funziona. Finché il problema non è risolto, gli animali non si spostano al loro posto. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: la connessione per gli agenti IA non si è avviata",
+      "description": "La tua casa funziona. Finché il problema non è risolto, gli agenti IA non possono connettersi. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: le funzioni vocali non si sono avviate",
+      "description": "La tua casa funziona. Finché il problema non è risolto, non risponde ad Assist e le azioni di Home 3D non fanno nulla. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: il viaggio nel tempo non si è avviato",
+      "description": "La tua casa funziona. Finché il problema non è risolto, non può mostrare un momento precedente. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: la scheda della dashboard non è stata aggiunta",
+      "description": "La pagina di Home 3D funziona. Finché il problema non è risolto, la scheda può mancare nelle tue dashboard. Può succedere dopo un aggiornamento di Home Assistant. Cerca un aggiornamento di Home 3D e riavvia Home Assistant. Se il messaggio rimane, segnala il problema includendo questa riga:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

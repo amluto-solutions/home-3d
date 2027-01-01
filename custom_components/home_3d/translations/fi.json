@@ -104,5 +104,39 @@
         "description": "Nyt poistettavat palautuspisteet: {count}. Tätä ei voi peruuttaa."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: pakettipäivitykset eivät käynnistyneet",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, et voi lisätä tai päivittää paketteja. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: muokkaajien luettelo ei latautunut",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, vain järjestelmänvalvojat voivat muuttaa pohjapiirrosta. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: paikannus ei käynnistynyt",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, se ei näytä, missä ihmiset ja esineet ovat. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: lemmikkien liikkuminen ei käynnistynyt",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, lemmikit eivät siirry paikoilleen. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: tekoälyagenttien yhteys ei käynnistynyt",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, tekoälyagentit eivät voi muodostaa yhteyttä. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: puhetoiminnot eivät käynnistyneet",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, se ei vastaa Assistille, eikä Home 3D:n toiminnoilla ole vaikutusta. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: aikamatka ei käynnistynyt",
+      "description": "Talosi toimii. Ennen kuin tämä on korjattu, se ei voi näyttää aiempaa hetkeä. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: kojelautakorttia ei lisätty",
+      "description": "Home 3D -sivu toimii. Ennen kuin tämä on korjattu, kortti voi puuttua kojelaudoiltasi. Näin voi käydä Home Assistantin päivityksen jälkeen. Tarkista, onko Home 3D:lle saatavilla päivitys, ja käynnistä Home Assistant uudelleen. Jos viesti ei katoa, ilmoita ongelmasta ja liitä mukaan tämä rivi:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

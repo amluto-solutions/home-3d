@@ -3,7 +3,7 @@
 
 import { stateCount } from "./hass-watch.ts";
 import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placement, RoofWindow, Room, Vec2 } from "./model.ts";
-import { centroid, inZone, openingAction, outdoorZones, pointInPolygon, tiltsOnly } from "./model.ts";
+import { isHole, centroid, inZone, openingAction, outdoorZones, pointInPolygon, tiltsOnly } from "./model.ts";
 import { isCameraItem, isPlainTowelRail, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
 import { isLinkedCar } from "./item-kind.ts";
 import { callServiceSafe } from "./failure.ts";
@@ -351,7 +351,7 @@ function registryOf(hass: HomeAssistant): Registry {
     const device = entry.device_id;
     if (device && entry.area_id) (deviceAreas.get(device) ?? deviceAreas.set(device, new Set()).get(device)!).add(entry.area_id);
     if (device && id.startsWith("binary_sensor.")) (binaries.get(device) ?? binaries.set(device, []).get(device)!).push(id);
-    if (device && isPower(hass, id)) (power.get(device) ?? power.set(device, []).get(device)!).push(id);
+    if (device && isLivePower(hass, id)) (power.get(device) ?? power.set(device, []).get(device)!).push(id);
     if (device && !hiddenInHa(hass, id) && !entry.entity_category) (domains.get(device) ?? domains.set(device, new Set()).get(device)!).add(domainOf(id));
     const relevant = isRelevant(hass, id);
     const area = entityAreaId(hass, id);
@@ -417,6 +417,11 @@ const NOT_ROOM_NAME =
 
 /** Names of things whose temperature is not the room's, though the sensor looks like a room sensor: a leak sensor lies on a cold floor (#817). */
 const NOT_ROOM_THING = /(leak|flood|fridge|freezer|refrigerat|kühl|gefrier|wasserm|frigo|cong[eé]lat|koelkast|vriezer|smart[ _-]?plug|steckdose)/i;
+
+/** Names of a limit a room's value is held against (the highest humidity before mould), not a reading of the room. */
+const LIMIT_NAME = /\b(limit|threshold|critical|grenzwert|schwellwert|maximum|minimum|maximale?|minimale?|zulässige?)\b/i;
+/** "Max" and "min" beside what they limit. Less sure (a room can be called Max): they only give way to another sensor. */
+const MAX_MIN_NAME = /\b(max|min) (allowed |safe )?(temp\w*|humidity|feuchte|feuchtigkeit|luftfeuchte|luftfeuchtigkeit|co2)\b|\b(temp\w*|humidity|feuchte|feuchtigkeit|luftfeuchte|luftfeuchtigkeit|co2) (max|min)\b/i;
 
 /** Whether a sensor belongs to a leak sensor (another entity of its device reports water). */
 function onLeakSensor(hass: HomeAssistant, device: string): boolean {
@@ -525,7 +530,9 @@ export function roomClimateSensors(hass: HomeAssistant, floor: Floor | null, roo
   const { here, elsewhere, standing } = placedIn(floor, room);
   const ids = [...new Set([...areaEntities(hass, room.area_id).filter((id) => !elsewhere.has(id)), ...here])];
   // outside (an outdoor area acting as a room, #100) the "outdoor" sensors are just the right ones
-  const sensors = ids.filter((id) => id.startsWith("sensor.") && hass.states[id]?.attributes.device_class === dc && (room.outdoor || isRoomClimateSensor(hass, id)));
+  const found = ids.filter((id) => id.startsWith("sensor.") && hass.states[id]?.attributes.device_class === dc && !LIMIT_NAME.test(spokenOf(hass, id)) && (room.outdoor || isRoomClimateSensor(hass, id)));
+  const sure = found.filter((id) => !MAX_MIN_NAME.test(spokenOf(hass, id)));
+  const sensors = sure.length ? sure : found;
   if (sensors.length) return agreeing(hass, sensors, here, ids, key);
   // no sensor of its own: a thermostat of the room tells its temperature (and humidity) too (#478)
   const attr = CLIMATE_ATTRS[key];
@@ -1055,6 +1062,8 @@ export interface OpeningEntities {
   tiltInvert?: boolean;
   /** A door without a sensor is drawn closed. */
   shut?: boolean;
+  /** How far it stands open while no sensor says so (0–1); null or missing: as its kind does. */
+  rest?: number | null;
   /** A door's smart lock. */
   lock?: string | null;
   /** The contacts report the other way round (on = closed). */
@@ -1115,7 +1124,7 @@ export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): 
     const cover = pick(o.cover, autoC);
     // a fixed window never opens and panels that slide or fold never tilt: what the window before it had linked is silent
     const action = openingAction(o);
-    const fixed = action === "fixed";
+    const fixed = action === "fixed" || isHole(o);
     const level = !!action && action !== "awning";
     return {
       cover,
@@ -1136,6 +1145,7 @@ export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): 
       tiltOffset: o.tilt_offset ?? null,
       tiltInvert: !!o.tilt_invert,
       shut: !!o.shut,
+      ...(o.open_rest != null && restsOpen(o) ? { rest: Math.min(1, Math.max(0, o.open_rest / 100)) } : {}),
       ...(o.contact_invert ? { contactInvert: true } : {}),
       ...(!fixed && o.type === "window" && o.window && o.window !== "none" ? { motor: o.window, motorTilts: o.window_moves === "tilt" } : {}),
       ...(tiltsOnly(o) ? { tiltOnly: true } : {}),
@@ -1297,6 +1307,25 @@ function openingLeaves(
   // hinged at the bottom only: open is tilted
   if (e.tiltOnly) Object.assign(sash, { tilt: Math.max(sash.tilt, sash.open), tilt2: Math.max(sash.tilt2, sash.open2), open: 0, open2: 0 });
   return { ...sash, cover, ...slats, sensed: motor !== null || known(e.contact) || known(e.tilt) || Number.isFinite(angleRaw), ...lockOpen };
+}
+
+/** The openings that can stand open without a sensor: doors, garage doors and glass down to the floor that opens. */
+export function restsOpen(o: Opening): boolean {
+  if (o.type !== "window") return !isHole(o) && o.style !== "passage";
+  return o.sill < 0.1 && o.style !== "glass_wall" && openingAction(o) !== "fixed" && !tiltsOnly(o);
+}
+
+/**
+ * The state as the 3D view draws it: while nothing says how the leaf stands, it stands as far open as its `rest` says
+ * (2.14.0). Only drawn so: warnings, lists and answers go by openingState, which knows only what a sensor told.
+ */
+export function drawnOpening(hass: HomeAssistant, e: OpeningEntities, type: Opening["type"] = "window"): ReturnType<typeof openingState> & { rest?: boolean } {
+  const s = openingState(hass, e, type);
+  // a door's blind (its `cover`) says nothing about its leaf; its drive does, and then no blind is left
+  const known = type === "door" ? (!!e.contact && windowPosition(hass.states[e.contact]) !== null) || (s.sensed && s.cover === null) : s.sensed;
+  if (e.rest == null || known) return s;
+  if (type === "garage") return { ...s, cover: 1 - e.rest, rest: true };
+  return { ...s, open: e.rest, open2: e.contact2 ? s.open2 : e.rest, rest: true };
 }
 
 /**
@@ -1562,6 +1591,18 @@ function isPower(hass: HomeAssistant, id: string): boolean {
   return id.startsWith("sensor.") && hass.states[id]?.attributes.device_class === "power";
 }
 
+/**
+ * Names of a power that stands still: what a device is made for or may take at most ("Nominal real power" of a UPS,
+ * "Rated power" and "Power limit" of an inverter). It is never what the device uses now.
+ */
+const RATED_POWER =
+  /\b(nominal|rated|rating|nennleistung|(max(imum|imal\w*)?|min(imum|imal\w*)?)( (charg\w*|discharg\w*|output|input|ac|dc|active|apparent|real|pv|grid))? (power|leistung|watt\w*)|(power|leistung) (limit|max(imum)?|min(imum)?|threshold)|limit power)\b/i;
+
+/** A power sensor that measures, and so may be taken without asking. One chosen by hand always counts. */
+export function isLivePower(hass: HomeAssistant, id: string): boolean {
+  return isPower(hass, id) && !RATED_POWER.test(spokenOf(hass, id));
+}
+
 const CHARGER = /\b(wall ?box|zappi|ohme|ev|car charg\w*|vehicle charg\w*|charge ?point)\b/i;
 /** What a charger measures besides the car: the mains, the sun, one of its clamps. */
 const CHARGER_CLAMP = /\b(grid|mains|import\w*|export\w*|generat\w*|internal load|ct ?\d*)\b/i;
@@ -1681,7 +1722,7 @@ export function furnitureEntities(hass: HomeAssistant, floors: readonly Floor[])
         power = entity ? powerSensorOf(hass, entity) : null;
         if (!power && pattern && room && !lamp) {
           const all = areaEntities(hass, room.area_id);
-          power = all.find((id) => isPower(hass, id) && !used.has(id) && pattern.test(name(id))) ?? null;
+          power = all.find((id) => isLivePower(hass, id) && !used.has(id) && pattern.test(name(id))) ?? null;
         }
         if (power) used.add(power);
       }

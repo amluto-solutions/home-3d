@@ -76,6 +76,7 @@ SIGNAL_HOMES_UPDATED = f"{DOMAIN}_homes_updated"
 # roaming pets (#337): where each pet of a home is now, worked out on the server: (home id, targets), and the
 # hass.data key of the routines
 SIGNAL_PETS_UPDATED = f"{DOMAIN}_pets_updated"
+ISSUES_URL = "https://github.com/amluto-solutions/home-3d/issues"
 DATA_PETS = f"{DOMAIN}_pets"
 # the styles of the installed style packs changed (#783): the open pages get the new ones
 SIGNAL_STYLES_UPDATED = f"{DOMAIN}_styles_updated"

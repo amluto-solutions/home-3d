@@ -104,5 +104,39 @@
         "description": "Pontos de restauro a eliminar agora: {count}. Esta ação não pode ser anulada."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: as atualizações de packs não arrancaram",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, não pode adicionar nem atualizar packs. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: a lista de editores não carregou",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, só os administradores podem alterar a planta. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: a localização não arrancou",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, não mostra onde estão as pessoas e as coisas. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: os passeios dos animais de estimação não arrancaram",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, os animais de estimação não vão para os seus lugares. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: a ligação para agentes de IA não arrancou",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, os agentes de IA não se conseguem ligar. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: a voz não arrancou",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, não responde ao Assist, e as ações do Home 3D não fazem nada. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: a viagem no tempo não arrancou",
+      "description": "A sua casa funciona. Enquanto isto não for resolvido, não consegue mostrar um momento anterior. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: o cartão do painel não foi adicionado",
+      "description": "A página do Home 3D funciona. Enquanto isto não for resolvido, o cartão pode faltar nos seus painéis. Isto pode acontecer depois de uma atualização do Home Assistant. Procure uma atualização do Home 3D e reinicie o Home Assistant. Se a mensagem continuar, comunique o problema e inclua esta linha:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

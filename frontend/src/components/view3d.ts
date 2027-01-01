@@ -28,6 +28,7 @@ import { loadAreaSensors, carState, hasCarCard, type CarState, heatSensorOn, roo
   openingEntities,
   openingOpen,
   openingState,
+  drawnOpening,
   type FurnitureLinks,
   type OpeningEntities, awningStates, confirmEntities, fridgeDoors, hasScreen, isMediaFurniture, pictureRuleMatches, rulesInOrder,
   fromCelsius,
@@ -277,6 +278,7 @@ import { boardAspect, BOARD_MAX, boardSource, isBoardItem, type BoardSource } fr
 import type { BoardFeed, BoardStyle, BoardTexts } from "../board-draw.ts";
 import { dateLanguage } from "../time-format.ts";
 import { formatTime, timeStyleOf } from "../time-text.ts";
+import { uses12Hours } from "../time-format.ts";
 import { agreed } from "../fit-power.ts";
 import { tone } from "../flow-colors.ts";
 import { formatPower, saysPower } from "../format-power.ts";
@@ -370,7 +372,8 @@ import { loadVoice, micProbeAsked, micProbeDone, voicePipeline } from "../load-v
 import { answerAsk, subscribeAsk, type Ask } from "../api.ts";
 import { pipePlanner } from "../pipe-planner.ts";
 import type { ClockPos } from "../card-config.ts";
-import { CLOCK_LOOK, renderClock, type ClockLook } from "../clock.ts";
+import type { ClockTime } from "../clock-hands.ts";
+import { CLOCK_LOOK, clockParts, renderClock, type ClockLook } from "../clock.ts";
 import type { RestFacts } from "../rest-state.ts";
 import { Director, HOLD_DEFAULT, directorAny, directorOf, doorbellCamera, doorbellEntities, doorbellRang, triggerFired, type DirectorSettings, type Shot } from "../director.ts";
 import type { HistorySpec, ReplayInfo } from "../timetravel/types.ts";
@@ -724,6 +727,7 @@ export class Fp3dView3d extends LitElement {
   declare free: { top: number; right: number; bottom: number; left: number; wide?: number } | null;
   private declare _clockTick: number;
   private clockTimer: ReturnType<typeof setInterval> | undefined;
+  private handsTimer: ReturnType<typeof setTimeout> | undefined;
   private clockEvery = 0;
   /** Seasonal and conditional items (#15): the plan the viewer shows (hidden items left out), what it was made of, and the minute tick. */
   private shownPlan: { from: Building; hidden: string; plan: Building } | null = null;
@@ -1730,6 +1734,8 @@ export class Fp3dView3d extends LitElement {
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     clearTimeout(this.showTimer);
+    clearTimeout(this.handsTimer);
+    this.handsTimer = undefined;
     clearTimeout(this.winterTimer);
     this.showTimer = undefined;
     this.resizeObs?.disconnect();
@@ -2906,8 +2912,7 @@ export class Fp3dView3d extends LitElement {
     v.setFridgeDoors(fridgeDoors(hass, b.floors));
     // live parts of pack items (#466) and pack fan blades (#1084): doors, drawers, drums, levels, status lights
     // glowing parts linked to a light take its colour and brightness (#616)
-    const glowTints = new Map<string, GlowTint>();
-    v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null, glowTints, this.printers?.reels), glowTints);
+    this.pushLive(v, hass, b);
     // linked rack gear's status LEDs (#119): only colours change in 3D, never the racks' geometry
     v.setRackLeds(rackLedStates(hass, b.floors));
     v.setAwnings(awningStates(hass, b.floors, this.furnitureLinks));
@@ -2921,7 +2926,7 @@ export class Fp3dView3d extends LitElement {
     v.setBinSpots(this.binSpots);
     v.setBinCues(this.binCues);
     const types = new Map(b.floors.flatMap((f) => f.openings.map((o) => [o.id, o.type] as const)));
-    const openingStates = new Map([...this.openingLinks!].map(([id, e]) => [id, openingState(hass, e, types.get(id))]));
+    const openingStates = new Map([...this.openingLinks!].map(([id, e]) => [id, drawnOpening(hass, e, types.get(id))]));
     v.setOpeningStates(openingStates, jump);
     // the small live effects (#622): leak puddles, event bursts, Assist rings, warning locks at their doors
     this.pushFx(v, this.dimmed ? [] : this.fxSpecs(hass, b, placed, openingStates));
@@ -3593,6 +3598,24 @@ export class Fp3dView3d extends LitElement {
   /** Now – or, during time travel, the replayed moment. */
   private now(): number {
     return this.replay?.t ?? Date.now();
+  }
+
+  /** The time the clocks in the house show: the home's own, or the replayed moment. */
+  private clockTime(hass: HomeAssistant): ClockTime {
+    const p = clockParts({ now: new Date(this.now()), lang: "en", timeZone: hass.config?.time_zone });
+    return { h: p.h, m: p.m, h12: uses12Hours(hass.locale, dateLanguage(hass) ?? "en") };
+  }
+
+  /** What the live parts of the pack items show; with a clock in the house its hands move on at every full minute. */
+  private pushLive(v: NonNullable<typeof this.viewer>, hass: HomeAssistant, b: Building): void {
+    const glowTints = new Map<string, GlowTint>();
+    v.setLiveValues(liveValues(b.floors, hass.states, (id) => this.furnitureLinks.get(id)?.entity ?? null, glowTints, this.printers?.reels, this.clockTime(hass)), glowTints);
+    clearTimeout(this.handsTimer);
+    this.handsTimer = undefined;
+    if (this.replay || !b.floors.some((f) => f.furniture.some((i) => i.type.startsWith("pack:") && packItem(i.type)?.parts.some((p) => p.hand || p.digit)))) return;
+    this.handsTimer = setTimeout(() => {
+      if (this.viewer && this.hass && this.building && this.isConnected) this.pushLive(this.viewer, this.hass, this.building);
+    }, 60_050 - (Date.now() % 60_000));
   }
 
   /** Read-only: the past is shown (time travel), nothing may be switched. */

@@ -104,5 +104,39 @@
         "description": "Restore points to be deleted now: {count}. This cannot be undone."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: pack updates did not start",
+      "description": "Your house works. Until this is solved you cannot add or update packs. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: the list of editors did not load",
+      "description": "Your house works. Until this is solved only administrators can change the floor plan. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: locating did not start",
+      "description": "Your house works. Until this is solved it does not show where people and things are. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: roaming pets did not start",
+      "description": "Your house works. Until this is solved pets do not move to their places. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: the connection for AI agents did not start",
+      "description": "Your house works. Until this is solved AI agents cannot connect. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: voice did not start",
+      "description": "Your house works. Until this is solved it does not answer Assist, and the actions of Home 3D do nothing. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: time travel did not start",
+      "description": "Your house works. Until this is solved it cannot show an earlier moment. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: the dashboard card was not added",
+      "description": "The Home 3D page works. Until this is solved the card can be missing on your dashboards. This can happen after an update of Home Assistant. Look for an update of Home 3D and restart Home Assistant. If the message stays, report it with this line:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }

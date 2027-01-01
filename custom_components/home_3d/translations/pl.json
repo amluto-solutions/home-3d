@@ -104,5 +104,39 @@
         "description": "Punkty przywracania do usunięcia teraz: {count}. Tego nie można cofnąć."
       }
     }
+  },
+  "issues": {
+    "part_packs": {
+      "title": "Home 3D: aktualizacje pakietów nie uruchomiły się",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, nie możesz dodawać ani aktualizować pakietów. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_editors": {
+      "title": "Home 3D: lista edytorów się nie wczytała",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, plan domu mogą zmieniać tylko administratorzy. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_locate": {
+      "title": "Home 3D: lokalizacja nie uruchomiła się",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, nie pokazuje, gdzie są ludzie i rzeczy. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_pets": {
+      "title": "Home 3D: wędrowanie zwierzaków nie uruchomiło się",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, zwierzaki nie przechodzą na swoje miejsca. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_agent": {
+      "title": "Home 3D: połączenie dla agentów AI nie uruchomiło się",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, agenci AI nie mogą się połączyć. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_voice": {
+      "title": "Home 3D: obsługa głosowa nie uruchomiła się",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, nie reaguje na Assist, a akcje Home 3D nic nie robią. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_timetravel": {
+      "title": "Home 3D: podróż w czasie nie uruchomiła się",
+      "description": "Twój dom działa. Dopóki to nie zostanie naprawione, nie może pokazać wcześniejszej chwili. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    },
+    "part_card": {
+      "title": "Home 3D: karta na pulpicie nie została dodana",
+      "description": "Strona Home 3D działa. Dopóki to nie zostanie naprawione, na twoich pulpitach może brakować karty. Może się tak zdarzyć po aktualizacji Home Assistant. Poszukaj aktualizacji Home 3D i uruchom ponownie Home Assistant. Jeśli komunikat nie zniknie, zgłoś problem, dołączając ten wiersz:\n\nHome 3D {version}, Home Assistant {ha_version}: {error}"
+    }
   }
 }
