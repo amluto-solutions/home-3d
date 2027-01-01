@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { flatBlock, flatDrop, flatOf } from "./flat-home.ts";
 import type { Building, Vec2 } from "./model.ts";
 import { placedSurroundings, surroundKey } from "./surroundings.ts";
+import { inside, widened, windowsAlong } from "./viewer/flat-block.ts";
 
 const square = (n: number): Vec2[] => [[0, 0], [n, 0], [n, n], [0, n]];
 const plan = (home_flat: object | null, more: object = {}): Building =>
@@ -37,8 +38,22 @@ test("with the map the block has the building's outline and the map lies at the 
   const b = plan({ floor: 3, floors: 6 }, { surroundings, north: 0 });
   const xs = flatBlock(b)!.p.map((p) => p[0]);
   assert.deepEqual([Math.min(...xs), Math.max(...xs)], [-10, 15]);
+  // the entrance is in the wall at the street, whichever side that is
+  for (const [z, side] of [[25, -15], [-25, 10]]) {
+    const street = { ...surroundings, ways: [{ p: [[-40, z], [40, z]], w: 5, k: "road" }] };
+    const door = flatBlock(plan({ floor: 3, floors: 6 }, { surroundings: street, north: 0 }))!.door;
+    assert.deepEqual(door, [2.5, side]);
+  }
   const placed = placedSurroundings(b)!;
   assert.ok(Math.abs(placed.y + 8.4) < 1e-9);
   assert.equal(placed.buildings.length, 0, "the building itself is the block");
   assert.notEqual(surroundKey(b), surroundKey(plan(null, { surroundings, north: 0 })));
+});
+
+test("the walls around a flat: edges outside, the cut wall inside, none where it is too narrow, windows along it", () => {
+  assert.deepEqual(widened(square(10), 1).map((p) => p.map((v) => Math.round(v * 1e6) / 1e6)), [[-1, -1], [11, -1], [11, 11], [-1, 11]]);
+  assert.ok(inside(square(10), 0.3));
+  assert.equal(inside(square(0.4), 0.3), null);
+  assert.equal(windowsAlong(1).length, 0);
+  assert.equal(windowsAlong(10).length, 3);
 });

@@ -2,6 +2,13 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.12.1 (31 December 2026)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **A flat looks like a flat** ([#7](https://github.com/amluto-solutions/home-3d/issues/7)): with **My home is a flat** on, the rest of the building is now a real apartment building with windows, an edge at each floor and an entrance. Before, it was a plain see-through block. The floors below are solid, and the floors above are light, so you still see your rooms.
+- **No shadow of a house on the street** under a flat that is higher up.
+
 ## Home 3D 2.12.0 (31 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

@@ -425,7 +425,9 @@ A cover that reports a slat tilt (a venetian blind) shows single slats in 3D. Th
 
 ### A flat
 
-Turn on **My home is a flat** in **Settings → Scene → Flat**, and say which floor you live on (0 is the ground floor) and how many floors the building has. The other floors show as a plain see-through block below and above your home. They are not in the list of floors. The block above shows when you move away from the house, so it is never between you and your rooms. With the neighbourhood map on, the block takes the outline of the real building, and your home sits at its height.
+Turn on **My home is a flat** in **Settings → Scene → Flat**, and say which floor you live on (0 is the ground floor) and how many floors the building has. The rest of the building shows around your home, with windows and an entrance. The floors below are solid. The floors above are light, and they show only when you move away, so they are never between you and your rooms. None of them is in the list of floors. With the neighbourhood map on, the building takes its real outline, and your home sits at its height in it. The rest of your own floor stays empty.
+
+![A flat on the third floor of six, with the street map on](images/guide-flat-day.jpg)
 
 ### Underfloor heating
 

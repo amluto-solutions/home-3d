@@ -6258,7 +6258,7 @@
  "ocard_window_tilt": "Fenêtre à bascule",
  "st_card_flat": "Appartement",
  "st_flat": "Mon logement est un appartement",
- "st_flat_hint": "Affiche le reste de l'immeuble comme un bloc simple et translucide sous et au-dessus de votre logement. Avec la carte activée, le bloc prend la vraie forme du bâtiment, et votre logement se trouve à sa hauteur.",
+ "st_flat_hint": "Affiche le reste de l'immeuble sous et au-dessus de votre logement. Avec la carte activée, il prend la vraie forme du bâtiment, et votre logement se trouve à sa hauteur.",
  "st_flat_floor": "Il se trouve à l'étage (0 = rez-de-chaussée)",
  "st_flat_floor_hint": "Comme on compte dans l'ascenseur.",
  "st_flat_floors": "Étages de l'immeuble",

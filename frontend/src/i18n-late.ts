@@ -3129,7 +3129,7 @@ export const lateEnglish = {
   // #464: Settings > Surroundings
   st_card_flat: "Flat",
   st_flat: "My home is a flat",
-  st_flat_hint: "Shows the rest of the building as a plain see-through block below and above your home. With the map on, the block takes the building's real outline and your home sits at its height in it.",
+  st_flat_hint: "Shows the rest of the building below and above your home. With the map on, it takes the building's real outline and your home sits at its height in it.",
   st_flat_floor: "It is on floor (0 = ground floor)",
   st_flat_floor_hint: "Counted as in the lift.",
   st_flat_floors: "Floors in the building",

@@ -3427,7 +3427,8 @@ export class FloorplanViewer {
     // (a flat over empty floors: its rooms, the ground under them, #690)
     const inner = (f: Floor) => f.rooms.filter((r) => !r.outdoor && r.points.length >= 3);
     const rooms = gf && inner(gf).length ? inner(gf) : b.floors.flatMap(inner);
-    if (!gf || !rooms.length) return this.sunFx.hideShadow();
+    // (a flat up in its building throws no shadow of its own on the street: it would lie there without a house, #7)
+    if (!gf || !rooms.length || flatDrop(b) > 0) return this.sunFx.hideShadow();
     const xs = rooms.flatMap((r) => r.points.map((p) => p[0]));
     const zs = rooms.flatMap((r) => r.points.map((p) => p[1]));
     // the lawn beside the house (by default 20 cm below the floor)

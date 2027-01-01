@@ -6258,7 +6258,7 @@
  "ocard_window_tilt": "Ventana solo abatible",
  "st_card_flat": "Piso",
  "st_flat": "Mi casa es un piso",
- "st_flat_hint": "Muestra el resto del edificio como un bloque sencillo y translúcido debajo y encima de tu casa. Con el mapa activado, el bloque toma la forma real del edificio y tu casa queda a su altura dentro de él.",
+ "st_flat_hint": "Muestra el resto del edificio debajo y encima de tu casa. Con el mapa activado, toma la forma real del edificio y tu casa queda a su altura dentro de él.",
  "st_flat_floor": "Está en la planta (0 = planta baja)",
  "st_flat_floor_hint": "Como se cuenta en el ascensor.",
  "st_flat_floors": "Plantas del edificio",

@@ -5017,7 +5017,7 @@
     "surround_privacy": {"title": "Load surroundings sends one request to the public OpenStreetMap servers overpass-api.de (or, when it is busy, overpass.kumi.systems): a box of the chosen radius around the location set in Home Assistant. Nothing else is sent, and nothing is sent until you tap Load or Load again. The map is kept in your plan; showing it needs no connection.", "description": "Settings, surroundings from the map"},
     "st_card_flat": {"title": "Flat", "description": "Settings, headings of the boxes"},
     "st_flat": {"title": "My home is a flat", "description": "Settings page"},
-    "st_flat_hint": {"title": "Shows the rest of the building as a plain see-through block below and above your home. With the map on, the block takes the building's real outline and your home sits at its height in it.", "description": "Settings page"},
+    "st_flat_hint": {"title": "Shows the rest of the building below and above your home. With the map on, it takes the building's real outline and your home sits at its height in it.", "description": "Settings page"},
     "st_flat_floor": {"title": "It is on floor (0 = ground floor)", "description": "Settings page"},
     "st_flat_floor_hint": {"title": "Counted as in the lift.", "description": "Settings page"},
     "st_flat_floors": {"title": "Floors in the building", "description": "Settings page"},

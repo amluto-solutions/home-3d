@@ -7,7 +7,7 @@
   "name": "Français",
   "publisher": "Amluto Solutions",
   "licence": "MIT",
-  "release": 41,
+  "release": 42,
   "description": "French texts for Home 3D.",
-  "release_note": "The texts of 2.12.0: gas and water, window motors, a home that is a flat."
+  "release_note": "The text of the switch My home is a flat."
 }

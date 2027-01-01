@@ -6258,7 +6258,7 @@
  "ocard_window_tilt": "Kiepraam",
  "st_card_flat": "Appartement",
  "st_flat": "Mijn woning is een appartement",
- "st_flat_hint": "Toont de rest van het gebouw als een eenvoudig, transparant blok onder en boven je huis. Met de kaart aan krijgt het blok de echte omtrek van het gebouw, en staat je huis er op de juiste hoogte in.",
+ "st_flat_hint": "Toont de rest van het gebouw onder en boven je huis. Met de kaart aan krijgt het de echte omtrek van het gebouw, en staat je huis er op de juiste hoogte in.",
  "st_flat_floor": "Het ligt op verdieping (0 = begane grond)",
  "st_flat_floor_hint": "Zoals in de lift geteld wordt.",
  "st_flat_floors": "Verdiepingen in het gebouw",
