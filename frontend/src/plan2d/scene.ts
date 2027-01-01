@@ -2,6 +2,7 @@
 // and their live state, the device markers, doors and windows, energy flows; and the view that fits it on screen.
 // Pure data, no DOM: the plan view turns it into SVG.
 
+import { openingSymbol, type PlanPoint } from "../geometry/opening-symbol.ts";
 import type { Source } from "../energy.ts";
 import { FLOW_COLORS } from "../flow-colors.ts";
 import type { SourceMix } from "../power-tree.ts";
@@ -121,7 +122,13 @@ export function planOpenings(floor: Floor, wallOpts: WallOptions, targets: Reado
     const lines: [Vec2, Vec2][] = [];
     const dashed: [Vec2, Vec2][] = [];
     const arcs: { d: string; r: number }[] = [];
-    if (o.type === "garage" && style === "roller") {
+    const hingeAtStart = (o.hinge === "left") === sgn > 0;
+    const symbol = openingSymbol(o, o.width, across[0], across[1], hingeAtStart);
+    if (symbol) {
+      const at = ([k, d]: PlanPoint): Vec2 => q([p0[0] + ux * k, p0[1] + uz * k], d);
+      for (const [a, b] of symbol.lines) lines.push([at(a), at(b)]);
+      for (const [a, b] of symbol.dashed) dashed.push([at(a), at(b)]);
+    } else if (o.type === "garage" && style === "roller") {
       // a roller door: the curtain in the wall, and its box as a rectangle on the side it sits (inside the room or outside)
       const inside = o.blind_side === "inside";
       const k = inside ? across[0] : -across[1];
@@ -139,7 +146,7 @@ export function planOpenings(floor: Floor, wallOpts: WallOptions, targets: Reado
     } else if (o.type === "door") {
       const out = o.swing === "out";
       const face = out ? -across[1] : across[0];
-      const hingeAtP0 = (o.hinge === "left") === sgn > 0;
+      const hingeAtP0 = hingeAtStart;
       const two = o.leaves === 2;
       let l0 = p0;
       let l1 = p1;

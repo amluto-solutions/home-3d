@@ -1,13 +1,13 @@
 // Optional looks of an opening (#920): fixed panes over a window, what hangs at it, and a garage door of wood.
 // The viewer and the editor read them here, so both show the same.
 
-import { topPanesOf, type Opening } from "../model.ts";
+import { openingAction, topPanesOf, type Opening } from "../model.ts";
 import { windowShape } from "./window-shape.ts";
 
 /** A window's fixed panes over its sashes (#920): how many and how high; null for none. Shaped windows and glass walls have none. */
-export function transomOf(o: Pick<Opening, "type" | "style" | "shape" | "top_panes" | "top_height" | "height">): { panes: number; height: number } | null {
+export function transomOf(o: Pick<Opening, "type" | "style" | "shape" | "top_panes" | "top_height" | "height"> & Partial<Pick<Opening, "action">>): { panes: number; height: number } | null {
   const panes = topPanesOf(o);
-  if (o.type !== "window" || !panes || windowShape(o) || o.style === "glass_wall") return null;
+  if (o.type !== "window" || !panes || windowShape(o) || o.style === "glass_wall" || openingAction(o)) return null;
   // the sashes keep at least 0.3 m
   const most = Math.max(0.1, o.height - 0.5);
   const height = Math.min(most, Math.max(0.1, o.top_height ?? Math.min(0.4, o.height * 0.25)));

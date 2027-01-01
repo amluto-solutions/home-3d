@@ -290,8 +290,14 @@ OPENING_SCHEMA = vol.Schema(
         vol.Optional("swing", default="in"): vol.In(["in", "out"]),
         # look: None = automatic (front door in an exterior wall, room door inside; plain window)
         vol.Optional("style", default=None): vol.Any(None, vol.In(_OPENING_STYLES)),
+        # how it opens when its leaves do not just swing: "slide", "fold", "pocket", "barn", "stable", "sash", "awning",
+        # "louvre", "fixed", "side_hinged", "side_slide". An open string on purpose, like shape: an older release draws
+        # the opening as its type and style say, so no PLAN_VERSION bump. leaf_count: how many panels slide or fold
+        vol.Optional("action"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+        vol.Optional("leaf_count"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=2, max=8))),
         # windows with a sloped top or a peak (#663): "slope_left" (the low side at the left, seen from the room),
-        # "slope_right" or "peak"; None or any other word draws a rectangle. An open string on purpose, like
+        # "slope_right", "peak" or "arch" (a door too); None or any other word draws a rectangle.
+        # An open string on purpose, like
         # blind_side: no closed set of choices, so no PLAN_VERSION bump, and an older release draws a rectangle.
         # shape_low: height of the low side(s) above the sill (0 = a triangle, None = half the height)
         vol.Optional("shape"): vol.Any(None, vol.All(str, vol.Length(max=16))),

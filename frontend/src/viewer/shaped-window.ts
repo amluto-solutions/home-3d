@@ -86,10 +86,10 @@ export function slab(buf: GeoBuffer, tf: Tf, bar: Bar, n0: number, n1: number, s
   keepOwn(buf, from, side);
 }
 
-const whole = (poly: Vec2[]): Bar => ({ poly, joint: poly.map(() => false) });
+export const whole = (poly: Vec2[]): Bar => ({ poly, joint: poly.map(() => false) });
 
 /** A flat polygon (glass, cloth), with the texture's place of a point when it has one. */
-function sheet(buf: GeoBuffer, tf: Tf, poly: Vec2[], n: number, color: Color, cut: number, bucket: number, uv: (p: Vec2) => [number, number] = () => [0.5, 0.5]): void {
+export function sheet(buf: GeoBuffer, tf: Tf, poly: Vec2[], n: number, color: Color, cut: number, bucket: number, uv: (p: Vec2) => [number, number] = () => [0.5, 0.5]): void {
   if (poly.length < 3) return;
   for (const [part, fold] of parts(poly, cut, bucket))
     for (let i = 1; i + 1 < part.length; i++) {

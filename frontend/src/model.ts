@@ -179,8 +179,16 @@ export interface Opening {
    * Windows: a sloped top or a peak (#663); null = a rectangle. "slope_left": the low side is at the left as seen from
    * the room, "slope_right": at the right, "peak": low at both sides. `height` is the highest point.
    */
-  shape?: "slope_left" | "slope_right" | "peak" | null;
-  /** Shaped windows: height of the low side(s) above the sill in m; 0 = a triangle, null = half the height. */
+  shape?: "slope_left" | "slope_right" | "peak" | "arch" | null;
+  /**
+   * How it opens when its leaves do not just swing (OPENING_ACTIONS): "slide", "fold", "pocket", "barn", "stable",
+   * "sash", "awning", "louvre", "fixed", "side_hinged", "side_slide"; null or any other word = as its type and style say.
+   * With `leaves` 2, leaves that slide or fold part in the middle; else they go to the `hinge` side.
+   */
+  action?: string | null;
+  /** Panels that slide or fold, all together (null = the usual number, leafCount). */
+  leaf_count?: number | null;
+  /** Shaped windows: height of the low side(s) above the sill in m; 0 = a triangle, null = half the height (an arch: a half circle). */
   shape_low?: number | null;
   /** The colour of its frame ("#rrggbb"); null or missing = the house's `frame_color` (#923). */
   frame_color?: string | null;
@@ -2677,6 +2685,35 @@ export const WINDOW_STYLES = ["standard", "bars", "glass_wall"] as const;
 export const GARAGE_STYLES = ["sectional", "up_and_over", "roller"] as const;
 export type OpeningStyle = (typeof DOOR_STYLES)[number] | (typeof WINDOW_STYLES)[number] | (typeof GARAGE_STYLES)[number];
 
+/**
+ * How leaves move beside swinging, by type. Doors: into the wall, on a rail along it, folded up, or cut in an upper and a
+ * lower half. Windows (glass doors too): panels sliding behind each other or folding up, a lower sash going up, a sash
+ * hinged at its top, glass slats, or none at all. Garage doors: two leaves that swing out, or a door round the corner.
+ */
+export const OPENING_ACTIONS = {
+  door: ["pocket", "barn", "fold", "stable"],
+  window: ["slide", "fold", "sash", "awning", "louvre", "fixed"],
+  garage: ["side_hinged", "side_slide"],
+} as const;
+export type OpeningAction = (typeof OPENING_ACTIONS)[OpeningType][number];
+
+/** The opening's own way to move, or null when it swings, tilts or rolls as its style says. */
+export function openingAction(o: Pick<Opening, "type"> & Partial<Pick<Opening, "action" | "style" | "shape">>): OpeningAction | null {
+  if (!o.action || o.shape || o.style === "glass_wall" || o.style === "passage") return null;
+  return (OPENING_ACTIONS[o.type] as readonly string[]).includes(o.action) ? (o.action as OpeningAction) : null;
+}
+
+/** Whether its panels part in the middle or all go to one side, and so has no hinges. */
+export const opensSideways = (o: Parameters<typeof openingAction>[0]): boolean => (o.type === "door" && o.style === "sliding" && !o.action) || ["slide", "fold", "pocket", "barn"].includes(openingAction(o) ?? "");
+
+/** How many panels slide or fold: at least two, an even number when they part in the middle. */
+export function leafCount(o: Pick<Opening, "type" | "leaves" | "leaf_count"> & Partial<Pick<Opening, "action">>): number {
+  const two = o.leaves === 2;
+  const most = o.type === "door" ? 4 : two || o.action === "fold" ? 8 : 6;
+  const n = Math.round(o.leaf_count ?? (two ? 4 : o.type === "window" && o.action === "fold" ? 3 : 2)) || 2;
+  return two ? Math.min(most, Math.max(4, n + (n % 2))) : Math.min(most, Math.max(2, n));
+}
+
 /** The styles an opening of this type can have. */
 export function openingStyles(type: OpeningType): readonly OpeningStyle[] {
   return type === "door" ? DOOR_STYLES : type === "garage" ? GARAGE_STYLES : WINDOW_STYLES;
@@ -2697,7 +2734,7 @@ export function topPanesOf(o: Pick<Opening, "top_panes">): number {
 }
 
 /** Whether a window tilts only: marked so, and of a kind that has sashes to tilt. */
-export const tiltsOnly = (o: Pick<Opening, "type" | "style" | "tilt_only">): boolean => o.type === "window" && !!o.tilt_only && o.style !== "glass_wall";
+export const tiltsOnly = (o: Pick<Opening, "type" | "style" | "tilt_only"> & Partial<Pick<Opening, "action">>): boolean => o.type === "window" && !!o.tilt_only && o.style !== "glass_wall" && !openingAction(o);
 
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */
 export function openingStyle(o: Pick<Opening, "type" | "style">, exterior: boolean): OpeningStyle {
@@ -2778,12 +2815,14 @@ export const OPENING_PRESETS = {
   terrace_double: { type: "window", leaves: 2, width: 1.8, sill: 0, height: 2.1 },
   garage: { type: "garage", leaves: 1, width: 2.5, sill: 0, height: 2.1 },
   glass_wall: { type: "window", leaves: 1, width: 2.0, sill: 0, height: 2.4, style: "glass_wall" },
-} as const satisfies Record<string, { type: OpeningType; leaves: 1 | 2; width: number; sill: number; height: number; style?: OpeningStyle }>;
+  sliding_glass: { type: "window", leaves: 1, width: 2.4, sill: 0, height: 2.1, action: "slide" },
+  bifold_glass: { type: "window", leaves: 1, width: 3.0, sill: 0, height: 2.1, action: "fold" },
+} as const satisfies Record<string, { type: OpeningType; leaves: 1 | 2; width: number; sill: number; height: number; style?: OpeningStyle; action?: OpeningAction }>;
 
 export type OpeningPreset = keyof typeof OPENING_PRESETS;
 
 /** The preset an opening matches (by type, leaves, style and whether it reaches the floor). */
-export function openingPreset(o: Pick<Opening, "type" | "leaves" | "sill" | "style">): OpeningPreset {
+export function openingPreset(o: Pick<Opening, "type" | "leaves" | "sill" | "style"> & Partial<Pick<Opening, "action" | "shape">>): OpeningPreset {
   if (o.type === "garage") return "garage";
   if (o.type === "window" && o.style === "glass_wall") return "glass_wall";
   const two = o.leaves === 2;
@@ -2791,8 +2830,9 @@ export function openingPreset(o: Pick<Opening, "type" | "leaves" | "sill" | "sty
     if (!two && o.style && isFrontDoor(o.style)) return "front";
     return two ? "door_double" : "door";
   }
-  if (o.sill < 0.1) return two ? "terrace_double" : "terrace";
-  return two ? "window_double" : "window";
+  const action = openingAction(o);
+  if (o.sill < 0.1) return action === "slide" ? "sliding_glass" : action === "fold" ? "bifold_glass" : two ? "terrace_double" : "terrace";
+  return two && !action ? "window_double" : "window";
 }
 
 /**

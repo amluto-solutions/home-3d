@@ -3,7 +3,7 @@
 
 import { stateCount } from "./hass-watch.ts";
 import type { Building, Furniture, EntityRef, Floor, LampMount, Opening, Placement, RoofWindow, Room, Vec2 } from "./model.ts";
-import { centroid, inZone, outdoorZones, pointInPolygon, tiltsOnly } from "./model.ts";
+import { centroid, inZone, openingAction, outdoorZones, pointInPolygon, tiltsOnly } from "./model.ts";
 import { isCameraItem, isPlainTowelRail, isRobotVacuum, isThermostatItem, packInfo, packMotion, packScreen } from "./packs.ts";
 import { isLinkedCar } from "./item-kind.ts";
 import { callServiceSafe } from "./failure.ts";
@@ -1113,26 +1113,31 @@ export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): 
   const pick = (ref: string | null, auto: string | undefined) => (ref === "none" ? null : (ref ?? auto ?? null));
   const link = (o: Opening, autoC?: string): OpeningEntities => {
     const cover = pick(o.cover, autoC);
+    // a fixed window never opens and panels that slide or fold never tilt: what the window before it had linked is silent
+    const action = openingAction(o);
+    const fixed = action === "fixed";
+    const level = !!action && action !== "awning";
     return {
       cover,
-      contact: pick(o.contact, undefined),
-      tilt: o.tilt === "none" ? null : o.tilt,
-      contact2: o.leaves === 2 && o.contact2 && o.contact2 !== "none" ? o.contact2 : null,
+      contact: fixed ? null : pick(o.contact, undefined),
+      tilt: o.tilt === "none" || level ? null : o.tilt,
+      // (a stable door: its upper half)
+      contact2: !fixed && (o.leaves === 2 || action === "stable") && o.contact2 && o.contact2 !== "none" ? o.contact2 : null,
       // a smart lock on a door, or on a terrace door (a window down to the floor, #645)
-      lock: (o.type === "door" || (o.type === "window" && o.sill <= 0.01)) && o.lock && o.lock !== "none" ? o.lock : null,
-      tilt2: o.leaves === 2 && o.tilt2 && o.tilt2 !== "none" ? o.tilt2 : null,
+      lock: !fixed && (o.type === "door" || (o.type === "window" && o.sill <= 0.01)) && o.lock && o.lock !== "none" ? o.lock : null,
+      tilt2: !level && o.leaves === 2 && o.tilt2 && o.tilt2 !== "none" ? o.tilt2 : null,
       // the blind's position sensor only counts with a blind: one left behind after the drive was set to "none" (or
       // from a window turned into a door) would otherwise lower a roller shutter over a plain door (#682)
       position: cover && kindOf(cover) === "cover" && o.position && o.position !== "none" ? o.position : null,
       positionInverted: !!o.position_inverted,
       ...(o.slat_invert ? { slatInvert: true } : {}),
-      tiltAngle: o.tilt_angle && o.tilt_angle !== "none" ? o.tilt_angle : null,
+      tiltAngle: !level && o.tilt_angle && o.tilt_angle !== "none" ? o.tilt_angle : null,
       tiltMax: o.tilt_max ?? null,
       tiltOffset: o.tilt_offset ?? null,
       tiltInvert: !!o.tilt_invert,
       shut: !!o.shut,
       ...(o.contact_invert ? { contactInvert: true } : {}),
-      ...(o.type === "window" && o.window && o.window !== "none" ? { motor: o.window, motorTilts: o.window_moves === "tilt" } : {}),
+      ...(!fixed && o.type === "window" && o.window && o.window !== "none" ? { motor: o.window, motorTilts: o.window_moves === "tilt" } : {}),
       ...(tiltsOnly(o) ? { tiltOnly: true } : {}),
     };
   };

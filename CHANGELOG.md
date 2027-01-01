@@ -2,6 +2,17 @@
 
 All notable changes to Home 3D.
 
+## Home 3D 2.13.0 (1 January 2027)
+
+The plan format is still 10. Your plan opens as it is.
+
+- **Sliding glass doors and bifold glass doors:** choose how many panels they have, and whether they open to one side or from the middle. Sliding panels go behind each other inside the frame. Bifold panels fold up at the side, into the room or out of it.
+- **More doors:** pocket door, barn door, folding door, stable door, arched door, double glass door, double front door and an arched opening without a door. A stable door can have a sensor for each half.
+- **More windows:** sash, sliding, top-hung, fixed, louvre, folding and arched.
+- **More garage doors:** side-hinged doors, and a side-sliding door that runs along the side wall.
+- **They move as they do in your home:** each one opens in the 3D house in its own way, with its sensor, its motor or its garage door. The floor plan draws them with their own lines.
+- **The list of types is in groups:** doors, glass down to the floor, windows and garage doors.
+
 ## Home 3D 2.12.1 (31 December 2026)
 
 The plan format is still 10. Your plan opens as it is.

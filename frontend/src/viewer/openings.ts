@@ -5,7 +5,7 @@
 
 import { HOUSE_NATURAL, HOUSE_NEON } from "../look-surface.ts";
 import { Color, Float32BufferAttribute, type BufferGeometry } from "three";
-import { sidelightLayout, isFrontDoor, openingStyle, panesOf, tiltsOnly, topPanesOf } from "../model.ts";
+import { openingAction, sidelightLayout, isFrontDoor, openingStyle, panesOf, tiltsOnly, topPanesOf } from "../model.ts";
 import { dressingOf, GARAGE_WOOD, transomOf } from "../geometry/opening-extras.ts";
 import type { Opening } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
@@ -14,6 +14,7 @@ import { doorColor, frameColor, hexColor, palette, SIGN_MARK, WALL_TINT, wallTin
 import { windowDressing } from "./window-dressing.ts";
 import { HOPPER_ANGLE, keepOwn, ownPaint, shapedBlind, shapedGlassWall, shapedWindow, type WindowPen } from "./shaped-window.ts";
 import { LOCK_COLOURS, type LockLook } from "../live-fx.ts";
+import { archedDoor, movingLeaves } from "./moving-leaves.ts";
 
 export interface OpeningState {
   /** Window sash or door leaf: 0 = closed, 1 = swung open. */
@@ -39,17 +40,17 @@ export interface OpeningState {
 export const CLOSED: OpeningState = { open: 0, open2: 0, tilt: 0, tilt2: 0, cover: null };
 
 /** Colours of the parts: neon, or natural materials while a homely style is on (palette.ts, #436): white frames and leaves, a grey door front. */
-const OP = palette(
+export const OP = palette(
   { FRAME: HOUSE_NEON.frame, FRAME_TOP: 0x2a4270, SASH: 0x22375f, SILL: 0x1c2a47, BLIND_BOX: 0x16223a, LEAF: HOUSE_NEON.leaf, LEAF_TOP: 0x27406b, LEAF_FRONT: HOUSE_NEON.front, LEAF_FRONT_TOP: 0x1c2a47, HANDLE: 0x5b7cff, HANDLE_TOP: 0x8aa2ff, GLASS: shade(0x37e0ff, 0.08) },
   { FRAME: HOUSE_NATURAL.frame, FRAME_TOP: 0xfbfbfa, SASH: 0xeeeeec, SILL: 0xe3dfd7, BLIND_BOX: 0xdedbd5, LEAF: HOUSE_NATURAL.leaf, LEAF_TOP: 0xe9e5dd, LEAF_FRONT: HOUSE_NATURAL.front, LEAF_FRONT_TOP: 0x585e67, HANDLE: 0x9da3ab, HANDLE_TOP: 0xbcc2c9, GLASS: new Color(0xb9d6e6) },
 );
 
-const OPEN_WARM = 0xffb547;
+export const OPEN_WARM = 0xffb547;
 /** The stock accent: the leaf edge of an unlocked door (takes the user's accent in the neon look). */
-const UNLOCKED = 0x37e0ff;
+export const UNLOCKED = 0x37e0ff;
 
 const OPEN_ANGLE = 1.2;
-const DOOR_ANGLE = 1.5;
+export const DOOR_ANGLE = 1.5;
 /** How far a door without a sensor stands open (devices.ts DOOR_DEFAULT_OPEN): its own angle counts in full. */
 const SENSORLESS_OPEN = 0.5;
 const TILT_ANGLE = 0.2;
@@ -76,7 +77,7 @@ function box(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n0: number, n1: num
 }
 
 /** Box split at the cut height: the part above folds away with its wall. */
-function splitBox(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n0: number, n1: number, y0: number, y1: number, side: Color, top: Color, cut: number, bucket: number): void {
+export function splitBox(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n0: number, n1: number, y0: number, y1: number, side: Color, top: Color, cut: number, bucket: number): void {
   if (y1 <= cut + 1e-6) return box(buf, tf, x0, x1, n0, n1, y0, y1, side, top, ALWAYS);
   if (y0 >= cut - 1e-6) return box(buf, tf, x0, x1, n0, n1, y0, y1, side, top, bucket);
   box(buf, tf, x0, x1, n0, n1, y0, cut, side, top, ALWAYS);
@@ -84,7 +85,7 @@ function splitBox(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n0: number, n1
 }
 
 /** The colours of a frame painted by its owner (#923): the frame, its lighter top and the sash. */
-interface FramePaint {
+export interface FramePaint {
   frame: Color;
   top: Color;
   sash: Color;
@@ -98,7 +99,7 @@ function framePaint(o: Opening): FramePaint | null {
 }
 
 /** The two faces of a leaf: towards the opening's room, and away from it. */
-interface LeafPaint {
+export interface LeafPaint {
   room: FacePaint;
   out: FacePaint;
   /** The faces have colours of their own: the leaf is drawn as two halves. */
@@ -120,8 +121,8 @@ const facePaint = (h: number): FacePaint => ({ side: ownPaint(new Color(h)), top
 function leafPaint(o: Opening, exterior: boolean, plain: FacePaint): LeafPaint | null {
   const own = hexColor(o.leaf_color);
   const other = hexColor(o.leaf_color_out);
-  const wood = o.type === "garage" && o.leaf_finish === "wood";
-  const hex = own ?? (o.type === "door" && !exterior ? doorColor() : wood ? hexColor(GARAGE_WOOD) : null);
+  const wood = (o.type === "garage" || o.action === "barn") && o.leaf_finish === "wood";
+  const hex = own ?? (wood ? hexColor(GARAGE_WOOD) : o.type === "door" && !exterior ? doorColor() : null);
   if (hex === null && other === null) return null;
   const two = other !== null;
   const room = hex === null ? plain : facePaint(hex);
@@ -138,7 +139,7 @@ function toned(p: LeafPaint, k: number): LeafPaint {
 }
 
 /** A piece of a wooden leaf: upright boards of slightly different tones with a dark groove between them. */
-function boards(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, p: LeafPaint, cut: number, bucket: number): void {
+export function boards(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, p: LeafPaint, cut: number, bucket: number): void {
   const count = Math.max(1, Math.round((x1 - x0) / BOARD));
   const w = (x1 - x0) / count;
   leafBoard(buf, tf, x0, x1, n - 0.008, n + 0.008, y0, y1, toned(p, 0.5), false, cut, bucket);
@@ -146,7 +147,7 @@ function boards(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: n
 }
 
 /** A board of a leaf; its side towards the room is at `n1`, or at `n0` when `flip`. */
-function leafBoard(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n0: number, n1: number, y0: number, y1: number, p: LeafPaint, flip: boolean, cut: number, bucket: number): void {
+export function leafBoard(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n0: number, n1: number, y0: number, y1: number, p: LeafPaint, flip: boolean, cut: number, bucket: number): void {
   if (!p.two) return splitBox(buf, tf, x0, x1, n0, n1, y0, y1, p.room.side, p.room.top, cut, bucket);
   const mid = (n0 + n1) / 2;
   const [a, b] = flip ? [p.room, p.out] : [p.out, p.room];
@@ -171,18 +172,18 @@ function sections(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0:
 }
 
 /** Where the glass begins over a leaf's solid lower part (#923); `low` without one, and some glass is always left. */
-function footOf(o: Pick<Opening, "panel_height">, sill: number, low: number, high: number): number {
+export function footOf(o: Pick<Opening, "panel_height">, sill: number, low: number, high: number): number {
   const y = Math.min(high - 0.2, sill + (o.panel_height ?? 0));
   return y > low + 0.12 ? y : low;
 }
 
 /** The middles of the bars that part `a` to `b` into `n` equal panes. */
-function paneBars(n: number, a: number, b: number, bar: (at: number) => void): void {
+export function paneBars(n: number, a: number, b: number, bar: (at: number) => void): void {
   for (let i = 1; i < n; i++) bar(a + ((b - a) * i) / n);
 }
 
 /** Flat quad in a local plane (for glass and slats), split at the cut height, with optional uvs. */
-function panel(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, color: Color, cut: number, bucket: number, vScale = 0): void {
+export function panel(buf: GeoBuffer, tf: Tf, x0: number, x1: number, n: number, y0: number, y1: number, color: Color, cut: number, bucket: number, vScale = 0): void {
   const part = (ya: number, yb: number, fold: number) => {
     const uv = (y: number) => (vScale ? (y1 - y) / vScale : 0.5);
     const a = tf(x0, n, ya);
@@ -414,14 +415,14 @@ function boardsOf(info: OpeningInfo, infos: readonly OpeningInfo[], frames: GeoB
 }
 
 /** How far a lock's state tints its door's frame (#622). */
-const LOCK_TINT: Record<LockLook, number> = { locked: 0.22, unlocked: 0, jammed: 0.6, open_locked: 0.55 };
+export const LOCK_TINT: Record<LockLook, number> = { locked: 0.22, unlocked: 0, jammed: 0.6, open_locked: 0.55 };
 
 /**
  * A padlock badge on both faces of a door leaf (#622), its body's middle at x along the leaf and its bottom at y: a
  * body of 50 × 40 mm and a shackle above it, closed while locked (jammed, too) and lifted with one leg free while
  * unlocked.
  */
-function lockBadge(buf: GeoBuffer, tf: Tf, x: number, y: number, thick: number, look: LockLook, cut: number, bucket: number): void {
+export function lockBadge(buf: GeoBuffer, tf: Tf, x: number, y: number, thick: number, look: LockLook, cut: number, bucket: number): void {
   const from = buf.c.length;
   const side = shade(LOCK_COLOURS[look], 0.75);
   const top = shade(LOCK_COLOURS[look], 1);
@@ -517,7 +518,8 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     // a passage (wall opening without a door) shows nothing but the gap in the wall
     const passage = info.opening.type === "door" && openingStyle(info.opening, info.exterior) === "passage";
     const garage = info.opening.type === "garage" ? leafPaint(info.opening, info.exterior, wallTinting() ? facePaint(HOUSE_NATURAL.garage) : { side: new Color(OP.LEAF), top: new Color(OP.LEAF_TOP) }) : null;
-    if ((info.opening.type === "door" && !passage) || info.opening.type === "garage") {
+    const arched = info.opening.type === "door" && !passage && !!pen;
+    if ((info.opening.type === "door" && !passage && !arched) || info.opening.type === "garage") {
       // door frame (Zarge) around the opening, covering the reveal on both faces; an open garage door glows warm
       const n0 = -info.faceOut - 0.012;
       const n1 = info.faceRoom + 0.012;
@@ -537,7 +539,17 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       splitBox(frames, tf, W - 0.02, W + 0.045, n0, n1, S, T + 0.045, frameC, headC, cut, bucket);
       splitBox(frames, tf, 0.02, W - 0.02, n0, n1, T - 0.02, T + 0.045, frameC, headC, cut, bucket);
     }
-    if (info.opening.type === "door") {
+    const action = openingAction(info.opening);
+    const leafPlain = (front: boolean): FacePaint => ({ side: new Color(front ? OP.LEAF_FRONT : OP.LEAF), top: new Color(front ? OP.LEAF_FRONT_TOP : OP.LEAF_TOP) });
+    if (arched || (action && !pen)) {
+      // leaves that slide, fold, part across or do not move at all, and a door with an arch (moving-leaves.ts)
+      const front = info.opening.type === "door" && isFrontDoor(openingStyle(info.opening, info.exterior));
+      const plain = leafPlain(front);
+      const job = { info, st, tf, mid, frames, glass, cut, bucket, frame: frameC, top: headC, sash: paint?.sash ?? new Color(OP.SASH), paint, front, leaf: garage ?? leafPaint(info.opening, info.exterior, plain) ?? { room: plain, out: plain, two: false }, markClosed };
+      if (arched) archedDoor(job, pen!);
+      else movingLeaves(job, action!);
+      if (info.opening.type === "window") boardsOf(info, infos, frames, tf, mid, 0.035, frameTop, cut, bucket);
+    } else if (info.opening.type === "door") {
       // leaves flush with the face they swing towards (the room, or the other side), turning around
       // their hinges; a double door has a leaf at each end meeting in the middle
       const style = openingStyle(info.opening, info.exterior);

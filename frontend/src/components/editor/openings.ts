@@ -7,7 +7,8 @@ import { html, nothing, svg } from "lit";
 import { entityName, openingEntities, slatTilt, windowPosition } from "../../devices.ts";
 import { snapOnWall, snapTolerance, wallGuides, type Span, type WallSnap } from "../../geometry/snap-guides.ts";
 import { isPulseDrive } from "../../devices.ts";
-import { sidelightLayout } from "../../model.ts";
+import { leafCount, openingAction, opensSideways, sidelightLayout } from "../../model.ts";
+import { openingSymbol, type PlanPoint } from "../../geometry/opening-symbol.ts";
 import { edgeReach, freeOpeningTurned, generateWalls, locateOpening, openingHost, pointOnRoomEdge, type Wall } from "../../geometry/walls.ts";
 import { edgeStartCorner, openingTap, reachBeside } from "../../geometry/openings.ts";
 import type { I18nKey } from "../../i18n.ts";
@@ -18,7 +19,7 @@ import { windowGetsWell } from "../../geometry/wells.ts";
 import { wallPeers, SNAP_PX, round, patchItem, numberish } from "./helpers.ts";
 import type { Fp3dEditor } from "../editor.ts";
 import { stateChip } from "./panel-head.ts";
-import { OPENING_CARD_GROUPS, OPENING_CARDS, openingCardOf, openingCardPatch } from "../../opening-cards.ts";
+import { cardGroup, OPENING_CARD_GROUPS, OPENING_CARDS, openingCardOf, openingCardPatch } from "../../opening-cards.ts";
 import { hasWallColours } from "../../viewer/palette.ts";
 import { openingPic } from "./opening-pics.ts";
 
@@ -149,9 +150,10 @@ export class OpeningsPart {
       height: defaults.height,
       // a front door or glass wall keeps its look; a plain door stays automatic (front style in an outer wall)
       ...("style" in defaults && preset !== "door" ? { style: defaults.style } : {}),
+      ...("action" in defaults ? { action: defaults.action } : {}),
       hinge: "left",
       leaves: defaults.leaves,
-      swing: "in",
+      swing: preset === "bifold_glass" ? "out" : "in",
       cover: null,
       contact: null,
       contact2: null,
@@ -203,7 +205,7 @@ export class OpeningsPart {
     const sameWidth = openingPreset(o) === preset;
     const style = "style" in d ? d.style : null;
     // a door's small panes at its top are not a window's fixed ones, nor the other way round
-    this.updateOpening({ type: d.type, leaves: d.leaves, sill: d.sill, height: d.height, style, ...(o.type !== d.type && o.top_panes ? { top_panes: null, top_height: null } : {}), ...(o.shape ? { shape: null, shape_low: null } : {}), ...(sameWidth ? {} : this.fitOpeningWidth(o, d.width)) });
+    this.updateOpening({ type: d.type, leaves: d.leaves, sill: d.sill, height: d.height, style, ...("action" in d || o.action ? { action: "action" in d ? d.action : null, leaf_count: null } : {}), ...(o.type !== d.type && o.top_panes ? { top_panes: null, top_height: null } : {}), ...(o.shape ? { shape: null, shape_low: null } : {}), ...(sameWidth ? {} : this.fitOpeningWidth(o, d.width)) });
   }
 
   /** A new width for an opening, with the same limit as placing one: no wider than its wall, and still inside it. */
@@ -271,10 +273,10 @@ export class OpeningsPart {
       </button>
       ${open
         ? html`<div class="fp3d-ocards" id=${id} role="group" aria-label=${this.t("opening_type")}>
-            ${[...OPENING_CARD_GROUPS].sort((a, b) => Number(b.group === o.type) - Number(a.group === o.type)).map(
+            ${[...OPENING_CARD_GROUPS].sort((a, b) => Number(b.group === cardGroup(current)) - Number(a.group === cardGroup(current))).map(
               (g) => html`<div class="fp3d-ocards-head">${this.t(g.name)}</div>
                 <div class="fp3d-ocards-grid">
-                  ${OPENING_CARDS.filter((c) => c.group === g.group).map(
+                  ${OPENING_CARDS.filter((c) => cardGroup(c) === g.group).map(
                     (c) => html`<button type="button" class="fp3d-oc" data-card=${c.id} aria-pressed=${c.id === current.id ? "true" : "false"} @click=${() => this.pickOpeningCard(o, c.id)}>
                       <span class="fp3d-oc-pic">${openingPic(c.id)}</span><span class="fp3d-oc-name">${this.t(c.name)}</span>
                     </button>`,
@@ -349,7 +351,13 @@ export class OpeningsPart {
       const front = o.type === "door" && isFrontDoor(style);
       const cls = `fp3d-open fp3d-open-${o.type}${front ? " fp3d-open-front" : ""}${sel ? " fp3d-open-sel" : ""}`;
       let symbol;
-      if (o.type === "garage" && style === "roller") {
+      const own = openingSymbol(o, o.width, across[0], across[1], (o.hinge === "left") === sgn > 0);
+      if (own) {
+        const at = ([k, d]: PlanPoint) => q([p0[0] + ux * k, p0[1] + uz * k], d);
+        const draw = ([a, b]: [PlanPoint, PlanPoint], dashed: boolean) => svg`<line class=${dashed ? "fp3d-open-track" : ""} x1=${at(a)[0]} y1=${at(a)[1]} x2=${at(b)[0]} y2=${at(b)[1]} />`;
+        // where it goes only while selected, as a garage door's tracks (#95)
+        symbol = svg`${own.lines.map((l) => draw(l, false))}${sel ? own.dashed.map((l) => draw(l, true)) : nothing}`;
+      } else if (o.type === "garage" && style === "roller") {
         // a roller door: the curtain in the wall and its box as a rectangle, inside the room or outside (#632)
         const inside = o.blind_side === "inside";
         const k = inside ? across[0] : -across[1];
@@ -508,19 +516,23 @@ export class OpeningsPart {
   /** The panes of a glass door or of a window with glazing bars, and its solid lower part (#923). */
   renderPaneFields(this: Fp3dEditor, o: Opening) {
     const style = openingStyle(o, this.openingIsExterior(o));
+    const action = openingAction(o);
     const door = o.type === "door" && style === "glass";
+    // boards, halves and slats have no panes; panels of glass and sashes have as many as they say
+    if (action === "barn" || action === "stable" || action === "louvre" || ((action === "pocket" || action === "fold") && o.type === "door" && !door) || (o.type === "door" && windowShape(o))) return nothing;
+    const paned = o.type === "window" && !!action;
     // a solid leaf: a row of small panes at its top
     if (o.type === "door" && !door && style !== "passage")
       return this.num(this.t("door_top_panes"), topPanesOf(o), (v) => this.updateOpening({ top_panes: topPanesOf({ top_panes: v }) || null }), 1, 0);
     // a window: fixed panes over its sashes (#920)
     const transom = transomOf(o);
     const over =
-      o.type === "window" && !windowShape(o) && style !== "glass_wall"
+      o.type === "window" && !windowShape(o) && style !== "glass_wall" && !action
         ? html`${this.num(this.t("door_top_panes"), topPanesOf(o), (v) => this.updateOpening({ top_panes: topPanesOf({ top_panes: v }) || null, ...(topPanesOf({ top_panes: v }) ? {} : { top_height: null }) }), 1, 0)}
           ${transom ? this.len(this.t("top_panes_height"), transom.height, (v) => this.updateOpening({ top_height: Math.min(3, Math.max(0.1, v)) }), 0.05, 0.1) : nothing}`
         : nothing;
-    if (!door && !(o.type === "window" && style === "bars")) return over;
-    const plain = door ? 1 : 2;
+    if (!door && !paned && !(o.type === "window" && style === "bars")) return over;
+    const plain = door || paned ? 1 : 2;
     const now = panesOf(o, plain);
     const set = (i: 0 | 1, v: number) => {
       const next: [number, number] = [now[0], now[1]];
@@ -529,7 +541,7 @@ export class OpeningsPart {
     };
     // a window's sash has a solid part where it reaches the floor
     return html`${this.num(this.t("panes_across"), now[0], (v) => set(0, v), 1, 1)} ${this.num(this.t("panes_down"), now[1], (v) => set(1, v), 1, 1)}
-    ${door || (o.sill < 0.1 && !windowShape(o))
+    ${door || (o.sill < 0.1 && !windowShape(o) && action !== "fixed")
       ? this.len(this.t("solid_part"), o.panel_height ?? 0, (v) => this.updateOpening({ panel_height: v > 0.01 ? Math.min(3, v) : null }), 0.05, 0)
       : nothing}
     ${over}`;
@@ -537,7 +549,7 @@ export class OpeningsPart {
 
   /** A garage door's boards (#920): of wood, or plain. */
   renderLeafFinish(this: Fp3dEditor, o: Opening) {
-    if (o.type !== "garage") return nothing;
+    if (o.type !== "garage" && openingAction(o) !== "barn") return nothing;
     const set = (v: "" | "wood") => {
       if (v && !hasWallColours(this._doc)) this._notice = this.t("own_colour_shown");
       this.updateOpening({ leaf_finish: v || null });
@@ -584,12 +596,13 @@ export class OpeningsPart {
     const outer = this.openingIsExterior(o);
     const style = openingStyle(o, outer);
     const row = (label: I18nKey, key: "frame_color" | "leaf_color" | "leaf_color_out", base: string, hint: "frame_colour_hint" | "leaf_colour_hint" | "leaf_colour_back_hint") => this.wallColourRow(this.t(label), o[key] ?? null, (hex) => this.setOpeningColour(key, hex), base, hint);
-    const plain = o.type === "garage" && o.leaf_finish === "wood" ? GARAGE_WOOD : houseInLook(o.type === "garage" ? "garage" : isFrontDoor(style) ? "front" : "leaf", look);
-    const leaf = o.leaf_color ?? (o.type === "door" && !outer ? doors : null) ?? plain;
+    const wood = (o.type === "garage" || openingAction(o) === "barn") && o.leaf_finish === "wood";
+    const plain = wood ? GARAGE_WOOD : houseInLook(o.type === "garage" ? "garage" : isFrontDoor(style) ? "front" : "leaf", look);
+    const leaf = o.leaf_color ?? (o.type === "door" && !outer && !wood ? doors : null) ?? plain;
     return html`${row("frame_colour", "frame_color", frame ?? houseInLook("frame", look), "frame_colour_hint")}
     ${o.type === "window" || style === "passage"
       ? nothing
-      : html`${row("leaf_colour", "leaf_color", o.type === "door" && !outer && doors ? doors : plain, "leaf_colour_hint")}
+      : html`${row("leaf_colour", "leaf_color", o.type === "door" && !outer && !wood && doors ? doors : plain, "leaf_colour_hint")}
         ${row(outer ? "leaf_colour_outside" : "leaf_colour_back", "leaf_color_out", leaf, "leaf_colour_back_hint")}`}`;
   }
 
@@ -651,7 +664,7 @@ export class OpeningsPart {
   renderShapeFields(this: Fp3dEditor, o: Opening) {
     const shape = windowShape(o);
     // a shaped window has one sash; its low side starts at half the height and stays when only the direction changes
-    const pick = (v: WindowShape | "") => this.updateOpening(v ? { shape: v, leaves: 1 } : { shape: null, shape_low: null });
+    const pick = (v: WindowShape | "") => this.updateOpening(v ? { shape: v, leaves: 1, ...(o.action ? { action: null, leaf_count: null } : {}) } : { shape: null, shape_low: null });
     return html`${this.segField<WindowShape | "">(
         this.t("window_shape"),
         shape ?? "",
@@ -660,11 +673,67 @@ export class OpeningsPart {
           ["slope_left", shapePic("M4 10L20 3V17H4Z", this.t("window_shape_left"))],
           ["slope_right", shapePic("M4 3L20 10V17H4Z", this.t("window_shape_right"))],
           ["peak", shapePic("M4 10L12 3L20 10V17H4Z", this.t("window_shape_peak"))],
+          ["arch", shapePic("M4 17V11A8 8 0 0 1 20 11V17Z", this.t("window_shape_arch"))],
         ],
         pick,
       )}
-      ${shape ? this.len(this.t(shape === "peak" ? "window_low_sides" : "window_low_side"), Math.round(shapeLow(o) * 1000) / 1000, (v) => this.updateOpening({ shape_low: Math.min(o.height, Math.max(0, v)) }), 0.01, 0) : nothing}
-      ${shape ? html`<p class="fp3d-sub fp3d-wide">${this.t("window_low_hint")}</p>` : nothing}`;
+      ${shape ? this.len(this.t(shape === "arch" ? "window_arch_sides" : shape === "peak" ? "window_low_sides" : "window_low_side"), Math.round(shapeLow(o) * 1000) / 1000, (v) => this.updateOpening({ shape_low: Math.min(o.height, Math.max(0, v)) }), 0.01, 0) : nothing}
+      ${shape ? html`<p class="fp3d-sub fp3d-wide">${this.t(shape === "arch" ? "window_arch_hint" : "window_low_hint")}</p>` : nothing}`;
+  }
+
+  /** Leaves that slide or fold: to one side or from the middle, to which side, how many, and where a barn door hangs. */
+  renderMoveFields(this: Fp3dEditor, o: Opening) {
+    const action = openingAction(o);
+    if (!opensSideways(o)) return nothing;
+    const two = o.leaves === 2;
+    const glass = (action === "slide" || action === "fold") && o.type === "window";
+    return html`${this.segField(
+        this.t("swing_label"),
+        two ? "middle" : "side",
+        [
+          ["side", this.t("opens_one")],
+          ["middle", this.t("opens_middle")],
+        ],
+        (v) => this.updateOpening({ leaves: v === "middle" ? 2 : 1, ...(o.leaf_count ? { leaf_count: null } : {}), ...(v === "side" && o.contact2 ? { contact2: null } : {}) }),
+      )}
+      ${two
+        ? nothing
+        : this.segField(
+            this.t("opens_to"),
+            o.hinge === "right" ? "right" : "left",
+            [
+              ["left", this.t("hinge_left")],
+              ["right", this.t("hinge_right")],
+            ],
+            (v) => this.updateOpening({ hinge: v }),
+          )}
+      ${action === "slide" || action === "fold" ? this.num(this.t("panel_number"), leafCount(o), (v) => this.updateOpening({ leaf_count: leafCount({ ...o, leaf_count: two && v % 2 ? (v > leafCount(o) ? v + 1 : v - 1) : v }) }), 1, 2) : nothing}
+      ${o.type === "door" && (action === "pocket" || action === "fold")
+        ? this.segField<"" | "glass">(this.t("leaf_made"), o.style === "glass" ? "glass" : "", [["", this.t("leaf_solid")], ["glass", this.t("mat_glass")]], (v) => this.updateOpening({ style: v || null }))
+        : nothing}
+      ${action === "barn" || (o.type === "door" && !action)
+        ? this.segField(
+            this.t("barn_hangs"),
+            o.swing === "out" ? "out" : "in",
+            [
+              ["in", this.t("barn_here")],
+              ["out", this.t("barn_there")],
+            ],
+            (v) => this.updateOpening({ swing: v }),
+          )
+        : nothing}
+      ${action === "fold"
+        ? this.segField(
+            this.t("folds_to"),
+            o.swing === "out" ? "out" : "in",
+            [
+              ["in", this.t("swing_in")],
+              ["out", this.t("swing_out")],
+            ],
+            (v) => this.updateOpening({ swing: v }),
+          )
+        : nothing}
+      ${glass && action === "slide" ? html`<p class="fp3d-sub fp3d-wide">${this.t("slide_hint")}</p>` : nothing}`;
   }
 
   renderOpeningForm(this: Fp3dEditor, o: Opening) {
@@ -709,7 +778,10 @@ export class OpeningsPart {
       const main = leaf === 1;
       const tilt = main ? o.tilt : (o.tilt2 ?? null);
       const contact = main ? o.contact : o.contact2;
-      const kind: Kind = (main ? o.sensor : o.sensor2) ?? (tilt && tilt !== "none" ? "contact_tilt" : "contact");
+      const set: Kind = (main ? o.sensor : o.sensor2) ?? (tilt && tilt !== "none" ? "contact_tilt" : "contact");
+      // panels that slide or fold, a sash that goes up and slats never tilt
+      const level = !!action && action !== "awning";
+      const kind: Kind = level && set === "contact_tilt" ? "contact" : set;
       const setContact = (v: string | null) => this.updateOpening(main ? { contact: v } : { contact2: v === "none" ? null : v });
       return html`<label class="fp3d-field fp3d-wide"
           >${this.t("sensor_kind")}
@@ -721,7 +793,7 @@ export class OpeningsPart {
               this.updateOpening({ ...(main ? { sensor: next } : { sensor2: next }), ...clearTilt });
             }}
           >
-            ${(["contact", "handle", "contact_tilt"] as const).map((k) => html`<option value=${k} ?selected=${k === kind}>${this.t(`sensor_kind_${k}`)}</option>`)}
+            ${(["contact", "handle", "contact_tilt"] as const).filter((k) => !level || k !== "contact_tilt").map((k) => html`<option value=${k} ?selected=${k === kind}>${this.t(`sensor_kind_${k}`)}</option>`)}
           </select></label
         >
         ${kind === "handle"
@@ -730,7 +802,7 @@ export class OpeningsPart {
         ${kind === "contact_tilt"
           ? this.entitySelect(this.t("tilt_entity"), tilt, undefined, contacts, (v) => this.updateOpening(main ? { tilt: v === "none" ? null : v } : { tilt2: v === "none" ? null : v }))
           : nothing}
-        ${main
+        ${main && !level
           ? html`${this.entitySelect(this.t("tilt_angle_entity"), o.tilt_angle ?? null, undefined, this.entityOptions((id) => numberish(id)), (v) => this.updateOpening({ tilt_angle: v === "none" ? null : v }))}
             ${o.tilt_angle && o.tilt_angle !== "none"
               ? html`${this.num(this.t("tilt_angle_max"), o.tilt_max ?? 15, (v) => this.updateOpening({ tilt_max: Math.min(90, Math.max(1, v)) }), 1, 1)}
@@ -744,6 +816,9 @@ export class OpeningsPart {
     };
     const preset = openingPreset(o);
     const door = o.type === "door";
+    const action = openingAction(o);
+    const sideways = opensSideways(o);
+    const arch = door && windowShape(o) === "arch";
     const roomName = this.floor?.rooms.find((r) => r.id === o.room_id)?.name;
     return html`<section>
       ${this.renderPanelHeader({
@@ -771,11 +846,13 @@ export class OpeningsPart {
               ${this.len(this.t("sill"), o.sill, (v) => this.updateOpening({ sill: Math.min(Math.max(TALLEST, o.sill), Math.max(0, v)) }), 0.01, 0)}
             </div>`
           : nothing}
-        ${window ? this.renderShapeFields(o) : nothing}
-        ${garage || tiltsOnly(o)
+        ${window && !action ? this.renderShapeFields(o) : nothing}
+        ${arch ? this.len(this.t("window_arch_sides"), Math.round(shapeLow(o) * 1000) / 1000, (v) => this.updateOpening({ shape_low: Math.min(o.height, Math.max(0, v)) }), 0.01, 0) : nothing}
+        ${this.renderMoveFields(o)}
+        ${(garage && action !== "side_slide") || tiltsOnly(o) || sideways || (window && action)
           ? nothing
           : this.segField(
-              this.t(o.leaves === 2 ? "main_leaf" : "hinge"),
+              this.t(garage ? "opens_to" : o.leaves === 2 ? "main_leaf" : "hinge"),
               o.hinge === "right" ? "right" : "left",
               [
                 ["left", this.t("hinge_left")],
@@ -783,8 +860,8 @@ export class OpeningsPart {
               ],
               (v) => this.updateOpening({ hinge: v }),
             )}
-        ${window && o.style !== "glass_wall" ? html`<p class="fp3d-sub fp3d-wide">${this.t(tiltsOnly(o) ? "tilt_only_hint" : "hinge_tilt_hint")}</p>` : nothing}
-        ${!garage && (door || (window && o.sill < 0.1))
+        ${window && o.style !== "glass_wall" && !action ? html`<p class="fp3d-sub fp3d-wide">${this.t(tiltsOnly(o) ? "tilt_only_hint" : "hinge_tilt_hint")}</p>` : nothing}
+        ${!garage && !sideways && (door || (window && !action && o.sill < 0.1))
           ? this.segField(
               this.t("swing_label"),
               o.swing === "out" ? "out" : "in",
@@ -805,9 +882,9 @@ export class OpeningsPart {
           </select></label
         >
         ${window || garage || door ? this.entitySelect(this.t(window ? "cover_entity" : "door_cover"), o.cover, autoPick("cover"), garage ? garageDrives : covers, (v) => this.updateOpening({ cover: v })) : nothing}
-        ${window && o.style !== "glass_wall"
+        ${window && o.style !== "glass_wall" && action !== "fixed"
           ? html`${this.entitySelect(this.t("window_motor"), o.window ?? null, undefined, covers, (v) => this.updateOpening({ window: v === "none" ? null : v }))}
-              ${o.window && !tiltsOnly(o)
+              ${o.window && !tiltsOnly(o) && !action
                 ? this.segField(
                     this.t("window_moves_who"),
                     o.window_moves === "tilt" ? "tilt" : "turn",
@@ -854,21 +931,21 @@ export class OpeningsPart {
         ${window && (o.cover === "none" || !(o.cover || autoPick("cover"))) ? this.renderDressingFields(o) : nothing}
         ${window
           ? html`${o.leaves === 2 ? html`<h4 class="fp3d-lib-head fp3d-wide">${this.t("leaf_main")}</h4>` : nothing}
-              ${leafSensors(1)} ${o.leaves === 2 ? html`<h4 class="fp3d-lib-head fp3d-wide">${this.t("leaf_second")}</h4>${leafSensors(2)}` : nothing}
-              ${o.sill <= 0.01
+              ${action === "fixed" ? nothing : leafSensors(1)} ${o.leaves === 2 ? html`<h4 class="fp3d-lib-head fp3d-wide">${this.t("leaf_second")}</h4>${leafSensors(2)}` : nothing}
+              ${o.sill <= 0.01 && action !== "fixed"
                 ? html`${this.entitySelect(this.t("door_lock"), o.lock ?? null, undefined, this.entityOptions((id) => id.startsWith("lock.")), (v) => this.updateOpening({ lock: v === "none" ? null : v }))}
                   <p class="fp3d-sub fp3d-wide">${this.t("door_lock_hint")}</p>`
                 : nothing}`
           : html`${this.entitySelect(this.t(o.leaves === 2 ? "contact_main" : "contact_entity"), o.contact, autoPick("contact"), contacts, (v) => this.updateOpening({ contact: v }))}
-              ${o.leaves === 2 && !garage
-                ? this.entitySelect(this.t("contact_second"), o.contact2, undefined, contacts, (v) => this.updateOpening({ contact2: v === "none" ? null : v }))
+              ${(o.leaves === 2 || action === "stable") && !garage
+                ? this.entitySelect(this.t(action === "stable" ? "contact_upper" : "contact_second"), o.contact2, undefined, contacts, (v) => this.updateOpening({ contact2: v === "none" ? null : v }))
                 : nothing}
               ${door
                 ? html`<label class="fp3d-check fp3d-wide" title=${this.t("door_shut_hint")}
                     ><input type="checkbox" .checked=${!!o.shut} ?disabled=${!admin} @change=${(ev: Event) => this.updateOpening({ shut: (ev.target as HTMLInputElement).checked })} />
                     ${this.t("door_shut")}</label
                   >
-                  <label class="fp3d-field" title=${this.t("door_angle_hint")}
+                  ${sideways ? nothing : html`<label class="fp3d-field" title=${this.t("door_angle_hint")}
                     >${this.t("door_angle")}
                     <select
                       ?disabled=${!admin}
@@ -881,7 +958,7 @@ export class OpeningsPart {
                       ${[15, 30, 45, 60, 90].map((a) => html`<option value=${a} ?selected=${o.open_angle === a}>${a}°</option>`)}
                       ${o.open_angle && ![15, 30, 45, 60, 90].includes(o.open_angle) ? html`<option value=${o.open_angle} selected>${o.open_angle}°</option>` : nothing}
                     </select></label
-                  >
+                  >`}
                   ${this.entitySelect(this.t("door_lock"), o.lock ?? null, undefined, this.entityOptions((id) => id.startsWith("lock.")), (v) => this.updateOpening({ lock: v === "none" ? null : v }))}
                   <p class="fp3d-sub fp3d-wide">${this.t("door_lock_hint")}</p>`
                 : nothing}`}

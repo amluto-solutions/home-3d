@@ -213,6 +213,8 @@ export const PLAN_CONTRACT = {
           "window": "text",
           "window_moves": "tilt",
           "tilt_only": true,
+          "action": "slide",
+          "leaf_count": 3,
           "shut": true,
           "open_angle": 45.0,
           "contact_invert": true,

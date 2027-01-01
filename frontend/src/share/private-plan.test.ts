@@ -53,7 +53,7 @@ const TEXTS = [
   "floors[].openings[].type", "floors[].openings[].wall", "floors[].openings[].blind_side", "floors[].openings[].well",
   "floors[].outdoor[].id", "floors[].outdoor[].outline", "floors[].outdoor[].pool_shape", "floors[].outdoor[].type", "floors[].outdoor[].above",
   "floors[].rooms[].facades[]", "floors[].rooms[].floor_color", "floors[].rooms[].floor_material", "floors[].rooms[].id", "floors[].rooms[].wall_color", "floors[].rooms[].wall_colors[]",
-  "floors[].rooms[].wall_tiles[].color", "floors[].rooms[].wall_tiles[].grout", "floors[].openings[].frame_color", "floors[].openings[].leaf_color", "floors[].openings[].leaf_color_out", "floors[].openings[].leaf_finish", "floors[].openings[].dressing", "floors[].openings[].dressing_color", "settings.frame_color", "settings.door_color",
+  "floors[].rooms[].wall_tiles[].color", "floors[].rooms[].wall_tiles[].grout", "floors[].openings[].frame_color", "floors[].openings[].leaf_color", "floors[].openings[].leaf_color_out", "floors[].openings[].leaf_finish", "floors[].openings[].action", "floors[].openings[].dressing", "floors[].openings[].dressing_color", "settings.frame_color", "settings.door_color",
   "floors[].openings[].sill_board", "floors[].furniture[].valve_position", "floors[].outdoor[].slope_dir", "settings.roof.solar[].skip[]",
   "floors[].walls[].color", "floors[].walls[].id",
   "settings.facade_color", "settings.roof.color", "settings.roof.material", "settings.roof.ridge", "settings.roof.type",

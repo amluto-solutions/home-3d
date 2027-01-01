@@ -5,20 +5,24 @@
 import type { Opening, Vec2 } from "../model.ts";
 import { clipConvex } from "./area.ts";
 
-export const WINDOW_SHAPES = ["slope_left", "slope_right", "peak"] as const;
+export const WINDOW_SHAPES = ["slope_left", "slope_right", "peak", "arch"] as const;
 export type WindowShape = (typeof WINDOW_SHAPES)[number];
 
 /** The lowest a shaped window may be at its highest point above its sill; anything flatter is drawn as a rectangle. */
 const MIN_RISE = 0.1;
 
-/** The window's shape, or null for a rectangle (every door, and a word this version does not know). */
-export function windowShape(o: Pick<Opening, "type" | "shape">): WindowShape | null {
+/** An arch is drawn as this many straight pieces. */
+const ARCH_PIECES = 14;
+
+/** The window's shape, or null for a rectangle (a word this version does not know too). A door with one leaf, or without any, may have an arch. */
+export function windowShape(o: Pick<Opening, "type" | "shape"> & Partial<Pick<Opening, "style" | "action" | "leaves">>): WindowShape | null {
+  if (o.type === "door") return o.shape === "arch" && o.leaves !== 2 && o.style !== "sliding" && o.style !== "sidelight" && o.style !== "sidelights" ? "arch" : null;
   return o.type === "window" && (WINDOW_SHAPES as readonly unknown[]).includes(o.shape) ? (o.shape as WindowShape) : null;
 }
 
-/** Height of the low side(s) above the sill: the window's own, else half its height; never above the height. */
-export function shapeLow(o: Pick<Opening, "height" | "shape_low">): number {
-  const low = typeof o.shape_low === "number" && Number.isFinite(o.shape_low) ? o.shape_low : o.height / 2;
+/** Height of the low side(s) above the sill: the window's own, else half its height (an arch: what makes a half circle); never above the height. */
+export function shapeLow(o: Pick<Opening, "height" | "shape_low"> & Partial<Pick<Opening, "shape" | "width">>): number {
+  const low = typeof o.shape_low === "number" && Number.isFinite(o.shape_low) ? o.shape_low : o.shape === "arch" && o.width ? o.height - o.width / 2 : o.height / 2;
   return Math.min(o.height, Math.max(0, low));
 }
 
@@ -31,10 +35,15 @@ export function mirroredShape<T>(shape: T): T | WindowShape {
  * The window's head as a line of points from its start (0) to its end (`width`), in heights above the sill, or null for
  * a rectangle. `startIsLeft`: the start is the left side as seen from the room.
  */
-export function shapeHead(o: Pick<Opening, "type" | "shape" | "shape_low" | "height">, width: number, startIsLeft: boolean): Vec2[] | null {
+export function shapeHead(o: Pick<Opening, "type" | "shape" | "shape_low" | "height"> & Partial<Pick<Opening, "style" | "action" | "leaves" | "width">>, width: number, startIsLeft: boolean): Vec2[] | null {
   const shape = windowShape(o);
   if (!shape) return null;
   const low = shapeLow(o);
+  if (shape === "arch")
+    return Array.from({ length: ARCH_PIECES + 1 }, (_, i): Vec2 => {
+      const a = (Math.PI * i) / ARCH_PIECES;
+      return [(width / 2) * (1 - Math.cos(a)), low + (o.height - low) * Math.sin(a)];
+    });
   if (shape === "peak") return [[0, low], [width / 2, o.height], [width, low]];
   return (shape === "slope_left") === startIsLeft ? [[0, low], [width, o.height]] : [[0, o.height], [width, low]];
 }

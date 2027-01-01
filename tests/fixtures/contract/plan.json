@@ -196,6 +196,8 @@
           "window": "text",
           "window_moves": "tilt",
           "tilt_only": true,
+          "action": "slide",
+          "leaf_count": 3,
           "shut": true,
           "open_angle": 45,
           "contact_invert": true,
