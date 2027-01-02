@@ -593,3 +593,50 @@ test("a pet takes a stair that tells its own way up, as the Stair Kit's U-shaped
   assert.equal(climbs(true, 1.2), true);
   assert.equal(climbs(false), false);
 });
+
+test("Australian Shepherd coats have no tail, accurate markings and nose colour, and five distinct poses", () => {
+  const cases = [
+    { fur: "red_merle", eyes: "copper" as const, need: ["f6f2ea", "5c352a", "6c4430", "ad6233"], forbid: [] as string[], label: "Red merle" },
+    { fur: "blue_merle", eyes: "blue" as const, need: ["f4f3ef", "18181d", "22252b", "cfd5dd", "c27d3e"], forbid: ["5c352a"], label: "Blue merle" },
+    { fur: "black_tri", eyes: "copper" as const, need: ["25272d", "f5f4f0", "c67e3b", "18181d"], forbid: ["5c352a", "cfd5dd", "6c4430"], label: "Black tricolor" },
+    { fur: "red_tri", eyes: "copper" as const, need: ["6e3824", "f6f3ec", "c47838", "5c352a"], forbid: ["18181d", "cfd5dd", "22252b"], label: "Red tricolor" },
+  ];
+  for (const c of cases) {
+    const pet: Pet = { id: c.fur, kind: "dog", breed: "aussie", fur: c.fur, eyes: c.eyes, name: c.fur };
+    const m = buildModel(lib, pet);
+    assert.equal(m.tail.children.length, 0, `${c.fur}: natural bobtail has no protruding tail`);
+    const cs = coloursOf(m.body);
+    for (const hex of c.need) assert.ok(cs.has(hex), `${c.fur}: missing #${hex} (got ${[...cs]})`);
+    for (const hex of c.forbid) assert.ok(!cs.has(hex), `${c.fur}: unexpected #${hex}`);
+    assert.ok(PET_FURS_OF.dog.includes(c.fur), `${c.fur} in PET_FURS_OF.dog`);
+    assert.equal(translate({ language: "en" } as Parameters<typeof translate>[0], `pet_fur_${c.fur}` as I18nKey), c.label);
+    assert.notEqual(translate({ language: "de" } as Parameters<typeof translate>[0], `pet_fur_${c.fur}` as I18nKey), `pet_fur_${c.fur}`);
+    const looks = PET_POSES.map((pose) => {
+      const { group, run } = house([{ ...pet, static: true, spots: [{ id: "s", x: 4, z: 4, pose }] }]);
+      const s = poseOf(group.children[0]);
+      run.dispose();
+      return s;
+    });
+    assert.equal(new Set(looks).size, 5, `${c.fur}: all five poses differ`);
+  }
+  assert.equal(translate({ language: "en" } as Parameters<typeof translate>[0], "pet_breed_aussie" as I18nKey), "Australian Shepherd");
+  assert.equal(translate({ language: "de" } as Parameters<typeof translate>[0], "pet_breed_aussie" as I18nKey), "Australian Shepherd");
+});
+
+test("startPets retries when viewer.floorMap is empty during async sliced floor loading", async () => {
+  const floor = { ...newFloor("f", "Ground", 0), rooms: [rect("r", 0, 0, 6, 5)], furniture: [sofa] };
+  const b = { ...emptyBuilding(), floors: [floor] };
+  const group = new THREE.Group();
+  const floorMap = new Map<string, { group: THREE.Group; floor: typeof floor }>();
+  const viewer = { floorMap, invalidate() {}, animate() {}, low: false, resting: false };
+  const aussie: Pet = { id: "tchikita", kind: "dog", breed: "aussie", fur: "red_merle", eyes: "copper", name: "Tchikita" };
+  const run = startPets({ lib, FloorMap, viewer, building: b, pets: [aussie], night: () => false, base: () => 0 });
+  running = run;
+  assert.equal(group.children.length, 0, "initially waiting for floorMap");
+  floorMap.set("f", { group, floor });
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  assert.equal(group.children.length, 1, "spawned once floorMap was populated");
+  run.dispose();
+  running = null;
+  assert.equal(group.children.length, 0, "cleaned up on dispose");
+});
