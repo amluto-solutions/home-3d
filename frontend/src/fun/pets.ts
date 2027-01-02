@@ -171,6 +171,11 @@ const FURS: Record<string, [string, string, ...string[]]> = {
   dilute_calico: ["#f3efe8", "#f7f4ee", "#8e939c", "#e3c79a"],
   // #42: solid blue-grey all over (British shorthair), no lighter chest
   blue_grey: ["#7f8999", "#7f8999"],
+  // Australian Shepherd coats: merle (base, white, dark patch, light mottle, copper) & tricolor (base, white, copper)
+  red_merle: ["#9f8270", "#f6f2ea", "#6c4430", "#c49c79", "#ad6233"],
+  blue_merle: ["#969ea8", "#f4f3ef", "#22252b", "#cfd5dd", "#c27d3e"],
+  black_tri: ["#25272d", "#f5f4f0", "#c67e3b"],
+  red_tri: ["#6e3824", "#f6f3ec", "#c47838"],
 };
 
 /** Eye colours round a dark pupil (#42); "dark" eyes have no iris, as before. */
@@ -190,7 +195,7 @@ interface Look {
   head: number;
   snout: number;
   ears: "cat" | "bunny" | "floppy" | "pointy";
-  tail: "cat" | "dog" | "curl" | "bushy" | "pom";
+  tail: "cat" | "dog" | "curl" | "bushy" | "pom" | "none";
   speed: number;
 }
 
@@ -201,6 +206,7 @@ const LOOKS: Record<string, Look> = {
   pug: { len: 0.3, wid: 0.21, hi: 0.18, leg: 0.1, head: 0.13, snout: 0.02, ears: "floppy", tail: "curl", speed: 0.55 },
   terrier: { len: 0.32, wid: 0.16, hi: 0.16, leg: 0.13, head: 0.11, snout: 0.06, ears: "pointy", tail: "dog", speed: 0.8 },
   labrador: { len: 0.56, wid: 0.23, hi: 0.23, leg: 0.24, head: 0.14, snout: 0.09, ears: "floppy", tail: "dog", speed: 0.85 },
+  aussie: { len: 0.56, wid: 0.24, hi: 0.24, leg: 0.24, head: 0.135, snout: 0.085, ears: "floppy", tail: "none", speed: 0.88 },
   shepherd: { len: 0.62, wid: 0.23, hi: 0.25, leg: 0.3, head: 0.14, snout: 0.11, ears: "pointy", tail: "bushy", speed: 0.9 },
 };
 
@@ -227,6 +233,7 @@ type CatPose = "walk" | "stand" | "sit" | "lie" | "curl" | "groom";
 /** A round, friendly animal in the colours of its fur: big head, dark eyes with a shine, a little nose. */
 export function buildModel(lib: FunLib, pet: Pet): Model {
   if (pet.kind === "cat") return buildCat(lib, pet);
+  if (pet.kind === "dog" && pet.breed === "aussie") return buildAussie(lib, pet);
   const S = shapes(lib);
   const L = lookOf(pet);
   const [main, second, ...patchColours] = FURS[pet.fur] ?? FURS.orange;
@@ -624,6 +631,318 @@ function buildCat(lib: FunLib, pet: Pet): Model {
   return { root, body, legs: legParts.map((l) => l.g), tail: tailGroup, head, eyes, zzz, set };
 }
 
+/**
+ * Australian Shepherd (bobtail / natural tailless): lush double-coat torso, big fluffy cream-white chest mane/ruff,
+ * wide feathered hindquarters with NO protruding tail, white socks, white forehead blaze & muzzle, liver or black nose
+ * by coat, warm copper cheek/eyebrow/leg points, fluffy semi-drop triangular ears, and merle mottling on merle coats
+ * or solid backs on tricolor coats. Handles all five poses (stand/walk, sit, lie, curl, groom) cleanly via `set`.
+ */
+function buildAussie(lib: FunLib, pet: Pet): Model {
+  const S = shapes(lib);
+  const [main, second, ...patchColours] = FURS[pet.fur] ?? FURS.red_merle;
+  const isMerle = patchColours.length >= 3;
+  const isTri = patchColours.length === 1;
+  const hasCopper = isMerle || isTri;
+  const mat = (color: string | THREE.Color, shaded = true) => new lib.MeshBasicMaterial({ color, vertexColors: shaded });
+  const m1 = mat(main);
+  const m2 = mat(second);
+  const merleDark = isMerle ? mat(patchColours[0]) : m1;
+  const merleLight = isMerle ? mat(patchColours[1]) : m1;
+  const copper = isMerle ? mat(patchColours[2]) : isTri ? mat(patchColours[0]) : mat(new lib.Color(main).multiplyScalar(0.86));
+  const earOuter = isMerle ? mat(new lib.Color(patchColours[0]).lerp(new lib.Color(main), 0.35)) : m1;
+  const culotteMat = isTri ? copper : m2;
+  const pawMat = m2;
+  const dark = mat("#16161c", false);
+  const shine = mat("#ffffff", false);
+  const irisColour = pet.eyes ? IRISES[pet.eyes] : undefined;
+  const iris = irisColour ? mat(irisColour, false) : null;
+  const noseCol = pet.fur === "red_merle" || pet.fur === "red_tri" || pet.fur === "brown" ? "#5c352a" : "#18181d";
+  const nose = mat(noseCol, false);
+  const lidMat = new lib.Color(main).getHSL({ h: 0, s: 0, l: 0 }).l < 0.25 ? mat("#9a9aa6", false) : dark;
+
+  const ball = (m: THREE.Material, [sx, sy, sz]: V3, [x, y, z]: V3 = [0, 0, 0], g: THREE.BufferGeometry = S.ball, rot?: V3) => {
+    const o = new lib.Mesh(g, m);
+    o.scale.set(sx, sy, sz);
+    o.position.set(x, y, z);
+    if (rot) o.rotation.set(...rot);
+    return o;
+  };
+  const group = (...parts: THREE.Object3D[]) => {
+    const g = new lib.Group();
+    if (parts.length) g.add(...mergeParts(lib, parts));
+    return g;
+  };
+
+  // Proportions in metres: fluffy medium Aussie, slightly wider hindquarters, natural bobtail (NO tail)
+  const [bx, by, bz] = [0.125, 0.115, 0.24];
+  const [hx, hy, hz] = [0.105, 0.095, 0.10];
+  const LEG = 0.19;
+  const LEG_R = 0.032;
+  const cy = LEG + by;
+  const LIE = LEG + by * 0.06;
+
+  const root = new lib.Group();
+  const body = new lib.Group();
+  root.add(body);
+
+  // Standing / walking body: double-coat torso, lush white chest mane/ruff, merle back patches, feathered bobtail rump
+  const standParts: THREE.Object3D[] = [
+    // Main chest & ribcage
+    ball(m1, [bx * 2.02, by * 2.02, bz * 1.40], [0, cy + by * 0.02, bz * 0.28]),
+    // Wide fluffy bobtail hindquarters (rounded with NO protruding tail!)
+    ball(m1, [bx * 2.18, by * 2.06, bz * 1.42], [0, cy + by * 0.06, -bz * 0.34]),
+    // Plush cream-white belly
+    ball(m2, [bx * 1.56, by * 1.25, bz * 1.28], [0, cy - by * 0.48, bz * 0.12], S.bun),
+    // Iconic plush cream-white chest mane / neck ruff (Photos 1, 2, 4, 5)
+    ball(m2, [bx * 1.95, by * 1.92, bz * 0.88], [0, cy + by * 0.02, bz * 0.82], S.ball),
+    ball(m2, [bx * 1.66, by * 1.38, bz * 0.72], [0, cy + by * 0.44, bz * 0.76], S.bun),
+    ball(m2, [bx * 1.55, by * 1.15, bz * 0.62], [0, cy - by * 0.44, bz * 0.90], S.bun),
+    // White neck collar peeking over the nape behind the head
+    ball(m2, [bx * 1.36, by * 0.82, bz * 0.56], [0, cy + by * 0.88, bz * 0.58], S.bun),
+    // Soft feathered "culottes" tucked smoothly into the back of the bobtail rump
+    ball(culotteMat, [bx * 0.82, by * 1.04, bz * 0.42], [-bx * 0.50, cy - by * 0.38, -bz * 0.68], S.bun),
+    ball(culotteMat, [bx * 0.82, by * 1.04, bz * 0.42], [bx * 0.50, cy - by * 0.38, -bz * 0.68], S.bun),
+    ball(culotteMat, [bx * 1.16, by * 0.60, bz * 0.38], [0, cy - by * 0.58, -bz * 0.72], S.bun),
+  ];
+  // Merle coats get mottled back/flank/rump patches + copper accents; tricolors keep a solid back with tan points
+  if (isMerle) {
+    standParts.push(
+      ball(merleDark, [bx * 1.42, by * 1.06, bz * 0.84], [bx * 0.36, cy + by * 0.44, bz * 0.14], S.bun),
+      ball(merleDark, [bx * 1.46, by * 1.06, bz * 0.80], [-bx * 0.36, cy + by * 0.46, -bz * 0.34], S.bun),
+      ball(merleDark, [bx * 1.18, by * 1.08, bz * 0.62], [0, cy + by * 0.34, -bz * 0.72], S.bun),
+      ball(merleLight, [bx * 1.36, by * 0.98, bz * 0.72], [-bx * 0.40, cy + by * 0.40, bz * 0.22], S.bun),
+      ball(merleLight, [bx * 1.32, by * 1.02, bz * 0.68], [bx * 0.42, cy + by * 0.30, -bz * 0.44], S.bun),
+      ball(merleLight, [bx * 1.46, by * 0.96, bz * 0.44], [0, cy + by * 0.14, -bz * 0.80], S.bun),
+      ball(copper, [bx * 0.78, by * 0.90, bz * 0.52], [-bx * 0.68, cy - by * 0.08, bz * 0.22], S.bun),
+      ball(copper, [bx * 0.78, by * 0.90, bz * 0.52], [bx * 0.68, cy - by * 0.08, bz * 0.10], S.bun),
+      ball(copper, [bx * 0.76, by * 0.82, bz * 0.50], [-bx * 0.70, cy - by * 0.14, -bz * 0.40], S.bun),
+      ball(copper, [bx * 0.76, by * 0.82, bz * 0.50], [bx * 0.70, cy - by * 0.14, -bz * 0.38], S.bun),
+    );
+  } else if (isTri) {
+    standParts.push(
+      ball(copper, [bx * 0.62, by * 0.74, bz * 0.44], [-bx * 0.62, cy - by * 0.34, bz * 0.34], S.bun),
+      ball(copper, [bx * 0.62, by * 0.74, bz * 0.44], [bx * 0.62, cy - by * 0.34, bz * 0.34], S.bun),
+      ball(copper, [bx * 0.64, by * 0.76, bz * 0.46], [-bx * 0.60, cy - by * 0.32, -bz * 0.46], S.bun),
+      ball(copper, [bx * 0.64, by * 0.76, bz * 0.46], [bx * 0.60, cy - by * 0.32, -bz * 0.46], S.bun),
+    );
+  }
+  const stand = group(...standParts);
+
+  // Sitting pose: plump cuddly upright haunches, big proud fluffy white chest mane facing forward, NO tail
+  const hs = LEG * 0.78 + by * 2.25;
+  const sz0 = -bz * 0.12;
+  const sitParts: THREE.Object3D[] = [
+    ball(m1, [1, 1, 0.98], [0, 0, sz0], S.lathe([[0, 0], [bx * 1.02, hs * 0.04], [bx * 1.24, hs * 0.24], [bx * 1.18, hs * 0.50], [bx * 1.02, hs * 0.74], [bx * 0.84, hs * 0.92], [0, hs]], 14)),
+    // Fluffy seated haunches & feathered culottes on either side
+    ball(m1, [bx * 1.22, hs * 0.48, bz * 0.82], [bx * 0.60, hs * 0.24, sz0 - bz * 0.08], S.bun),
+    ball(m1, [bx * 1.22, hs * 0.48, bz * 0.82], [-bx * 0.60, hs * 0.24, sz0 - bz * 0.08], S.bun),
+    ball(culotteMat, [bx * 0.84, hs * 0.28, bz * 0.44], [bx * 0.54, hs * 0.14, sz0 - bz * 0.30], S.bun),
+    ball(culotteMat, [bx * 0.84, hs * 0.28, bz * 0.44], [-bx * 0.54, hs * 0.14, sz0 - bz * 0.30], S.bun),
+    // Proud fluffy cream-white chest mane & neck ruff wrapping forward
+    ball(m2, [bx * 1.72, hs * 0.68, bx * 1.18], [0, hs * 0.58, sz0 + bx * 0.68], S.ball),
+    ball(m2, [bx * 1.60, hs * 0.40, bx * 1.14], [0, hs * 0.86, sz0 + bx * 0.46], S.bun),
+  ];
+  if (isMerle) {
+    sitParts.push(
+      ball(merleDark, [bx * 1.18, hs * 0.36, bx * 0.96], [bx * 0.34, hs * 0.52, sz0 - bx * 0.34], S.bun),
+      ball(merleLight, [bx * 1.15, hs * 0.42, bx * 0.90], [-bx * 0.38, hs * 0.38, sz0 - bx * 0.30], S.bun),
+      ball(merleDark, [bx * 1.10, hs * 0.24, bx * 0.78], [0, hs * 0.18, sz0 - bx * 0.68], S.bun),
+    );
+  } else if (isTri) {
+    sitParts.push(
+      ball(copper, [bx * 0.68, hs * 0.22, bz * 0.44], [bx * 0.66, hs * 0.16, sz0 + bx * 0.08], S.bun),
+      ball(copper, [bx * 0.68, hs * 0.22, bz * 0.44], [-bx * 0.66, hs * 0.16, sz0 + bx * 0.08], S.bun),
+    );
+  }
+  const sit = group(...sitParts);
+
+  // Lying pose reuses the standing body lowered down onto the floor (bobtail, NO tail!)
+  const lie = new lib.Group();
+
+  // Curled-up sleeping pose: round fluffy red-merle cushion, white chest tuft, NO tail
+  const R = (bx + bz) * 0.52;
+  const curlParts: THREE.Object3D[] = [
+    ball(m1, [R * 2.16, by * 1.65, R * 2.02], [0, by * 0.80, 0]),
+    ball(m1, [R * 1.38, by * 1.78, R * 1.32], [R * 0.38, by * 0.88, -R * 0.38], S.bun),
+    ball(m1, [R * 1.22, by * 1.56, R * 1.18], [-R * 0.42, by * 0.76, -R * 0.12], S.bun),
+    ball(m2, [R * 0.96, by * 0.98, R * 0.78], [-R * 0.26, by * 0.48, R * 0.70], S.bun),
+    ball(pawMat, [LEG_R * 2.2, LEG_R * 1.25, LEG_R * 2.7], [-R * 0.56, LEG_R * 0.62, R * 0.86], S.pea),
+    ball(pawMat, [LEG_R * 2.2, LEG_R * 1.25, LEG_R * 2.7], [-R * 0.14, LEG_R * 0.62, R * 0.98], S.pea),
+  ];
+  if (isMerle) {
+    curlParts.push(
+      ball(merleDark, [R * 1.18, by * 1.02, R * 1.08], [R * 0.28, by * 1.18, -R * 0.28], S.bun),
+      ball(merleLight, [R * 1.12, by * 0.96, R * 0.96], [-R * 0.36, by * 1.08, -R * 0.22], S.bun),
+      ball(copper, [R * 0.86, by * 0.78, R * 0.76], [R * 0.58, by * 0.76, R * 0.14], S.bun),
+    );
+  } else if (isTri) {
+    curlParts.push(ball(copper, [R * 0.78, by * 0.68, R * 0.64], [R * 0.60, by * 0.68, R * 0.16], S.bun));
+  }
+  const curl = group(...curlParts);
+
+  body.add(stand, sit, lie, curl);
+
+  // 4 Sturdy feathered legs with clean cream-white socks & paws (Photos 1, 4, 5)
+  const hipY = LEG + by * 0.38;
+  const HIPS: V3[] = [
+    [-bx * 0.52, hipY, bz * 0.56],
+    [bx * 0.52, hipY, bz * 0.56],
+    [-bx * 0.56, hipY, -bz * 0.56],
+    [bx * 0.56, hipY, -bz * 0.56],
+  ];
+  const legParts = HIPS.map(([x, y, z], i) => {
+    const g = new lib.Group();
+    g.position.set(x, y, z);
+    const upperH = hipY * 0.56;
+    const sockH = hipY * 0.44;
+    const upper = new lib.Mesh(S.cylinder(LEG_R * 1.18, LEG_R * 1.02, upperH, 8), hasCopper && i >= 2 ? copper : m1);
+    upper.position.y = -upperH / 2;
+    const sock = new lib.Mesh(S.cylinder(LEG_R * 0.98, LEG_R * 0.94, sockH, 8), m2);
+    sock.position.y = -upperH - sockH / 2;
+    // Soft feathering behind front & hind legs (warm copper behind hind legs on tricolor coats)
+    const feather = ball(isTri && i >= 2 ? copper : m2, [LEG_R * 1.45, upperH * 0.92, LEG_R * 1.65], [0, -upperH * 0.55, -LEG_R * 0.65], S.bun);
+    const elbowTan = isTri && i < 2 ? [new lib.Mesh(S.cylinder(LEG_R * 1.06, LEG_R * 1.0, upperH * 0.42, 8), copper)] : [];
+    if (elbowTan[0]) elbowTan[0].position.y = -upperH * 0.79;
+    const foot = ball(pawMat, [LEG_R * 2.45, LEG_R * 1.35, LEG_R * 2.95], [0, -hipY + LEG_R * 0.66, LEG_R * 0.45], S.pea);
+    const thigh = i >= 2 ? [ball(m1, [LEG_R * 3.1, by * 1.25, bz * 0.56], [Math.sign(x) * LEG_R * 0.35, -by * 0.14, -0.01], S.bun)] : [];
+    const shank = new lib.Group();
+    shank.add(...mergeParts(lib, [upper, sock, feather, ...elbowTan, ...thigh]));
+    g.add(shank, foot);
+    body.add(g);
+    return { g, shank };
+  });
+
+  // Empty tail group positioned at bobtail rump (NO protruding tail!)
+  const tailGroup = new lib.Group();
+  tailGroup.position.set(0, cy + by * 0.25, -bz * 0.92);
+  body.add(tailGroup);
+
+  // Head: rounded fluffy Aussie skull, iconic white forehead blaze, broad white muzzle,
+  // liver-brown nose, copper-brown cheeks & eye patches, fluffy semi-drop triangular ears!
+  const zs = (xn: number, yn: number) => hz * Math.sqrt(Math.max(0.05, 1 - xn * xn - yn * yn));
+  const headParts: THREE.Object3D[] = [
+    // Main fluffy skull
+    ball(m1, [hx * 2.15, hy * 1.98, hz * 2.02]),
+    // Iconic crisp white forehead blaze hugging skull smoothly between the eyes
+    ball(m2, [hx * 0.34, hy * 1.04, hz * 0.44], [0, hy * 0.28, hz * 0.78], S.bun, [-0.46, 0, 0]),
+    ball(m2, [hx * 0.38, hy * 0.38, hz * 0.82], [0, hy * 0.80, hz * 0.24], S.bun),
+    // Fluffy white cheek ruff blending jaw into neck mane
+    ball(m2, [hx * 0.86, hy * 0.68, hz * 0.84], [-hx * 0.52, -hy * 0.54, hz * 0.14], S.bun),
+    ball(m2, [hx * 0.86, hy * 0.68, hz * 0.84], [hx * 0.52, -hy * 0.54, hz * 0.14], S.bun),
+    // Broad cream-white muzzle & chin
+    ball(m2, [hx * 1.08, hy * 0.82, hz * 1.28], [0, -hy * 0.32, hz * 0.92], S.bun),
+    ball(m2, [hx * 0.86, hy * 0.56, hz * 0.82], [0, -hy * 0.56, hz * 0.82], S.pea),
+    // Liver-brown (red coats) or black nose at snout tip
+    ball(nose, [hx * 0.36, hy * 0.25, hz * 0.24], [0, -hy * 0.14, hz * 1.50], S.pea),
+  ];
+  if (hasCopper) {
+    headParts.push(
+      // Warm copper/tan cheeks framing the white muzzle under the eyes
+      ball(copper, [hx * 0.94, hy * 0.86, hz * 0.96], [-hx * 0.54, -hy * 0.18, hz * 0.46], S.bun),
+      ball(copper, [hx * 0.94, hy * 0.86, hz * 0.96], [hx * 0.54, -hy * 0.18, hz * 0.46], S.bun),
+      // Distinct copper eyebrow pips above each eye
+      ball(copper, [hx * 0.28, hy * 0.19, hz * 0.22], [-hx * 0.36, hy * 0.42, zs(0.36, 0.42) - hz * 0.04], S.pea, [0, -0.28, 0.18]),
+      ball(copper, [hx * 0.28, hy * 0.19, hz * 0.22], [hx * 0.36, hy * 0.42, zs(0.36, 0.42) - hz * 0.04], S.pea, [0, 0.28, -0.18]),
+    );
+  }
+  if (isMerle) {
+    // Darker merle crown flanks (tricolor coats keep a solid black/red skull so pips & blaze pop)
+    headParts.push(
+      ball(merleDark, [hx * 1.04, hy * 0.88, hz * 1.18], [-hx * 0.46, hy * 0.46, -hz * 0.12], S.bun),
+      ball(merleDark, [hx * 1.04, hy * 0.88, hz * 1.18], [hx * 0.46, hy * 0.46, -hz * 0.12], S.bun),
+    );
+  }
+  const head = group(...headParts);
+
+  // Fluffy semi-drop triangular Aussie ears folded softly outward & slightly forward
+  for (const s of [-1, 1]) {
+    const ear = new lib.Group();
+    const outerColor = isMerle ? (s < 0 ? earOuter : merleDark) : m1;
+    const earParts: THREE.Object3D[] = [
+      // Soft folded ear base curving outward from upper corner of skull
+      ball(outerColor, [0.056, 0.040, 0.042], [s * 0.012, 0.008, 0], S.bun, [0.15, 0, -s * 0.42]),
+      // Folded fluffy triangular ear flap hanging softly beside cheeks
+      ball(outerColor, [0.046, 0.086, 0.028], [s * 0.036, -0.022, 0.012], S.bun, [0.22, 0, s * 0.34]),
+    ];
+    if (isMerle) {
+      // Soft light merle feathering tuft tucked cleanly along upper ear edge
+      earParts.push(ball(merleLight, [0.032, 0.040, 0.020], [s * 0.022, 0.008, 0.006], S.pea, [0.1, 0, s * 0.2]));
+    }
+    ear.add(...mergeParts(lib, earParts));
+    ear.position.set(s * hx * 0.78, hy * 0.56, -hz * 0.04);
+    head.add(ear);
+  }
+
+  // Expressive eyes (warm copper/amber by selection) with dark pupil & bright catchlight; shut arcs when asleep
+  const eyes: THREE.Group[] = [];
+  const open: THREE.Object3D[] = [];
+  const shut: THREE.Object3D[] = [];
+  const lidShape = S.tube([[-0.5, 0.1, 0.2], [-0.25, -0.15, 0.32], [0, -0.22, 0.36], [0.25, -0.15, 0.32], [0.5, 0.1, 0.2]], 0.1, 0.1, 4, 2);
+  const [ew, eh, ed] = [0.036, 0.038, hz * 0.24];
+  for (const s of [-1, 1]) {
+    const e = new lib.Group();
+    e.position.set(s * hx * 0.44, hy * 0.14, zs(0.44, 0.14) - hz * 0.02);
+    e.rotation.y = s * 0.34;
+    const eyeParts = mergeParts(lib, [
+      ball(iris ?? dark, [ew, eh, ed]),
+      ball(dark, [ew * 0.6, eh * 0.62, ed * 0.8], [0, -eh * 0.03, ed * 0.24], S.pea),
+      ball(shine, [ew * 0.28, ew * 0.28, ed * 0.4], [-s * ew * 0.18, eh * 0.2, ed * 0.44], S.pea),
+    ]);
+    const lid = ball(lidMat, [ew * 1.15, ew * 1.15, ed * 2.1], [0, 0, 0], lidShape);
+    lid.visible = false;
+    e.add(...eyeParts, lid);
+    open.push(...eyeParts);
+    shut.push(lid);
+    head.add(e);
+    eyes.push(e);
+  }
+  body.add(head);
+
+  const zzz = zzzCard(lib, by * 2 + hy * 2 + 0.14);
+  root.add(zzz);
+
+  const set = (as: CatPose, phase: number, headDown = false) => {
+    const groom = as === "groom";
+    const pose = groom ? "sit" : as;
+    const walking = pose === "walk";
+    const upright = walking || pose === "stand";
+    stand.visible = upright || pose === "lie";
+    sit.visible = pose === "sit";
+    lie.visible = pose === "lie";
+    curl.visible = pose === "curl";
+    tailGroup.visible = false;
+    body.position.y = pose === "lie" ? -LIE : 0;
+
+    const swing = walking ? Math.sin(phase) : 0;
+    legParts.forEach(({ g, shank }, i) => {
+      g.visible = upright || (i < 2 && (pose === "sit" || pose === "lie"));
+      g.position.set(...HIPS[i]);
+      g.rotation.x = upright ? (i === 0 || i === 3 ? swing : -swing) * 0.46 : 0;
+      shank.visible = pose !== "lie";
+      if (pose === "sit") g.position.set(HIPS[i][0] * 0.78, hipY, sz0 + bx * 0.84);
+      if (pose === "lie") g.position.set(HIPS[i][0] * 0.90, LIE + hipY, bz * 1.05);
+      if (groom && !i) {
+        g.position.y += 0.06;
+        g.rotation.x = -1.1;
+      }
+    });
+
+    if (pose === "sit") head.position.set(0, hs + hy * 0.42, sz0 + bx * 0.36);
+    else if (pose === "curl") head.position.set(-R * 0.34, hy * 0.98, R * 0.66);
+    else head.position.set(0, cy + by * 0.98 + hy * 0.52, bz * 0.90);
+
+    if (pose === "curl") head.rotation.set(0.24, 0.38, 0.14);
+    else if (groom) head.rotation.set(0.45, -0.45, 0);
+    else head.rotation.set(headDown ? 0.52 : walking ? Math.sin(phase * 2) * 0.04 : pose === "lie" ? 0.08 : 0, 0, 0);
+
+    const closed = pose === "curl" || groom || (walking && (phase * 0.035) % 1 < 0.05);
+    for (const o of open) o.visible = !closed;
+    for (const o of shut) o.visible = closed;
+  };
+  set("stand", 0);
+  return { root, body, legs: legParts.map((l) => l.g), tail: tailGroup, head, eyes, zzz, set };
+}
+
 /** A place a pet likes: where it lies (and how high), where it walks to first (to jump up from the front), which way it faces. */
 interface Spot {
   p: Vec2;
@@ -839,6 +1158,9 @@ export function startPets(ctx: PetsContext): PetsController {
   let tanks: THREE.Group[] = [];
   let fishes: Fish[] = [];
   let fishTimer: ReturnType<typeof setInterval> | undefined;
+  let waitTimer: ReturnType<typeof setTimeout> | undefined;
+  let waitTries = 0;
+  let lastPets: readonly Pet[] = [];
   /** Per floor: its walk map, the rooms and the favourite places of each kind (made once per plan). */
   let floors = new Map<string, { floor: Floor; map: FloorMap; rooms: Floor["rooms"]; spots: Map<Pet["kind"], Spot[]>; rugs: Rug[] }>();
   let plan: Building = ctx.building;
@@ -1021,6 +1343,8 @@ export function startPets(ctx: PetsContext): PetsController {
   };
 
   const pose = (a: Animal) => {
+    const fg = viewer.floorMap.get(a.floorId)?.group;
+    if (fg && a.model.root.parent !== fg) fg.add(a.model.root);
     const L = a.look;
     const lying = (a.mode === "rest" || a.mode === "sleep") && !a.jump;
     // on the floor (not up on a sofa or on the stairs) a rug lifts it to its top
@@ -1059,6 +1383,8 @@ export function startPets(ctx: PetsContext): PetsController {
    * eyes shut, the tail round it).
    */
   const posture = (a: Animal, s: StaticPlace) => {
+    const fg = viewer.floorMap.get(a.floorId)?.group;
+    if (fg && a.model.root.parent !== fg) fg.add(a.model.root);
     const L = a.look;
     const m = a.model;
     m.root.position.set(s.pos[0], s.y + (s.y < 0.05 ? rugTop(floors.get(a.floorId)?.rugs ?? [], s.pos) : 0), s.pos[1]);
@@ -1314,6 +1640,8 @@ export function startPets(ctx: PetsContext): PetsController {
   const clear = () => {
     cancelAnimationFrame(raf);
     clearTimeout(timer);
+    clearTimeout(waitTimer);
+    waitTimer = undefined;
     clearInterval(fishTimer);
     for (const a of animals) {
       a.model.root.removeFromParent();
@@ -1328,12 +1656,14 @@ export function startPets(ctx: PetsContext): PetsController {
     fishes = [];
   };
 
-  const update = (b: Building, pets: readonly Pet[]) => {
+  const sync = (b: Building, pets: readonly Pet[]) => {
     const before = new Map(animals.map((a) => [a.pet.id, a]));
     clear();
     plan = b;
+    lastPets = pets;
     floors = new Map();
     links = stairLinks(b, ctx.stairWay);
+    let waiting = false;
     for (const pet of pets) {
       // a pet that went up or down the stairs stays on that floor
       const prev = before.get(pet.id);
@@ -1341,7 +1671,11 @@ export function startPets(ctx: PetsContext): PetsController {
       // with roaming off or less motion a pet without spots stays at one of its places
       const still = isStaticPet(pet) || b.settings.pets?.roam === false || reduced;
       const floor = (!still && prev && !prev.still && prev.pet.floor_id === pet.floor_id ? b.floors.find((f) => f.id === prev.floorId) : undefined) ?? floorFor(b, pet);
-      if (!floor || !viewer.floorMap.get(floor.id) || !floorInfo(floor.id).rooms.length) continue;
+      if (!floor || !floorInfo(floor.id).rooms.length) continue;
+      if (!viewer.floorMap.get(floor.id)) {
+        waiting = true;
+        continue;
+      }
       const old = prev;
       const a: Animal = {
         pet,
@@ -1395,10 +1729,19 @@ export function startPets(ctx: PetsContext): PetsController {
       animals.push(a);
     }
     buildFish(b);
+    if (!waiting && b.floors.some((fl) => !viewer.floorMap.get(fl.id) && fl.furniture.some((f) => TANKS[itemOf(f.type)]))) waiting = true;
+    if (waiting && waitTries < 40) {
+      waitTries++;
+      waitTimer = setTimeout(() => sync(plan, lastPets), 150);
+    } else waitTries = 0;
     last = 0;
     viewer.invalidate();
     // static pets hold still: the frames run only for the ones that roam
     if (animals.some((a) => !a.still)) raf = requestAnimationFrame(tick);
+  };
+  const update = (b: Building, pets: readonly Pet[]) => {
+    waitTries = 0;
+    sync(b, pets);
   };
 
   // where the server puts the pets (#337): followed for the home shown; an older Home 3D refuses it, and the pets

@@ -1085,18 +1085,18 @@ export const PET_EVENT_REFUSED: readonly string[] = [
 ];
 export type PetPose = (typeof PET_POSES)[number];
 
-export const PET_FURS = ["orange", "tabby", "black", "white", "grey", "brown", "calico", "golden", "cream", "dilute_calico", "blue_grey"] as const;
+export const PET_FURS = ["orange", "tabby", "black", "white", "grey", "brown", "calico", "golden", "cream", "dilute_calico", "blue_grey", "red_merle", "blue_merle", "black_tri", "red_tri"] as const;
 /** The furs each kind comes in (the first is the default). */
 export const PET_FURS_OF: Record<Pet["kind"], readonly string[]> = {
   cat: ["orange", "tabby", "black", "white", "grey", "calico", "cream", "dilute_calico", "blue_grey"],
-  dog: ["golden", "cream", "brown", "black", "white", "grey"],
+  dog: ["golden", "cream", "brown", "black", "white", "grey", "red_merle", "blue_merle", "black_tri", "red_tri"],
   rabbit: ["white", "grey", "brown", "black", "cream"],
 };
 /** Eye colours (#42), the first is the default. */
 export const PET_EYES = ["dark", "copper", "green", "yellow", "blue"] as const;
 export type PetEyes = (typeof PET_EYES)[number];
 /** Dog breeds, small to large. */
-export const DOG_BREEDS = ["dachshund", "pug", "terrier", "labrador", "shepherd"] as const;
+export const DOG_BREEDS = ["dachshund", "pug", "terrier", "labrador", "aussie", "shepherd"] as const;
 
 /**
  * A robot vacuum's map on a floor (#350): the map camera's picture laid on the floor, with the robot and its dock.
